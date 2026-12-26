@@ -17,7 +17,7 @@ SetEntityDynamic(entity: Entity, dynamic: boolean): void
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `dynamic` (boolean): True requests dynamic behaviour. False clears it. Observed values (1, 0).
+- `dynamic` (boolean): True requests dynamic behaviour. False clears it. Seen in the game: 1, 0.
 
 ## Returns
 

@@ -21,8 +21,8 @@ TaskDriveBy(ped: Ped, targetPed: Ped, targetVehicle: Vehicle, aimPosition: vecto
 - `targetVehicle` (Vehicle): Other vehicle serving as the target.
 - `aimPosition` (vector3): World position used for aiming.
 - `distance` (number): Distance requested by the operation, in metres.
-- `accuracy` (integer): Shooting accuracy setting. Its numeric scale is unconfirmed.
-- `firingOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `accuracy` (integer): Shooting accuracy setting. Its numeric scale is not confirmed yet.
+- `firingOption` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 - `firingPattern` (Hash): 32-bit firing pattern identifier.
 
 ## Returns

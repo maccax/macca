@@ -16,7 +16,7 @@ Unnamed_15080(arg1: int64, arg2: output buffer, arg3: input buffer): boolean
 
 ## Parameters
 
-- `arg1` (int64): The purpose of this input is unresolved.
+- `arg1` (int64): What it is for is not known yet.
 - `arg2` (output buffer): Writable caller-owned arg2 storage.
 - `arg3` (input buffer): Readable storage supplied by the caller.
 

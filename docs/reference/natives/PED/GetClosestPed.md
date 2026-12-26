@@ -18,12 +18,12 @@ GetClosestPed(position: vector3, radius: number, searchOptionA: boolean = false,
 
 - `position` (vector3): World coordinates of the point, in metres.
 - `radius` (number): Radius measured from the supplied centre, in metres.
-- `searchOptionA` (boolean): Additional search a switch. The effect of each state is unresolved.
-- `searchOptionB` (boolean): Additional search b switch. The effect of each state is unresolved.
-- `searchOptionC` (boolean): Additional search c switch. The effect of each state is unresolved.
-- `searchOptionD` (boolean): Additional search d switch. The effect of each state is unresolved.
-- `searchOptionE` (boolean): Additional search e switch. The effect of each state is unresolved.
-- `searchOptionF` (boolean): Additional search f switch. The effect of each state is unresolved.
+- `searchOptionA` (boolean): Additional search a switch. What each state does is not known yet.
+- `searchOptionB` (boolean): Additional search b switch. What each state does is not known yet.
+- `searchOptionC` (boolean): Additional search c switch. What each state does is not known yet.
+- `searchOptionD` (boolean): Additional search d switch. What each state does is not known yet.
+- `searchOptionE` (boolean): Additional search e switch. What each state does is not known yet.
+- `searchOptionF` (boolean): Additional search f switch. What each state does is not known yet.
 
 ## Returns
 

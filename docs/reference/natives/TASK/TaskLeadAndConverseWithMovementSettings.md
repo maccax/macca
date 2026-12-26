@@ -19,7 +19,7 @@ TaskLeadAndConverseWithMovementSettings(ped: Ped, targetPed: Ped, leadData: byte
 - `ped` (Ped): Current ped handle.
 - `targetPed` (Ped): A different live target ped.
 - `leadData` (bytes[128]): Movement descriptor copied by value. A sixteen-byte entity handle starts at byte 68. Layout only partly known.
-- `talkData` (bytes[24]): Five floats followed by an option at byte 20. Conversation settings are unconfirmed.
+- `talkData` (bytes[24]): Five floats followed by an option at byte 20. Conversation settings are not confirmed yet.
 - `motionSettings` (int64): Optional managed movement object. Value, mode and selector start at byte 8.
 
 ## Returns

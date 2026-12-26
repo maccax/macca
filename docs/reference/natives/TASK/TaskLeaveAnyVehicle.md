@@ -17,8 +17,8 @@ TaskLeaveAnyVehicle(ped: Ped, delayMs: integer, exitFlags: uint32): void
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `delayMs` (integer): Delay associated with the exit request, in milliseconds. Observed values include 0.
-- `exitFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 0, 80, 1, 528, 8257, 33024, 67108929.
+- `delayMs` (integer): Delay associated with the exit request, in milliseconds. Seen in the game: 0.
+- `exitFlags` (uint32): Option bits for this operation. The effect of each bit is not confirmed yet. Seen in the game: 0, 80, 1, 528, 8257, 33024, 67108929.
 
 ## Returns
 

@@ -17,8 +17,8 @@ Unnamed_15469(vehicle: Vehicle, enabled: boolean, selector: integer): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle affected by the command.
-- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed.
+- `enabled` (boolean): Switch passed to the operation, exact effect not confirmed yet.
+- `selector` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

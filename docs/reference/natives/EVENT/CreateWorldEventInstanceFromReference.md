@@ -18,8 +18,8 @@ CreateWorldEventInstanceFromReference(eventRef: bytes[16], worldSetup: int64, sw
 
 - `eventRef` (bytes[16]): Full event reference, to be passed unchanged.
 - `worldSetup` (int64): Managed settings reference or zero to supply none.
-- `switchOne` (boolean): First request option. Its effect is unconfirmed.
-- `switchTwo` (boolean): Second request option. Its effect is unconfirmed.
+- `switchOne` (boolean): First request option. Its effect is not confirmed yet.
+- `switchTwo` (boolean): Second request option. Its effect is not confirmed yet.
 
 ## Returns
 

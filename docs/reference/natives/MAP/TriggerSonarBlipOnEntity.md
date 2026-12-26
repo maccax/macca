@@ -8,7 +8,7 @@ confidence: probable
 
 # TriggerSonarBlipOnEntity
 
-Requests a sonar marker for an entity. A visible effect remains unconfirmed.
+Requests a sonar marker for an entity. A visible effect is not confirmed yet.
 
 ```lua
 TriggerSonarBlipOnEntity(entity: Entity): void

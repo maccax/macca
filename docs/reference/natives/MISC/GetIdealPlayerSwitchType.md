@@ -8,7 +8,7 @@ confidence: strong
 
 # GetIdealPlayerSwitchType
 
-Chooses a player switch type from two positions. Returns 3 up to and including the threshold, and 1 beyond it.
+Chooses a type of change of character from two positions. Returns 3 up to and including the threshold, and 1 beyond it.
 
 ```lua
 GetIdealPlayerSwitchType(position: vector3, destination: vector3): uint32
@@ -21,7 +21,7 @@ GetIdealPlayerSwitchType(position: vector3, destination: vector3): uint32
 
 ## Returns
 
-Chooses a player switch type from two positions. Returns 3 up to and including the threshold, and 1 beyond it.
+3 up to and including the threshold, and 1 beyond it.
 
 ## Notes
 

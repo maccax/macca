@@ -16,9 +16,9 @@ Unnamed_15210(key: integer, descriptor: script reference, selector: integer): op
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `descriptor` (script reference): Record supplied to the operation. Its complete layout is unresolved.
-- `selector` (integer): Selects a variant or field for this operation. Observed values: 0.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
+- `descriptor` (script reference): Record supplied to the operation. Its complete layout is not known yet.
+- `selector` (integer): Selects a variant or field for this operation. Seen in the game: 0.
 
 ## Returns
 

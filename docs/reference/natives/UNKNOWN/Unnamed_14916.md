@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14916
 
-Sets one of two shared flags that inhibit a state check. A separate reset path clears this flag. Its visible effect is unresolved.
+Sets one of two shared flags that inhibit a state check. A separate reset path clears this flag. Its visible effect is not known yet.
 
 ```lua
 Unnamed_14916(enabled: boolean): void
@@ -16,7 +16,7 @@ Unnamed_14916(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+- `enabled` (boolean): Switch passed to the operation. Seen in the game: 1, 0.
 
 ## Returns
 

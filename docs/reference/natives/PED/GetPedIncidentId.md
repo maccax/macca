@@ -18,7 +18,7 @@ GetPedIncidentId(ped: Ped, entryCode: uint32, option: boolean = false): integer
 
 - `ped` (Ped): Live character reference.
 - `entryCode` (uint32): Key used to select the incident for the character.
-- `option` (boolean): Switch that selects a processing path. Its gameplay meaning is unresolved.
+- `option` (boolean): Switch that selects a processing path. What it means in the game is not known yet.
 
 ## Returns
 

@@ -17,8 +17,8 @@ SetPedCapsule(ped: Ped, capsuleSize: number, capsuleOption: boolean = false): vo
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `capsuleSize` (number): Size parameter for the collision capsule. The geometric interpretation remains unconfirmed.
-- `capsuleOption` (boolean): Additional capsule switch. The effect of each state is unresolved.
+- `capsuleSize` (number): Size parameter for the collision capsule. The geometric interpretation is not confirmed yet.
+- `capsuleOption` (boolean): Additional capsule switch. What each state does is not known yet.
 
 ## Returns
 

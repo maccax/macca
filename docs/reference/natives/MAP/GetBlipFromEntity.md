@@ -17,7 +17,7 @@ GetBlipFromEntity(entity: Entity, groupHash: Hash): integer
 ## Parameters
 
 - `entity` (Entity): Live world entity whose state is queried or changed.
-- `groupHash` (Hash): Group key used to label or look up an entity's attached marker. Observed examples include 0xEA2BE367.
+- `groupHash` (Hash): Group key used to label or look up an entity's attached marker. Seen in the game: 0xEA2BE367.
 
 ## Returns
 

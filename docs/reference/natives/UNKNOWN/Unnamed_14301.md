@@ -16,8 +16,8 @@ Unnamed_14301(entryId: integer, mode: integer): void
 
 ## Parameters
 
-- `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Its valid application range is unresolved.
-- `mode` (integer): Selects the processing mode. Signed 32-bit input. Its valid application range is unresolved.
+- `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Which values are valid is not known yet.
+- `mode` (integer): Selects the processing mode. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

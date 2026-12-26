@@ -17,7 +17,7 @@ Unnamed_14747(descriptor: input buffer, mode: integer): void
 ## Parameters
 
 - `descriptor` (input buffer): Input record of 32 bytes.
-- `mode` (integer): Selects the processing mode. Signed 32-bit input. Its valid application range is unresolved. Observed values (0).
+- `mode` (integer): Selects the processing mode. Signed 32-bit input. Which values are valid is not known yet. Seen in the game: 0.
 
 ## Returns
 

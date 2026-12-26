@@ -16,8 +16,8 @@ Unnamed_14466(statKey: Hash, value: int64): void
 
 ## Parameters
 
-- `statKey` (Hash): 32-bit name hash. Observed: 0xDC73FF17.
-- `value` (int64): 64-bit value. Its interpretation is unconfirmed.
+- `statKey` (Hash): 32-bit name hash. Seen in the game: 0xDC73FF17.
+- `value` (int64): 64-bit value. Its interpretation is not confirmed yet.
 
 ## Returns
 

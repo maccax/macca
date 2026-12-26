@@ -17,8 +17,8 @@ Unnamed_14680(selector: integer, characterKey: Hash, descriptor: int64): boolean
 ## Parameters
 
 - `selector` (integer): Selects a variant or field for this operation.
-- `characterKey` (Hash): 32-bit key. The recognized set is unresolved.
-- `descriptor` (int64): Record supplied to the operation. Its complete layout is unresolved.
+- `characterKey` (Hash): 32-bit key. The complete list is not known yet.
+- `descriptor` (int64): Record supplied to the operation. Its complete layout is not known yet.
 
 ## Returns
 

@@ -16,7 +16,7 @@ Unnamed_14362(contextId: integer, descriptor: bytes[32]): int64
 
 ## Parameters
 
-- `contextId` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
+- `contextId` (integer): Signed 32-bit integer in position 1. What exactly it is for is not known yet.
 - `descriptor` (bytes[32]): Data supplied by the caller. Its layout must be established.
 
 ## Returns

@@ -22,7 +22,7 @@ TaskFleeCoordViaWithOptions(ped: Ped, threatPosition: vector3, fleeMode: integer
 - `viaPosition` (vector3): Requested intermediate point during the escape.
 - `fleeFlags` (int64): Flee flags. This variant forces the intermediate route option.
 - `fleeDistance` (number): Requested escape distance.
-- `duration` (integer): Positive duration or -1 for special handling. Unit unconfirmed.
+- `duration` (integer): Positive duration or -1 for special handling. Unit not confirmed yet.
 - `extraTarget` (bytes[16]): Extra sixteen-byte target data. Use a zeroed block for the initial test.
 
 ## Returns

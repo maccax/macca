@@ -17,9 +17,9 @@ GetInventoryItemPathData(inventoryId: integer, arg2: integer, itemKey: integer, 
 ## Parameters
 
 - `inventoryId` (integer): Identifier of the inventory to search.
-- `arg2` (integer): 32-bit integer. Its domain is unconfirmed.
+- `arg2` (integer): 32-bit integer. Its domain is not confirmed yet.
 - `itemKey` (integer): Item definition key.
-- `arg4` (integer): 32-bit integer. Its domain is unconfirmed.
+- `arg4` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

@@ -18,14 +18,14 @@ CreatePickup(pickupType: Hash, position: vector3, pickupFlags: integer, quantity
 
 - `pickupType` (Hash): What to pick up, by its name or its hash: [pickups.md](../../pickups.md) has the 768 of them, for example "PICKUP_HEALTH_STANDARD".
 - `position` (vector3): World position in metres, ordered x, y, z.
-- `pickupFlags` (integer): Creation flags. The low bit is cleared before the request. Observed values (10).
-- `quantity` (integer): Nonnegative values enable the pickup's value setup branch. The unit depends on the pickup. Observed values (1).
+- `pickupFlags` (integer): Creation flags. The low bit is cleared before the request. Seen in the game: 10.
+- `quantity` (integer): Nonnegative values enable the pickup's value setup branch. The unit depends on the pickup. Seen in the game: 1.
 - `scriptCheck` (boolean): Requests a check on the calling context.
 - `modelId` (Model): Model name, or its hash (GetHashKey).
-- `pickupOption` (integer): Additional integer pickup setting. Zero leaves the corresponding optional branch inactive. Observed values (0).
-- `pickupValue` (number): Scalar stored on the new pickup. Its unit remains unconfirmed. Observed values (0).
+- `pickupOption` (integer): Additional integer pickup setting. Zero leaves the corresponding optional branch inactive. Seen in the game: 0.
+- `pickupValue` (number): Scalar stored on the new pickup. Its unit is not confirmed yet. Seen in the game: 0.
 - `relatedEntity` (Entity): Optional related entity for creation, or 0 for an empty reference.
-- `pickupMode` (integer): Additional integer pickup setting. Zero leaves the corresponding optional branch inactive. Observed values (0).
+- `pickupMode` (integer): Additional integer pickup setting. Zero leaves the corresponding optional branch inactive. Seen in the game: 0.
 
 ## Returns
 

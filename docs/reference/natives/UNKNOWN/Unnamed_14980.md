@@ -21,8 +21,8 @@ Unnamed_14980(recordId: integer, selector: integer): (boolean, bytes[16])
 
 ## Returns
 
-- `result` (boolean): result
-- `output` (bytes[16]): output
+- `result` (boolean): Not described yet.
+- `output` (bytes[16]): Not described yet.
 
 ## Notes
 

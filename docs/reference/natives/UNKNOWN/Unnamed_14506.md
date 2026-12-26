@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14506
 
-Submits a managed value to a second record-processing operation. Its ownership contract is unresolved.
+Submits a managed value to a second record-processing operation. Its ownership contract is not known yet.
 
 ```lua
 Unnamed_14506(record: script buffer): void
@@ -16,7 +16,7 @@ Unnamed_14506(record: script buffer): void
 
 ## Parameters
 
-- `record` (script buffer): Script storage passed by reference. The access contract is unresolved.
+- `record` (script buffer): Script storage passed by reference. The access contract is not known yet.
 
 ## Returns
 

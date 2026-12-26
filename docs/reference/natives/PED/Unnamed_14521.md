@@ -17,8 +17,8 @@ Unnamed_14521(ped: Ped, firstOption: boolean, secondOption: boolean): opaque rec
 ## Parameters
 
 - `ped` (Ped): Current ped handle.
-- `firstOption` (boolean): Switch accepting false or true. Its individual effect is unresolved. Observed values: 1, 0.
-- `secondOption` (boolean): Switch accepting false or true. Its individual effect is unresolved. Observed values: 0.
+- `firstOption` (boolean): Switch accepting false or true. What it does on its own is not known yet. Seen in the game: 1, 0.
+- `secondOption` (boolean): Switch accepting false or true. What it does on its own is not known yet. Seen in the game: 0.
 
 ## Returns
 

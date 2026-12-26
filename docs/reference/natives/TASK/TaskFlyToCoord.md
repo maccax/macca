@@ -17,10 +17,10 @@ TaskFlyToCoord(ped: Ped, speed: number, destination: vector3, optionA: boolean, 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
 - `destination` (vector3): World position to reach, in x, y, z order.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `modeSwitch` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+- `modeSwitch` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

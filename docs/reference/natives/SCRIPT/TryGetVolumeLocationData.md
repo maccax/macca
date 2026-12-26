@@ -20,8 +20,8 @@ TryGetVolumeLocationData(volumeId: integer): (boolean, bytes[40])
 
 ## Returns
 
-- `result` (boolean): result
-- `location` (bytes[40]): location
+- `result` (boolean): Not described yet.
+- `location` (bytes[40]): Not described yet.
 
 ## Notes
 

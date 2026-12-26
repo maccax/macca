@@ -16,7 +16,7 @@ Unnamed_14461(playerIndex: uint32): void
 
 ## Parameters
 
-- `playerIndex` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
+- `playerIndex` (uint32): Unsigned 32-bit value. Its domain is not confirmed yet.
 
 ## Returns
 

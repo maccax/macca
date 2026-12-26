@@ -20,7 +20,7 @@ IsPedEvasiveDiving(ped: Ped): (boolean, Entity)
 
 ## Returns
 
-- `active` (boolean): True if an evasive dive and writes the entity being evaded is detected, otherwise false.
+- `active` (boolean): True while the ped dives out of the way of something, otherwise false.
 - `outEntity` (Entity): Entity being avoided if known, otherwise zero.
 
 ## Notes

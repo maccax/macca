@@ -17,7 +17,7 @@ Unnamed_14355(ped: Ped, duration: number): void
 ## Parameters
 
 - `ped` (Ped): Ped whose component is accessed.
-- `duration` (number): Single-precision value. Its unit and bounds are unknown. Observed: -1.
+- `duration` (number): Single-precision value. Its unit and bounds are unknown. Seen in the game: -1.
 
 ## Returns
 

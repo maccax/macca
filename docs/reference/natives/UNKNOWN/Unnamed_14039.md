@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14039
 
-Returns the inverse of a shared state flag. The event represented by that flag is unresolved.
+Returns the inverse of a shared state flag. The event represented by that flag is not known yet.
 
 ```lua
 Unnamed_14039(): boolean

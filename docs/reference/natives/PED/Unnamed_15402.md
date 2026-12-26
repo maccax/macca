@@ -17,7 +17,7 @@ Unnamed_15402(ped: Ped, secondPed: Ped): boolean
 ## Parameters
 
 - `ped` (Ped): Ped whose component is accessed.
-- `secondPed` (Ped): Live entity reference. Its subtype is unconfirmed.
+- `secondPed` (Ped): Live entity reference. Its subtype is not confirmed yet.
 
 ## Returns
 

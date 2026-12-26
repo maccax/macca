@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14509
 
-Reads a floating-point property of a vehicle component. A missing component returns zero. Its unit remains unresolved.
+Reads a floating-point property of a vehicle component. A missing component returns zero. Its unit is not known yet.
 
 ```lua
 Unnamed_14509(vehicle: Vehicle): number
@@ -20,6 +20,6 @@ Unnamed_14509(vehicle: Vehicle): number
 
 ## Returns
 
-Single-precision result. Units are unresolved.
+Single-precision result. Units are not known yet.
 
 Nobody knows its real name yet: `Unnamed_14509` is a placeholder. An idea? Open an issue.

@@ -17,8 +17,8 @@ ModifyInfiniteTrailVision(playerPed: Ped, abilitySlot: integer, enabled: boolean
 ## Parameters
 
 - `playerPed` (Ped): World ped controlled by the player. Use PlayerPedId().
-- `abilitySlot` (integer): Index of a special-ability slot on the player ped. Only use a known slot. Observed values include 0, 1.
-- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Observed values include false, true.
+- `abilitySlot` (integer): Index of a special-ability slot on the player ped. Only use a known slot. Seen in the game: 0, 1.
+- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Seen in the game: false, true.
 
 ## Returns
 

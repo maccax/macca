@@ -17,7 +17,7 @@ Unnamed_13819(vehicle: Vehicle, index: uint32): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle whose component is accessed.
-- `index` (uint32): Vehicle component index, 0 through 32 inclusive. Larger values skip processing. Observed values (0, 14).
+- `index` (uint32): Vehicle component index, 0 through 32 inclusive. Larger values skip processing. Seen in the game: 0, 14.
 
 ## Returns
 

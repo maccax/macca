@@ -16,7 +16,7 @@ Unnamed_13714(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0, 1.
+- `enabled` (boolean): Selects the state to apply, true or false. Seen in the game: 0, 1.
 
 ## Returns
 

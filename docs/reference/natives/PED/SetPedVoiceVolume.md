@@ -17,7 +17,7 @@ SetPedVoiceVolume(ped: Ped, volume: number): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `volume` (number): Voice volume level. The unit and maximum remain unconfirmed. Observed values include 10, 1.
+- `volume` (number): Voice volume level. The unit and maximum are not confirmed yet. Seen in the game: 10, 1.
 
 ## Returns
 

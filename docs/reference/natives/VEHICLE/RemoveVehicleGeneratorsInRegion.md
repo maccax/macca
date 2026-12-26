@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. How long the regional removal lasts is unconfirmed.
+Client only. How long the regional removal lasts is not confirmed yet.
 
 ## Example
 

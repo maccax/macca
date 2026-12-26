@@ -20,7 +20,7 @@ NetworkGetGamerHandleDetails(handle: bytes[16]): bytes[56]
 
 ## Returns
 
-- `details` (bytes[56]): details
+- `details` (bytes[56]): Not described yet.
 
 ## Notes
 

@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_15031
 
-Resolves the entity before passing caller-owned data to a component update. The layout of that data is unresolved.
+Resolves the entity before passing caller-owned data to a component update. The layout of that data is not known yet.
 
 ```lua
 Unnamed_15031(entity: Entity, data: input buffer): void
@@ -17,7 +17,7 @@ Unnamed_15031(entity: Entity, data: input buffer): void
 ## Parameters
 
 - `entity` (Entity): World entity reference.
-- `data` (input buffer): Payload supplied by the caller. Its complete field layout is unresolved.
+- `data` (input buffer): Payload supplied by the caller. Its complete field layout is not known yet.
 
 ## Returns
 

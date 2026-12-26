@@ -17,7 +17,7 @@ BlipRemoveModifier(blip: integer, modifierHash: Hash): boolean
 ## Parameters
 
 - `blip` (integer): Handle of a map marker, as returned when a marker is created.
-- `modifierHash` (Hash): Name key of a map-marker modifier. Observed examples include 0x9EA8A46C, 0x00000000, 0xB946AEF0, 0x9573EE81, 0x5CB9A684, 0x589CBAB2, 0xC45132D4, 0x72A03928, 0x23380028.
+- `modifierHash` (Hash): Name key of a map-marker modifier. Seen in the game: 0x9EA8A46C, 0x00000000, 0xB946AEF0, 0x9573EE81, 0x5CB9A684, 0x589CBAB2, 0xC45132D4, 0x72A03928, 0x23380028.
 
 ## Returns
 

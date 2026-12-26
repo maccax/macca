@@ -21,7 +21,7 @@ TryGetSpatialQueryResultByIndex(queryId: integer, index: integer): (boolean, byt
 
 ## Returns
 
-- `result` (boolean): 64-byte output buffer aligned to 16 bytes.
+- `result` (boolean): What it says is not confirmed yet: true, most likely, when there is a result at this index.
 - `result` (bytes[64]): 64-byte output buffer aligned to 16 bytes.
 
 ## Notes

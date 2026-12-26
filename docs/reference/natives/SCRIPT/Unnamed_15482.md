@@ -16,8 +16,8 @@ Unnamed_15482(firstId: integer, secondId: integer, descriptor: input pointer): b
 
 ## Parameters
 
-- `firstId` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
-- `secondId` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
+- `firstId` (integer): Signed 32-bit integer in position 1. What exactly it is for is not known yet.
+- `secondId` (integer): Signed 32-bit integer in position 2. What exactly it is for is not known yet.
 - `descriptor` (input pointer): Data supplied by the caller. Its layout must be established. The observed memory access extends at least 8 bytes from the base.
 
 ## Returns

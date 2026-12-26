@@ -18,7 +18,7 @@ SetPlayerGreetDisabledForPed(ped: Ped, player: uint32, durationMs: integer): voi
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `player` (uint32): Local player index returned by GetPlayerIndex().
-- `durationMs` (integer): Duration in milliseconds. Observed values include 0.
+- `durationMs` (integer): Duration in milliseconds. Seen in the game: 0.
 
 ## Returns
 

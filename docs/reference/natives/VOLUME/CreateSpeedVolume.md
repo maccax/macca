@@ -16,7 +16,7 @@ CreateSpeedVolume(...): unavailable
 
 ## Parameters
 
-- Argument roles are unresolved.
+- Argument roles are not known yet.
 
 ## Returns
 

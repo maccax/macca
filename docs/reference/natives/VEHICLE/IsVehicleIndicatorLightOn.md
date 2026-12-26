@@ -17,7 +17,7 @@ IsVehicleIndicatorLightOn(vehicle: Vehicle, side: boolean): boolean
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or change.
-- `side` (boolean): Same side as the turn signal control. Side order is unconfirmed.
+- `side` (boolean): Same side as the turn signal control. Side order is not confirmed yet.
 
 ## Returns
 

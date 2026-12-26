@@ -17,7 +17,7 @@ GetDefaultItemSlotInfo(itemHash: Hash, parentItemHash: Hash, reserved: integer =
 ## Parameters
 
 - `itemHash` (Hash): Item definition key. Use the registered name or its 32-bit hash.
-- `parentItemHash` (Hash): Catalogue key of the receiving parent item. Its category provides the candidate slots. Observed literals include 0xD74179C5.
+- `parentItemHash` (Hash): Catalogue key of the receiving parent item. Its category provides the candidate slots. Seen in the game: 0xD74179C5.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns

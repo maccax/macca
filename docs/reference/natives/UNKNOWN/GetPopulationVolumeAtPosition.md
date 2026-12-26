@@ -8,7 +8,7 @@ confidence: probable
 
 # GetPopulationVolumeAtPosition
 
-Looks up a population volume ID at a position and returns zero if none is found. Selection among overlapping volumes is unconfirmed.
+Looks up a population volume ID at a position and returns zero if none is found. Selection among overlapping volumes is not confirmed yet.
 
 ```lua
 GetPopulationVolumeAtPosition(position: vector3): uint32
@@ -20,7 +20,7 @@ GetPopulationVolumeAtPosition(position: vector3): uint32
 
 ## Returns
 
-Looks up a population volume ID at a position and returns zero if none is found. Selection among overlapping volumes is unconfirmed.
+Looks up a population volume ID at a position and returns zero if none is found. Selection among overlapping volumes is not confirmed yet.
 
 ## Notes
 

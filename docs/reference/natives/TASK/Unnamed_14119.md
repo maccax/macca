@@ -16,7 +16,7 @@ Unnamed_14119(arg1: bytes[16]): void
 
 ## Parameters
 
-- `arg1` (bytes[16]): Opaque by-value data in position 1. Its exact role is unresolved.
+- `arg1` (bytes[16]): Opaque by-value data in position 1. What exactly it is for is not known yet.
 
 ## Returns
 

@@ -16,7 +16,7 @@ GetTargetFrameRate(): integer
 
 ## Returns
 
-Computes an integer interval by dividing a fixed timing scale by the current rate.
+The target frame rate, in whole frames per second.
 
 ## Notes
 

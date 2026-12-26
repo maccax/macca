@@ -17,7 +17,7 @@ Unnamed_14689(vehicle: Vehicle, propertyKey: Hash): boolean
 ## Parameters
 
 - `vehicle` (Vehicle): Current vehicle handle.
-- `propertyKey` (Hash): 32-bit key. The recognized set is unresolved.
+- `propertyKey` (Hash): 32-bit key. The complete list is not known yet.
 
 ## Returns
 

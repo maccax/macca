@@ -17,8 +17,8 @@ PlaceObjectOnGroundProperly(object: Object, groundOption: boolean = false, secon
 ## Parameters
 
 - `object` (Object): Handle of the world object. Fragment operations require a destructible object.
-- `groundOption` (boolean): Ground placement switch. The independent effect is unconfirmed.
-- `secondGroundOption` (boolean): Ground placement switch. The independent effect is unconfirmed.
+- `groundOption` (boolean): Ground placement switch. The independent effect is not confirmed yet.
+- `secondGroundOption` (boolean): Ground placement switch. The independent effect is not confirmed yet.
 
 ## Returns
 

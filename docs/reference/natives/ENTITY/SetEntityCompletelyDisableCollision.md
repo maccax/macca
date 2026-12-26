@@ -17,8 +17,8 @@ SetEntityCompletelyDisableCollision(entity: Entity, collisionEnabled: boolean, k
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `collisionEnabled` (boolean): True enables collision handling. False disables it. Observed values (0, 1).
-- `keepPhysics` (boolean): When disabling collision on an object, true preserves the active physics component. False allows it to be deactivated. Observed values (0).
+- `collisionEnabled` (boolean): True enables collision handling. False disables it. Seen in the game: 0, 1.
+- `keepPhysics` (boolean): When disabling collision on an object, true preserves the active physics component. False allows it to be deactivated. Seen in the game: 0.
 
 ## Returns
 

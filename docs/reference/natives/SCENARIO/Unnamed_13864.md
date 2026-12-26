@@ -21,8 +21,8 @@ Unnamed_13864(object: Entity, options: bytes[216]): (boolean, bytes[16])
 
 ## Returns
 
-- `result` (boolean): result
-- `output` (bytes[16]): output
+- `result` (boolean): Not described yet.
+- `output` (bytes[16]): Not described yet.
 
 ## Notes
 

@@ -18,15 +18,15 @@ TaskUseScenarioPoint(ped: Ped, scenarioPoint: Entity, scenarioMode: integer, dur
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `scenarioPoint` (Entity): Scenario point handle from a scenario search. Only the first 64-bit word is read.
-- `scenarioMode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
-- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Observed values include 0.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `optionB` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `optionC` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed. Observed values include 0.
-- `optionD` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `blend` (number): Blend setting for the transition. The scale depends on the task. Observed values include 0, -1.
-- `optionE` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `optionF` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `scenarioMode` (integer): Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
+- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Seen in the game: 0.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+- `optionB` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+- `optionC` (integer): Selector for this operation. The mapping from codes to behaviours is not confirmed yet. Seen in the game: 0.
+- `optionD` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+- `blend` (number): Blend setting for the transition. The scale depends on the task. Seen in the game: 0, -1.
+- `optionE` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+- `optionF` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

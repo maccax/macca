@@ -16,7 +16,7 @@ SwitchState(): integer
 
 ## Returns
 
-Player switch phase code. Values are compared with 0, 1, 2 and 5. Phase names are unconfirmed.
+Where the change of character is, as a code. Values are compared with 0, 1, 2 and 5. Phase names are not confirmed yet.
 
 ## Notes
 

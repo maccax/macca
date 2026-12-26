@@ -20,6 +20,6 @@ Unnamed_14433(doorId: int64): number
 
 ## Returns
 
-Single-precision result. Units are unresolved.
+Single-precision result. Units are not known yet.
 
 Nobody knows its real name yet: `Unnamed_14433` is a placeholder. An idea? Open an issue.

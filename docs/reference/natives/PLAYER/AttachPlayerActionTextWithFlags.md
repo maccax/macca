@@ -16,7 +16,7 @@ AttachPlayerActionTextWithFlags(actionId: uint32, textObject: int64, selector: i
 
 ## Parameters
 
-- `actionId` (uint32): Identifier of the action being processed. Unsigned integer input. Its valid application range is unresolved.
+- `actionId` (uint32): Identifier of the action being processed. Unsigned integer input. Which values are valid is not known yet.
 - `textObject` (int64): Managed reference to localized text.
 - `selector` (integer): Nonzero key to attach to the text.
 - `flags` (integer): Options stored alongside the text.

@@ -16,7 +16,7 @@ GetWindSpeed(): number
 
 ## Returns
 
-Nonnegative wind-vector magnitude. Physical speed units are unconfirmed.
+Nonnegative wind-vector magnitude. Physical speed units are not confirmed yet.
 
 ## Notes
 

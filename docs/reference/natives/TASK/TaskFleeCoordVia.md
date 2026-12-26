@@ -19,8 +19,8 @@ TaskFleeCoordVia(ped: Ped, position: vector3, viaPosition: vector3, fleeMode: in
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `position` (vector3): World position in x, y, z order.
 - `viaPosition` (vector3): Intermediate world position on the escape route.
-- `fleeMode` (integer): Selector for the flee behaviour. Mode meanings are unconfirmed. Observed values include 0, 17.
-- `fleeFlags` (int64): 64-bit mask defining options for the flee task. Zero leaves all these bits clear. Observed values include 0.
+- `fleeMode` (integer): Selector for the flee behaviour. Mode meanings are not confirmed yet. Seen in the game: 0, 17.
+- `fleeFlags` (int64): 64-bit mask defining options for the flee task. Zero leaves all these bits clear. Seen in the game: 0.
 
 ## Returns
 

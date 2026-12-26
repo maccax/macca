@@ -16,8 +16,8 @@ Unnamed_15344(arg1: bytes[16], arg2: integer): void
 
 ## Parameters
 
-- `arg1` (bytes[16]): The purpose of this input is unresolved.
-- `arg2` (integer): The purpose of this input is unresolved.
+- `arg1` (bytes[16]): What it is for is not known yet.
+- `arg2` (integer): What it is for is not known yet.
 
 ## Returns
 

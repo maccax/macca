@@ -20,8 +20,8 @@ Unnamed_14860(entryId: integer): (int64, bytes[16])
 
 ## Returns
 
-- `result` (int64): result
-- `result` (bytes[16]): result
+- `result` (int64): Not described yet.
+- `result` (bytes[16]): Not described yet.
 
 ## Notes
 

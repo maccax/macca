@@ -17,7 +17,7 @@ SetEntityInvincible(entity: Entity, invincible: boolean): void
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `invincible` (boolean): True requests invincibility. False clears the request. Observed values (0, 1).
+- `invincible` (boolean): True requests invincibility. False clears the request. Seen in the game: 0, 1.
 
 ## Returns
 

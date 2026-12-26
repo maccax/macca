@@ -17,7 +17,7 @@ Unnamed_15443(incidentId: integer, enabled: boolean): void
 ## Parameters
 
 - `incidentId` (integer): Incident identifier to resolve.
-- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
+- `enabled` (boolean): Switch passed to the operation, exact effect not confirmed yet.
 
 ## Returns
 

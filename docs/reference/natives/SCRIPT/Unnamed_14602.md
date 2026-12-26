@@ -16,8 +16,8 @@ Unnamed_14602(descriptor: bytes[16], context: int64): void
 
 ## Parameters
 
-- `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is unresolved.
-- `context` (int64): 64-bit word. Its role or range is unresolved.
+- `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is not known yet.
+- `context` (int64): 64-bit word. Its role or range is not known yet.
 
 ## Returns
 

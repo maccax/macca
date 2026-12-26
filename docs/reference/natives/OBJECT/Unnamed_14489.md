@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14489
 
-Tests an object with two internal options enabled. An unresolved object yields false.
+Tests an object with two internal options enabled. An object that does not exist yields false.
 
 ```lua
 Unnamed_14489(object: Object): boolean

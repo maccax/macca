@@ -24,7 +24,7 @@ Submersion level. A missing entity gives 0. A value of 1 is used in the full-sub
 
 ## Notes
 
-Client only. The interpolation and bounds between the observed endpoints remain unconfirmed.
+Client only. The interpolation and bounds between the observed endpoints are not confirmed yet.
 
 ## Example
 

@@ -16,11 +16,11 @@ Unnamed_13843(arg1: int64, arg2: integer): unknown
 
 ## Parameters
 
-- `arg1` (int64): 64-bit value. Its interpretation is unconfirmed.
-- `arg2` (integer): 32-bit integer. Its domain is unconfirmed.
+- `arg1` (int64): 64-bit value. Its interpretation is not confirmed yet.
+- `arg2` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 
-The return representation is unresolved.
+The return representation is not known yet.
 
 Nobody knows its real name yet: `Unnamed_13843` is a placeholder. An idea? Open an issue.

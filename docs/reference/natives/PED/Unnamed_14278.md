@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14278
 
-Tests a relation between a ped and a second entity. Callers pass another ped around hearing and visibility checks. The particular sense tested is unresolved.
+Tests a relation between a ped and a second entity. Callers pass another ped around hearing and visibility checks. The particular sense tested is not known yet.
 
 ```lua
 Unnamed_14278(firstPed: Entity, targetEntity: Entity): boolean

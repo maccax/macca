@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14580
 
-Rebuilds or clears part of a keyed collection. Its externally visible effect is unresolved.
+Rebuilds or clears part of a keyed collection. Its externally visible effect is not known yet.
 
 ```lua
 Unnamed_14580(recordId: integer): void
@@ -16,7 +16,7 @@ Unnamed_14580(recordId: integer): void
 
 ## Parameters
 
-- `recordId` (integer): Identifier used to select the record. Signed 32-bit input. Its valid application range is unresolved.
+- `recordId` (integer): Identifier used to select the record. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

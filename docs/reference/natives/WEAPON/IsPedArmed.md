@@ -17,7 +17,7 @@ IsPedArmed(ped: Ped, weaponFlags: uint32): boolean
 ## Parameters
 
 - `ped` (Ped): Ped to act on or inspect. Use a current world ped handle.
-- `weaponFlags` (uint32): Weapon class bitmask. 7 selects all three tested classes. Individual bits are unconfirmed.
+- `weaponFlags` (uint32): Weapon class bitmask. 7 selects all three tested classes. Individual bits are not confirmed yet.
 
 ## Returns
 

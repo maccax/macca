@@ -16,8 +16,8 @@ Unnamed_15455(data: bytes[16], threadId: integer): void
 
 ## Parameters
 
-- `data` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `threadId` (integer): 32-bit integer. Its domain is unconfirmed.
+- `data` (bytes[16]): Packed record. The field layout is not confirmed yet.
+- `threadId` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

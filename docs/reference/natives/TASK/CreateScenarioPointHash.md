@@ -17,11 +17,11 @@ CreateScenarioPointHash(requestedPoint: ScenarioPoint, scenarioHash: Hash, posit
 ## Parameters
 
 - `requestedPoint` (ScenarioPoint): Optional point identity. Pass 0 to request a new point. An already registered identity is rejected.
-- `scenarioHash` (Hash): 32-bit identifier of a scenario type. Observed values include 0xA98783F1, 604595446, 878747052.
+- `scenarioHash` (Hash): 32-bit identifier of a scenario type. Seen in the game: 0xA98783F1, 604595446, 878747052.
 - `position` (vector3): World position in x, y, z order.
 - `heading` (number): Target heading in the game's angular convention, in degrees.
-- `range` (number): Range setting for this task. Special negative values may be task-specific. Observed values include -1, 0.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `range` (number): Range setting for this task. Special negative values may be task-specific. Seen in the game: -1, 0.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

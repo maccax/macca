@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14650
 
-Applies a scalar setting to a component reached through the ped. Its gameplay meaning is unresolved.
+Applies a scalar setting to a component reached through the ped. What it means in the game is not known yet.
 
 ```lua
 Unnamed_14650(ped: Ped, value: number): void

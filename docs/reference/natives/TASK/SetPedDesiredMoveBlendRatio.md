@@ -17,7 +17,7 @@ SetPedDesiredMoveBlendRatio(ped: Ped, moveBlendRatio: number): void
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait. Observed values include 3, 1.0.
+- `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait. Seen in the game: 3, 1.0.
 
 ## Returns
 

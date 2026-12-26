@@ -16,7 +16,7 @@ Unnamed_13887(key: integer, option: uint32): boolean
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
 - `option` (uint32): Unsigned 32-bit value.
 
 ## Returns

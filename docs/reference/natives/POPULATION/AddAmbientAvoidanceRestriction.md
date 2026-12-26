@@ -19,10 +19,10 @@ AddAmbientAvoidanceRestriction(volumeId: integer, includeFlags: uint32, excludeF
 - `volumeId` (integer): Existing volume identifier for the population restriction.
 - `includeFlags` (uint32): Population inclusion mask. Only the low 29 bits are retained.
 - `excludeFlags` (uint32): Population exclusion mask. Only the low 29 bits are retained.
-- `restrictionKey` (integer): Optional restriction lookup key. Zero omits the lookup. The key list is unconfirmed.
-- `firstFilter` (integer): Filter value passed to a separate population restriction filter. The accepted values are unconfirmed.
-- `secondFilter` (integer): Filter value passed to a separate population restriction filter. The accepted values are unconfirmed.
-- `restrictionMode` (integer): Mode used to create the restriction entry. Zero occurs. Other modes are unconfirmed.
+- `restrictionKey` (integer): Optional restriction lookup key. Zero omits the lookup. The key list is not confirmed yet.
+- `firstFilter` (integer): Filter value passed to a separate population restriction filter. The accepted values are not confirmed yet.
+- `secondFilter` (integer): Filter value passed to a separate population restriction filter. The accepted values are not confirmed yet.
+- `restrictionMode` (integer): Mode used to create the restriction entry. Zero occurs. Other modes are not confirmed yet.
 
 ## Returns
 

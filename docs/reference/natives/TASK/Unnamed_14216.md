@@ -17,8 +17,8 @@ Unnamed_14216(ped: Ped, alternate: boolean, position: vector3): void
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `alternate` (boolean): True selects 28. False selects 39. Observed values (1, 0).
-- `position` (vector3): Three floating-point coordinates. Three maximum finite floats omit the position. The coordinate frame is unresolved.
+- `alternate` (boolean): True selects 28. False selects 39. Seen in the game: 1, 0.
+- `position` (vector3): Three floating-point coordinates. Three maximum finite floats omit the position. The coordinate frame is not known yet.
 
 ## Returns
 

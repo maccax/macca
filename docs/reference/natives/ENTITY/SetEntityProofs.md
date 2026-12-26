@@ -17,8 +17,8 @@ SetEntityProofs(entity: Entity, proofMask: integer, extraProof: boolean): void
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `proofMask` (integer): 32-bit combination of damage protections. Use a known mask or read the current mask before editing. 2 is fire; the others are not confirmed. Observed values (0, 98, 2, 55).
-- `extraProof` (boolean): Controls one additional protection independently of the packed mask. Observed values (0, 1).
+- `proofMask` (integer): 32-bit combination of damage protections. Use a known mask or read the current mask before editing. 2 is fire; the others are not confirmed. Seen in the game: 0, 98, 2, 55.
+- `extraProof` (boolean): Controls one additional protection independently of the packed mask. Seen in the game: 0, 1.
 
 ## Returns
 

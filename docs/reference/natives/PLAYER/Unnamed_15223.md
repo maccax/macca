@@ -16,7 +16,7 @@ Unnamed_15223(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 0, 1.
+- `enabled` (boolean): True requests the enabled state and false the disabled state. Seen in the game: 0, 1.
 
 ## Returns
 

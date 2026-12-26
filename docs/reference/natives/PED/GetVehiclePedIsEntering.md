@@ -17,7 +17,7 @@ GetVehiclePedIsEntering(ped: Ped, targetFilter: boolean): Vehicle
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `targetFilter` (boolean): Switch passed to the entering-vehicle lookup. Both states occur. Its exact target distinction is unconfirmed. Observed values include false, true.
+- `targetFilter` (boolean): Switch passed to the entering-vehicle lookup. Both states occur. Its exact target distinction is not confirmed yet. Seen in the game: false, true.
 
 ## Returns
 

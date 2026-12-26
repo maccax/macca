@@ -16,13 +16,13 @@ Unnamed_15032(source: script reference, firstFilter: script reference, firstKey:
 
 ## Parameters
 
-- `source` (script reference): Memory layout or ownership is unresolved.
-- `firstFilter` (script reference): Memory layout or ownership is unresolved.
-- `firstKey` (integer): 32-bit integer. The valid domain is unresolved.
-- `secondKey` (integer): 32-bit integer. The valid domain is unresolved.
-- `secondFilter` (script reference): Memory layout or ownership is unresolved.
-- `output` (script reference): Caller-owned writable output. Its complete layout is unresolved.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 0.
+- `source` (script reference): Memory layout or ownership is not known yet.
+- `firstFilter` (script reference): Memory layout or ownership is not known yet.
+- `firstKey` (integer): 32-bit integer. Which values are valid is not known yet.
+- `secondKey` (integer): 32-bit integer. Which values are valid is not known yet.
+- `secondFilter` (script reference): Memory layout or ownership is not known yet.
+- `output` (script reference): Caller-owned writable output. Its complete layout is not known yet.
+- `enabled` (boolean): True requests the enabled state and false the disabled state. Seen in the game: 0.
 
 ## Returns
 

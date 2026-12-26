@@ -20,7 +20,7 @@ GetTrainCarriageTrailerNumber(vehicle: Vehicle): integer
 
 ## Returns
 
-The train carriage's trailer number.
+The number of vehicles in the train, the first one included; 0 when there is no such train.
 
 ## Notes
 

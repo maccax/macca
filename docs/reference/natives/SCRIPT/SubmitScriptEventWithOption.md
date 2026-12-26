@@ -18,7 +18,7 @@ SubmitScriptEventWithOption(payload: input buffer, typeInfo: event type descript
 
 - `payload` (input buffer): Data laid out according to the supplied event type.
 - `typeInfo` (event type descriptor): Type descriptor supplying the public type code and the payload size.
-- `submitOption` (integer): Zero selects an additional current-script lookup. Its purpose is unresolved.
+- `submitOption` (integer): Zero selects an additional current-script lookup. Its purpose is not known yet.
 
 ## Returns
 

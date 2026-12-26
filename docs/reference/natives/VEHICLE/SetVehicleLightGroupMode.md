@@ -19,7 +19,7 @@ SetVehicleLightGroupMode(vehicle: Vehicle, groupIndex: uint32, itemIndex: uint32
 - `vehicle` (Vehicle): Vehicle affected by the command.
 - `groupIndex` (uint32): Group from 0 through 3.
 - `itemIndex` (uint32): Selection from 0 through 2, replaced by zero above that range.
-- `value` (integer): 32-bit integer. Its domain is unconfirmed.
+- `value` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

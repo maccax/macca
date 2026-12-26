@@ -18,7 +18,7 @@ Unnamed_14117(entity: Entity, slot: uint32, value: integer): void
 
 - `entity` (Entity): Entity whose component or state is accessed.
 - `slot` (uint32): Property slot, from 0 to 3 inclusive.
-- `value` (integer): 32-bit integer. The valid domain is unresolved.
+- `value` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

@@ -18,8 +18,8 @@ StartEntityFire(entity: Entity, fireScale: number, boneIndex: integer, fireFlags
 
 - `entity` (Entity): Existing world entity whose fire state is being inspected or changed.
 - `fireScale` (number): Not a duration: 1.0 and 3.0 give the same fire. Its role is not known.
-- `boneIndex` (integer): Likely bone index. Only zero has been observed and the role is unconfirmed.
-- `fireFlags` (uint32): Fire behaviour mask. Zero sets no optional bits. The individual gameplay effects are unconfirmed.
+- `boneIndex` (integer): Likely bone index. Only zero has been observed and the role is not confirmed yet.
+- `fireFlags` (uint32): Fire behaviour mask. Zero sets no optional bits. The individual gameplay effects are not confirmed yet.
 
 ## Returns
 

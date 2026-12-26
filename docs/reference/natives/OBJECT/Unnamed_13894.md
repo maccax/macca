@@ -16,7 +16,7 @@ Unnamed_13894(descriptor: bytes[16], enabled: boolean): boolean
 
 ## Parameters
 
-- `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is unresolved.
+- `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is not known yet.
 - `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns

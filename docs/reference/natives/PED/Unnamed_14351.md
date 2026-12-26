@@ -17,7 +17,7 @@ Unnamed_14351(ped: Ped, mask: uint32): void
 ## Parameters
 
 - `ped` (Ped): Current ped handle.
-- `mask` (uint32): Each set bit selects one flag to change. Observed values: 4.
+- `mask` (uint32): Each set bit selects one flag to change. Seen in the game: 4.
 
 ## Returns
 

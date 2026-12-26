@@ -17,7 +17,7 @@ SetCorpseRagdollFriction(ped: Ped, friction: number): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `friction` (number): Friction coefficient for the body. Its accepted range is unconfirmed.
+- `friction` (number): Friction coefficient for the body. Its accepted range is not confirmed yet.
 
 ## Returns
 

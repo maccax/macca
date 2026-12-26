@@ -16,9 +16,9 @@ Unnamed_15153(selector: integer, index: integer, enabled: boolean): managed refe
 
 ## Parameters
 
-- `selector` (integer): Selects a variant or field for this operation. Observed values: 1.
-- `index` (integer): Index into the selected sequence. The upper bound depends on the sequence. Observed values: 0.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 0.
+- `selector` (integer): Selects a variant or field for this operation. Seen in the game: 1.
+- `index` (integer): Index into the selected sequence. The upper bound depends on the sequence. Seen in the game: 0.
+- `enabled` (boolean): True requests the enabled state and false the disabled state. Seen in the game: 0.
 
 ## Returns
 

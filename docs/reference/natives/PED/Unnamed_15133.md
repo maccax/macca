@@ -17,7 +17,7 @@ Unnamed_15133(ped: Ped, includeSecondary: boolean): boolean
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
-- `includeSecondary` (boolean): Boolean in position 2. Its exact role is unresolved. Observed values (1, 0).
+- `includeSecondary` (boolean): Boolean in position 2. What exactly it is for is not known yet. Seen in the game: 1, 0.
 
 ## Returns
 

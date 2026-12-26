@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14953
 
-Sets a floating-point field on the fishing task associated with the subject. Values observed include a quantity divided by 100. The field's exact purpose is unresolved.
+Sets a floating-point field on the fishing task associated with the subject. Values observed include a quantity divided by 100. The field's exact purpose is not known yet.
 
 ```lua
 Unnamed_14953(entity: Entity, amount: number): void
@@ -17,7 +17,7 @@ Unnamed_14953(entity: Entity, amount: number): void
 ## Parameters
 
 - `entity` (Entity): World entity to resolve.
-- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are unresolved.
+- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are not known yet.
 
 ## Returns
 

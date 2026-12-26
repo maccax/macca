@@ -16,7 +16,7 @@ IsPlayerActionAvailable(actionId: uint32, requireActive: boolean): boolean
 
 ## Parameters
 
-- `actionId` (uint32): Identifier of the action being processed. Unsigned integer input. Its valid application range is unresolved.
+- `actionId` (uint32): Identifier of the action being processed. Unsigned integer input. Which values are valid is not known yet.
 - `requireActive` (boolean): Also requires an active action and additional context checks.
 
 ## Returns

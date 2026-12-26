@@ -8,7 +8,7 @@ confidence: verified
 
 # EvaluateNormalizedEasingCurve
 
-Clamps the weight to 0-1 and evaluates the selected curve. Curve 0 returns the clamped weight unchanged. The full set of permitted indices is unresolved.
+Clamps the weight to 0-1 and evaluates the selected curve. Curve 0 returns the clamped weight unchanged. The full set of permitted indices is not known yet.
 
 ```lua
 EvaluateNormalizedEasingCurve(curveIndex: uint32, fraction: number): number

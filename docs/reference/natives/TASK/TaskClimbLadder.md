@@ -17,11 +17,11 @@ TaskClimbLadder(ped: Ped, speed: number, optionA: boolean, optionB: boolean, cli
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `optionB` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `climbTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
-- `optionC` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+- `optionB` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+- `climbTuning` (number): Numeric tuning value for this action. Its unit and limits are not confirmed yet.
+- `optionC` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 - `ladderData` (bytes[16]): Inline 16-byte record. Field meanings and initialisation requirements are only partly known.
 
 ## Returns

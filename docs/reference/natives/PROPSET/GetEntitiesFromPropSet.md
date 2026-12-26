@@ -20,7 +20,7 @@ GetEntitiesFromPropSet(propSet: Entity, itemSet: integer, modelId: Model, filter
 - `itemSet` (integer): Destination item-set handle created by the caller. The query appends matches.
 - `modelId` (Model): Model name, or its hash (GetHashKey).
 - `filterOptionA` (boolean): Selects a separate member-enumeration path. A model ID of zero omits the model filter.
-- `filterOptionB` (boolean): Enables a temporary query mode only if filterOptionA is false. Its effect on membership is unconfirmed.
+- `filterOptionB` (boolean): Enables a temporary query mode only if filterOptionA is false. Its effect on membership is not confirmed yet.
 
 ## Returns
 

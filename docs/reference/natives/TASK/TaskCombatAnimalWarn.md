@@ -18,7 +18,7 @@ TaskCombatAnimalWarn(ped: Ped, targetPed: Ped, mode: integer): void
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `targetPed` (Ped): Other character serving as the target.
-- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
 
 ## Returns
 

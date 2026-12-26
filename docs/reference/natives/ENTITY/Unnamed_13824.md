@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_13824
 
-Resolves an entity and associates a numeric record with its component in the current script context. The four float units are unresolved.
+Resolves an entity and associates a numeric record with its component in the current script context. The four float units are not known yet.
 
 ```lua
 Unnamed_13824(recordId: uint32, entity: Entity, value: number, selector: integer, firstValue: number, secondValue: number, thirdValue: number): void
@@ -18,11 +18,11 @@ Unnamed_13824(recordId: uint32, entity: Entity, value: number, selector: integer
 
 - `recordId` (uint32): Identifier of the record to resolve.
 - `entity` (Entity): World entity reference.
-- `value` (number): Value supplied to the operation. Its domain is unresolved.
+- `value` (number): Value supplied to the operation. Which values are valid is not known yet.
 - `selector` (integer): Code selecting an entry, mode or field.
-- `firstValue` (number): First numeric input. Its unit is unresolved.
-- `secondValue` (number): Second numeric input. Its unit is unresolved.
-- `thirdValue` (number): Third numeric input. Its unit is unresolved.
+- `firstValue` (number): First numeric input. Its unit is not known yet.
+- `secondValue` (number): Second numeric input. Its unit is not known yet.
+- `thirdValue` (number): Third numeric input. Its unit is not known yet.
 
 ## Returns
 

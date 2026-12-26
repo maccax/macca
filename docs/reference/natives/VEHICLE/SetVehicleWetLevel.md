@@ -17,7 +17,7 @@ SetVehicleWetLevel(vehicle: Vehicle, level: number): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `level` (number): Fraction from 0 (none) to 1 (maximum). Observed values include 0.
+- `level` (number): Fraction from 0 (none) to 1 (maximum). Seen in the game: 0.
 
 ## Returns
 

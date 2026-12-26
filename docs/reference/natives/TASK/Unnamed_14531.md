@@ -16,11 +16,11 @@ Unnamed_14531(arg1: bytes[16], arg2: bytes[16], arg3: bytes[16], arg4: integer, 
 
 ## Parameters
 
-- `arg1` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg2` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg3` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg4` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg5` (integer): 32-bit integer. Its domain is unconfirmed.
+- `arg1` (bytes[16]): Packed record. The field layout is not confirmed yet.
+- `arg2` (bytes[16]): Packed record. The field layout is not confirmed yet.
+- `arg3` (bytes[16]): Packed record. The field layout is not confirmed yet.
+- `arg4` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `arg5` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

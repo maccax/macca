@@ -17,7 +17,7 @@ SetBreakoutArchetype(entity: Entity, archetypeKey: integer): integer
 ## Parameters
 
 - `entity` (Entity): World entity being inspected or acted on. Use a current entity handle.
-- `archetypeKey` (integer): Identifier selecting the breakout archetype. Accepted keys are unconfirmed.
+- `archetypeKey` (integer): Identifier selecting the breakout archetype. Accepted keys are not confirmed yet.
 
 ## Returns
 

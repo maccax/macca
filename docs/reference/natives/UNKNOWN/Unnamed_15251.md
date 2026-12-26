@@ -8,7 +8,7 @@ confidence: verified
 
 # Unnamed_15251
 
-Requests an operation on the current shared manager. The affected gameplay state is unresolved.
+Requests an operation on the current shared manager. The affected gameplay state is not known yet.
 
 ```lua
 Unnamed_15251(): void

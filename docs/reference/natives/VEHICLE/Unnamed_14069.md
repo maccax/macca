@@ -17,7 +17,7 @@ Unnamed_14069(vehicle: Vehicle, bypassFilter: boolean): integer
 ## Parameters
 
 - `vehicle` (Vehicle): Handle of the target vehicle. An observed input source supplies a vehicle.
-- `bypassFilter` (boolean): Boolean in position 2. Its exact role is unresolved. Observed values (1, 0).
+- `bypassFilter` (boolean): Boolean in position 2. What exactly it is for is not known yet. Seen in the game: 1, 0.
 
 ## Returns
 

@@ -23,7 +23,7 @@ InventoryEquipItemWithGuid(inventoryId: integer, itemGuid: bytes[16], equipped: 
 
 ## Returns
 
-Inventory transaction result code. The full set of codes is unresolved.
+Inventory transaction result code. The complete list of codes is not known yet.
 
 ## Notes
 

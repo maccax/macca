@@ -8,7 +8,7 @@ confidence: strong
 
 # AddVolumeEntryInt
 
-Adds a 32-bit volume property without overwriting an existing value. Signed interpretation is unconfirmed.
+Adds a 32-bit volume property without overwriting an existing value. Signed interpretation is not confirmed yet.
 
 ```lua
 AddVolumeEntryInt(volumeId: integer, entryKey: Hash, value: integer): boolean
@@ -22,7 +22,7 @@ AddVolumeEntryInt(volumeId: integer, entryKey: Hash, value: integer): boolean
 
 ## Returns
 
-Adds a 32-bit volume property without overwriting an existing value. Signed interpretation is unconfirmed.
+Adds a 32-bit volume property without overwriting an existing value. Signed interpretation is not confirmed yet.
 
 ## Notes
 

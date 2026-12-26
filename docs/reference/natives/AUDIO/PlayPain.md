@@ -17,9 +17,9 @@ PlayPain(ped: Ped, reason: integer, intensity: number, painOption: boolean = fal
 ## Parameters
 
 - `ped` (Ped): Ped whose speech, audio or path state is used. Supply a live ped handle.
-- `reason` (integer): Pain reason selector, 0 through 13 inclusive. The names of the fourteen reasons are unresolved.
-- `intensity` (number): Floating-point strength of the specified effect. Clamping and absolute units are unconfirmed.
-- `painOption` (boolean): Additional pain playback switch. Its effect is unconfirmed.
+- `reason` (integer): Pain reason selector, 0 through 13 inclusive. The names of the fourteen reasons are not known yet.
+- `intensity` (number): Floating-point strength of the specified effect. Clamping and absolute units are not confirmed yet.
+- `painOption` (boolean): Additional pain playback switch. Its effect is not confirmed yet.
 
 ## Returns
 

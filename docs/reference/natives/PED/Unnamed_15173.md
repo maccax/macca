@@ -17,7 +17,7 @@ Unnamed_15173(ped: Ped, checkState: boolean): boolean
 ## Parameters
 
 - `ped` (Ped): Ped whose component is accessed.
-- `checkState` (boolean): Boolean switch. Its effect is unconfirmed.
+- `checkState` (boolean): Boolean switch. Its effect is not confirmed yet.
 
 ## Returns
 

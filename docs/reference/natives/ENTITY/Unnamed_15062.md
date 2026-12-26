@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15062
 
-Reads an integer from a component of the dynamic entity. An unresolved entity yields zero.
+Reads an integer from a component of the dynamic entity. An entity that does not exist yields zero.
 
 ```lua
 Unnamed_15062(entity: Entity): integer
@@ -20,7 +20,7 @@ Unnamed_15062(entity: Entity): integer
 
 ## Returns
 
-An integer from a component of the dynamic entity. An unresolved entity yields zero.
+An integer from a component of the dynamic entity. An entity that does not exist yields zero.
 
 ## Notes
 

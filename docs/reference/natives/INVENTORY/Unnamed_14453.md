@@ -18,11 +18,11 @@ Unnamed_14453(inventoryId: integer, relatedIds: input pointer, firstEntries: inp
 
 - `inventoryId` (integer): Identifies the inventory or entry to resolve.
 - `relatedIds` (input pointer): Counted array of identifiers. The table provides the element stride. The observed memory access extends at least 20 bytes from the base.
-- `firstEntries` (input pointer): First counted array of 12-byte elements. The observed memory access extends at least 12 bytes from the base. Observed values (0).
-- `secondEntries` (input pointer): Second counted array of 12-byte elements. The observed memory access extends at least 12 bytes from the base. Observed values (0).
-- `option` (boolean): Boolean in position 5. Its exact role is unresolved. Observed values (1).
-- `context` (int64): 64-bit value in position 6. Its exact role is unresolved.
-- `selector` (integer): Selects the record to inspect. Observed values (38325, 32091).
+- `firstEntries` (input pointer): First counted array of 12-byte elements. The observed memory access extends at least 12 bytes from the base. Seen in the game: 0.
+- `secondEntries` (input pointer): Second counted array of 12-byte elements. The observed memory access extends at least 12 bytes from the base. Seen in the game: 0.
+- `option` (boolean): Boolean in position 5. What exactly it is for is not known yet. Seen in the game: 1.
+- `context` (int64): 64-bit value in position 6. What exactly it is for is not known yet.
+- `selector` (integer): Selects the record to inspect. Seen in the game: 38325, 32091.
 
 ## Returns
 

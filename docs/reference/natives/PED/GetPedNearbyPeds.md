@@ -18,7 +18,7 @@ GetPedNearbyPeds(ped: Ped, outPeds: inout<Ped[]>, pedFilter: integer): void
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `outPeds` (inout<Ped[]>): Writable collection for ped references. Its capacity and storage must be supplied by the caller.
-- `pedFilter` (integer): Ped category filter for the search. Observed values include 0.
+- `pedFilter` (integer): Ped category filter for the search. Seen in the game: 0.
 
 ## Returns
 

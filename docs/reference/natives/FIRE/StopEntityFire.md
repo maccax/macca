@@ -17,7 +17,7 @@ StopEntityFire(entity: Entity, extinguishOption: boolean = false, otherEntityOpt
 ## Parameters
 
 - `entity` (Entity): Existing world entity whose fire state is being inspected or changed.
-- `extinguishOption` (boolean): Changes the flags applied when extinguishing the entity. false is observed. The visible effect of true is unconfirmed.
+- `extinguishOption` (boolean): Changes the flags applied when extinguishing the entity. false is observed. The visible effect of true is not confirmed yet.
 - `otherEntityOption` (boolean): Secondary extinguishing mode for non-character entities. Both values occur. Characters use their own extinguishing path.
 
 ## Returns

@@ -16,7 +16,7 @@ Unnamed_14682(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+- `enabled` (boolean): Switch passed to the operation. Seen in the game: 1, 0.
 
 ## Returns
 

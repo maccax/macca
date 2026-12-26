@@ -16,7 +16,7 @@ Unnamed_14592(): unknown
 
 ## Returns
 
-The logical result type is unresolved.
+The real type of this result is not known yet.
 
 ## Notes
 

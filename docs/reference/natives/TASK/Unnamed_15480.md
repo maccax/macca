@@ -16,9 +16,9 @@ Unnamed_15480(duration: integer, context: int64, taskToken: integer): int64
 
 ## Parameters
 
-- `duration` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 10000.
+- `duration` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 10000.
 - `context` (int64): Context belonging to the request.
-- `taskToken` (integer): Token issued by the game program for this task type. Observed: 36804.
+- `taskToken` (integer): Token issued by the game program for this task type. Seen in the game: 36804.
 
 ## Returns
 

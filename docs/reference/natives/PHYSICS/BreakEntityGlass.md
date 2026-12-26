@@ -17,10 +17,10 @@ BreakEntityGlass(entity: Entity, impactPoint: vector3, impactScale: number, impa
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `impactPoint` (vector3): Proposed impact point or direction. The reference frame is unconfirmed.
-- `impactScale` (number): Scalar forwarded with the impact. Its unit is unconfirmed.
-- `impactDirection` (vector3): Proposed impact point or direction. The reference frame is unconfirmed.
-- `mode` (integer): Glass effect mode. The available values are unconfirmed.
+- `impactPoint` (vector3): Most likely where the impact is. The reference frame is not confirmed yet.
+- `impactScale` (number): Scalar forwarded with the impact. Its unit is not confirmed yet.
+- `impactDirection` (vector3): Most likely which way the impact goes. The reference frame is not confirmed yet.
+- `mode` (integer): Glass effect mode. The available values are not confirmed yet.
 - `effectOption` (boolean): True enables an additional context around the glass effect.
 
 ## Returns

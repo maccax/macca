@@ -8,7 +8,7 @@ confidence: strong
 
 # GetWeaponRelatedItemHash
 
-Returns an item key associated with the weapon, or zero if its definition is missing. The exact relationship is unconfirmed.
+Returns an item key associated with the weapon, or zero if its definition is missing. The exact relationship is not confirmed yet.
 
 ```lua
 GetWeaponRelatedItemHash(weaponHash: Hash): Hash
@@ -20,7 +20,7 @@ GetWeaponRelatedItemHash(weaponHash: Hash): Hash
 
 ## Returns
 
-Returns an item key associated with the weapon, or zero if its definition is missing. The exact relationship is unconfirmed.
+Returns an item key associated with the weapon, or zero if its definition is missing. The exact relationship is not confirmed yet.
 
 ## Notes
 

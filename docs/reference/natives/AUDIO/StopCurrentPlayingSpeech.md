@@ -17,7 +17,7 @@ StopCurrentPlayingSpeech(ped: Ped, stopMode: integer): void
 ## Parameters
 
 - `ped` (Ped): Ped whose speech, audio or path state is used. Supply a live ped handle.
-- `stopMode` (integer): Speech interruption mode. The effect of other modes is unconfirmed. Observed examples include 0.
+- `stopMode` (integer): Speech interruption mode. The effect of other modes is not confirmed yet. Seen in the game: 0.
 
 ## Returns
 

@@ -17,8 +17,8 @@ SetPedCombatStyleMod(ped: Ped, styleModHash: Hash, duration: number = -1): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `styleModHash` (Hash): Identifier of a combat-style modifier. Observed values include 0x64F125F6, 0x8DF59D30, 0xFC4480F2, 0xCD4C37E0.
-- `duration` (number): Duration in seconds, converted to milliseconds. Nonpositive values give a zero timer. Observed values include -1.
+- `styleModHash` (Hash): Identifier of a combat-style modifier. Seen in the game: 0x64F125F6, 0x8DF59D30, 0xFC4480F2, 0xCD4C37E0.
+- `duration` (number): Duration in seconds, converted to milliseconds. Nonpositive values give a zero timer. Seen in the game: -1.
 
 ## Returns
 

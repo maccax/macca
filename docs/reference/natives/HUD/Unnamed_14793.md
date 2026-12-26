@@ -16,8 +16,8 @@ Unnamed_14793(entryKey: integer, data: bytes[16]): void
 
 ## Parameters
 
-- `entryKey` (integer): 32-bit integer. Its domain is unconfirmed.
-- `data` (bytes[16]): Packed record. The field layout is unconfirmed.
+- `entryKey` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `data` (bytes[16]): Packed record. The field layout is not confirmed yet.
 
 ## Returns
 

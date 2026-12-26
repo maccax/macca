@@ -18,7 +18,7 @@ CreatePedTaskFromPopulationSet(populationSet: Hash, position: vector3, spawnDire
 
 - `populationSet` (Hash): Hash of a valid nonempty population set.
 - `position` (vector3): World position.
-- `spawnDirection` (number): Heading passed to ped creation. Unit unconfirmed.
+- `spawnDirection` (number): Heading passed to ped creation. Unit not confirmed yet.
 - `spawnChoiceA` (boolean): First creation option. Preserve the original request setting.
 - `spawnChoiceB` (boolean): Second creation option. Exact effect unknown.
 - `spawnChoiceC` (boolean): Third creation option, passed independently of the first two.

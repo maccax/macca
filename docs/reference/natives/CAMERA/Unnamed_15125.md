@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15125
 
-Changes two shared settings according to a switch during camera transitions. Duration is unconfirmed.
+Changes two shared settings according to a switch during camera transitions. Duration is not confirmed yet.
 
 ```lua
 Unnamed_15125(enabled: boolean): void

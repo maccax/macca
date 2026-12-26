@@ -17,7 +17,7 @@ Unnamed_14099(ped: Ped, value: integer): void
 ## Parameters
 
 - `ped` (Ped): Current ped handle.
-- `value` (integer): 32-bit integer. The valid domain is unresolved.
+- `value` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

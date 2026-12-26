@@ -20,7 +20,7 @@ GetVehicleEngineHealth(vehicle: Vehicle): number
 
 ## Returns
 
-The health of the engine, from 0 to 1. Also 1 when the vehicle does not exist; 2 is possible when the engine has nothing to measure.
+The health of the engine, from 0 to 1. Also 1 when the vehicle does not exist; 2 is possible when there is nothing to measure.
 
 ## Notes
 

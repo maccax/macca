@@ -19,10 +19,10 @@ SetEntityCoords(entity: Entity, position: vector3, keepTasks: boolean = false, m
 - `entity` (Entity): Current handle of the world entity to inspect or change.
 - `position` (vector3): World position in metres. z is where the bottom of the model goes, not its pivot: see the notes.
 - `keepTasks` (boolean): true: a ped keeps its gesture, its walk and its order through the move. false, the default, ends them: moved at each frame, it never starts a gesture; pushed once while walking, it stops.
-- `moveOptionB` (boolean): Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1, 0).
-- `moveOptionC` (boolean): Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1).
-- `moveOptionD` (boolean): Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1, 0).
-- `placementValue` (number): Additional placement scalar. -1 is used in calls. Its unit and other useful values are unconfirmed. Observed values (-1).
+- `moveOptionB` (boolean): Placement switch forwarded with the move. Its independent effect has not been isolated. Seen in the game: 1, 0.
+- `moveOptionC` (boolean): Placement switch forwarded with the move. Its independent effect has not been isolated. Seen in the game: 1.
+- `moveOptionD` (boolean): Placement switch forwarded with the move. Its independent effect has not been isolated. Seen in the game: 1, 0.
+- `placementValue` (number): Additional placement scalar. -1 is used in calls. Its unit and other useful values are not confirmed yet. Seen in the game: -1.
 
 ## Returns
 

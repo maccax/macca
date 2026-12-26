@@ -22,8 +22,8 @@ TaskFollowToOffsetOfEntity(ped: Ped, targetEntity: Entity, offset: vector3, move
 - `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait.
 - `timeoutMs` (integer): Time allowed to complete the action, in milliseconds.
 - `stopDistance` (number): Distance from the destination at which to stop.
-- `modeSwitch` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `followOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `modeSwitch` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+- `followOption` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

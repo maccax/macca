@@ -16,7 +16,7 @@ ReserveAmbientPeds(count: integer): void
 
 ## Parameters
 
-- `count` (integer): Requested total, measured in peds. A request below the current reservation leaves the reservation unchanged. The stored count is one byte. Observed values include 1.
+- `count` (integer): Requested total, measured in peds. A request below the current reservation leaves the reservation unchanged. The stored count is one byte. Seen in the game: 1.
 
 ## Returns
 

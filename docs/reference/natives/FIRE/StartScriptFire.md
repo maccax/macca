@@ -17,10 +17,10 @@ StartScriptFire(position: vector3, fireScale: number, fireName: in<ManagedName?>
 ## Parameters
 
 - `position` (vector3): World coordinates in metres, in x, y, z order.
-- `fireScale` (number): Fire setting stored as a single-precision number. The physical meaning, units and normal range are unconfirmed.
-- `fireName` (in<ManagedName?>): Optional managed name hashed for the fire request. Null supplies hash zero. The resource identified by a nonempty name is unconfirmed.
-- `secondaryScale` (number): Secondary setting passed to the world fire request. Its unit and range are unconfirmed.
-- `fireFlags` (uint32): Fire behaviour mask. Zero sets no optional bits. The individual gameplay effects are unconfirmed.
+- `fireScale` (number): Fire setting stored as a single-precision number. The physical meaning, units and normal range are not confirmed yet.
+- `fireName` (in<ManagedName?>): Optional managed name hashed for the fire request. Null supplies hash zero. The resource identified by a nonempty name is not confirmed yet.
+- `secondaryScale` (number): Secondary setting passed to the world fire request. Its unit and range are not confirmed yet.
+- `fireFlags` (uint32): Fire behaviour mask. Zero sets no optional bits. The individual gameplay effects are not confirmed yet.
 
 ## Returns
 

@@ -16,12 +16,12 @@ Unnamed_14997(selector: integer): (boolean, integer)
 
 ## Parameters
 
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed.
+- `selector` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 
-- `result` (boolean): result
-- `result` (integer): result
+- `result` (boolean): Not described yet.
+- `result` (integer): Not described yet.
 
 ## Notes
 

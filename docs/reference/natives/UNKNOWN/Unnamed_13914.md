@@ -16,8 +16,8 @@ Unnamed_13914(recordKey: integer, selector: integer): boolean
 
 ## Parameters
 
-- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
-- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
+- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Which values are valid is not known yet.
+- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

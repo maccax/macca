@@ -8,7 +8,7 @@ confidence: strong
 
 # ClearPendingPlayerSwitchPosition
 
-Clears a pending transition setup while no player switch is running.
+Clears a pending transition setup while no change of character is running.
 
 ```lua
 ClearPendingPlayerSwitchPosition(): void

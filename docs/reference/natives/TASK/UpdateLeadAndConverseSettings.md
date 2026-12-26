@@ -19,7 +19,7 @@ UpdateLeadAndConverseSettings(ped: Ped, leadFirst: number, leadSecond: number, l
 - `ped` (Ped): Current ped handle.
 - `leadFirst` (number): First setting. A negative value keeps the current setting.
 - `leadSecond` (number): Second setting, applied to two linked parameters. Negative values are ignored.
-- `leadThird` (number): Third setting accepted from zero through pi. Angular use unconfirmed.
+- `leadThird` (number): Third setting accepted from zero through pi. Angular use not confirmed yet.
 - `leadFourth` (number): Fourth setting. Negative values are ignored.
 - `leadFifth` (number): Fifth setting. Negative values are ignored.
 

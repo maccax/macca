@@ -17,7 +17,7 @@ IsSpecialAbilityActive(playerPed: Ped, abilitySlot: integer): boolean
 ## Parameters
 
 - `playerPed` (Ped): World ped controlled by the player. Use PlayerPedId().
-- `abilitySlot` (integer): Index of a special-ability slot on the player ped. Only use a known slot. Observed values include 0, 1.
+- `abilitySlot` (integer): Index of a special-ability slot on the player ped. Only use a known slot. Seen in the game: 0, 1.
 
 ## Returns
 

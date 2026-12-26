@@ -19,7 +19,7 @@ AppendScenarioPointsInVolumeById(volumeId: integer, pointList: int64, scenarioTy
 - `volumeId` (integer): Existing volume ID.
 - `pointList` (int64): Managed scenario point list reference. New entries are appended.
 - `scenarioType` (Hash): Scenario type hash to match. Zero allows a search without a type restriction.
-- `applyFilter` (boolean): Enables an additional candidate filter. Its exact criteria are unconfirmed.
+- `applyFilter` (boolean): Enables an additional candidate filter. Its exact criteria are not confirmed yet.
 - `sortPoints` (boolean): Sorts new points by descending X, then Y, then Z.
 
 ## Returns

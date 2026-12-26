@@ -17,13 +17,13 @@ ReportEntityIncidentWithOptions(entity: Entity, incidentKey: integer, relatedPed
 ## Parameters
 
 - `entity` (Entity): Entity whose component or state is accessed.
-- `incidentKey` (integer): 32-bit integer. The valid domain is unresolved.
+- `incidentKey` (integer): 32-bit integer. Which values are valid is not known yet.
 - `relatedPed` (Entity): Current world entity handle.
-- `category` (integer): 32-bit integer. The valid domain is unresolved.
-- `optionA` (boolean): Switch accepting false or true. Its individual effect is unresolved.
-- `optionB` (boolean): Switch accepting false or true. Its individual effect is unresolved.
-- `weight` (number): Single-precision value. Units and limits are unresolved.
-- `optionC` (boolean): Switch accepting false or true. Its individual effect is unresolved.
+- `category` (integer): 32-bit integer. Which values are valid is not known yet.
+- `optionA` (boolean): Switch accepting false or true. What it does on its own is not known yet.
+- `optionB` (boolean): Switch accepting false or true. What it does on its own is not known yet.
+- `weight` (number): Single-precision value. Units and limits are not known yet.
+- `optionC` (boolean): Switch accepting false or true. What it does on its own is not known yet.
 
 ## Returns
 

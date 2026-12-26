@@ -17,7 +17,7 @@ Unnamed_13938(pointId: int64, option: boolean): boolean
 ## Parameters
 
 - `pointId` (int64): Identifies the selected scenario point.
-- `option` (boolean): Switch accepting false or true. Its individual effect is unresolved.
+- `option` (boolean): Switch accepting false or true. What it does on its own is not known yet.
 
 ## Returns
 

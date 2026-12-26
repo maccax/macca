@@ -19,7 +19,7 @@ AttachEntityToVehicleMount(carrier: Entity, otherEntity: Entity, mode: boolean, 
 - `carrier` (Entity): Carrier vehicle equipped for this link.
 - `otherEntity` (Entity): Other entity in the link.
 - `mode` (boolean): Link mode to confirm.
-- `pointKey` (integer): Attachment point selector. Values unconfirmed.
+- `pointKey` (integer): Attachment point selector. Values not confirmed yet.
 - `mountKey` (integer): Mount key. Zero lets the engine choose.
 
 ## Returns

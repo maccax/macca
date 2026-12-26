@@ -16,7 +16,7 @@ SetGameplayCamShakeAmplitude(amplitude: number): void
 
 ## Parameters
 
-- `amplitude` (number): Relative shake amplitude, without a distance unit. A maximum is unconfirmed.
+- `amplitude` (number): Relative shake amplitude, without a distance unit. A maximum is not confirmed yet.
 
 ## Returns
 

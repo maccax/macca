@@ -27,7 +27,7 @@ true when an object of this model is there.
 
 ## Notes
 
-Client only. Seen in game on 23/12/2026: true for each of the 164 models the map had placed around the player, false 200 metres above them. To get the object itself, search with GetEntitiesNearPoint.
+Client only. Seen in game on 23/12/2026: true for each of the 164 models the map had placed around the player, false for the same question 200 metres higher. To get the object itself, search with GetEntitiesNearPoint.
 
 ## Example
 

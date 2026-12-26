@@ -21,8 +21,8 @@ Unnamed_14242(first: Entity, second: Entity): (number, Hash)
 
 ## Returns
 
-- `result` (number): result
-- `weaponHash` (Hash): weaponHash
+- `result` (number): Not described yet.
+- `weaponHash` (Hash): Not described yet.
 
 ## Notes
 

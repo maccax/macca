@@ -19,7 +19,7 @@ TaskGotoEntityOffsetXyAiming(ped: Ped, target: Entity, shoot: boolean, duration:
 - `ped` (Ped): Current ped handle.
 - `target` (Entity): Live target entity.
 - `shoot` (boolean): Likely allows firing while aiming. Check with a dummy.
-- `duration` (integer): Positive duration or -1 for special handling. Unit unconfirmed.
+- `duration` (integer): Positive duration or -1 for special handling. Unit not confirmed yet.
 - `targetRadius` (number): Requested distance from the target.
 - `offsetX` (number): Local X offset.
 - `offsetY` (number): Local Y offset.

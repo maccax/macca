@@ -18,7 +18,7 @@ IsPedFacingPed(ped: Ped, targetPed: Ped, angle: number): boolean
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `targetPed` (Ped): Other ped involved in the operation.
-- `angle` (number): Horizontal angular tolerance in degrees. 180 covers a half-turn. Observed values include 30, 45, 60, 90, 180.
+- `angle` (number): Horizontal angular tolerance in degrees. 180 covers a half-turn. Seen in the game: 30, 45, 60, 90, 180.
 
 ## Returns
 

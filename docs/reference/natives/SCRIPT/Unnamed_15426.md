@@ -16,7 +16,7 @@ Unnamed_15426(descriptor: bytes[16], context: input buffer): boolean
 
 ## Parameters
 
-- `descriptor` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
+- `descriptor` (bytes[16]): Inline 16-byte record. How it is laid out inside is not known yet.
 - `context` (input buffer): Readable script-owned storage. A matching buffer binding is required.
 
 ## Returns

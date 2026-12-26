@@ -16,7 +16,7 @@ Unnamed_13800(data: bytes[16]): void
 
 ## Parameters
 
-- `data` (bytes[16]): Packed record. The field layout is unconfirmed.
+- `data` (bytes[16]): Packed record. The field layout is not confirmed yet.
 
 ## Returns
 

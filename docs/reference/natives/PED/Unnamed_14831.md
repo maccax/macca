@@ -18,7 +18,7 @@ Unnamed_14831(ped: Ped, descriptor: input buffer, context: int64): int64
 
 - `ped` (Ped): Ped receiving the operation.
 - `descriptor` (input buffer): Readable script-owned storage. A matching buffer binding is required.
-- `context` (int64): Eight-byte input. Its encoding is unresolved.
+- `context` (int64): Eight-byte input. Its encoding is not known yet.
 
 ## Returns
 

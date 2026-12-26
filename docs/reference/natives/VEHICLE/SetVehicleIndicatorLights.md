@@ -17,7 +17,7 @@ SetVehicleIndicatorLights(vehicle: Vehicle, side: boolean, enabled: boolean): vo
 ## Parameters
 
 - `vehicle` (Vehicle): Live vehicle whose component or surface the operation accesses.
-- `side` (boolean): Side selector. False and true address the two indicators separately. Their left/right order is unconfirmed.
+- `side` (boolean): Side selector. False and true address the two indicators separately. Their left/right order is not confirmed yet.
 - `enabled` (boolean): True enables the named setting and false clears it.
 
 ## Returns

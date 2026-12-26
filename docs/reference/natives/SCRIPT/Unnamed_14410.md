@@ -16,9 +16,9 @@ Unnamed_14410(arg1: int64, arg2: int64, arg3: bytes[16]): int64
 
 ## Parameters
 
-- `arg1` (int64): 64-bit value in position 1. Its exact role is unresolved.
-- `arg2` (int64): 64-bit value in position 2. Its exact role is unresolved.
-- `arg3` (bytes[16]): Opaque by-value data in position 3. Its exact role is unresolved.
+- `arg1` (int64): 64-bit value in position 1. What exactly it is for is not known yet.
+- `arg2` (int64): 64-bit value in position 2. What exactly it is for is not known yet.
+- `arg3` (bytes[16]): Opaque by-value data in position 3. What exactly it is for is not known yet.
 
 ## Returns
 

@@ -17,7 +17,7 @@ Unnamed_14475(entity: Entity, enabled: boolean): void
 ## Parameters
 
 - `entity` (Entity): Entity to resolve.
-- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
+- `enabled` (boolean): Switch passed to the operation, exact effect not confirmed yet.
 
 ## Returns
 

@@ -16,7 +16,7 @@ Unnamed_14658(entryId: integer, enabled: boolean): void
 
 ## Parameters
 
-- `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Its valid application range is unresolved.
+- `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Which values are valid is not known yet.
 - `enabled` (boolean): Switch passed to the operation.
 
 ## Returns

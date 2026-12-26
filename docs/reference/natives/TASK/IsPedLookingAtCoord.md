@@ -18,7 +18,7 @@ IsPedLookingAtCoord(ped: Ped, position: vector3, tolerance: number): boolean
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `position` (vector3): World position in x, y, z order.
-- `tolerance` (number): Tolerance used in the direction test. The angular scale is unconfirmed. Observed values include 0.1, 1.0.
+- `tolerance` (number): Tolerance used in the direction test. The angular scale is not confirmed yet. Seen in the game: 0.1, 1.0.
 
 ## Returns
 

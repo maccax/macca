@@ -21,7 +21,7 @@ GetEntityCoords(entity: Entity, useEntity: boolean = true): vector3
 
 ## Returns
 
-World coordinates in x, y, z order. An unresolved reference gives a zero vector.
+World coordinates in x, y, z order. A reference that does not exist gives a zero vector.
 
 ## Notes
 

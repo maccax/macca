@@ -17,7 +17,7 @@ SetLightsIntensityForEntity(entity: Entity, intensity: number): void
 ## Parameters
 
 - `entity` (Entity): Current world entity handle.
-- `intensity` (number): Brightness or contribution multiplier for the selected effect. An upper limit is unconfirmed.
+- `intensity` (number): Brightness or contribution multiplier for the selected effect. An upper limit is not confirmed yet.
 
 ## Returns
 

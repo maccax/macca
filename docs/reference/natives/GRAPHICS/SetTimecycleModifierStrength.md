@@ -8,7 +8,7 @@ confidence: strong
 
 # SetTimecycleModifierStrength
 
-Sets the blend strength of the active timecycle modifier.
+Sets the blend strength of the active screen filter (a "timecycle modifier").
 
 ```lua
 SetTimecycleModifierStrength(strength: number): void
@@ -16,7 +16,7 @@ SetTimecycleModifierStrength(strength: number): void
 
 ## Parameters
 
-- `strength` (number): Blend weight. Zero removes the contribution and 1 denotes full strength. The accepted interval is unconfirmed. Observed value 1.
+- `strength` (number): Blend weight. Zero removes the contribution and 1 denotes full strength. The accepted interval is not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

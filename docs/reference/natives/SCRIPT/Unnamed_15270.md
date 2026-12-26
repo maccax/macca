@@ -16,12 +16,12 @@ Unnamed_15270(arg1: int64, arg2: boolean, arg3: integer): int64
 
 ## Parameters
 
-- `arg1` (int64): 64-bit value. Its interpretation is unconfirmed.
-- `arg2` (boolean): Boolean switch. Its effect is unconfirmed.
-- `arg3` (integer): 32-bit integer. Its domain is unconfirmed.
+- `arg1` (int64): 64-bit value. Its interpretation is not confirmed yet.
+- `arg2` (boolean): Boolean switch. Its effect is not confirmed yet.
+- `arg3` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 
-64-bit result. Its meaning is unconfirmed.
+64-bit result. Its meaning is not confirmed yet.
 
 Nobody knows its real name yet: `Unnamed_15270` is a placeholder. An idea? Open an issue.

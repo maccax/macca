@@ -16,7 +16,7 @@ Unnamed_14292(value: integer): void
 
 ## Parameters
 
-- `value` (integer): 32-bit integer. The valid domain is unresolved.
+- `value` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

@@ -16,9 +16,9 @@ Unnamed_14777(playerIndex: uint32, recordId: int64, selector: integer): void
 
 ## Parameters
 
-- `playerIndex` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
-- `recordId` (int64): 64-bit value. Its interpretation is unconfirmed.
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed.
+- `playerIndex` (uint32): Unsigned 32-bit value. Its domain is not confirmed yet.
+- `recordId` (int64): 64-bit value. Its interpretation is not confirmed yet.
+- `selector` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

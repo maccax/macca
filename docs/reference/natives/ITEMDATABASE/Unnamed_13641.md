@@ -16,7 +16,7 @@ Unnamed_13641(key: Hash, selector: integer): integer
 
 ## Parameters
 
-- `key` (Hash): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (Hash): Lookup key for the selected registry. Its accepted keys are not known yet.
 - `selector` (integer): Selects a variant or field for this operation.
 
 ## Returns

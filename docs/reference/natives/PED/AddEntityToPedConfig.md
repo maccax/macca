@@ -8,7 +8,7 @@ confidence: strong
 
 # AddEntityToPedConfig
 
-Adds an entity to the ped configuration. Its effect on reactions is unconfirmed.
+Adds an entity to the ped configuration. Its effect on reactions is not confirmed yet.
 
 ```lua
 AddEntityToPedConfig(ped: Ped, entity: Entity): void

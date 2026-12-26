@@ -17,7 +17,7 @@ SetEntityShouldFreezeWaitingOnCollision(entity: Entity, freezeWhileLoading: bool
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `freezeWhileLoading` (boolean): True requests a freeze while collision data is pending. Observed values (1).
+- `freezeWhileLoading` (boolean): True requests a freeze while collision data is pending. Seen in the game: 1.
 
 ## Returns
 

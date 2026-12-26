@@ -16,8 +16,8 @@ DoesPerscharMeetEntryThreshold(characterKey: Hash, entryKey: uint32): boolean
 
 ## Parameters
 
-- `characterKey` (Hash): Key used to look up the persistent character. Unsigned integer input. Its valid application range is unresolved.
-- `entryKey` (uint32): Lookup key of the entry. Unsigned integer input. Its valid application range is unresolved.
+- `characterKey` (Hash): Key used to look up the persistent character. Unsigned integer input. Which values are valid is not known yet.
+- `entryKey` (uint32): Lookup key of the entry. Unsigned integer input. Which values are valid is not known yet.
 
 ## Returns
 

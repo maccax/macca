@@ -18,8 +18,8 @@ GetEntityHeight(entity: Entity, position: vector3, atTop: boolean = true, worldS
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
 - `position` (vector3): World position in metres, ordered x, y, z.
-- `atTop` (boolean): Selects a height sampling convention. Interpretation of each switch in isolation remains unconfirmed. Observed values (1).
-- `worldSpace` (boolean): Selects a height sampling convention. Interpretation of each switch in isolation remains unconfirmed. Observed values (1).
+- `atTop` (boolean): Selects a height sampling convention. Interpretation of each switch in isolation is not confirmed yet. Seen in the game: 1.
+- `worldSpace` (boolean): Selects a height sampling convention. Interpretation of each switch in isolation is not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

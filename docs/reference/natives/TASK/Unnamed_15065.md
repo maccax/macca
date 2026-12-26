@@ -16,7 +16,7 @@ Unnamed_15065(selector: integer): uint32
 
 ## Parameters
 
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 5.
+- `selector` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 5.
 
 ## Returns
 

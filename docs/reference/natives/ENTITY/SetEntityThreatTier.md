@@ -17,8 +17,8 @@ SetEntityThreatTier(entity: Entity, tier: integer = 2, threatOption: boolean = f
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `tier` (integer): Threat tier, 0 through 3. The meaning of each tier remains unconfirmed. Observed values (2).
-- `threatOption` (boolean): Additional switch applied with the selected tier. Its effect is unconfirmed. Observed values (0).
+- `tier` (integer): Threat tier, 0 through 3. The meaning of each tier is not confirmed yet. Seen in the game: 2.
+- `threatOption` (boolean): Additional switch applied with the selected tier. Its effect is not confirmed yet. Seen in the game: 0.
 
 ## Returns
 

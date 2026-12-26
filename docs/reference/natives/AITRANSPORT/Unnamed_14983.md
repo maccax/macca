@@ -16,7 +16,7 @@ Unnamed_14983(transport: Entity): boolean
 
 ## Parameters
 
-- `transport` (Entity): Transport entity to check. The public meaning of the secondary state is unresolved.
+- `transport` (Entity): Transport entity to check. The public meaning of the secondary state is not known yet.
 
 ## Returns
 

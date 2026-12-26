@@ -17,9 +17,9 @@ Unnamed_14929(ped: Ped, selector: integer, enabled: boolean, value: number): voi
 ## Parameters
 
 - `ped` (Ped): Ped affected by the command.
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed.
-- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
-- `value` (number): Positive values are multiplied by one thousand and converted to integers, unit unconfirmed.
+- `selector` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `enabled` (boolean): Switch passed to the operation, exact effect not confirmed yet.
+- `value` (number): Positive values are multiplied by one thousand and converted to integers, unit not confirmed yet.
 
 ## Returns
 

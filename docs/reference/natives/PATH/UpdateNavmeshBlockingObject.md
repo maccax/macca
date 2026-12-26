@@ -19,8 +19,8 @@ UpdateNavmeshBlockingObject(obstacle: integer, position: vector3, dimensions: ve
 - `obstacle` (integer): Handle returned for a navigation blocking object.
 - `position` (vector3): World-space location as x, y and z in metres.
 - `dimensions` (vector3): Size on the three local axes of the navigation obstruction.
-- `heading` (number): Orientation angle. The angular unit and positive direction are unconfirmed.
-- `nodeFlags` (integer): Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
+- `heading` (number): Orientation angle. The angular unit and positive direction are not confirmed yet.
+- `nodeFlags` (integer): Bit mask selecting navigation options. The complete bit assignments are not confirmed yet.
 
 ## Returns
 

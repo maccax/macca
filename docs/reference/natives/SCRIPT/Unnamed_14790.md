@@ -16,7 +16,7 @@ Unnamed_14790(key: int64): managed reference
 
 ## Parameters
 
-- `key` (int64): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (int64): Lookup key for the selected registry. Its accepted keys are not known yet.
 
 ## Returns
 

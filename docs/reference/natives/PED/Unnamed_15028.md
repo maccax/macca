@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15028
 
-Sets or clears bit 20 of the resolved component's state flags. The duration of that setting is unresolved.
+Sets or clears bit 20 of the resolved component's state flags. The duration of that setting is not known yet.
 
 ```lua
 Unnamed_15028(ped: Ped, enabled: boolean): void

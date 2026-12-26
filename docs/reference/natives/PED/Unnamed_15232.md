@@ -18,7 +18,7 @@ Unnamed_15232(ped: Ped, target: Entity, key: integer): void
 
 - `ped` (Ped): Current ped handle.
 - `target` (Entity): Target of the operation supplied as an entity handle.
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
 
 ## Returns
 

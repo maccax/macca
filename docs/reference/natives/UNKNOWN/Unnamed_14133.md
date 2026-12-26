@@ -16,12 +16,12 @@ Unnamed_14133(recordKey: integer): (boolean, bytes[16])
 
 ## Parameters
 
-- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
+- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 
-- `result` (boolean): result
-- `record` (bytes[16]): record
+- `result` (boolean): Not described yet.
+- `record` (bytes[16]): Not described yet.
 
 ## Notes
 

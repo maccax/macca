@@ -17,7 +17,7 @@ ClearPlayerForcedAimPosition(player: uint32, clearTarget: boolean): void
 ## Parameters
 
 - `player` (uint32): Local player index. Use 0. Only the low byte is read.
-- `clearTarget` (boolean): Selects how the previous target is cleared. The effect on the transition is unconfirmed.
+- `clearTarget` (boolean): Selects how the previous target is cleared. The effect on the transition is not confirmed yet.
 
 ## Returns
 

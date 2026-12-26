@@ -8,7 +8,7 @@ confidence: strong
 
 # SetTransitionOutOfTimecycleModifier
 
-Fades out the current timecycle modifier over the supplied interval.
+Fades out the current screen filter (a "timecycle modifier") over the supplied interval.
 
 ```lua
 SetTransitionOutOfTimecycleModifier(transitionTime: number): void
@@ -16,7 +16,7 @@ SetTransitionOutOfTimecycleModifier(transitionTime: number): void
 
 ## Parameters
 
-- `transitionTime` (number): Positive blend interval. The game divides its strength by this value. The time unit is unconfirmed. Observed value 3.
+- `transitionTime` (number): Positive blend interval. The game divides its strength by this value. The time unit is not confirmed yet. Seen in the game: 3.
 
 ## Returns
 

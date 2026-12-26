@@ -8,7 +8,7 @@ confidence: strong
 
 # IsShortPlayerSwitchReady
 
-Checks whether a short player switch has reached its ready state and meets the extra conditions.
+Checks whether a short change of character has reached its ready state and meets the extra conditions.
 
 ```lua
 IsShortPlayerSwitchReady(): boolean
@@ -16,7 +16,7 @@ IsShortPlayerSwitchReady(): boolean
 
 ## Returns
 
-Checks whether a short player switch has reached its ready state and meets the extra conditions.
+true when it is ready, otherwise false.
 
 ## Notes
 

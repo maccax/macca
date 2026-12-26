@@ -17,7 +17,7 @@ IsPlayerBeingArrested(playerPed: Ped, includeArrestTask: boolean): boolean
 ## Parameters
 
 - `playerPed` (Ped): World ped controlled by the player. Use PlayerPedId().
-- `includeArrestTask` (boolean): true also checks for the ongoing arrest task. false reads the base arrest state. Observed values include true.
+- `includeArrestTask` (boolean): true also checks for the ongoing arrest task. false reads the base arrest state. Seen in the game: true.
 
 ## Returns
 

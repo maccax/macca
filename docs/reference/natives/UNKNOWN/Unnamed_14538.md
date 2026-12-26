@@ -17,7 +17,7 @@ Unnamed_14538(recordKey: int64, value: integer): void
 ## Parameters
 
 - `recordKey` (int64): Key of an entry in the shared registry.
-- `value` (integer): 32-bit integer. The valid domain is unresolved.
+- `value` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

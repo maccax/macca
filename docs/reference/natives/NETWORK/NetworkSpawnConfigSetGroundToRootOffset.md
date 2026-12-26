@@ -16,7 +16,7 @@ NetworkSpawnConfigSetGroundToRootOffset(rootOffset: number): void
 
 ## Parameters
 
-- `rootOffset` (number): Vertical ground-to-root offset. The scale and valid interval are unconfirmed.
+- `rootOffset` (number): Vertical ground-to-root offset. The scale and valid interval are not confirmed yet.
 
 ## Returns
 

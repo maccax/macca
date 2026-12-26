@@ -16,12 +16,12 @@ Unnamed_14068(entryId: integer): (boolean, bytes[32])
 
 ## Parameters
 
-- `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Its valid application range is unresolved.
+- `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 
-- `result` (boolean): result
-- `record` (bytes[32]): record
+- `result` (boolean): Not described yet.
+- `record` (bytes[32]): Not described yet.
 
 ## Notes
 

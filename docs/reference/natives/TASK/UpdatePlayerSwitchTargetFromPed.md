@@ -8,7 +8,7 @@ confidence: strong
 
 # UpdatePlayerSwitchTargetFromPed
 
-Tries to update a player switch destination from the character's position and orientation.
+Tries to change where a change of character leads, from the position and the orientation of a character.
 
 ```lua
 UpdatePlayerSwitchTargetFromPed(ped: Ped): void

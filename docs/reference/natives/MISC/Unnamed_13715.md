@@ -17,7 +17,7 @@ Unnamed_13715(entryId: integer, selector: integer): boolean
 ## Parameters
 
 - `entryId` (integer): Identifier of the entry to process.
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed.
+- `selector` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

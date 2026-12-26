@@ -17,7 +17,7 @@ IsPedExitingScenario(ped: Ped, scenarioFilter: boolean): boolean
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `scenarioFilter` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `scenarioFilter` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

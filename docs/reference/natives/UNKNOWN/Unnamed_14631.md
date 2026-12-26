@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14631
 
-Forwards a packed multi-field request containing an indirect argument. The required payload layout remains unresolved.
+Forwards a packed multi-field request containing an indirect argument. The required payload layout is not known yet.
 
 ```lua
 Unnamed_14631(firstValue: integer, firstRecord: bytes[16], selector: integer, detail: script reference, secondValue: integer, enabled: boolean, secondRecord: bytes[16], finalValue: integer): void
@@ -16,14 +16,14 @@ Unnamed_14631(firstValue: integer, firstRecord: bytes[16], selector: integer, de
 
 ## Parameters
 
-- `firstValue` (integer): 32-bit integer. The valid domain is unresolved.
-- `firstRecord` (bytes[16]): Inline payload with unresolved fields.
+- `firstValue` (integer): 32-bit integer. Which values are valid is not known yet.
+- `firstRecord` (bytes[16]): Inline payload, whose fields are not known yet.
 - `selector` (integer): Selects a variant or field for this operation.
-- `detail` (script reference): Memory layout or ownership is unresolved.
-- `secondValue` (integer): 32-bit integer. The valid domain is unresolved.
+- `detail` (script reference): Memory layout or ownership is not known yet.
+- `secondValue` (integer): 32-bit integer. Which values are valid is not known yet.
 - `enabled` (boolean): True requests the enabled state and false the disabled state.
-- `secondRecord` (bytes[16]): Inline payload with unresolved fields.
-- `finalValue` (integer): 32-bit integer. The valid domain is unresolved.
+- `secondRecord` (bytes[16]): Inline payload, whose fields are not known yet.
+- `finalValue` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

@@ -16,7 +16,7 @@ SetThisThreadPriority(priority: integer): void
 
 ## Parameters
 
-- `priority` (integer): Priority value stored on the current thread. Numerical scheduling tiers are unconfirmed.
+- `priority` (integer): Priority value stored on the current thread. Numerical scheduling tiers are not confirmed yet.
 
 ## Returns
 

@@ -16,7 +16,7 @@ ItemDatabaseFillOutUiData(itemHash: Hash, reserved: integer = 0): (boolean, byte
 
 ## Parameters
 
-- `itemHash` (Hash): Item definition key. Use the registered name or its 32-bit hash. Observed literals include 0xC3A087DC.
+- `itemHash` (Hash): Item definition key. Use the registered name or its 32-bit hash. Seen in the game: 0xC3A087DC.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns

@@ -16,7 +16,7 @@ IsTrackedPointValid(trackingId: integer): boolean
 
 ## Parameters
 
-- `trackingId` (integer): Identifier of the tracked record. Signed 32-bit input. Its valid application range is unresolved.
+- `trackingId` (integer): Identifier of the tracked record. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

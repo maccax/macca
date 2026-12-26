@@ -22,8 +22,8 @@ GetFilteredRequestResults(requestId: integer, results: bytes[24], filterFlags: u
 
 ## Returns
 
-- `result` (boolean): result
-- `results` (bytes[24]): results
+- `result` (boolean): Not described yet.
+- `results` (bytes[24]): Not described yet.
 
 ## Notes
 

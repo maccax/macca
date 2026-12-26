@@ -16,10 +16,10 @@ Unnamed_15242(pedRef: bytes[16], taskData: pointer, selector: integer, enabled: 
 
 ## Parameters
 
-- `pedRef` (bytes[16]): Packed record. The field layout is unconfirmed.
+- `pedRef` (bytes[16]): Packed record. The field layout is not confirmed yet.
 - `taskData` (pointer): Caller-owned storage with the required layout and lifetime.
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 1.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0.
+- `selector` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 1.
+- `enabled` (boolean): Selects the state to apply, true or false. Seen in the game: 0.
 
 ## Returns
 

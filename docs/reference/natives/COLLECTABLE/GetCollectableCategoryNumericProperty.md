@@ -8,7 +8,7 @@ confidence: strong
 
 # GetCollectableCategoryNumericProperty
 
-Reads a 32-bit numeric category property. Signedness is unconfirmed.
+Reads a 32-bit numeric category property. Signedness is not confirmed yet.
 
 ```lua
 GetCollectableCategoryNumericProperty(category: Hash, subcategory: Hash, property: Hash): (boolean, uint32)
@@ -22,7 +22,7 @@ GetCollectableCategoryNumericProperty(category: Hash, subcategory: Hash, propert
 
 ## Returns
 
-- `result` (boolean): Reads a 32-bit numeric category property. Signedness is unconfirmed.
+- `result` (boolean): Reads a 32-bit numeric category property. Signedness is not confirmed yet.
 - `wordOut` (uint32): Receives the raw 32-bit value.
 
 ## Notes

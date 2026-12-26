@@ -8,7 +8,7 @@ confidence: strong
 
 # SetActivePlayerSwitchProfile
 
-Selects a profile for the current short player switch.
+Selects a profile for the current short change of character.
 
 ```lua
 SetActivePlayerSwitchProfile(switchKey: Hash): void

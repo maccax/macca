@@ -21,7 +21,7 @@ TryGetVolumeEntryVector(volumeId: integer, entryKey: Hash): (boolean, vector3)
 
 ## Returns
 
-- `result` (boolean): Receives the vector on success.
+- `result` (boolean): True when the entry was read.
 - `result` (vector3): Receives the vector on success.
 
 ## Notes

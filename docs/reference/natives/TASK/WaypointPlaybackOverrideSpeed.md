@@ -17,10 +17,10 @@ WaypointPlaybackOverrideSpeed(ped: Ped, speed: number, optionA: boolean, blend: 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `blend` (number): Blend setting for the transition. The scale depends on the task. Observed values include -1.
-- `optionB` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+- `blend` (number): Blend setting for the transition. The scale depends on the task. Seen in the game: -1.
+- `optionB` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

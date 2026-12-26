@@ -16,7 +16,7 @@ GetScriptObjectFromCode(key: Hash): Entity
 
 ## Parameters
 
-- `key` (Hash): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (Hash): Lookup key for the selected registry. Its accepted keys are not known yet.
 
 ## Returns
 

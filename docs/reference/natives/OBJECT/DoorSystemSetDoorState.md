@@ -17,7 +17,7 @@ DoorSystemSetDoorState(doorId: int64, primary: boolean, mask: integer, values: i
 ## Parameters
 
 - `doorId` (int64): The door, as GetDoorIdFromHash gives it.
-- `primary` (boolean): true or false: two hands that set the door apart, each cleared on its own by DoorSystemClearDoorState.
+- `primary` (boolean): true or false: a door has two sets of settings, and each one is cleared on its own by DoorSystemClearDoorState.
 - `mask` (integer): The settings to change, one bit each: 1 is the lock.
 - `values` (integer): Their new values, on the same bits: 1 to lock, 0 to free.
 - `option` (integer): 0 in the game.

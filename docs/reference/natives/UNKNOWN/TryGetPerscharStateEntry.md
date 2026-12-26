@@ -21,7 +21,7 @@ TryGetPerscharStateEntry(characterKey: Hash, entryKey: Hash): (boolean, bytes[16
 
 ## Returns
 
-- `result` (boolean): Copies a persistent character state entry if found. The record includes a time value and a weight.
+- `result` (boolean): True when the entry was found.
 - `record` (bytes[16]): Sixteen writable bytes. The weight starts after eight bytes.
 
 ## Notes

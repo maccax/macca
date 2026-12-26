@@ -8,7 +8,7 @@ confidence: strong
 
 # GetFishingRodReadings
 
-Reads three fishing rod values and reports whether its controller was found.
+Reads three fishing rod values and tells whether the game found the part that runs the rod.
 
 ```lua
 GetFishingRodReadings(rodOrPed: Ped): (boolean, bytes[16])

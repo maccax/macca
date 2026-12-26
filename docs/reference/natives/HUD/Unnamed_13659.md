@@ -16,7 +16,7 @@ Unnamed_13659(mode: integer): void
 
 ## Parameters
 
-- `mode` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 11, 4.
+- `mode` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 11, 4.
 
 ## Returns
 

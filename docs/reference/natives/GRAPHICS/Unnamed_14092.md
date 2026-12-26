@@ -17,7 +17,7 @@ Unnamed_14092(position: vector3, mode: integer): boolean
 ## Parameters
 
 - `position` (vector3): Position of the point used by the operation. An observed input source supplies a position or three-component vector.
-- `mode` (integer): Processing mode. The full mapping is unconfirmed. Observed values (0, 4, 1, 2, 3).
+- `mode` (integer): Processing mode. The full mapping is not confirmed yet. Seen in the game: 0, 4, 1, 2, 3.
 
 ## Returns
 

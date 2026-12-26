@@ -18,7 +18,7 @@ IsPedInCurrentConversation(conversation: Hash, ped: Ped, conversationFilter: boo
 
 - `conversation` (Hash): The conversation, by its name or its number in the game data.
 - `ped` (Ped): Ped whose speech, audio or path state is used. Supply a live ped handle.
-- `conversationFilter` (boolean): Conversation membership filter. Both states occur. Which participants it includes remains unconfirmed. Observed examples include false.
+- `conversationFilter` (boolean): Conversation membership filter. Both states occur. Which participants it includes is not confirmed yet. Seen in the game: false.
 
 ## Returns
 

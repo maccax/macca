@@ -16,7 +16,7 @@ Unnamed_14108(arg1: int64): uint32
 
 ## Parameters
 
-- `arg1` (int64): 64-bit value in position 1. Its exact role is unresolved.
+- `arg1` (int64): 64-bit value in position 1. What exactly it is for is not known yet.
 
 ## Returns
 

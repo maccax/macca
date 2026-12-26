@@ -17,7 +17,7 @@ SetPedWetnessAmount(ped: Ped, wetness: number): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `wetness` (number): Strength of the wetness effect. Observed values include 0.
+- `wetness` (number): Strength of the wetness effect. Seen in the game: 0.
 
 ## Returns
 

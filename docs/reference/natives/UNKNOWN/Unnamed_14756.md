@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14756
 
-Writes the switch to a byte in a shared manager. The affected setting remains unresolved.
+Writes the switch to a byte in a shared manager. The affected setting is not known yet.
 
 ```lua
 Unnamed_14756(enabled: boolean): void

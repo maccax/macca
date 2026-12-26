@@ -17,8 +17,8 @@ ForcePedAiAndAnimationUpdate(ped: Ped, updateOptionA: boolean = false, updateOpt
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `updateOptionA` (boolean): Additional update a switch. The effect of each state is unresolved. Observed values include false.
-- `updateOptionB` (boolean): Additional update b switch. The effect of each state is unresolved. Observed values include false.
+- `updateOptionA` (boolean): Additional update a switch. What each state does is not known yet. Seen in the game: false.
+- `updateOptionB` (boolean): Additional update b switch. What each state does is not known yet. Seen in the game: false.
 
 ## Returns
 

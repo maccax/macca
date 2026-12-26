@@ -8,7 +8,7 @@ confidence: strong
 
 # UnregisterVehicleStuckCheck
 
-Removes all entries for the vehicle from the short stuck check list.
+Removes all entries for the vehicle from the short list of those watched for being stuck.
 
 ```lua
 UnregisterVehicleStuckCheck(vehicle: Vehicle): void

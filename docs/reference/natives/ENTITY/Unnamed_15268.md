@@ -17,7 +17,7 @@ Unnamed_15268(entity: Entity, value: integer, enabled: boolean): void
 ## Parameters
 
 - `entity` (Entity): Entity whose component or state is accessed.
-- `value` (integer): 32-bit integer. The valid domain is unresolved.
+- `value` (integer): 32-bit integer. Which values are valid is not known yet.
 - `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns

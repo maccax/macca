@@ -17,7 +17,7 @@ SetPedCombatMovement(ped: Ped, movementMode: integer): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `movementMode` (integer): Combat movement policy identifier. Observed values include 1, 2.
+- `movementMode` (integer): Combat movement policy identifier. Seen in the game: 1, 2.
 
 ## Returns
 

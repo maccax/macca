@@ -18,9 +18,9 @@ TaskGuardAssignedDefensiveArea(ped: Ped, position: vector3, radius: number, guar
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `position` (vector3): World position in x, y, z order.
-- `radius` (number): Radius of the relevant area in metres. Observed values include 0.
-- `guardTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 0, 5.
-- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Observed values include -1.
+- `radius` (number): Radius of the relevant area in metres. Seen in the game: 0.
+- `guardTuning` (number): Numeric tuning value for this action. Its unit and limits are not confirmed yet. Seen in the game: 0, 5.
+- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Seen in the game: -1.
 
 ## Returns
 

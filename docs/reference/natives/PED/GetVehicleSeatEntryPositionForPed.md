@@ -22,7 +22,7 @@ GetVehicleSeatEntryPositionForPed(ped: Ped, vehicle: Vehicle, seatIndex: integer
 
 ## Returns
 
-The return representation is unresolved.
+The return representation is not known yet.
 
 ## Notes
 

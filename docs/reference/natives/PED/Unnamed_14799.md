@@ -17,8 +17,8 @@ Unnamed_14799(ped: Ped, code: integer, value: int64): int64
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `code` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
-- `value` (int64): 64-bit value in position 3. Its exact role is unresolved.
+- `code` (integer): Signed 32-bit integer in position 2. What exactly it is for is not known yet.
+- `value` (int64): 64-bit value in position 3. What exactly it is for is not known yet.
 
 ## Returns
 

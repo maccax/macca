@@ -16,7 +16,7 @@ Unnamed_14445(key: integer, enabled: boolean): void
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
 - `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns

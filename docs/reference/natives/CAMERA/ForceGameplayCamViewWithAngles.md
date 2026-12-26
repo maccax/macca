@@ -18,7 +18,7 @@ ForceGameplayCamViewWithAngles(enabled: boolean, firstAngle: number, secondAngle
 
 - `enabled` (boolean): Forces or releases the view.
 - `firstAngle` (number): First angle, wrapped to a turn when applicable.
-- `secondAngle` (number): Second angle in radians, axis unconfirmed.
+- `secondAngle` (number): Second angle in radians, axis not confirmed yet.
 
 ## Returns
 

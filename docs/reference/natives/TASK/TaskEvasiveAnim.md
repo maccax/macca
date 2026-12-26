@@ -18,7 +18,7 @@ TaskEvasiveAnim(ped: Ped, targetEntity: Entity, mode: integer): void
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `targetEntity` (Entity): Entity used as the target or reference for the action.
-- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
 
 ## Returns
 

@@ -17,7 +17,7 @@ PedSetSimplePlayerMemory(ped: Ped, memoryId: integer): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `memoryId` (integer): Player-memory event index. The time-window lookup accepts 0 through 70 inclusive. Observed values include 42, 44, 45.
+- `memoryId` (integer): Player-memory event index. The time-window lookup accepts 0 through 70 inclusive. Seen in the game: 42, 44, 45.
 
 ## Returns
 

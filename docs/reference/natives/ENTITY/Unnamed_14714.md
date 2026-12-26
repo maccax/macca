@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14714
 
-Passes the resolved entity and a switch to its component handler. The affected setting is unresolved.
+Passes the resolved entity and a switch to its component handler. The affected setting is not known yet.
 
 ```lua
 Unnamed_14714(entity: Entity, enabled: boolean): void

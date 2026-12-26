@@ -17,8 +17,8 @@ Unnamed_14271(subject: bytes[16], mask: uint32, enabled: boolean): void
 ## Parameters
 
 - `subject` (bytes[16]): 16-byte subject reference resolved by the service.
-- `mask` (uint32): Bit mask supplied to the operation. Individual flag meanings are unresolved. Observed literals include 8, 2, 1, 4.
-- `enabled` (boolean): Switch passed to the operation. Observed literals include 0, 1.
+- `mask` (uint32): Bit mask supplied to the operation. Individual flag meanings are not known yet. Seen in the game: 8, 2, 1, 4.
+- `enabled` (boolean): Switch passed to the operation. Seen in the game: 0, 1.
 
 ## Returns
 

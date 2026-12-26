@@ -17,7 +17,7 @@ AddEntityToEntityMask(entity: Entity, maskMode: integer): void
 ## Parameters
 
 - `entity` (Entity): Current world entity handle.
-- `maskMode` (integer): Entity-mask channel or mode. The meanings of the individual codes remain unconfirmed. Observed value 4.
+- `maskMode` (integer): Entity-mask channel or mode. The meanings of the individual codes are not confirmed yet. Seen in the game: 4.
 
 ## Returns
 

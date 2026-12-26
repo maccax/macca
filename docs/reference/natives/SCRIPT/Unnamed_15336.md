@@ -20,8 +20,8 @@ Unnamed_15336(recordCode: uint32): (boolean, bytes[16])
 
 ## Returns
 
-- `result` (boolean): result
-- `headerOut` (bytes[16]): headerOut
+- `result` (boolean): Not described yet.
+- `headerOut` (bytes[16]): Not described yet.
 
 ## Notes
 

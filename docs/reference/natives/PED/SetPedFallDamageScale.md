@@ -17,7 +17,7 @@ SetPedFallDamageScale(ped: Ped, damageScale: number): void
 ## Parameters
 
 - `ped` (Ped): Character whose state or task is being inspected or changed.
-- `damageScale` (number): Unitless damage multiplier. Accepted range -1 to 50 inclusive. The meaning of -1 is unconfirmed. Examples: -1, 15.
+- `damageScale` (number): Unitless damage multiplier. Accepted range -1 to 50 inclusive. The meaning of -1 is not confirmed yet. Examples: -1, 15.
 
 ## Returns
 

@@ -18,7 +18,7 @@ Unnamed_15425(entryId: integer, mask: uint32, enabled: boolean): void
 
 - `entryId` (integer): Identifier of the entry to process.
 - `mask` (uint32): Only the low bit is used.
-- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
+- `enabled` (boolean): Switch passed to the operation, exact effect not confirmed yet.
 
 ## Returns
 

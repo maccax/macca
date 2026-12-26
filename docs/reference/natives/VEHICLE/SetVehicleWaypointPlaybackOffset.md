@@ -17,7 +17,7 @@ SetVehicleWaypointPlaybackOffset(vehicle: Vehicle, offset: number): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or change.
-- `offset` (number): Signed route offset. Unit unconfirmed.
+- `offset` (number): Signed route offset. Unit not confirmed yet.
 
 ## Returns
 

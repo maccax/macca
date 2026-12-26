@@ -19,7 +19,7 @@ RequestEventGroupBatch(descriptor: bytes[16], firstOption: boolean, secondOption
 - `descriptor` (bytes[16]): Managed list of group keys.
 - `firstOption` (boolean): Also register the groups.
 - `secondOption` (boolean): Select an alternate processing key.
-- `duration` (integer): Requested duration, 7500 observed, unit unconfirmed.
+- `duration` (integer): Requested duration, 7500 observed, unit not confirmed yet.
 
 ## Returns
 

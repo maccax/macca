@@ -20,7 +20,7 @@ GetScriptRecordGroupAndFlags(recordId: uint32): (boolean, bytes[16])
 
 ## Returns
 
-- `result` (boolean): Buffer with three meaningful words, key, associated mask and effective flags.
+- `result` (boolean): True, even when only the default values are available.
 - `result` (bytes[16]): Buffer with three meaningful words, key, associated mask and effective flags.
 
 ## Notes

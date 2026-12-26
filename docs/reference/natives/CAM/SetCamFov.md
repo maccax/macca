@@ -17,7 +17,7 @@ SetCamFov(camera: Cam, fov: number): void
 ## Parameters
 
 - `camera` (Cam): Live scripted camera handle obtained from camera creation.
-- `fov` (number): Field of view in degrees, clamped to 1-130 inclusive. Observed values 30, 32.5, 68.
+- `fov` (number): Field of view in degrees, clamped to 1-130 inclusive. Seen in the game: 30, 32.5, 68.
 
 ## Returns
 

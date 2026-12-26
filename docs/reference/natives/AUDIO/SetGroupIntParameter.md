@@ -18,7 +18,7 @@ SetGroupIntParameter(groupId: integer, parameterKey: integer, value: integer): v
 
 - `groupId` (integer): Identifier used to select the group.
 - `parameterKey` (integer): Key identifying the parameter within its group.
-- `value` (integer): Signed 32-bit integer in position 3. Its exact role is unresolved.
+- `value` (integer): Signed 32-bit integer in position 3. What exactly it is for is not known yet.
 
 ## Returns
 

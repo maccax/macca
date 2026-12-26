@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14935
 
-Examines inventory entries matching a structured filter and returns an integer result. The filter's full layout remains unresolved.
+Examines inventory entries matching a structured filter and returns an integer result. The filter's full layout is not known yet.
 
 ```lua
 Unnamed_14935(inventoryId: uint32, filterData: input buffer): integer
@@ -17,7 +17,7 @@ Unnamed_14935(inventoryId: uint32, filterData: input buffer): integer
 ## Parameters
 
 - `inventoryId` (uint32): Inventory identifier encoded in 32 bits.
-- `filterData` (input buffer): Caller-owned filter record. Its full layout is unresolved.
+- `filterData` (input buffer): Caller-owned filter record. Its full layout is not known yet.
 
 ## Returns
 

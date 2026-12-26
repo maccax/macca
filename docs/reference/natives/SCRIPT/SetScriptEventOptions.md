@@ -16,7 +16,7 @@ SetScriptEventOptions(key: integer, payload: bytes[8]): void
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
 - `payload` (bytes[8]): Eight-byte slot whose first six bytes carry the options.
 
 ## Returns

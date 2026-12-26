@@ -16,8 +16,8 @@ Unnamed_14014(arg1: integer, output2: output pointer): bytes[16]
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
-- `output2` (output pointer): Writable output storage in position 2. Its exact role is unresolved. The observed memory access extends at least 1 bytes from the base.
+- `arg1` (integer): Signed 32-bit integer in position 1. What exactly it is for is not known yet.
+- `output2` (output pointer): Writable output storage in position 2. What exactly it is for is not known yet. The observed memory access extends at least 1 bytes from the base.
 
 ## Returns
 

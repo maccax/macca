@@ -17,10 +17,10 @@ SetPlayerHasDiscoveredCharacterNameSp(player: uint32, discoveryType: integer, di
 ## Parameters
 
 - `player` (uint32): Local player index returned by GetPlayerIndex().
-- `discoveryType` (integer): Category of the name-discovery record. Observed values include 0, 3.
+- `discoveryType` (integer): Category of the name-discovery record. Seen in the game: 0, 3.
 - `discoveryHash` (Hash): Identifier of the discoverable character name.
-- `notifyOnDiscovery` (boolean): Request a notification the first time this name is recorded. Observed values include false.
-- `forceNotify` (boolean): Request a notification even when the name is already recorded. Observed values include false.
+- `notifyOnDiscovery` (boolean): Request a notification the first time this name is recorded. Seen in the game: false.
+- `forceNotify` (boolean): Request a notification even when the name is already recorded. Seen in the game: false.
 
 ## Returns
 

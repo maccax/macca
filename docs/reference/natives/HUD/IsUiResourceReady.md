@@ -8,7 +8,7 @@ confidence: strong
 
 # IsUiResourceReady
 
-Checks whether a requested interface resource is ready. Its exact kind is unconfirmed.
+Checks whether a requested interface resource is ready. Its exact kind is not confirmed yet.
 
 ```lua
 IsUiResourceReady(resourceKey: integer): boolean
@@ -20,7 +20,7 @@ IsUiResourceReady(resourceKey: integer): boolean
 
 ## Returns
 
-Checks whether a requested interface resource is ready. Its exact kind is unconfirmed.
+Checks whether a requested interface resource is ready. Its exact kind is not confirmed yet.
 
 ## Notes
 

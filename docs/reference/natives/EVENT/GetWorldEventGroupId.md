@@ -8,7 +8,7 @@ confidence: strong
 
 # GetWorldEventGroupId
 
-Returns the apparent group ID linked to the world event definition, or zero if it is missing.
+Returns the apparent group ID linked to the world event definition, or zero if that definition is missing.
 
 ```lua
 GetWorldEventGroupId(eventKey: bytes[16]): uint32

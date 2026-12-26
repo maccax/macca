@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14210
 
-Tests a referenced subject with a second input passed by address. The required pointed-to layout is unresolved.
+Tests a referenced subject with a second input passed by address. The required pointed-to layout is not known yet.
 
 ```lua
 Unnamed_14210(arg1: bytes[16], arg2: internal reference): boolean
@@ -16,7 +16,7 @@ Unnamed_14210(arg1: bytes[16], arg2: internal reference): boolean
 
 ## Parameters
 
-- `arg1` (bytes[16]): The purpose of this input is unresolved.
+- `arg1` (bytes[16]): What it is for is not known yet.
 - `arg2` (internal reference): Live caller-owned reference.
 
 ## Returns

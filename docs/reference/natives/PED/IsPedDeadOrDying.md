@@ -8,7 +8,7 @@ confidence: verified
 
 # IsPedDeadOrDying
 
-Checks death or the dying state. An unresolved ped counts as dead.
+Checks death or the dying state. A ped that does not exist counts as dead.
 
 ```lua
 IsPedDeadOrDying(ped: Ped): boolean

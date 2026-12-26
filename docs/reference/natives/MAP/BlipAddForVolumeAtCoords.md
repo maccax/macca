@@ -19,8 +19,8 @@ BlipAddForVolumeAtCoords(styleHash: Hash, volumeId: integer, position: vector3, 
 - `styleHash` (Hash): Blip style hash.
 - `volumeId` (integer): Existing volume ID.
 - `position` (vector3): World point to check.
-- `firstOption` (boolean): First option, effect unconfirmed.
-- `secondOption` (boolean): Second option, effect unconfirmed.
+- `firstOption` (boolean): First option, effect not confirmed yet.
+- `secondOption` (boolean): Second option, effect not confirmed yet.
 
 ## Returns
 

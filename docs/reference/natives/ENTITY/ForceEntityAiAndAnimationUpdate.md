@@ -17,7 +17,7 @@ ForceEntityAiAndAnimationUpdate(entity: Entity, updateOption: boolean = false): 
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `updateOption` (boolean): Selects the update path. Its effect on animation timing is unconfirmed. Observed values (1).
+- `updateOption` (boolean): Selects the update path. Its effect on animation timing is not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

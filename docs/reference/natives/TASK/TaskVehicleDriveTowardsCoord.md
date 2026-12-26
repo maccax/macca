@@ -21,7 +21,7 @@ TaskVehicleDriveTowardsCoord(taskVehicle: Vehicle, destination: vector3, driveSp
 - `driveSpeed` (number): Requested driving speed in task units.
 - `drivingStyle` (uint32): Driving flags.
 - `driveMode` (integer): Known driving mode from 0 through 9.
-- `driveRange` (number): Nonnegative driving distance. Its precise reference point is unconfirmed.
+- `driveRange` (number): Nonnegative driving distance. Its precise reference point is not confirmed yet.
 
 ## Returns
 

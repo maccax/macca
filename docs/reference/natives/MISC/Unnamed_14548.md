@@ -20,8 +20,8 @@ Unnamed_14548(entryId: integer): (integer, int64)
 
 ## Returns
 
-- `result` (integer): result
-- `result` (int64): result
+- `result` (integer): Not described yet.
+- `result` (int64): Not described yet.
 
 ## Notes
 

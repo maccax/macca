@@ -18,7 +18,7 @@ InventoryUseMissionInventory(enabled: boolean, missionOption: bytes[8], missionC
 
 - `enabled` (boolean): Requested mission-inventory mode, true to enable or false to disable.
 - `missionOption` (bytes[8]): Reference to a mode option. Its first byte is consumed. The valid values are unknown.
-- `missionConfig` (bytes[8]): Referenced configuration with a 32-bit key and flag bytes at offsets 4, 5 and 6. Their meanings are unresolved.
+- `missionConfig` (bytes[8]): Referenced configuration with a 32-bit key and flag bytes at offsets 4, 5 and 6. Their meanings are not known yet.
 
 ## Returns
 

@@ -17,7 +17,7 @@ IsVehicleDoorFullyOpen(vehicle: Vehicle, doorIndex: integer): boolean
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `doorIndex` (integer): Index of a door fitted to this model. Available doors depend on the vehicle. Observed values include 1, 2, 3, 0, 5.
+- `doorIndex` (integer): Index of a door fitted to this model. Available doors depend on the vehicle. Seen in the game: 1, 2, 3, 0, 5.
 
 ## Returns
 

@@ -16,7 +16,7 @@ Unnamed_14697(recordId: int64): void
 
 ## Parameters
 
-- `recordId` (int64): 64-bit value. Its interpretation is unconfirmed.
+- `recordId` (int64): 64-bit value. Its interpretation is not confirmed yet.
 
 ## Returns
 

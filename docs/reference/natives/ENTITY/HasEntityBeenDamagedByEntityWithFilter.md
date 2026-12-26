@@ -19,7 +19,7 @@ HasEntityBeenDamagedByEntityWithFilter(entity: Entity, damager: Entity, causeCod
 - `entity` (Entity): Entity that took the damage.
 - `damager` (Entity): Damage source to look up.
 - `causeCode` (integer): Comparison code derived from the damage cause.
-- `maxAge` (uint32): Inclusive age limit, zero skips the limit for the direct source. Unit unconfirmed.
+- `maxAge` (uint32): Inclusive age limit, zero skips the limit for the direct source. Unit not confirmed yet.
 - `includeVehicle` (boolean): Also check the vehicle driven by the source.
 - `includeRelated` (boolean): Also check another linked entity when eligible.
 

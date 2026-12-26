@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13828
 
-Tests a status flag on the selected GPS route slot. The meaning of the flag is unresolved.
+Tests a status flag on the selected GPS route slot. The meaning of the flag is not known yet.
 
 ```lua
 Unnamed_13828(slot: integer): boolean

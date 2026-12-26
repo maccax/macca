@@ -21,7 +21,7 @@ ApplyVehiclePartGroupDamageByRule(vehicle: Vehicle, partGroupHash: Hash, damageR
 - `damageRule` (Hash): Hash of the rule that provides the amount.
 - `additive` (boolean): True adds the amount. False targets this total.
 - `sourceEntity` (Entity): Entity to credit for the damage.
-- `detail` (integer): Detail passed with the source. Values are unconfirmed.
+- `detail` (integer): Detail passed with the source. Values are not confirmed yet.
 
 ## Returns
 

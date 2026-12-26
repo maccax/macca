@@ -17,9 +17,9 @@ RequestAmbientPopulationRestrictionForVolume(volumeId: integer, firstMask: integ
 ## Parameters
 
 - `volumeId` (integer): Identifier of the volume the population request will affect.
-- `firstMask` (integer): Mask narrowed to the low 29 bits. The individual bit meanings are unresolved.
-- `secondMask` (integer): Mask narrowed to the low 29 bits. The individual bit meanings are unresolved.
-- `recordId` (integer): Identifier used to select the record. Signed 32-bit input. Its valid application range is unresolved.
+- `firstMask` (integer): Mask narrowed to the low 29 bits. The individual bit meanings are not known yet.
+- `secondMask` (integer): Mask narrowed to the low 29 bits. The individual bit meanings are not known yet.
+- `recordId` (integer): Identifier used to select the record. Signed 32-bit input. Which values are valid is not known yet.
 - `firstFilter` (integer): First population filter, observed as zero.
 - `secondFilter` (integer): Second population filter, observed as zero.
 - `flags` (uint32): Request flags in the low 13 bits. The operation also sets its own internal flag.

@@ -17,7 +17,7 @@ SetPedTargetLossResponse(ped: Ped, responseType: integer): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `responseType` (integer): Response category to use after losing a target. Observed values include 0.
+- `responseType` (integer): Response category to use after losing a target. Seen in the game: 0.
 
 ## Returns
 

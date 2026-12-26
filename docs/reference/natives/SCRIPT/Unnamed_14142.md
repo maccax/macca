@@ -17,7 +17,7 @@ Unnamed_14142(firstCode: uint32, secondCode: uint32, thirdCode: uint32, foundOut
 ## Parameters
 
 - `firstCode` (uint32): First code of the lookup or association.
-- `secondCode` (uint32): Second code of the lookup or association. Observed literals include 1, 0, 2, 3.
+- `secondCode` (uint32): Second code of the lookup or association. Seen in the game: 1, 0, 2, 3.
 - `thirdCode` (uint32): Third discriminator in the record lookup.
 - `foundOut` (output buffer (1 bytes minimum)): Writable byte indicating whether the lookup succeeded.
 

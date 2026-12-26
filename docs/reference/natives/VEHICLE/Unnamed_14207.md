@@ -17,7 +17,7 @@ Unnamed_14207(vehicle: Vehicle, flagIndex: uint32): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle whose component is accessed.
-- `flagIndex` (uint32): Bit index in the vehicle flag array. The maximum valid index is unresolved. Observed values (2, 3, 0, 1).
+- `flagIndex` (uint32): Bit index in the vehicle flag array. The maximum valid index is not known yet. Seen in the game: 2, 3, 0, 1.
 
 ## Returns
 

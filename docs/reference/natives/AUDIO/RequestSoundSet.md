@@ -25,7 +25,7 @@ The sound set's index, 0 to 39, or -1. A name the game does not have gives an in
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: menu sounds of the game played by a resource. Macca gives it back when your resource stops.
+Client only. Seen in game on 18/12/2026: menu sounds of the game played by a resource. Macca releases what you got from it when your resource stops.
 
 ## Example
 

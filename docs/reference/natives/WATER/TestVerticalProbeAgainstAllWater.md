@@ -21,7 +21,7 @@ TestVerticalProbeAgainstAllWater(position: vector3, waterFlags: integer): (uint3
 
 ## Returns
 
-- `status` (uint32): 0 on failure. Codes 1 and 2 both supply a height. The distinction between those two hit classes is unconfirmed.
+- `status` (uint32): 0 on failure. Codes 1 and 2 both supply a height. The distinction between those two hit classes is not confirmed yet.
 - `height` (number): Water surface elevation.
 
 ## Notes

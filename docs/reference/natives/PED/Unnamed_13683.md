@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13683
 
-Resolves the ped and requests a component update. The visible change remains unresolved.
+Resolves the ped and requests a component update. The visible change is not known yet.
 
 ```lua
 Unnamed_13683(ped: Ped): void

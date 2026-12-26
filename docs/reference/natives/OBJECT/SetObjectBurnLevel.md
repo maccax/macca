@@ -17,7 +17,7 @@ SetObjectBurnLevel(object: Object, burnLevel: number, burnOption: boolean = fals
 ## Parameters
 
 - `object` (Object): Handle of the world object. Fragment operations require a destructible object.
-- `burnLevel` (number): Level to apply. Its scale and accepted range are unconfirmed.
+- `burnLevel` (number): Level to apply. Its scale and accepted range are not confirmed yet.
 - `burnOption` (boolean): Chooses between applying the level and an alternate burn-state path.
 
 ## Returns

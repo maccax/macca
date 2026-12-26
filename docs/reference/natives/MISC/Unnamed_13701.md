@@ -16,8 +16,8 @@ Unnamed_13701(arg1: bytes[16], arg2: integer): void
 
 ## Parameters
 
-- `arg1` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg2` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 0xFFFFFFFF.
+- `arg1` (bytes[16]): Packed record. The field layout is not confirmed yet.
+- `arg2` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 0xFFFFFFFF.
 
 ## Returns
 

@@ -17,7 +17,7 @@ SetPedLawBehaviour(ped: Ped, behaviourKey: integer): void
 ## Parameters
 
 - `ped` (Ped): Character whose state or task is being inspected or changed.
-- `behaviourKey` (integer): Law behaviour selector for this ped. Values and labels are unconfirmed.
+- `behaviourKey` (integer): Law behaviour selector for this ped. Values and labels are not confirmed yet.
 
 ## Returns
 

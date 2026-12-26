@@ -17,7 +17,7 @@ IsVehicleLinkedToEntity(vehicle: Vehicle, otherEntity: Entity): boolean
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle whose component is accessed.
-- `otherEntity` (Entity): Live entity reference. Its subtype is unconfirmed.
+- `otherEntity` (Entity): Live entity reference. Its subtype is not confirmed yet.
 
 ## Returns
 

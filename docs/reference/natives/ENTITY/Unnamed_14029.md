@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14029
 
-Clears several flags on the dynamic entity and updates its state. The visible result is unresolved.
+Clears several flags on the dynamic entity and updates its state. The visible result is not known yet.
 
 ```lua
 Unnamed_14029(entity: Entity): void

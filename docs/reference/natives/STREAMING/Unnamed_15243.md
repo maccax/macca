@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15243
 
-Reads a flag that can be set after a failed local manual load. Other sources of the flag are unresolved.
+Reads a flag that can be set after a failed local manual load. Other sources of the flag are not known yet.
 
 ```lua
 Unnamed_15243(): boolean

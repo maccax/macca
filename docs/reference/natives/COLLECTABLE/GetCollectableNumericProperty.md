@@ -8,7 +8,7 @@ confidence: strong
 
 # GetCollectableNumericProperty
 
-Reads a 32-bit numeric item property. Signedness is unconfirmed.
+Reads a 32-bit numeric item property. Signedness is not confirmed yet.
 
 ```lua
 GetCollectableNumericProperty(collectable: Hash, property: Hash): (boolean, uint32)
@@ -21,7 +21,7 @@ GetCollectableNumericProperty(collectable: Hash, property: Hash): (boolean, uint
 
 ## Returns
 
-- `result` (boolean): Reads a 32-bit numeric item property. Signedness is unconfirmed.
+- `result` (boolean): Reads a 32-bit numeric item property. Signedness is not confirmed yet.
 - `wordOut` (uint32): Receives the raw 32-bit value.
 
 ## Notes

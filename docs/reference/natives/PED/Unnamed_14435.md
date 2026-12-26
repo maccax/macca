@@ -18,8 +18,8 @@ Unnamed_14435(ped: Ped, playerIndex: uint32, value: integer, enabled: boolean): 
 
 - `ped` (Ped): Ped affected by the command.
 - `playerIndex` (uint32): Player index, only the low byte is forwarded.
-- `value` (integer): 32-bit integer. Its domain is unconfirmed.
-- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
+- `value` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `enabled` (boolean): Switch passed to the operation, exact effect not confirmed yet.
 
 ## Returns
 

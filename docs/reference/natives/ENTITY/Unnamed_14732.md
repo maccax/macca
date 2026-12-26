@@ -17,8 +17,8 @@ Unnamed_14732(entity: Entity, otherEntity: Entity, mode: integer): void
 ## Parameters
 
 - `entity` (Entity): Entity to resolve.
-- `otherEntity` (Entity): Live entity reference. Its subtype is unconfirmed.
-- `mode` (integer): 32-bit integer. Its domain is unconfirmed.
+- `otherEntity` (Entity): Live entity reference. Its subtype is not confirmed yet.
+- `mode` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

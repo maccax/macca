@@ -20,7 +20,7 @@ GetWorldEventInstanceStatus(worldEvent: uint32): uint32
 
 ## Returns
 
-Instance status code. The enumeration is unresolved.
+Instance status code. The enumeration is not known yet.
 
 ## Notes
 

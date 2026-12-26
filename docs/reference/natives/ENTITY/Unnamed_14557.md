@@ -22,7 +22,7 @@ Unnamed_14557(entity: Entity, lookupCode: uint32, lookupValue: int64): unknown
 
 ## Returns
 
-The logical result type is unresolved.
+The real type of this result is not known yet.
 
 ## Notes
 

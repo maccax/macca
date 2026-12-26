@@ -16,7 +16,7 @@ Unnamed_14759(entryIndex: uint32): uint32
 
 ## Parameters
 
-- `entryIndex` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
+- `entryIndex` (uint32): Unsigned 32-bit value. Its domain is not confirmed yet.
 
 ## Returns
 

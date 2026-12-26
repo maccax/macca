@@ -20,7 +20,7 @@ Unnamed_14845(entryId: integer): bytes[24]
 
 ## Returns
 
-- `result` (bytes[24]): result
+- `result` (bytes[24]): Not described yet.
 
 ## Notes
 

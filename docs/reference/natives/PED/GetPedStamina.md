@@ -24,7 +24,7 @@ The ped's current stamina.
 
 ## Notes
 
-Client only. The exact scale and bounds of this reading are unconfirmed.
+Client only. The exact scale and bounds of this reading are not confirmed yet.
 
 ## Example
 

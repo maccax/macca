@@ -17,14 +17,14 @@ Unnamed_14657(entity: Entity, filter: integer, relatedEntity: Entity, output: in
 ## Parameters
 
 - `entity` (Entity): Entity whose component or state is accessed.
-- `filter` (integer): 32-bit integer. The valid domain is unresolved.
+- `filter` (integer): 32-bit integer. Which values are valid is not known yet.
 - `relatedEntity` (Entity): Current world entity handle.
 - `output` (int64): Initialized managed result collection reference.
 
 ## Returns
 
-- `result` (integer): result
-- `output` (int64): output
+- `result` (integer): Not described yet.
+- `output` (int64): Not described yet.
 
 ## Notes
 

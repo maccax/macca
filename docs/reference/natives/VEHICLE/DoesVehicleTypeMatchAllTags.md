@@ -16,7 +16,7 @@ DoesVehicleTypeMatchAllTags(vehicleTypeId: int64, requiredTags: input buffer): b
 
 ## Parameters
 
-- `vehicleTypeId` (int64): Identifies the selected vehicle type. Eight-byte input. Its encoding is unresolved.
+- `vehicleTypeId` (int64): Identifies the selected vehicle type. Eight-byte input. Its encoding is not known yet.
 - `requiredTags` (input buffer): List of requested tag identifiers. A valid vehicle type passes an empty list. The list needs a verified native descriptor.
 
 ## Returns

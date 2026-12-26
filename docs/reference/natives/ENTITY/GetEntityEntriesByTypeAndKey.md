@@ -17,8 +17,8 @@ GetEntityEntriesByTypeAndKey(entity: Entity, typeCode: integer, filterKey: uint3
 ## Parameters
 
 - `entity` (Entity): World entity to resolve.
-- `typeCode` (integer): Identifies the requested record type. Signed 32-bit input. Its valid application range is unresolved.
-- `filterKey` (uint32): Key that filters the selected records. Unsigned integer input. Its valid application range is unresolved.
+- `typeCode` (integer): Identifies the requested record type. Signed 32-bit input. Which values are valid is not known yet.
+- `filterKey` (uint32): Key that filters the selected records. Unsigned integer input. Which values are valid is not known yet.
 
 ## Returns
 

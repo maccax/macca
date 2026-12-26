@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15114
 
-Writes the supplied switch into an entity component. Its effect on movement is unresolved.
+Writes the supplied switch into an entity component. Its effect on movement is not known yet.
 
 ```lua
 Unnamed_15114(entity: Entity, enabled: boolean): void
@@ -17,7 +17,7 @@ Unnamed_15114(entity: Entity, enabled: boolean): void
 ## Parameters
 
 - `entity` (Entity): World entity to resolve.
-- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
+- `enabled` (boolean): Switch passed to the operation. Seen in the game: 0, 1.
 
 ## Returns
 

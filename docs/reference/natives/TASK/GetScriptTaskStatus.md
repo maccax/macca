@@ -25,7 +25,7 @@ The status code for the requested task, with 7 as a fallback.
 
 ## Notes
 
-Client only. The task code 0x15 can be checked alongside IsPedInCombat. The complete state enumeration is unconfirmed.
+Client only. The task code 0x15 can be checked alongside IsPedInCombat. The complete state enumeration is not confirmed yet.
 
 ## Example
 

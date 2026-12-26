@@ -16,12 +16,12 @@ Unnamed_14727(key: integer, firstData: script reference, secondData: script refe
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `firstData` (script reference): Memory layout or ownership is unresolved.
-- `secondData` (script reference): Memory layout or ownership is unresolved. Observed values: 0.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 1.
-- `context` (int64): 64-bit word. Its role or range is unresolved.
-- `taskToken` (integer): Token for the task type in the active script program. Observed values: 32091, 38325.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
+- `firstData` (script reference): Memory layout or ownership is not known yet.
+- `secondData` (script reference): Memory layout or ownership is not known yet. Seen in the game: 0.
+- `enabled` (boolean): True requests the enabled state and false the disabled state. Seen in the game: 1.
+- `context` (int64): 64-bit word. Its role or range is not known yet.
+- `taskToken` (integer): Token for the task type in the active script program. Seen in the game: 32091, 38325.
 
 ## Returns
 

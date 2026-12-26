@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14742
 
-Tests a vehicle component before querying the vehicle state. An unresolved vehicle yields false.
+Tests a vehicle component before querying the vehicle state. A vehicle that does not exist yields false.
 
 ```lua
 Unnamed_14742(vehicle: Vehicle): boolean

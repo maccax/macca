@@ -16,8 +16,8 @@ Unnamed_14062(reference: bytes[16], selector: uint32): void
 
 ## Parameters
 
-- `reference` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
-- `selector` (uint32): Selects a member or operation within the current context. Unsigned integer input. Its valid application range is unresolved.
+- `reference` (bytes[16]): Inline 16-byte record. How it is laid out inside is not known yet.
+- `selector` (uint32): Selects a member or operation within the current context. Unsigned integer input. Which values are valid is not known yet.
 
 ## Returns
 

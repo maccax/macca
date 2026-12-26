@@ -17,7 +17,7 @@ Unnamed_14043(entryId: integer, duration: integer): boolean
 ## Parameters
 
 - `entryId` (integer): Identifier of the entry to release.
-- `duration` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 15000, 22000.
+- `duration` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 15000, 22000.
 
 ## Returns
 

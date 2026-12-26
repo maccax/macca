@@ -16,7 +16,7 @@ Unnamed_14959(arg1: integer): bytes[16]
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
+- `arg1` (integer): Signed 32-bit integer in position 1. What exactly it is for is not known yet.
 
 ## Returns
 

@@ -20,6 +20,6 @@ Unnamed_14850(vehicle: Vehicle): number
 
 ## Returns
 
-Single-precision result. Units are unresolved.
+Single-precision result. Units are not known yet.
 
 Nobody knows its real name yet: `Unnamed_14850` is a placeholder. An idea? Open an issue.

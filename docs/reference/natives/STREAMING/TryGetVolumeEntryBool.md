@@ -21,7 +21,7 @@ TryGetVolumeEntryBool(volumeId: integer, entryKey: Hash): (boolean, boolean)
 
 ## Returns
 
-- `result` (boolean): Receives the boolean on success.
+- `result` (boolean): True when the entry was read.
 - `result` (boolean): Receives the boolean on success.
 
 ## Notes

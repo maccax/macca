@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13941
 
-Passes a key and a value to the current manager. The affected property remains unresolved.
+Passes a key and a value to the current manager. The affected property is not known yet.
 
 ```lua
 Unnamed_13941(key: integer, value: integer): void
@@ -16,7 +16,7 @@ Unnamed_13941(key: integer, value: integer): void
 
 ## Parameters
 
-- `key` (integer): Signed 32-bit input. Its valid application range is unresolved.
+- `key` (integer): Signed 32-bit input. Which values are valid is not known yet.
 - `value` (integer): Value associated with the key, observed as zero.
 
 ## Returns

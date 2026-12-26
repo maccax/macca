@@ -18,7 +18,7 @@ Unnamed_15120(ped: Ped, enabled: boolean, selector: integer): void
 
 - `ped` (Ped): Ped receiving the operation.
 - `enabled` (boolean): Switch passed to the operation.
-- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
+- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

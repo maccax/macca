@@ -17,7 +17,7 @@ Unnamed_13997(entity: Entity, key: integer, enabled: boolean): boolean
 ## Parameters
 
 - `entity` (Entity): Entity whose component or state is accessed.
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
 - `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns

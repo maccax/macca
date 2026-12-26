@@ -22,8 +22,8 @@ Unnamed_14213(recordId: uint32, fieldKey: uint32, selector: uint32): (boolean, u
 
 ## Returns
 
-- `result` (boolean): result
-- `value` (uint32): value
+- `result` (boolean): Not described yet.
+- `value` (uint32): Not described yet.
 
 ## Notes
 

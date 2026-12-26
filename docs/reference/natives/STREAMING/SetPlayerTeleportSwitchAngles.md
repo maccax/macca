@@ -17,7 +17,7 @@ SetPlayerTeleportSwitchAngles(heading: number, angle: number): void
 ## Parameters
 
 - `heading` (number): Horizontal angle in radians.
-- `angle` (number): Second angle passed unchanged, units unconfirmed.
+- `angle` (number): Second angle passed unchanged, units not confirmed yet.
 
 ## Returns
 

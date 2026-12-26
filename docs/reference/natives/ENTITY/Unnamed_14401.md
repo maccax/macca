@@ -18,7 +18,7 @@ Unnamed_14401(entity: Entity, packedValue: int64, enabled: boolean): void
 
 - `entity` (Entity): World entity reference.
 - `packedValue` (int64): Input word whose bits carry more than one value.
-- `enabled` (boolean): Switch passed to the operation. Observed literals include 0, 1.
+- `enabled` (boolean): Switch passed to the operation. Seen in the game: 0, 1.
 
 ## Returns
 

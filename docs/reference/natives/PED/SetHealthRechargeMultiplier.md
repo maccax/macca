@@ -17,7 +17,7 @@ SetHealthRechargeMultiplier(ped: Ped, multiplier: number): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `multiplier` (number): Scaling factor for the quantity named by this function. 1 represents unit scale. Observed values include 1.
+- `multiplier` (number): Scaling factor for the quantity named by this function. 1 represents unit scale. Seen in the game: 1.
 
 ## Returns
 

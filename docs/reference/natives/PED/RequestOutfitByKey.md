@@ -8,7 +8,7 @@ confidence: strong
 
 # RequestOutfitByKey
 
-Starts the companion appearance request without a separate variant selector and returns the task handle.
+Asks for an outfit by its key alone, without choosing a variant (RequestOutfitVariantByKey does), and returns the task handle.
 
 ```lua
 RequestOutfitByKey(mode: uint32, key: Hash, enabled: boolean, context: int64, taskToken: integer): int64
@@ -19,7 +19,7 @@ RequestOutfitByKey(mode: uint32, key: Hash, enabled: boolean, context: int64, ta
 - `mode` (uint32): Processing mode, zero or one.
 - `key` (Hash): Outfit key to look up.
 - `enabled` (boolean): True requests the enabled state and false the disabled state.
-- `context` (int64): 64-bit word. Its role or range is unresolved.
+- `context` (int64): 64-bit word. Its role or range is not known yet.
 - `taskToken` (integer): Token for the task type in the active program.
 
 ## Returns

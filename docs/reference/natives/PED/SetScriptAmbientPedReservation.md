@@ -16,7 +16,7 @@ SetScriptAmbientPedReservation(key: integer, count: integer, enabled: boolean): 
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
 - `count` (integer): Number of ambient ped slots requested.
 - `enabled` (boolean): True requests the enabled state and false the disabled state.
 

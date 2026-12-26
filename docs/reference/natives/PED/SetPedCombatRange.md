@@ -17,7 +17,7 @@ SetPedCombatRange(ped: Ped, rangeMode: integer): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `rangeMode` (integer): Preferred combat range category. Observed values include 0, 3.
+- `rangeMode` (integer): Preferred combat range category. Seen in the game: 0, 3.
 
 ## Returns
 

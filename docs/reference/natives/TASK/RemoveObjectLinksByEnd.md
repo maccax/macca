@@ -17,7 +17,7 @@ RemoveObjectLinksByEnd(linkOwner: Entity, memberFilter: integer): void
 ## Parameters
 
 - `linkOwner` (Entity): Entity whose links are being queried or changed.
-- `memberFilter` (integer): Zero selects the first level. A nonzero low word selects the last.
+- `memberFilter` (integer): 0: the first end. Any other number (on its 16 low bits): the last one.
 
 ## Returns
 

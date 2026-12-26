@@ -21,7 +21,7 @@ Unnamed_14782(vehicle: Vehicle, result: int64): int64
 
 ## Returns
 
-- `result` (int64): result
+- `result` (int64): Not described yet.
 
 ## Notes
 

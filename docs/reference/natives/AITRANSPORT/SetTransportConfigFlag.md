@@ -26,7 +26,7 @@ No return value.
 
 ## Notes
 
-Client only. Checked in game on 25/12/2026 with 27: the player stays outside, with the key as with TaskEnterVehicle (three tries with it, three without). configFlag goes from 0 to 96. Beyond that, nothing happens.
+Client only. Checked in game on 25/12/2026 with 27: the player stays outside, with the key as with TaskEnterVehicle (three tries with the flag on, three with it off). configFlag goes from 0 to 96. Beyond that, nothing happens.
 
 ## Example
 

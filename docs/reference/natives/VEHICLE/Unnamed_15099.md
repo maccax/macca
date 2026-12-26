@@ -17,7 +17,7 @@ Unnamed_15099(vehicle: Vehicle, enabled: boolean): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle whose component is accessed.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 1.
+- `enabled` (boolean): Selects the state to apply, true or false. Seen in the game: 1.
 
 ## Returns
 

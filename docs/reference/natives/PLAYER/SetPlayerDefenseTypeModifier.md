@@ -17,8 +17,8 @@ SetPlayerDefenseTypeModifier(player: uint32, defenseType: integer = 10, multipli
 ## Parameters
 
 - `player` (uint32): Local player index returned by GetPlayerIndex().
-- `defenseType` (integer): Identifier of the defense category to modify. Observed values include 10.
-- `multiplier` (number): Scaling factor for the quantity named by this function. 1 represents unit scale. Observed values include 0, 1.
+- `defenseType` (integer): Identifier of the defense category to modify. Seen in the game: 10.
+- `multiplier` (number): Scaling factor for the quantity named by this function. 1 represents unit scale. Seen in the game: 0, 1.
 
 ## Returns
 

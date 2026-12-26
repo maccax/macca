@@ -18,7 +18,7 @@ GetInventoryItemGuidsByItemKey(inventoryId: integer, itemKey: integer, selector:
 
 - `inventoryId` (integer): Identifier of the inventory to search.
 - `itemKey` (integer): Definition key for the requested item.
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed.
+- `selector` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

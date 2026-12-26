@@ -17,10 +17,10 @@ Unnamed_13967(playerId: integer, firstEnabled: boolean, firstValue: number, seco
 ## Parameters
 
 - `playerId` (integer): Identifies the player whose state is accessed.
-- `firstEnabled` (boolean): Switch accepting false or true. Its individual effect is unresolved. Observed values: 1.
-- `firstValue` (number): Single-precision value. Units and limits are unresolved. Observed values: 0.
-- `secondEnabled` (boolean): Switch accepting false or true. Its individual effect is unresolved. Observed values: 1.
-- `secondValue` (number): Single-precision value. Units and limits are unresolved.
+- `firstEnabled` (boolean): Switch accepting false or true. What it does on its own is not known yet. Seen in the game: 1.
+- `firstValue` (number): Single-precision value. Units and limits are not known yet. Seen in the game: 0.
+- `secondEnabled` (boolean): Switch accepting false or true. What it does on its own is not known yet. Seen in the game: 1.
+- `secondValue` (number): Single-precision value. Units and limits are not known yet.
 
 ## Returns
 

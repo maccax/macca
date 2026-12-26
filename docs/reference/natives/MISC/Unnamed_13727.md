@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13727
 
-Changes a keyed registry under a capacity check and returns a condition. Persistence is unconfirmed.
+Changes a keyed registry under a capacity check and returns a condition. Persistence is not confirmed yet.
 
 ```lua
 Unnamed_13727(entryId: integer, enabled: boolean): boolean

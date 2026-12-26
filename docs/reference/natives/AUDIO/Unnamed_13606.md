@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13606
 
-Stores a shared audio switch. Its audible effect remains unresolved.
+Stores a shared audio switch. Its audible effect is not known yet.
 
 ```lua
 Unnamed_13606(enabled: boolean): void
@@ -16,7 +16,7 @@ Unnamed_13606(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
+- `enabled` (boolean): Switch passed to the operation. Seen in the game: 0, 1.
 
 ## Returns
 

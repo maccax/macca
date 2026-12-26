@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPlayerShortSwitchState
 
-Returns an additional state observed during a character switch. Its link to short switches is unconfirmed.
+Returns an additional state observed during a character switch. Its link to short switches is not confirmed yet.
 
 ```lua
 GetPlayerShortSwitchState(): integer

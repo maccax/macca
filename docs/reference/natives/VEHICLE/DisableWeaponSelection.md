@@ -17,7 +17,7 @@ DisableWeaponSelection(ped: Ped, selectionOption: boolean = false, options: uint
 ## Parameters
 
 - `ped` (Ped): Ped to use.
-- `selectionOption` (boolean): Option for the disable request. Its effect is unconfirmed.
+- `selectionOption` (boolean): Option for the disable request. Its effect is not confirmed yet.
 - `options` (uint32): Restriction flags. Start with zero.
 
 ## Returns

@@ -16,8 +16,8 @@ Unnamed_13789(key: integer, value: int64): void
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `value` (int64): 64-bit word. Its role or range is unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
+- `value` (int64): 64-bit word. Its role or range is not known yet.
 
 ## Returns
 

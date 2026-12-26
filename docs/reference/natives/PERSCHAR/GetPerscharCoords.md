@@ -20,7 +20,7 @@ GetPerscharCoords(character: Entity): vector3
 
 ## Returns
 
-The result representation is unresolved.
+The result representation is not known yet.
 
 ## Notes
 

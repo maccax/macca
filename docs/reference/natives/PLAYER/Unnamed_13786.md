@@ -16,8 +16,8 @@ Unnamed_13786(firstKey: integer, secondKey: integer): boolean
 
 ## Parameters
 
-- `firstKey` (integer): 32-bit integer. The valid domain is unresolved.
-- `secondKey` (integer): 32-bit integer. The valid domain is unresolved.
+- `firstKey` (integer): 32-bit integer. Which values are valid is not known yet.
+- `secondKey` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

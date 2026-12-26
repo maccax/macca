@@ -16,7 +16,7 @@ Unnamed_13986(arg1: Entity, arg2: output buffer): integer
 
 ## Parameters
 
-- `arg1` (Entity): World entity reference. Its specific role is unresolved.
+- `arg1` (Entity): World entity reference. Its specific role is not known yet.
 - `arg2` (output buffer): Writable caller-owned arg2 storage.
 
 ## Returns

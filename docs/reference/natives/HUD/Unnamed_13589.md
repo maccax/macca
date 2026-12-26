@@ -16,8 +16,8 @@ Unnamed_13589(value: int64, mode: integer): void
 
 ## Parameters
 
-- `value` (int64): 64-bit value in position 1. Its exact role is unresolved.
-- `mode` (integer): Processing mode. The full mapping is unconfirmed. Observed values (7).
+- `value` (int64): 64-bit value in position 1. What exactly it is for is not known yet.
+- `mode` (integer): Processing mode. The full mapping is not confirmed yet. Seen in the game: 7.
 
 ## Returns
 

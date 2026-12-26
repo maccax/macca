@@ -8,7 +8,7 @@ confidence: strong
 
 # StartPresetTrailDecals
 
-Starts a decal trail with a fixed preset. Its material is unconfirmed.
+Starts a decal trail with a fixed preset. Its material is not confirmed yet.
 
 ```lua
 StartPresetTrailDecals(trailValue: number): void

@@ -16,7 +16,7 @@ Unnamed_14626(categoryKey: Hash, index: integer): integer
 
 ## Parameters
 
-- `categoryKey` (Hash): 32-bit key. The recognized set is unresolved.
+- `categoryKey` (Hash): 32-bit key. The complete list is not known yet.
 - `index` (integer): Index into the selected sequence. The upper bound depends on the sequence.
 
 ## Returns

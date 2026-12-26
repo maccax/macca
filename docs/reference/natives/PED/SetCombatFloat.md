@@ -18,7 +18,7 @@ SetCombatFloat(ped: Ped, combatIndex: uint32, combatValue: number): void
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `combatIndex` (uint32): What to set, by its number: [numbers.md](../../numbers.md) says what 55 of them are.
-- `combatValue` (number): New value for this parameter. The unit depends on combatIndex. Observed values include 0.1, -1, 40, 30.
+- `combatValue` (number): New value for this parameter. The unit depends on combatIndex. Seen in the game: 0.1, -1, 40, 30.
 
 ## Returns
 

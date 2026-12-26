@@ -16,7 +16,7 @@ GetIndexedItemInItemSet(memberIndex: integer, itemSet: integer): integer
 
 ## Parameters
 
-- `memberIndex` (integer): Zero-based member index, smaller than GetItemSetSize(itemSet). Observed literals include 0.
+- `memberIndex` (integer): Zero-based member index, smaller than GetItemSetSize(itemSet). Seen in the game: 0.
 - `itemSet` (integer): Live set handle returned by CreateItemSet. Only destroy or clear a set you own.
 
 ## Returns

@@ -16,12 +16,12 @@ Unnamed_14942(recordKey: integer): (boolean, uint32)
 
 ## Parameters
 
-- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
+- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 
-- `result` (boolean): result
-- `record` (uint32): record
+- `result` (boolean): Not described yet.
+- `record` (uint32): Not described yet.
 
 ## Notes
 

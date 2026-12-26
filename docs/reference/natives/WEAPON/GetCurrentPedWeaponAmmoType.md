@@ -21,7 +21,7 @@ GetCurrentPedWeaponAmmoType(ped: Ped, weaponObject: Entity): Hash
 
 ## Returns
 
-Ammunition type hash, or 0 if either reference or its configuration is unavailable.
+Ammunition type hash, or 0 when a reference, or its configuration, is not available.
 
 ## Notes
 

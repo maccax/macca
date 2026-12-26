@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Tried in game on 24/12/2026 on 47 dictionaries. Another resource that asked for it keeps it. Macca gives it back when your resource stops.
+Client only. Tried in game on 24/12/2026 on 47 dictionaries. Another resource that asked for it keeps it. Macca releases what you got from it when your resource stops.
 
 ## Example
 

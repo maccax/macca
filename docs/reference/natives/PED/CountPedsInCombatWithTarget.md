@@ -17,7 +17,7 @@ CountPedsInCombatWithTarget(ped: Ped, combatFlags: integer): integer
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `combatFlags` (integer): Bit mask used to filter the combatants counted. Individual bit meanings remain unconfirmed. Observed values include 1, 8, 1049088, 536871424, 536871428, 620757508.
+- `combatFlags` (integer): Bit mask used to filter the combatants counted. Individual bit meanings are not confirmed yet. Seen in the game: 1, 8, 1049088, 536871424, 536871428, 620757508.
 
 ## Returns
 

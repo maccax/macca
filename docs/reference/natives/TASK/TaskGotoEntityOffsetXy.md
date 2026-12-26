@@ -23,7 +23,7 @@ TaskGotoEntityOffsetXy(ped: Ped, targetEntity: Entity, durationMs: integer, targ
 - `offsetX` (number): Offset on the first horizontal axis.
 - `offsetY` (number): Offset on the second horizontal axis.
 - `moveBlendRatio` (number): Movement blend ratio. A value of 1 was observed.
-- `flags` (uint32): Relative movement options. The individual bits are unconfirmed.
+- `flags` (uint32): Relative movement options. The individual bits are not confirmed yet.
 
 ## Returns
 

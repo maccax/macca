@@ -18,9 +18,9 @@ TaskVehicleDriveWander(ped: Ped, vehicle: Vehicle, speed: number, drivingStyle: 
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command. Common observed values include 16, 50, 90, 60, 100, 3.5, 10, 35.
+- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command. Common observed values include 16, 50, 90, 60, 100, 3.5, 10, 35.
 - `drivingStyle` (uint32): How to drive: add the numbers of [numbers.md](../../numbers.md) together, for example 1 (stops for cars) + 128 (stops at the lights).
-- `driveOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `driveOption` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 
@@ -28,7 +28,7 @@ No return value.
 
 ## Notes
 
-Client and server. The driving style is a combination of flags. The last argument is a true/false switch. The speed unit and the switch's effect are unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
+Client and server. The driving style is a combination of flags. The last argument is a true/false switch. The speed unit and the switch's effect are not confirmed yet. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

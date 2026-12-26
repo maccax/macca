@@ -16,8 +16,8 @@ Unnamed_15478(): (int64, boolean)
 
 ## Returns
 
-- `result` (int64): result
-- `foundOut` (boolean): foundOut
+- `result` (int64): Not described yet.
+- `foundOut` (boolean): Not described yet.
 
 ## Notes
 

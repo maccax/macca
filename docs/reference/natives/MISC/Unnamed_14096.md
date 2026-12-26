@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14096
 
-Reads an eight-byte value from the weather record selected by the supplied key. The field's interpretation is unresolved.
+Reads an eight-byte value from the weather record selected by the supplied key. The field's interpretation is not known yet.
 
 ```lua
 Unnamed_14096(recordKey: integer): int64
@@ -16,7 +16,7 @@ Unnamed_14096(recordKey: integer): int64
 
 ## Parameters
 
-- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
+- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

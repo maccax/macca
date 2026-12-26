@@ -20,6 +20,6 @@ Unnamed_15104(entryId: integer): unknown
 
 ## Returns
 
-The return representation is unresolved.
+The return representation is not known yet.
 
 Nobody knows its real name yet: `Unnamed_15104` is a placeholder. An idea? Open an issue.

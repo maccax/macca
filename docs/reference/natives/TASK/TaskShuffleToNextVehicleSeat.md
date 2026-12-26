@@ -18,7 +18,7 @@ TaskShuffleToNextVehicleSeat(ped: Ped, vehicle: Vehicle, seatOption: integer = 0
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `seatOption` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+- `seatOption` (integer): Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
 
 ## Returns
 

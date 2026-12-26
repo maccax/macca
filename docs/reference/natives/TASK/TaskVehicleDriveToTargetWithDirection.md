@@ -20,11 +20,11 @@ TaskVehicleDriveToTargetWithDirection(driver: Ped, vehicle: Vehicle, target: Ent
 - `vehicle` (Vehicle): Current vehicle handle.
 - `target` (Entity): Target of the operation supplied as an entity handle.
 - `position` (vector3): Position used by the operation in x, y, z order.
-- `speed` (number): Single-precision value. Units and limits are unresolved.
-- `drivingFlags` (integer): 32-bit integer. The valid domain is unresolved.
-- `mode` (integer): Selects the execution mode. The complete enumeration is unresolved.
-- `optionA` (boolean): Switch accepting false or true. Its individual effect is unresolved.
-- `optionB` (boolean): Switch accepting false or true. Its individual effect is unresolved.
+- `speed` (number): Single-precision value. Units and limits are not known yet.
+- `drivingFlags` (integer): 32-bit integer. Which values are valid is not known yet.
+- `mode` (integer): Selects the execution mode. The complete list is not known yet.
+- `optionA` (boolean): Switch accepting false or true. What it does on its own is not known yet.
+- `optionB` (boolean): Switch accepting false or true. What it does on its own is not known yet.
 - `direction` (vector3): Three components in x, y, z order.
 
 ## Returns

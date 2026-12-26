@@ -8,7 +8,7 @@ confidence: strong
 
 # ApplyVehicleComponentDamage
 
-Applies a magnitude to a component selected by key on a vehicle. An optional entity identifies the source. The exact damage channel and units are unresolved.
+Applies a magnitude to a component selected by key on a vehicle. An optional entity identifies the source. The exact damage channel and units are not known yet.
 
 ```lua
 ApplyVehicleComponentDamage(vehicle: Vehicle, componentKey: Hash, amount: number, firstOption: boolean, secondOption: boolean, sourceEntity: Entity, detail: integer): void
@@ -18,11 +18,11 @@ ApplyVehicleComponentDamage(vehicle: Vehicle, componentKey: Hash, amount: number
 
 - `vehicle` (Vehicle): Current vehicle handle.
 - `componentKey` (Hash): Key looked up in the vehicle component table.
-- `amount` (number): Single-precision value. Units and limits are unresolved.
-- `firstOption` (boolean): Switch accepting false or true. Its individual effect is unresolved.
-- `secondOption` (boolean): Switch accepting false or true. Its individual effect is unresolved.
+- `amount` (number): Single-precision value. Units and limits are not known yet.
+- `firstOption` (boolean): Switch accepting false or true. What it does on its own is not known yet.
+- `secondOption` (boolean): Switch accepting false or true. What it does on its own is not known yet.
 - `sourceEntity` (Entity): Source of the operation. A null entity is accepted.
-- `detail` (integer): 32-bit integer. The valid domain is unresolved.
+- `detail` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

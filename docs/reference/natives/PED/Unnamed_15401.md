@@ -20,7 +20,7 @@ Unnamed_15401(ped: Ped): bytes[32]
 
 ## Returns
 
-- `record` (bytes[32]): record
+- `record` (bytes[32]): Not described yet.
 
 ## Notes
 

@@ -16,9 +16,9 @@ Unnamed_14013(): (boolean, integer, integer)
 
 ## Returns
 
-- `result` (boolean): result
-- `state` (integer): state
-- `detail` (integer): detail
+- `result` (boolean): Not described yet.
+- `state` (integer): Not described yet.
+- `detail` (integer): Not described yet.
 
 ## Notes
 

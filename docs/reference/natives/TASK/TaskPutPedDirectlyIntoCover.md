@@ -19,9 +19,9 @@ TaskPutPedDirectlyIntoCover(ped: Ped, coverPosition: vector3, timeoutMs: integer
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `coverPosition` (vector3): World position at which cover is sought.
 - `timeoutMs` (integer): Time allowed to complete the action, in milliseconds.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 - `coverId` (integer): The identifier of a cover point; 0: none.
-- `coverOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `coverOption` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

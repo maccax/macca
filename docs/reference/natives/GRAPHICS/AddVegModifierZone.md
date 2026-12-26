@@ -17,8 +17,8 @@ AddVegModifierZone(zone: integer, modifierFlags: integer = 2, layerFlags: intege
 ## Parameters
 
 - `zone` (integer): Identifier for the existing volume that provides the zone shape.
-- `modifierFlags` (integer): Vegetation modification flags. Bit values may be combined. The role of each bit is unconfirmed. Observed value 2.
-- `layerFlags` (integer): Vegetation layer or category mask. Individual bit meanings are unconfirmed. Observed value 288.
+- `modifierFlags` (integer): Vegetation modification flags. Bit values may be combined. The role of each bit is not confirmed yet. Seen in the game: 2.
+- `layerFlags` (integer): Vegetation layer or category mask. Individual bit meanings are not confirmed yet. Seen in the game: 288.
 - `ownerData` (bytes[16]): 16-byte block. A nonzero value requests registration with an unidentified owner.
 
 ## Returns

@@ -17,7 +17,7 @@ DoesScriptRecordContainValue(recordId: integer, value: integer): boolean
 ## Parameters
 
 - `recordId` (integer): Identifier used to locate the record.
-- `value` (integer): 32-bit integer. The valid domain is unresolved.
+- `value` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

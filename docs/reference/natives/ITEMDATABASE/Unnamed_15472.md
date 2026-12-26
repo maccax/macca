@@ -16,8 +16,8 @@ Unnamed_15472(code: integer, record: output pointer): boolean
 
 ## Parameters
 
-- `code` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
-- `record` (output pointer): Writable output storage in position 2. Its exact role is unresolved. The observed memory access extends at least 46 bytes from the base.
+- `code` (integer): Signed 32-bit integer in position 1. What exactly it is for is not known yet.
+- `record` (output pointer): Writable output storage in position 2. What exactly it is for is not known yet. The observed memory access extends at least 46 bytes from the base.
 
 ## Returns
 

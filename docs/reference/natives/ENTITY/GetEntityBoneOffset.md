@@ -21,7 +21,7 @@ GetEntityBoneOffset(entity: Entity, boneIndex: integer): vector3
 
 ## Returns
 
-The logical result type is unresolved.
+The real type of this result is not known yet.
 
 ## Notes
 

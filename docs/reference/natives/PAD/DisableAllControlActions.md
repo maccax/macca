@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. On 19/12/2026, called every tick with a held key: the player keeps walking and the key is still read. Closed until its real name is known. Cut each control with DisableControlAction.
+Client only. On 19/12/2026, called every tick with a held key: the player keeps walking and the key is still read. Macca does not let scripts call it until its real name is known. Cut each control with DisableControlAction.
 
 ## Example
 

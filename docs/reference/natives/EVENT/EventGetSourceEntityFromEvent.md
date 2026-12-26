@@ -18,7 +18,7 @@ EventGetSourceEntityFromEvent(ped: Ped, historyType: integer, historyBank: integ
 
 - `ped` (Ped): Ped whose reaction, profile or event history is used.
 - `historyType` (integer): Event index within the history bank.
-- `historyBank` (integer): Index of the event-history bank inside the tracker. Accepted range is unresolved.
+- `historyBank` (integer): Index of the event-history bank inside the tracker. Which values are valid is not known yet.
 - `trackerSlot` (integer): Tracker slot on the ped. The four slots are numbered 0 through 3.
 
 ## Returns

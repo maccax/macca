@@ -17,7 +17,7 @@ ClearPedCombatStyle(ped: Ped, styleSlot: integer): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `styleSlot` (integer): Selector for the combat style. The slot meanings remain unconfirmed. Observed values include 1, 2.
+- `styleSlot` (integer): Selector for the combat style. The slot meanings are not confirmed yet. Seen in the game: 1, 2.
 
 ## Returns
 

@@ -17,10 +17,10 @@ Unnamed_14707(ped: Ped, value2: integer, value3: integer, enabled4: boolean, ena
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `value2` (integer): Signed 32-bit input. Its valid application range is unresolved.
-- `value3` (integer): Signed 32-bit input. Its valid application range is unresolved.
+- `value2` (integer): Signed 32-bit input. Which values are valid is not known yet.
+- `value3` (integer): Signed 32-bit input. Which values are valid is not known yet.
 - `enabled4` (boolean): Switch accepting true or false.
-- `enabled6` (boolean): Switch accepting true or false. Observed values (1).
+- `enabled6` (boolean): Switch accepting true or false. Seen in the game: 1.
 - `enabled7` (boolean): Switch accepting true or false.
 
 ## Returns

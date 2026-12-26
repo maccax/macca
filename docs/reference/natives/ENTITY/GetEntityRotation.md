@@ -17,7 +17,7 @@ GetEntityRotation(entity: Entity, rotationOrder: integer = 2): vector3
 ## Parameters
 
 - `entity` (Entity): World entity to inspect or modify.
-- `rotationOrder` (integer): Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index remains unconfirmed. Default is 2.
+- `rotationOrder` (integer): Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index is not confirmed yet. Default is 2.
 
 ## Returns
 

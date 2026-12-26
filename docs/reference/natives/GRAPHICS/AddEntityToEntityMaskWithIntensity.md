@@ -17,8 +17,8 @@ AddEntityToEntityMaskWithIntensity(entity: Entity, maskMode: integer, intensity:
 ## Parameters
 
 - `entity` (Entity): Current world entity handle.
-- `maskMode` (integer): Entity-mask channel or mode. The meanings of the individual codes remain unconfirmed. Observed value 5.
-- `intensity` (number): Brightness or contribution multiplier for the selected effect. An upper limit is unconfirmed. Observed value 1.
+- `maskMode` (integer): Entity-mask channel or mode. The meanings of the individual codes are not confirmed yet. Seen in the game: 5.
+- `intensity` (number): Brightness or contribution multiplier for the selected effect. An upper limit is not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

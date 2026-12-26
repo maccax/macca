@@ -8,7 +8,7 @@ confidence: verified
 
 # Unnamed_14452
 
-Stores a boolean in shared player state. Its gameplay effect remains unresolved.
+Stores a boolean in shared player state. Its gameplay effect is not known yet.
 
 ```lua
 Unnamed_14452(enabled: boolean): void

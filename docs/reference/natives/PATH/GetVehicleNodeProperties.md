@@ -20,7 +20,7 @@ GetVehicleNodeProperties(position: vector3): (boolean, integer, integer)
 
 ## Returns
 
-- `result` (boolean): Finds a nearby road node and writes its density and property flags. Both outputs are cleared before the search.
+- `result` (boolean): What it says is not confirmed yet: true, most likely, when a node was found.
 - `densityOut` (integer): Density byte written as an integer.
 - `flagsOut` (integer): Node property flags.
 

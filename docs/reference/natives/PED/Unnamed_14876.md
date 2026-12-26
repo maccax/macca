@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14876
 
-Sets or clears a selected bit. The final option shifts the selected word by one. The set of valid bit indices is unresolved.
+Sets or clears a selected bit. The final option shifts the selected word by one. The set of valid bit indices is not known yet.
 
 ```lua
 Unnamed_14876(ped: Ped, bitIndex: uint32, enabled: boolean, nextWord: boolean): void

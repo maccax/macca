@@ -16,7 +16,7 @@ GetRainLevel(): number
 
 ## Returns
 
-Current precipitation level as a real number. Absolute calibration is unconfirmed.
+Current precipitation level as a real number. Absolute calibration is not confirmed yet.
 
 ## Notes
 

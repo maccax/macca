@@ -20,7 +20,7 @@ TaskForceFireAtEntityWhileAiming(ped: Ped, targetEntity: Entity, durationMs: int
 - `targetEntity` (Entity): Entity used as the target or reference for the action.
 - `durationMs` (integer): Duration in milliseconds; -1: no end.
 - `firingPattern` (Hash): The hash of a firing pattern; 0: the one of the ped.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

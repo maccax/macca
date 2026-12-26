@@ -17,7 +17,7 @@ SetPedMaxTimeUnderwater(ped: Ped, timeLimit: number): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `timeLimit` (number): Time limit. Its unit and upper bound remain unconfirmed.
+- `timeLimit` (number): Time limit. Its unit and upper bound are not confirmed yet.
 
 ## Returns
 

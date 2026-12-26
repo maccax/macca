@@ -19,12 +19,12 @@ StartParticleFxLoopedOnEntityWithOptions(effectKey: Hash, entity: Entity, offset
 - `effectKey` (Hash): Key identifying the particle effect definition.
 - `entity` (Entity): Entity whose component or state is accessed.
 - `offset` (vector3): Displacement in the attachment frame.
-- `rotation` (vector3): Rotation components. Angular convention unresolved.
+- `rotation` (vector3): Rotation components. Angular convention not known yet.
 - `scale` (number): Scale factor.
-- `axisX` (boolean): First axis option. Its precise transform is unresolved.
-- `axisY` (boolean): Second axis option. Its precise transform is unresolved.
-- `axisZ` (boolean): Third axis option. Its precise transform is unresolved.
-- `option` (integer): 32-bit integer. The valid domain is unresolved.
+- `axisX` (boolean): First axis option. Its precise transform is not known yet.
+- `axisY` (boolean): Second axis option. Its precise transform is not known yet.
+- `axisZ` (boolean): Third axis option. Its precise transform is not known yet.
+- `option` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

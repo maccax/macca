@@ -24,13 +24,20 @@ Their index here, or -1 when they are not in your world.
 
 ## Notes
 
-Client only.
+Client only. A player too far away to be in your world gives -1, and for GetPlayerPed -1 is you: test it first, or what was meant for them happens to you.
 
 ## Example
 
 ```lua
 local id = GetPlayerServerId(PlayerId())
 print(GetPlayerFromServerId(id))
+
+-- Another player: they may be out of your world.
+RegisterNetEvent('whereIs', function(serverId)
+    local player = GetPlayerFromServerId(serverId)
+    if player == -1 then return print('too far away') end
+    print(GetEntityCoords(GetPlayerPed(player)))
+end)
 ```
 
 See also: GetPlayerServerId, PlayerId

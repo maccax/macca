@@ -20,8 +20,8 @@ GetPedIncidentItemMatchScore(ped: Ped, itemKey: integer, incidentKey: integer, a
 - `itemKey` (integer): Nonzero item definition key.
 - `incidentKey` (integer): Incident key, zero selects the current incident.
 - `active` (boolean): Whether the incident is active at the time of the check.
-- `optionB` (boolean): Second option, effect unconfirmed.
-- `optionC` (boolean): Third option, effect unconfirmed.
+- `optionB` (boolean): Second option, effect not confirmed yet.
+- `optionC` (boolean): Third option, effect not confirmed yet.
 
 ## Returns
 

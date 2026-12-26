@@ -8,7 +8,7 @@ confidence: verified
 
 # TaskCombatAnimalChargePed
 
-Makes an animal charge another ped and stay on it.
+Makes an animal charge another ped, and not leave it alone afterwards.
 
 ```lua
 TaskCombatAnimalChargePed(ped: Ped, targetPed: Ped): void
@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Tried in game on 24/12/2026: a tiger charges from twenty metres and stays on its prey.
+Client only. Tried in game on 24/12/2026: a tiger charges from twenty metres and does not leave its prey.
 
 ## Example
 

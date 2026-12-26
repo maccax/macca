@@ -20,9 +20,9 @@ Unnamed_14031(recordId: integer): (boolean, bytes[16], bytes[16])
 
 ## Returns
 
-- `result` (boolean): result
-- `firstOutput` (bytes[16]): firstOutput
-- `secondOutput` (bytes[16]): secondOutput
+- `result` (boolean): Not described yet.
+- `firstOutput` (bytes[16]): Not described yet.
+- `secondOutput` (bytes[16]): Not described yet.
 
 ## Notes
 

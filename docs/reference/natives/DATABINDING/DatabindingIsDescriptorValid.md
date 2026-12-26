@@ -17,7 +17,7 @@ DatabindingIsDescriptorValid(descriptor: bytes[16], selector: integer): boolean
 ## Parameters
 
 - `descriptor` (bytes[16]): Data binding descriptor passed by value.
-- `selector` (integer): Final descriptor field, role unconfirmed.
+- `selector` (integer): Final descriptor field, role not confirmed yet.
 
 ## Returns
 

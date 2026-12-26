@@ -17,7 +17,7 @@ SetEntityIncidentParticipant(firstEntity: Entity, selector: integer, secondEntit
 ## Parameters
 
 - `firstEntity` (Entity): Entity associated with the incident.
-- `selector` (integer): Operation selector, exact meaning unconfirmed.
+- `selector` (integer): Operation selector, exact meaning not confirmed yet.
 - `secondEntity` (Entity): Entity to link to the incident.
 
 ## Returns

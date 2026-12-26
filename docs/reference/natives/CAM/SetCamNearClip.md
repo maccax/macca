@@ -17,7 +17,7 @@ SetCamNearClip(camera: Cam, distance: number): void
 ## Parameters
 
 - `camera` (Cam): Live scripted camera handle obtained from camera creation.
-- `distance` (number): Near clipping distance in metres, with a minimum of 0.01. Observed value 0.05.
+- `distance` (number): Near clipping distance in metres, with a minimum of 0.01. Seen in the game: 0.05.
 
 ## Returns
 

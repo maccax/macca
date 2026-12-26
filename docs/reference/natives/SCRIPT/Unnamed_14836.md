@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14836
 
-Builds a 64-bit result from two codes and two wider inputs. The layout of the referenced data is unresolved.
+Builds a 64-bit result from two codes and two wider inputs. The layout of the referenced data is not known yet.
 
 ```lua
 Unnamed_14836(firstCode: integer, secondCode: integer, context: int64, descriptor: input pointer): int64
@@ -16,9 +16,9 @@ Unnamed_14836(firstCode: integer, secondCode: integer, context: int64, descripto
 
 ## Parameters
 
-- `firstCode` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
-- `secondCode` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
-- `context` (int64): 64-bit value in position 3. Its exact role is unresolved.
+- `firstCode` (integer): Signed 32-bit integer in position 1. What exactly it is for is not known yet.
+- `secondCode` (integer): Signed 32-bit integer in position 2. What exactly it is for is not known yet.
+- `context` (int64): 64-bit value in position 3. What exactly it is for is not known yet.
 - `descriptor` (input pointer): Data supplied by the caller. Its layout must be established.
 
 ## Returns

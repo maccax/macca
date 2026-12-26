@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13962
 
-Submits a fixed operation for a resolved player action. An unresolved action is ignored.
+Submits a fixed operation for a resolved player action. An action that does not exist is ignored.
 
 ```lua
 Unnamed_13962(recordId: integer): void

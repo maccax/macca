@@ -17,7 +17,7 @@ SetPedCombatAbility(ped: Ped, abilityLevel: integer): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `abilityLevel` (integer): Combat ability category. Observed values include 2.
+- `abilityLevel` (integer): Combat ability category. Seen in the game: 2.
 
 ## Returns
 

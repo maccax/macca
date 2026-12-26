@@ -16,10 +16,10 @@ AddDecalWithParams(decalRequest: bytes[128]): integer
 
 ## Parameters
 
-- `decalRequest` (bytes[128]): Prepared decal data, including projection and appearance fields. The complete record is unconfirmed.
+- `decalRequest` (bytes[128]): Prepared decal data, including projection and appearance fields. The complete record is not confirmed yet.
 
 ## Returns
 
-Identifier returned for the decal. Failure sentinel unconfirmed.
+Identifier returned for the decal. Failure sentinel not confirmed yet.
 
 See also: RemoveDecalsFromVehicle, RequestScriptedDecalTextures

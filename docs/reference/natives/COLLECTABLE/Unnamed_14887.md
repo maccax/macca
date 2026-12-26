@@ -16,7 +16,7 @@ Unnamed_14887(collectibleKey: Hash): integer
 
 ## Parameters
 
-- `collectibleKey` (Hash): 32-bit key. The recognized set is unresolved.
+- `collectibleKey` (Hash): 32-bit key. The complete list is not known yet.
 
 ## Returns
 

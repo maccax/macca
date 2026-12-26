@@ -19,7 +19,7 @@ SetPedUseTransportSeatPreference(ped: Ped, transport: Entity, preferenceSlot: in
 - `ped` (Ped): Character whose state or task is being inspected or changed.
 - `transport` (Entity): Live transport entity whose seats or configuration are being used.
 - `preferenceSlot` (integer): Preference storage slot. Only 0, 1 and 2 are accepted. Examples: 0.
-- `preferenceFlags` (uint32): Seat preference bit mask. Bit 2 interacts with bits 3 and 4 when a transport is missing. Individual behaviours are unconfirmed.
+- `preferenceFlags` (uint32): Seat preference bit mask. Bit 2 interacts with bits 3 and 4 when a transport is missing. Individual behaviours are not confirmed yet.
 - `preferredSeat` (integer): Requested seat selector. -2, -1 and 0 occur. The code adds one before storing it. Examples: 0xFFFFFFFE, 0xFFFFFFFF, 0.
 
 ## Returns

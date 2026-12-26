@@ -20,7 +20,7 @@ TryFindClosestPointOnRoadSegment(roadQuery: bytes[88]): (boolean, bytes[88])
 
 ## Returns
 
-- `result` (boolean): Looks up a road segment and fills the block with its ID, a projected point and segment data.
+- `result` (boolean): What it says is not confirmed yet: true, most likely, when a segment was found.
 - `roadQuery` (bytes[88]): Aligned block containing the starting point, filters and result fields. At least 84 usable bytes.
 
 ## Notes

@@ -8,7 +8,7 @@ confidence: strong
 
 # SetNextPlayerSwitchMode
 
-Stores the mode to consume on the next player switch. The switch routine restores the default value 11 after taking it.
+Stores the mode of the next change of character. The change takes it, then puts the default value back, 11.
 
 ```lua
 SetNextPlayerSwitchMode(switchMode: integer): void
@@ -16,7 +16,7 @@ SetNextPlayerSwitchMode(switchMode: integer): void
 
 ## Parameters
 
-- `switchMode` (integer): Mode for the next switch. 11 selects the default path. The full enumeration is unresolved.
+- `switchMode` (integer): Mode for the next switch. 11 selects the default path. The full enumeration is not known yet.
 
 ## Returns
 

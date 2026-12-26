@@ -17,7 +17,7 @@ Unnamed_13668(ped: Ped, duration: integer): void
 ## Parameters
 
 - `ped` (Ped): Live character reference.
-- `duration` (integer): Positive duration is multiplied by 1000. Zero or a negative value resets the component. The input unit is unresolved.
+- `duration` (integer): Positive duration is multiplied by 1000. Zero or a negative value resets the component. The input unit is not known yet.
 
 ## Returns
 

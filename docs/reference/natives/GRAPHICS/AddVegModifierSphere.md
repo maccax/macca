@@ -18,8 +18,8 @@ AddVegModifierSphere(position: vector3, radius: number, modifierFlags: integer, 
 
 - `position` (vector3): World position in metres, in x, y, z order.
 - `radius` (number): Sphere or interaction radius in world metres. Use a nonnegative distance.
-- `modifierFlags` (integer): Vegetation modification flags. Bit values may be combined. The role of each bit is unconfirmed.
-- `layerFlags` (integer): Vegetation layer or category mask. Individual bit meanings are unconfirmed.
+- `modifierFlags` (integer): Vegetation modification flags. Bit values may be combined. The role of each bit is not confirmed yet.
+- `layerFlags` (integer): Vegetation layer or category mask. Individual bit meanings are not confirmed yet.
 - `ownerData` (bytes[16]): 16-byte block. A nonzero value requests registration with an unidentified owner.
 
 ## Returns

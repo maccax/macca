@@ -16,7 +16,7 @@ TryGetGroupDisplayEntries(key: integer): (boolean, bytes[16])
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
 
 ## Returns
 

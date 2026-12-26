@@ -24,7 +24,7 @@ The ped's waypoint progress index.
 
 ## Notes
 
-Client only. The numbering of waypoints and the value outside an active route remain unconfirmed.
+Client only. The numbering of waypoints and the value outside an active route are not confirmed yet.
 
 ## Example
 

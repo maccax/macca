@@ -17,7 +17,7 @@ Unnamed_14081(ped: Ped, option: boolean): boolean
 ## Parameters
 
 - `ped` (Ped): Current ped handle.
-- `option` (boolean): Switch accepting false or true. Its individual effect is unresolved.
+- `option` (boolean): Switch accepting false or true. What it does on its own is not known yet.
 
 ## Returns
 

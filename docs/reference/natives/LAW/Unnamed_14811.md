@@ -17,7 +17,7 @@ Unnamed_14811(ped: Ped, report: input pointer): boolean
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `report` (input pointer): Caller-owned input storage in position 2. Its exact role is unresolved. The observed memory access extends at least 159 bytes from the base.
+- `report` (input pointer): Caller-owned input storage in position 2. What exactly it is for is not known yet. The observed memory access extends at least 159 bytes from the base.
 
 ## Returns
 

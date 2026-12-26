@@ -16,7 +16,7 @@ Unnamed_13604(characterKey: uint32, value: integer): void
 
 ## Parameters
 
-- `characterKey` (uint32): Key used to look up the persistent character. Unsigned integer input. Its valid application range is unresolved.
+- `characterKey` (uint32): Key used to look up the persistent character. Unsigned integer input. Which values are valid is not known yet.
 - `value` (integer): Value replacing the character property.
 
 ## Returns

@@ -20,8 +20,8 @@ SetEntityCoordsAndHeadingNoOffset(entity: Entity, position: vector3, heading: nu
 - `position` (vector3): World position in metres, ordered x, y, z.
 - `heading` (number): Heading around the vertical axis, in degrees.
 - `keepTasks` (boolean): true: a ped keeps its gesture, its walk and its order through the move. false, the default, ends them: moved at each frame, it never starts a gesture; pushed once while walking, it stops.
-- `moveOptionB` (boolean): Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1).
-- `placementValue` (number): Additional placement scalar. -1 is used in calls. Its unit and other useful values are unconfirmed. Observed values (-1).
+- `moveOptionB` (boolean): Placement switch forwarded with the move. Its independent effect has not been isolated. Seen in the game: 1.
+- `placementValue` (number): Additional placement scalar. -1 is used in calls. Its unit and other useful values are not confirmed yet. Seen in the game: -1.
 
 ## Returns
 

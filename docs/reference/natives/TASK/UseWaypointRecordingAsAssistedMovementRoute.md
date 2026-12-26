@@ -20,9 +20,9 @@ UseWaypointRecordingAsAssistedMovementRoute(recordingId: integer, enabled: boole
 - `enabled` (boolean): Enables the behaviour described here. Accepts true or false.
 - `startDistance` (number): Distance setting for the beginning of the assisted route.
 - `endDistance` (number): Distance setting for the end of the assisted route.
-- `modeSwitch` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `routeOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `modeSwitch` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+- `routeOption` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

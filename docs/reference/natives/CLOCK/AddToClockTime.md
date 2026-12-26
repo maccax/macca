@@ -16,9 +16,9 @@ AddToClockTime(hours: integer, minutes: integer, seconds: integer): void
 
 ## Parameters
 
-- `hours` (integer): Signed interval in the indicated time unit to add to the game clock. Observed examples include 0.
-- `minutes` (integer): Signed interval in the indicated time unit to add to the game clock. Observed examples include 15, 0.
-- `seconds` (integer): Signed interval in the indicated time unit to add to the game clock. Observed examples include 0.
+- `hours` (integer): Signed interval in the indicated time unit to add to the game clock. Seen in the game: 0.
+- `minutes` (integer): Signed interval in the indicated time unit to add to the game clock. Seen in the game: 15, 0.
+- `seconds` (integer): Signed interval in the indicated time unit to add to the game clock. Seen in the game: 0.
 
 ## Returns
 

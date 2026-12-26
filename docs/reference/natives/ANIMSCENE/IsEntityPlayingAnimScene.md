@@ -17,7 +17,7 @@ IsEntityPlayingAnimScene(entity: Entity, sceneFlags: integer, sceneRef: Entity):
 ## Parameters
 
 - `entity` (Entity): World entity being inspected or acted on. Use a current entity handle.
-- `sceneFlags` (integer): For a ped, combine the checks selected by 1, 2, 4, 8 and 16. Use 31 to select all five. Individual check names are unconfirmed. Examples include 31, 1.
+- `sceneFlags` (integer): For a ped, combine the checks selected by 1, 2, 4, 8 and 16. Use 31 to select all five. Individual check names are not confirmed yet. Examples include 31, 1.
 - `sceneRef` (Entity): Optional scene filter. An empty reference accepts any assigned scene. A supplied reference can match the scene or an ancestor. The reference type is provisional.
 
 ## Returns

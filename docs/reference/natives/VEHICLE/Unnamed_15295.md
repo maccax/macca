@@ -17,9 +17,9 @@ Unnamed_15295(vehicle: Vehicle, value1: int64, value2: int64, value3: int64): vo
 ## Parameters
 
 - `vehicle` (Vehicle): Current vehicle handle.
-- `value1` (int64): 64-bit word. Its role or range is unresolved. Observed values: 0.
-- `value2` (int64): 64-bit word. Its role or range is unresolved. Observed values: 0.
-- `value3` (int64): 64-bit word. Its role or range is unresolved. Observed values: 0.
+- `value1` (int64): 64-bit word. Its role or range is not known yet. Seen in the game: 0.
+- `value2` (int64): 64-bit word. Its role or range is not known yet. Seen in the game: 0.
+- `value3` (int64): 64-bit word. Its role or range is not known yet. Seen in the game: 0.
 
 ## Returns
 

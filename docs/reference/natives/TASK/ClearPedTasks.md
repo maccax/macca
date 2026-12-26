@@ -17,7 +17,7 @@ ClearPedTasks(ped: Ped, clearOption: boolean = false): void
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `clearOption` (boolean): Enables an additional cancellation path. The subset of behaviours affected is unconfirmed. Accepts true or false.
+- `clearOption` (boolean): Enables an additional cancellation path. The subset of behaviours affected is not confirmed yet. Accepts true or false.
 
 ## Returns
 

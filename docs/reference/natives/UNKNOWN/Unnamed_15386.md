@@ -16,7 +16,7 @@ Unnamed_15386(mode: integer): void
 
 ## Parameters
 
-- `mode` (integer): Selects the execution mode. The complete enumeration is unresolved.
+- `mode` (integer): Selects the execution mode. The complete list is not known yet.
 
 ## Returns
 

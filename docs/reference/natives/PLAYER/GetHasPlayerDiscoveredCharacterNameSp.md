@@ -17,7 +17,7 @@ GetHasPlayerDiscoveredCharacterNameSp(player: uint32, discoveryType: integer, di
 ## Parameters
 
 - `player` (uint32): Local player index returned by GetPlayerIndex().
-- `discoveryType` (integer): Category of the name-discovery record. Observed values include 0, 3.
+- `discoveryType` (integer): Category of the name-discovery record. Seen in the game: 0, 3.
 - `discoveryHash` (Hash): Identifier of the discoverable character name.
 
 ## Returns

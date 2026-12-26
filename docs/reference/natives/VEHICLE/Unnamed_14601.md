@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14601
 
-Looks up a keyed vehicle entry and tests it against a supplied parameter. The last slot's representation remains unresolved.
+Looks up a keyed vehicle entry and tests it against a supplied parameter. The last slot's representation is not known yet.
 
 ```lua
 Unnamed_14601(recordRef: bytes[16], recordId: integer, selector: uint32, filter: int64): boolean

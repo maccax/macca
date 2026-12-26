@@ -20,8 +20,8 @@ TaskVehicleTempActionWithOptions(ped: Ped, taskVehicle: Vehicle, tempAction: int
 - `taskVehicle` (Vehicle): Valid vehicle to receive the task.
 - `tempAction` (integer): Temporary maneuver code supported by this vehicle.
 - `tempDuration` (integer): Strictly positive duration or -1 for special handling.
-- `taskOptionA` (boolean): First command option. Effect unconfirmed.
-- `taskOptionB` (boolean): Second command option. Effect unconfirmed.
+- `taskOptionA` (boolean): First command option. Effect not confirmed yet.
+- `taskOptionB` (boolean): Second command option. Effect not confirmed yet.
 
 ## Returns
 

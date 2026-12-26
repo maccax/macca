@@ -16,7 +16,7 @@ Unnamed_14957(recordId: integer): unknown
 
 ## Parameters
 
-- `recordId` (integer): Identifier used to select the record. Signed 32-bit input. Its valid application range is unresolved.
+- `recordId` (integer): Identifier used to select the record. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

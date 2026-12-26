@@ -17,8 +17,8 @@ Unnamed_14542(ped: Ped, enabled: boolean, value: integer): void
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
-- `enabled` (boolean): Switch passed to the operation. Observed values (1).
-- `value` (integer): Signed 32-bit integer in position 3. Its exact role is unresolved.
+- `enabled` (boolean): Switch passed to the operation. Seen in the game: 1.
+- `value` (integer): Signed 32-bit integer in position 3. What exactly it is for is not known yet.
 
 ## Returns
 

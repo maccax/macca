@@ -17,7 +17,7 @@ Unnamed_14966(eventKey: bytes[16], enabled: boolean): void
 ## Parameters
 
 - `eventKey` (bytes[16]): Composite 16-byte key for a world-event record.
-- `enabled` (boolean): Switch passed to the operation. Observed literals include 0, 1.
+- `enabled` (boolean): Switch passed to the operation. Seen in the game: 0, 1.
 
 ## Returns
 

@@ -21,8 +21,8 @@ TryGetGpsRoutePointInSlot(slot: integer, pointIndex: bytes[8]): (boolean, vector
 
 ## Returns
 
-- `result` (boolean): result
-- `position` (vector3): position
+- `result` (boolean): Not described yet.
+- `position` (vector3): Not described yet.
 
 ## Notes
 

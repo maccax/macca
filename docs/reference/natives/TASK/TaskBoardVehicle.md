@@ -21,7 +21,7 @@ TaskBoardVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: integer, entryId: intege
 - `timeoutMs` (integer): Time allowed to complete the action, in milliseconds.
 - `entryId` (integer): The identifier of one of the entries of the vehicle; 0: the default one.
 - `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait.
-- `enterFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed.
+- `enterFlags` (uint32): Option bits for this operation. The effect of each bit is not confirmed yet.
 
 ## Returns
 

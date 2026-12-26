@@ -16,9 +16,9 @@ Unnamed_15451(arg1: integer, hash2: Hash, flag3: boolean): int64
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved. Observed values (1).
-- `hash2` (Hash): 32-bit hash in position 2. Its exact role is unresolved. An observed input source supplies a hash. Observed values (0).
-- `flag3` (boolean): Boolean in position 3. Its exact role is unresolved. Observed values (0).
+- `arg1` (integer): Signed 32-bit integer in position 1. What exactly it is for is not known yet. Seen in the game: 1.
+- `hash2` (Hash): 32-bit hash in position 2. What exactly it is for is not known yet. An observed input source supplies a hash. Seen in the game: 0.
+- `flag3` (boolean): Boolean in position 3. What exactly it is for is not known yet. Seen in the game: 0.
 
 ## Returns
 

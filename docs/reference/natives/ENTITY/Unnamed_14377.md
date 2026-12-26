@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14377
 
-Selects one of six modes for entities of supported classes. The meaning of the modes is unresolved. An unsigned mode above 5 selects mode 0.
+Selects one of six modes for entities of supported classes. The meaning of the modes is not known yet. An unsigned mode above 5 selects mode 0.
 
 ```lua
 Unnamed_14377(entity: Entity, mode: integer): void
@@ -17,7 +17,7 @@ Unnamed_14377(entity: Entity, mode: integer): void
 ## Parameters
 
 - `entity` (Entity): Handle of the target entity.
-- `mode` (integer): Processing mode. The full mapping is unconfirmed.
+- `mode` (integer): Processing mode. The full mapping is not confirmed yet.
 
 ## Returns
 

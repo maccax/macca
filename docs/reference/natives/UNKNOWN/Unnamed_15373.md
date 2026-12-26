@@ -16,7 +16,7 @@ Unnamed_15373(recordKey: integer, enabled: boolean): void
 
 ## Parameters
 
-- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
+- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Which values are valid is not known yet.
 - `enabled` (boolean): Switch passed to the operation.
 
 ## Returns

@@ -17,9 +17,9 @@ Unnamed_14661(entity: Entity, keyHigh: integer, keyLow: integer, weight: number)
 ## Parameters
 
 - `entity` (Entity): Entity whose component or state is accessed.
-- `keyHigh` (integer): 32-bit integer. The valid domain is unresolved.
-- `keyLow` (integer): 32-bit integer. The valid domain is unresolved.
-- `weight` (number): Single-precision value. Units and limits are unresolved.
+- `keyHigh` (integer): 32-bit integer. Which values are valid is not known yet.
+- `keyLow` (integer): 32-bit integer. Which values are valid is not known yet.
+- `weight` (number): Single-precision value. Units and limits are not known yet.
 
 ## Returns
 

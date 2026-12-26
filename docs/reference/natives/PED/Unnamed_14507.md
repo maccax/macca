@@ -20,6 +20,6 @@ Unnamed_14507(ped: Ped): number
 
 ## Returns
 
-Single-precision number. Its unit is unconfirmed.
+Single-precision number. Its unit is not confirmed yet.
 
 Nobody knows its real name yet: `Unnamed_14507` is a placeholder. An idea? Open an issue.

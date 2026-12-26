@@ -16,9 +16,9 @@ QueueScriptTaskFromParameters(requestType: integer, first: bytes[16], second: by
 
 ## Parameters
 
-- `requestType` (integer): Selects the type of request. Signed 32-bit input. Its valid application range is unresolved.
-- `first` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
-- `second` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
+- `requestType` (integer): Selects the type of request. Signed 32-bit input. Which values are valid is not known yet.
+- `first` (bytes[16]): Inline 16-byte record. How it is laid out inside is not known yet.
+- `second` (bytes[16]): Inline 16-byte record. How it is laid out inside is not known yet.
 - `option` (boolean): Selects an option of the operation.
 - `context` (int64): Context that owns the request.
 - `taskToken` (uint32): Token of the owning task, observed value 30751.

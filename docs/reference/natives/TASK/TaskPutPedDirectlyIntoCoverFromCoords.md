@@ -22,9 +22,9 @@ TaskPutPedDirectlyIntoCoverFromCoords(ped: Ped, sourcePed: Ped, sourceVehicle: V
 - `sourcePosition` (vector3): The position they take cover from, without a ped or a vehicle.
 - `coverPosition` (vector3): World position at which cover is sought.
 - `timeoutMs` (integer): Time allowed to complete the action, in milliseconds.
-- `modeSwitch` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `modeSwitch` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 - `coverId` (integer): The identifier of a cover point; 0: none.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

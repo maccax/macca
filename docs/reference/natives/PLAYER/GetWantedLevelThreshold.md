@@ -16,7 +16,7 @@ GetWantedLevelThreshold(wantedLevel: integer): integer
 
 ## Parameters
 
-- `wantedLevel` (integer): Wanted-level value or threshold in the game's wanted-level scale. Observed values include 2, 6.
+- `wantedLevel` (integer): Wanted-level value or threshold in the game's wanted-level scale. Seen in the game: 2, 6.
 
 ## Returns
 

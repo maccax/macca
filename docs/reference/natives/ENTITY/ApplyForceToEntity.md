@@ -17,15 +17,15 @@ ApplyForceToEntity(entity: Entity, forceType: integer, force: vector3, offset: v
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `forceType` (integer): Force application mode. Units and the mode table depend on the simulation. Observed values (3).
+- `forceType` (integer): Force application mode. Units and the mode table depend on the simulation. Seen in the game: 3.
 - `force` (vector3): Force or impulse components along x, y and z, interpreted according to forceType.
 - `offset` (vector3): Displacement from the reference origin along its axes, in metres.
-- `component` (integer): Index of the receiving physics component on the entity. Observed values (0).
-- `localForce` (boolean): True uses the entity's axes for the force vector. Observed values (0).
-- `offsetOption` (boolean): Offset handling switch. The precise frame is unconfirmed. Observed values (1).
-- `scaleByMass` (boolean): Requests scaling of the force by the entity's mass. Observed values (1).
-- `audioOption` (boolean): Additional force effect switch. Its audio effect is unconfirmed. Observed values (0).
-- `scaleByTime` (boolean): Requests time-dependent scaling. The scaling factor is unconfirmed. Observed values (0, 1).
+- `component` (integer): Index of the receiving physics component on the entity. Seen in the game: 0.
+- `localForce` (boolean): True uses the entity's axes for the force vector. Seen in the game: 0.
+- `offsetOption` (boolean): Offset handling switch. The precise frame is not confirmed yet. Seen in the game: 1.
+- `scaleByMass` (boolean): Requests scaling of the force by the entity's mass. Seen in the game: 1.
+- `audioOption` (boolean): Additional force effect switch. Its audio effect is not confirmed yet. Seen in the game: 0.
+- `scaleByTime` (boolean): Requests time-dependent scaling. The scaling factor is not confirmed yet. Seen in the game: 0, 1.
 
 ## Returns
 

@@ -17,7 +17,7 @@ GetScenarioPointHeading(scenarioPoint: Entity, positionOption: boolean = true): 
 ## Parameters
 
 - `scenarioPoint` (Entity): Scenario point handle from a scenario search. Only the first 64-bit word is read.
-- `positionOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `positionOption` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

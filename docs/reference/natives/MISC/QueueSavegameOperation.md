@@ -16,7 +16,7 @@ QueueSavegameOperation(operation: integer): boolean
 
 ## Parameters
 
-- `operation` (integer): Save operation selector, 0 or 1. The mapping to named operations is unconfirmed. Observed examples include 1, 0.
+- `operation` (integer): Save operation selector, 0 or 1. The mapping to named operations is not confirmed yet. Seen in the game: 1, 0.
 
 ## Returns
 

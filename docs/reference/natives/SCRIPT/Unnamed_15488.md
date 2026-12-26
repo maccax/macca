@@ -16,7 +16,7 @@ Unnamed_15488(context: int64): void
 
 ## Parameters
 
-- `context` (int64): 64-bit word. Its role or range is unresolved.
+- `context` (int64): 64-bit word. Its role or range is not known yet.
 
 ## Returns
 

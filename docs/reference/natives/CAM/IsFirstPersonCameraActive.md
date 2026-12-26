@@ -26,7 +26,7 @@ true if the effective view is first person, otherwise false.
 
 ## Notes
 
-Client only. The observed combination is true, false, false. The separate effects of the three switches are unconfirmed.
+Client only. The observed combination is true, false, false. The separate effects of the three switches are not confirmed yet.
 
 ## Example
 

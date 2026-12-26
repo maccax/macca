@@ -16,8 +16,8 @@ Unnamed_14574(arg1: int64, arg2: int64): void
 
 ## Parameters
 
-- `arg1` (int64): 64-bit value in position 1. Its exact role is unresolved.
-- `arg2` (int64): 64-bit value in position 2. Its exact role is unresolved.
+- `arg1` (int64): 64-bit value in position 1. What exactly it is for is not known yet.
+- `arg2` (int64): 64-bit value in position 2. What exactly it is for is not known yet.
 
 ## Returns
 

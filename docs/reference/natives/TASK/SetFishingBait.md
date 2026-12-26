@@ -18,7 +18,7 @@ SetFishingBait(ped: Ped, baitSlot: integer, baitId64: int64): boolean
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `baitSlot` (integer): Bait slot selector. Slots 0 and 1 follow distinct update paths.
-- `baitId64` (int64): Opaque 64-bit bait value preserved by the task. Its source and full format remain unconfirmed.
+- `baitId64` (int64): Opaque 64-bit bait value preserved by the task. Its source and full format are not confirmed yet.
 
 ## Returns
 

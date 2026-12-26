@@ -17,7 +17,7 @@ Unnamed_14094(ped: Ped, entryKey: uint32): void
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `entryKey` (uint32): Lookup key of the entry. Unsigned integer input. Its valid application range is unresolved.
+- `entryKey` (uint32): Lookup key of the entry. Unsigned integer input. Which values are valid is not known yet.
 
 ## Returns
 

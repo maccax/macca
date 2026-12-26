@@ -17,7 +17,7 @@ GetPerscharRequestGroupCode(characterKey: Hash, entryKey: uint32): uint32
 ## Parameters
 
 - `characterKey` (Hash): Key used to look up the persistent character. 32-bit identifier for the lookup.
-- `entryKey` (uint32): Lookup key of the entry. Unsigned integer input. Its valid application range is unresolved.
+- `entryKey` (uint32): Lookup key of the entry. Unsigned integer input. Which values are valid is not known yet.
 
 ## Returns
 

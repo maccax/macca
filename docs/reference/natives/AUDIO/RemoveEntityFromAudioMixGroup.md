@@ -17,7 +17,7 @@ RemoveEntityFromAudioMixGroup(entity: Entity, fadeOut: number): void
 ## Parameters
 
 - `entity` (Entity): Live world entity whose state is queried or changed.
-- `fadeOut` (number): Fade duration for the mixing change. Zero requests an immediate transition. Time unit is unconfirmed. Observed examples include 0.
+- `fadeOut` (number): Fade duration for the mixing change. Zero requests an immediate transition. Time unit is not confirmed yet. Seen in the game: 0.
 
 ## Returns
 

@@ -18,7 +18,7 @@ SetEntityNoCollisionEntity(entity: Entity, otherEntity: Entity, pairOption: bool
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
 - `otherEntity` (Entity): Handle of the second entity in the pair.
-- `pairOption` (boolean): Selects how the pair restriction is registered. Its lifetime is unconfirmed. Observed values (0, 1).
+- `pairOption` (boolean): Selects how the pair restriction is registered. Its lifetime is not confirmed yet. Seen in the game: 0, 1.
 
 ## Returns
 

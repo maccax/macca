@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14298
 
-Builds a request descriptor and publishes its 16-byte result. The type of the requested target is unresolved.
+Builds a request descriptor and publishes its 16-byte result. The type of the requested target is not known yet.
 
 ```lua
 Unnamed_14298(arg1: bytes[16], arg2: boolean, arg3: boolean): unknown
@@ -16,13 +16,13 @@ Unnamed_14298(arg1: bytes[16], arg2: boolean, arg3: boolean): unknown
 
 ## Parameters
 
-- `arg1` (bytes[16]): The purpose of this input is unresolved.
-- `arg2` (boolean): Switch tested against zero. The affected state is unresolved.
-- `arg3` (boolean): Switch tested against zero. The affected state is unresolved.
+- `arg1` (bytes[16]): What it is for is not known yet.
+- `arg2` (boolean): Switch tested against zero. The affected state is not known yet.
+- `arg3` (boolean): Switch tested against zero. The affected state is not known yet.
 
 ## Returns
 
-The logical result type is unresolved.
+The real type of this result is not known yet.
 
 ## Notes
 

@@ -16,8 +16,8 @@ Unnamed_14597(perscharId: integer, selector: integer, amount: number): void
 
 ## Parameters
 
-- `perscharId` (integer): 32-bit integer. Its domain is unconfirmed.
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed.
+- `perscharId` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `selector` (integer): 32-bit integer. Its domain is not confirmed yet.
 - `amount` (number): Single-precision value. Its unit and bounds are unknown.
 
 ## Returns

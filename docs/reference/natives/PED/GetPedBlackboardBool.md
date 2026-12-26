@@ -17,7 +17,7 @@ GetPedBlackboardBool(ped: Ped, key: Hash): boolean
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `key` (Hash): 32-bit blackboard key. Use the same key and value type for subsequent reads or removal. Observed values include 0x552A80ED.
+- `key` (Hash): 32-bit blackboard key. Use the same key and value type for subsequent reads or removal. Seen in the game: 0x552A80ED.
 
 ## Returns
 

@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14361
 
-Sets bit 1 in a resolved ped component. The visible behavior controlled by the flag remains unresolved.
+Sets bit 1 in a resolved ped component. The visible behavior controlled by the flag is not known yet.
 
 ```lua
 Unnamed_14361(ped: Ped, enabled: boolean): void
@@ -17,7 +17,7 @@ Unnamed_14361(ped: Ped, enabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
+- `enabled` (boolean): Switch passed to the operation. Seen in the game: 0, 1.
 
 ## Returns
 

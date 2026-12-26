@@ -18,7 +18,7 @@ Unnamed_15283(characterId: integer, entryCode: uint32, data: bytes[16]): void
 
 - `characterId` (integer): Identifier of the persistent character whose record receives the update.
 - `entryCode` (uint32): Key of the entry in the selected collection.
-- `data` (bytes[16]): Payload supplied by the caller. Its complete field layout is unresolved.
+- `data` (bytes[16]): Payload supplied by the caller. Its complete field layout is not known yet.
 
 ## Returns
 

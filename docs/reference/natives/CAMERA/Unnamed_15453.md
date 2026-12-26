@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15453
 
-Sets or clears bit 5 in a camera-manager option. Its visual effect is unresolved.
+Sets or clears bit 5 in a camera-manager option. Its visual effect is not known yet.
 
 ```lua
 Unnamed_15453(enabled: boolean): void

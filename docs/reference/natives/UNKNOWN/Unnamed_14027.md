@@ -16,8 +16,8 @@ Unnamed_14027(key: integer, weight: number): void
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `weight` (number): Single-precision value. Units and limits are unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
+- `weight` (number): Single-precision value. Units and limits are not known yet.
 
 ## Returns
 

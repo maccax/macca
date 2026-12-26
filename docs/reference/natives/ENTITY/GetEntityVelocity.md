@@ -17,7 +17,7 @@ GetEntityVelocity(entity: Entity, componentIndex: integer = -1): vector3
 ## Parameters
 
 - `entity` (Entity): World entity to inspect or modify.
-- `componentIndex` (integer): -1 reads velocity at the entity reference point. Other component indices are unconfirmed. Default is -1.
+- `componentIndex` (integer): -1 reads velocity at the entity reference point. Other component indices are not confirmed yet. Default is -1.
 
 ## Returns
 

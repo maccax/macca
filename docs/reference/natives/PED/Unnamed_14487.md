@@ -18,8 +18,8 @@ Unnamed_14487(ped: Ped, entryCode: uint32, optionA: boolean, optionB: boolean): 
 
 - `ped` (Ped): Live character reference.
 - `entryCode` (uint32): Key of the entry in the selected collection.
-- `optionA` (boolean): First switch. Its gameplay effect is unresolved.
-- `optionB` (boolean): Second switch. Its gameplay effect is unresolved.
+- `optionA` (boolean): First switch. What it changes in the game is not known yet.
+- `optionB` (boolean): Second switch. What it changes in the game is not known yet.
 
 ## Returns
 

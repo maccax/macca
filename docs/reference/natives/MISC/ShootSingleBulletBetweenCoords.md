@@ -19,12 +19,12 @@ ShootSingleBulletBetweenCoords(start: vector3, destination: vector3, damage: int
 - `start` (vector3): Starting point in world coordinates.
 - `destination` (vector3): Endpoint in world coordinates.
 - `damage` (integer): Simulated damage magnitude associated with the shot.
-- `shotOption` (boolean): Additional simulated shot switch. Its effect is unresolved.
+- `shotOption` (boolean): Additional simulated shot switch. What it does is not known yet.
 - `weaponHash` (Hash): 32-bit key selecting the simulated projectile or weapon type.
 - `owner` (Entity): Ped credited with the shot. The lookup expects a valid ped.
 - `audible` (boolean): Candidate switch for audible projectile effects.
-- `speed` (number): Simulated projectile speed. Its physical unit and accepted bounds are unconfirmed.
-- `shotFlag` (boolean): Additional simulated shot switch. Its effect is unresolved.
+- `speed` (number): Simulated projectile speed. Its physical unit and accepted bounds are not confirmed yet.
+- `shotFlag` (boolean): Additional simulated shot switch. What it does is not known yet.
 
 ## Returns
 

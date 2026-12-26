@@ -20,7 +20,7 @@ UpdatePlayerTeleport(player: uint32): boolean
 
 ## Returns
 
-Teleport update status. The exact transition indicated by true remains unconfirmed.
+Teleport update status. The exact transition indicated by true is not confirmed yet.
 
 ## Notes
 

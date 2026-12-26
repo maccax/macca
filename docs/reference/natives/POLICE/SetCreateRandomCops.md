@@ -8,7 +8,7 @@ confidence: strong
 
 # SetCreateRandomCops
 
-Controls spawning of ambient police and their population points.
+Allows or stops the police officers that the game creates by itself, and the points where it puts them.
 
 ```lua
 SetCreateRandomCops(enabled: boolean): void

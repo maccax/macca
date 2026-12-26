@@ -16,8 +16,8 @@ GetCollectableCategoryPropertyAtIndex(key: integer, group: integer, selector: in
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `group` (integer): 32-bit integer. The valid domain is unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
+- `group` (integer): 32-bit integer. Which values are valid is not known yet.
 - `selector` (integer): Selects a variant or field for this operation.
 - `index` (integer): Index into the selected sequence. The upper bound depends on the sequence.
 

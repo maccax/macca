@@ -18,7 +18,7 @@ SetLootingFlag(ped: Ped, lootFlags: integer, enabled: boolean): void
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `lootFlags` (integer): The flags, added together (bits 0 to 22).
-- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Observed values include false, true.
+- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Seen in the game: false, true.
 
 ## Returns
 

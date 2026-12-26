@@ -17,7 +17,7 @@ Unnamed_14708(entries: input buffer, enabled: boolean): void
 ## Parameters
 
 - `entries` (input buffer): Readable script-owned storage. A matching buffer binding is required.
-- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
+- `enabled` (boolean): Switch passed to the operation. Seen in the game: 0, 1.
 
 ## Returns
 

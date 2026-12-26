@@ -16,7 +16,7 @@ GetStatusOfSaveHighQualityPhoto(): integer
 
 ## Returns
 
-Operation status code. The value 1 occurs during the operation check. The full state enumeration is unconfirmed.
+Operation status code. The value 1 occurs during the operation check. The full state enumeration is not confirmed yet.
 
 ## Notes
 

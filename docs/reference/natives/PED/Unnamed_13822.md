@@ -16,10 +16,10 @@ Unnamed_13822(arg1: bytes[16], arg2: integer, arg3: int64, arg4: integer): int64
 
 ## Parameters
 
-- `arg1` (bytes[16]): The purpose of this input is unresolved.
-- `arg2` (integer): The purpose of this input is unresolved.
-- `arg3` (int64): The purpose of this input is unresolved.
-- `arg4` (integer): The purpose of this input is unresolved. Observed literals include 38325, 32091.
+- `arg1` (bytes[16]): What it is for is not known yet.
+- `arg2` (integer): What it is for is not known yet.
+- `arg3` (int64): What it is for is not known yet.
+- `arg4` (integer): What it is for is not known yet. Seen in the game: 38325, 32091.
 
 ## Returns
 

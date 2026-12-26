@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVehicleDrivingTaskDestination
 
-Updates the destination vector for the vehicle's current driving task and marks it active.
+Updates the destination vector for the vehicle's current driving task and marks that destination as active.
 
 ```lua
 SetVehicleDrivingTaskDestination(vehicle: Vehicle, destination: vector3): void

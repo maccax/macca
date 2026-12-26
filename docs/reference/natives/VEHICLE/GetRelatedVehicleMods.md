@@ -21,8 +21,8 @@ GetRelatedVehicleMods(modHash: Hash, relatedMods: int64): (boolean, int64)
 
 ## Returns
 
-- `result` (boolean): result
-- `relatedMods` (int64): relatedMods
+- `result` (boolean): Not described yet.
+- `relatedMods` (int64): Not described yet.
 
 ## Notes
 

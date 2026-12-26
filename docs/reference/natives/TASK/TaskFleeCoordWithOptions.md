@@ -20,7 +20,7 @@ TaskFleeCoordWithOptions(ped: Ped, position: vector3, fleeMode: integer, fleeFla
 - `position` (vector3): Point to flee from.
 - `fleeMode` (integer): Flee mode, seven and eighteen observed.
 - `fleeFlags` (int64): Eight-byte flee option mask.
-- `distance` (number): Task threshold, minus one observed, unit unconfirmed.
+- `distance` (number): Task threshold, minus one observed, unit not confirmed yet.
 - `duration` (integer): Flee duration, minus one observed for the default setting.
 - `extraTarget` (bytes[16]): Optional sixteen-byte reference, exact role unknown.
 

@@ -17,7 +17,7 @@ GetTrainCarriage(vehicle: Vehicle, carriageIndex: integer): Vehicle
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `carriageIndex` (integer): Index of the car within the train or configuration. Observed values include 1.
+- `carriageIndex` (integer): Index of the car within the train or configuration. Seen in the game: 1.
 
 ## Returns
 

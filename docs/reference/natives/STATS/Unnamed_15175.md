@@ -16,9 +16,9 @@ Unnamed_15175(arg1: integer, arg2: int64, arg3: integer): void
 
 ## Parameters
 
-- `arg1` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg2` (int64): 64-bit value. Its interpretation is unconfirmed.
-- `arg3` (integer): 32-bit integer. Its domain is unconfirmed.
+- `arg1` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `arg2` (int64): 64-bit value. Its interpretation is not confirmed yet.
+- `arg3` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

@@ -17,7 +17,7 @@ Unnamed_14366(ped: Ped, selector: integer): boolean
 ## Parameters
 
 - `ped` (Ped): Ped whose component is accessed.
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 1, 0.
+- `selector` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 1, 0.
 
 ## Returns
 

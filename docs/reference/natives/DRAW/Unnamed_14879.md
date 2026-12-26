@@ -16,8 +16,8 @@ Unnamed_14879(viewIndex: integer, enabled: boolean): void
 
 ## Parameters
 
-- `viewIndex` (integer): Index selecting the view. Observed values (0).
-- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+- `viewIndex` (integer): Index selecting the view. Seen in the game: 0.
+- `enabled` (boolean): Switch passed to the operation. Seen in the game: 1, 0.
 
 ## Returns
 

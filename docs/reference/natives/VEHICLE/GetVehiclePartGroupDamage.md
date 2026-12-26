@@ -17,11 +17,11 @@ GetVehiclePartGroupDamage(vehicle: Vehicle, partGroupHash: Hash): number
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle whose component is accessed.
-- `partGroupHash` (Hash): 32-bit name hash. Observed: Windows (0xBF7DCC43), 1970334199.
+- `partGroupHash` (Hash): 32-bit name hash. Seen in the game: Windows (0xBF7DCC43), 1970334199.
 
 ## Returns
 
-Single-precision number. Its unit is unconfirmed.
+Single-precision number. Its unit is not confirmed yet.
 
 ## Notes
 

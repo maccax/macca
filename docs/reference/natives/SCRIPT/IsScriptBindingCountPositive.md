@@ -16,7 +16,7 @@ IsScriptBindingCountPositive(bindingId: uint32): boolean
 
 ## Parameters
 
-- `bindingId` (uint32): Identifier of the binding to resolve. Unsigned integer input. Its valid application range is unresolved.
+- `bindingId` (uint32): Identifier of the binding to resolve. Unsigned integer input. Which values are valid is not known yet.
 
 ## Returns
 

@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14227
 
-Tests a fixed state tag on the ped. An unresolved ped gives false.
+Tests a fixed state tag on the ped. A ped that does not exist gives false.
 
 ```lua
 Unnamed_14227(ped: Ped): boolean

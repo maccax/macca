@@ -16,8 +16,8 @@ Unnamed_13708(key: integer, duration: integer, context: int64, taskToken: intege
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `duration` (integer): Delay added to the current counter, unit unconfirmed.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
+- `duration` (integer): Delay added to the current counter, unit not confirmed yet.
 - `context` (int64): Context passed to the task constructor.
 - `taskToken` (integer): Token for the task type in the active script program.
 

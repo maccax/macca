@@ -17,7 +17,7 @@ HasObjectBeenBroken(object: Object, extendedCheck: boolean): boolean
 ## Parameters
 
 - `object` (Object): Handle of the world object. Fragment operations require a destructible object.
-- `extendedCheck` (boolean): True includes an additional object state in the broken test. False checks the primary broken flag. Observed values (1, 0).
+- `extendedCheck` (boolean): True includes an additional object state in the broken test. False checks the primary broken flag. Seen in the game: 1, 0.
 
 ## Returns
 

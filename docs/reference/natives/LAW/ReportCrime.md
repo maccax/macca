@@ -16,7 +16,7 @@ ReportCrime(crimeReport: crime report input): void
 
 ## Parameters
 
-- `crimeReport` (crime report input): Prepared crime report containing the incident data and involved character. Its full construction is unconfirmed.
+- `crimeReport` (crime report input): Prepared crime report containing the incident data and involved character. Its full construction is not confirmed yet.
 
 ## Returns
 

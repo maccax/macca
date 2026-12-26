@@ -17,7 +17,7 @@ Unnamed_14157(recordRef: bytes[16], entryKey: integer): boolean
 ## Parameters
 
 - `recordRef` (bytes[16]): Binary record reference supplied by its owning system.
-- `entryKey` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 911509858.
+- `entryKey` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 911509858.
 
 ## Returns
 

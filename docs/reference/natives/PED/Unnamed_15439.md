@@ -21,6 +21,6 @@ Unnamed_15439(ped: Ped, recordKey: integer): number
 
 ## Returns
 
-Single-precision number. Its unit is unconfirmed.
+Single-precision number. Its unit is not confirmed yet.
 
 Nobody knows its real name yet: `Unnamed_15439` is a placeholder. An idea? Open an issue.

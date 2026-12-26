@@ -8,7 +8,7 @@ confidence: probable
 
 # SetPlayerSwitchTransform
 
-Applies a transform and two settings to the current player switch outside short mode.
+Applies a transform and two settings to the current change of character, except a short one.
 
 ```lua
 SetPlayerSwitchTransform(position: vector3, rotation: vector3, firstSetting: number, secondSetting: number, rotationOrder: integer): void

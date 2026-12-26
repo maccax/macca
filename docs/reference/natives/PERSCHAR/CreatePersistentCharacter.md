@@ -16,7 +16,7 @@ CreatePersistentCharacter(characterHash: Hash): Perschar
 
 ## Parameters
 
-- `characterHash` (Hash): Identity of a persistent-character definition. GetPerscharInfoHash reads it from a record. Observed values include Player_Jason (0x072B3FF4), 0xECDE033B.
+- `characterHash` (Hash): Identity of a persistent-character definition. GetPerscharInfoHash reads it from a record. Seen in the game: Player_Jason (0x072B3FF4), 0xECDE033B.
 
 ## Returns
 

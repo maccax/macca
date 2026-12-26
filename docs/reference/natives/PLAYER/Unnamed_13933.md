@@ -16,6 +16,6 @@ Unnamed_13933(): int64
 
 ## Returns
 
-64-bit result. Its meaning is unconfirmed.
+64-bit result. Its meaning is not confirmed yet.
 
 Nobody knows its real name yet: `Unnamed_13933` is a placeholder. An idea? Open an issue.

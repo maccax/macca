@@ -16,9 +16,9 @@ Unnamed_15209(firstId: integer, secondId: integer, record: in/out pointer): bool
 
 ## Parameters
 
-- `firstId` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
-- `secondId` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
-- `record` (in/out pointer): Mutable storage in position 3. Its exact role is unresolved.
+- `firstId` (integer): Signed 32-bit integer in position 1. What exactly it is for is not known yet.
+- `secondId` (integer): Signed 32-bit integer in position 2. What exactly it is for is not known yet.
+- `record` (in/out pointer): Mutable storage in position 3. What exactly it is for is not known yet.
 
 ## Returns
 

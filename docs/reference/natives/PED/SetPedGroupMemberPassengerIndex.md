@@ -17,7 +17,7 @@ SetPedGroupMemberPassengerIndex(ped: Ped, seatIndex: integer): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `seatIndex` (integer): Passenger-seat index to associate with the member. Its slot mapping is unconfirmed.
+- `seatIndex` (integer): Passenger-seat index to associate with the member. Its slot mapping is not confirmed yet.
 
 ## Returns
 

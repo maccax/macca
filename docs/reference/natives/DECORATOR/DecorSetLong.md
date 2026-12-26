@@ -22,7 +22,7 @@ DecorSetLong(entity: Entity, key: Hash, value: int64): boolean
 
 ## Returns
 
-Boolean. Returns a condition.
+What this boolean says is not known yet: true does not prove that the value was stored.
 
 ## Notes
 

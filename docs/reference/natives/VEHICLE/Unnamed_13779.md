@@ -20,6 +20,6 @@ Unnamed_13779(vehicle: Vehicle): number
 
 ## Returns
 
-Single-precision number. Its unit is unconfirmed.
+Single-precision number. Its unit is not confirmed yet.
 
 Nobody knows its real name yet: `Unnamed_13779` is a placeholder. An idea? Open an issue.

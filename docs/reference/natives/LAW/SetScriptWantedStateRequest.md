@@ -8,7 +8,7 @@ confidence: strong
 
 # SetScriptWantedStateRequest
 
-Adds or removes the current context's request in the entity's wanted manager. The effect on pursuits is unconfirmed.
+Adds or removes the current context's request in the entity's wanted manager. The effect on pursuits is not confirmed yet.
 
 ```lua
 SetScriptWantedStateRequest(entity: Entity, enabled: boolean): void

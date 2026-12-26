@@ -16,7 +16,7 @@ Unnamed_13880(value: integer): void
 
 ## Parameters
 
-- `value` (integer): 32-bit integer. Its domain is unconfirmed.
+- `value` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

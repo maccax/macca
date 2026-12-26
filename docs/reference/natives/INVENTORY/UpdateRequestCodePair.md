@@ -21,7 +21,7 @@ UpdateRequestCodePair(requestId: integer, codePair: int64): boolean
 
 ## Returns
 
-Boolean. Checks a 64-bit identifier in a selected inventory.
+True when a different value was written.
 
 ## Notes
 

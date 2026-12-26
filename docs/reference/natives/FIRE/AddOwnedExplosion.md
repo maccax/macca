@@ -18,11 +18,11 @@ AddOwnedExplosion(owner: Entity, position: vector3, explosionType: integer, dama
 
 - `owner` (Entity): Existing world entity to credit with the explosion. A null owner suppresses this request.
 - `position` (vector3): World coordinates in metres, in x, y, z order.
-- `explosionType` (integer): Explosion type identifier. Use a type defined for this game version. The full creation list is unconfirmed.
-- `damageScale` (number): Explosion scale, interpreted as a damage multiplier. The effective range and zero behaviour are unconfirmed.
+- `explosionType` (integer): Explosion type identifier. Use a type defined for this game version. The full creation list is not confirmed yet.
+- `damageScale` (number): Explosion scale, interpreted as a damage multiplier. The effective range and zero behaviour are not confirmed yet.
 - `audible` (boolean): Probable sound switch. true is the observed setting for an attributed explosion.
 - `invisible` (boolean): Probable visual suppression switch. false is the observed setting for an attributed explosion.
-- `shakeScale` (number): Probable camera shake scale. 1.0 is observed for ordinary and attributed explosions. Its limits are unconfirmed.
+- `shakeScale` (number): Probable camera shake scale. 1.0 is observed for ordinary and attributed explosions. Its limits are not confirmed yet.
 
 ## Returns
 

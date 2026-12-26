@@ -17,7 +17,7 @@ DoorSystemClearDoorState(doorId: int64, primary: boolean): void
 ## Parameters
 
 - `doorId` (int64): The door, as GetDoorIdFromHash gives it.
-- `primary` (boolean): The hand to clear, as given to DoorSystemSetDoorState.
+- `primary` (boolean): Which of the two sets of settings to clear, as given to DoorSystemSetDoorState.
 
 ## Notes
 

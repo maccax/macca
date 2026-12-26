@@ -21,7 +21,7 @@ SetBinkMovieForSlot(slot: integer, movie: Hash, variant: integer, startSeconds: 
 - `variant` (integer): Variant passed to movie creation.
 - `startSeconds` (number): Start time in seconds as in SetBinkMovie.
 - `parameter` (number): Second float stored with the request, exact effect unknown.
-- `option` (boolean): Stored movie option, exact role unconfirmed.
+- `option` (boolean): Stored movie option, exact role not confirmed yet.
 
 ## Returns
 

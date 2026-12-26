@@ -20,7 +20,7 @@ RegisterEntityLink(identifier: bytes[16]): int64
 
 ## Returns
 
-64-bit result. Its meaning is unconfirmed.
+64-bit result. Its meaning is not confirmed yet.
 
 ## Notes
 

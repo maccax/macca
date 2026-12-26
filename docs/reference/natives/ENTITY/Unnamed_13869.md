@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13869
 
-Tests an entity property used alongside animal classification. The exact species or state is unresolved.
+Tests an entity property used alongside animal classification. The exact species or state is not known yet.
 
 ```lua
 Unnamed_13869(entity: Entity): boolean

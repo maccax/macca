@@ -16,9 +16,9 @@ Unnamed_14965(arg1: integer, arg2: bytes[16], arg3: integer): boolean
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
-- `arg2` (bytes[16]): Opaque by-value data in position 2. Its exact role is unresolved.
-- `arg3` (integer): Signed 32-bit integer in position 3. Its exact role is unresolved.
+- `arg1` (integer): Signed 32-bit integer in position 1. What exactly it is for is not known yet.
+- `arg2` (bytes[16]): Opaque by-value data in position 2. What exactly it is for is not known yet.
+- `arg3` (integer): Signed 32-bit integer in position 3. What exactly it is for is not known yet.
 
 ## Returns
 

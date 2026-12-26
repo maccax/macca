@@ -17,13 +17,13 @@ Unnamed_14285(ped: Ped, optionA: boolean, optionB: boolean, optionC: boolean): u
 ## Parameters
 
 - `ped` (Ped): Live character reference.
-- `optionA` (boolean): First switch. Its gameplay effect is unresolved. Observed literals include 0, 1.
-- `optionB` (boolean): Second switch. Its gameplay effect is unresolved. Observed literals include 0, 1.
-- `optionC` (boolean): Third switch. Its gameplay effect is unresolved. Observed literals include 0, 1.
+- `optionA` (boolean): First switch. What it changes in the game is not known yet. Seen in the game: 0, 1.
+- `optionB` (boolean): Second switch. What it changes in the game is not known yet. Seen in the game: 0, 1.
+- `optionC` (boolean): Third switch. What it changes in the game is not known yet. Seen in the game: 0, 1.
 
 ## Returns
 
-The logical result type is unresolved.
+The real type of this result is not known yet.
 
 ## Notes
 

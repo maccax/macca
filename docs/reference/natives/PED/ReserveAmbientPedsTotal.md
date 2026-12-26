@@ -16,7 +16,7 @@ ReserveAmbientPedsTotal(count: integer): void
 
 ## Parameters
 
-- `count` (integer): Positive number of peds to add to the current reservation. Keep the new total within its byte-sized count. Observed values include 1, 2.
+- `count` (integer): Positive number of peds to add to the current reservation. Keep the new total within its byte-sized count. Seen in the game: 1, 2.
 
 ## Returns
 

@@ -18,7 +18,7 @@ TaskAnimalAlerted(ped: Ped, targetEntity: Entity, durationMs: integer): void
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `targetEntity` (Entity): Entity used as the target or reference for the action.
-- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Observed values include -1.
+- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Seen in the game: -1.
 
 ## Returns
 

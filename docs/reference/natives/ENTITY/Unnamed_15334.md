@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15334
 
-Sets a value in one of four slots on a dynamic entity. The meanings of the slots are unresolved.
+Sets a value in one of four slots on a dynamic entity. The meanings of the slots are not known yet.
 
 ```lua
 Unnamed_15334(entity: Entity, slot: integer, value: integer): void

@@ -17,7 +17,7 @@ Unnamed_15189(vehicle: Vehicle, enabled: boolean): void
 ## Parameters
 
 - `vehicle` (Vehicle): Current vehicle handle.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 1, 0.
+- `enabled` (boolean): True requests the enabled state and false the disabled state. Seen in the game: 1, 0.
 
 ## Returns
 

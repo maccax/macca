@@ -8,7 +8,7 @@ confidence: strong
 
 # UpdatePlayerActionTarget
 
-Updates an active action target. A valid entity takes priority over the position. A value outside the range from -π to π uses the definition default.
+Updates an active action target. A valid entity takes priority over the position. When actionScalar is outside the range from -π to π, the default of the definition is used.
 
 ```lua
 UpdatePlayerActionTarget(player: uint32, position: vector3, relatedEntity: Entity, followTarget: boolean, actionChannel: integer, actionScalar: number, trackingOffset: vector3): void
@@ -21,7 +21,7 @@ UpdatePlayerActionTarget(player: uint32, position: vector3, relatedEntity: Entit
 - `relatedEntity` (Entity): Related entity or null handle.
 - `followTarget` (boolean): True to track the target, false to use its current position.
 - `actionChannel` (integer): Selection key. Zero chooses the default key.
-- `actionScalar` (number): Floating-point action parameter. Its role is unconfirmed.
+- `actionScalar` (number): Floating-point action parameter. Its role is not confirmed yet.
 - `trackingOffset` (vector3): Offset for a tracked target. Zero targets the entity directly.
 
 ## Returns

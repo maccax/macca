@@ -16,7 +16,7 @@ Unnamed_13677(value: number): void
 
 ## Parameters
 
-- `value` (number): Single-precision value. Its unit and bounds are unknown. Observed: 0, 1.0.
+- `value` (number): Single-precision value. Its unit and bounds are unknown. Seen in the game: 0, 1.0.
 
 ## Returns
 

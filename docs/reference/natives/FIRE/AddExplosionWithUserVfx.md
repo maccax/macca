@@ -17,12 +17,12 @@ AddExplosionWithUserVfx(position: vector3, explosionType: integer, effectId: uin
 ## Parameters
 
 - `position` (vector3): World coordinates in metres, in x, y, z order.
-- `explosionType` (integer): Explosion type identifier. Use a type defined for this game version. The full creation list is unconfirmed.
-- `effectId` (uint32): Visual effect identifier for the explosion. Its naming scheme and allowed identifiers are unconfirmed.
-- `damageScale` (number): Explosion scale, interpreted as a damage multiplier. The effective range and zero behaviour are unconfirmed.
+- `explosionType` (integer): Explosion type identifier. Use a type defined for this game version. The full creation list is not confirmed yet.
+- `effectId` (uint32): Visual effect identifier for the explosion. Its naming scheme and allowed identifiers are not confirmed yet.
+- `damageScale` (number): Explosion scale, interpreted as a damage multiplier. The effective range and zero behaviour are not confirmed yet.
 - `audible` (boolean): Probable sound switch. true is the observed setting for an attributed explosion.
 - `invisible` (boolean): Probable visual suppression switch. false is the observed setting for an attributed explosion.
-- `shakeScale` (number): Probable camera shake scale. 1.0 is observed for ordinary and attributed explosions. Its limits are unconfirmed.
+- `shakeScale` (number): Probable camera shake scale. 1.0 is observed for ordinary and attributed explosions. Its limits are not confirmed yet.
 
 ## Returns
 

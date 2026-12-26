@@ -17,7 +17,7 @@ Unnamed_13875(recordCode: uint32, selector: uint32): uint32
 ## Parameters
 
 - `recordCode` (uint32): Code identifying the requested record.
-- `selector` (uint32): Only the low eight bits are read. The full set of supported selectors is unresolved.
+- `selector` (uint32): Only the low eight bits are read. The full set of supported selectors is not known yet.
 
 ## Returns
 

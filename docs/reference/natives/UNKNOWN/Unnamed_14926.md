@@ -16,12 +16,12 @@ Unnamed_14926(firstKey: integer, secondKey: integer, thirdKey: integer, descript
 
 ## Parameters
 
-- `firstKey` (integer): 32-bit integer. The valid domain is unresolved.
-- `secondKey` (integer): 32-bit integer. The valid domain is unresolved.
-- `thirdKey` (integer): 32-bit integer. The valid domain is unresolved.
-- `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is unresolved.
+- `firstKey` (integer): 32-bit integer. Which values are valid is not known yet.
+- `secondKey` (integer): 32-bit integer. Which values are valid is not known yet.
+- `thirdKey` (integer): 32-bit integer. Which values are valid is not known yet.
+- `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is not known yet.
 - `ped` (Ped): Current ped handle.
-- `value` (integer): 32-bit integer. The valid domain is unresolved.
+- `value` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

@@ -18,8 +18,8 @@ TaskPerformSequence2(ped: Ped, sequenceId: integer, startFraction: number, endFr
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `sequenceId` (integer): ID of a sequence recorded by the script. Use its returned ID.
-- `startFraction` (number): First fractional playback setting. The exact mapping to sequence time is unconfirmed. Observed values include 0.1, 0.2, 0.7, 0.8.
-- `endFraction` (number): Second fractional playback setting. The exact mapping to sequence time is unconfirmed. Observed values include 0.11, 0.21, 0.71, 0.81.
+- `startFraction` (number): First fractional playback setting. The exact mapping to sequence time is not confirmed yet. Seen in the game: 0.1, 0.2, 0.7, 0.8.
+- `endFraction` (number): Second fractional playback setting. The exact mapping to sequence time is not confirmed yet. Seen in the game: 0.11, 0.21, 0.71, 0.81.
 
 ## Returns
 
@@ -27,7 +27,7 @@ No return value.
 
 ## Notes
 
-Client only. Requires the owning script VM and access to VM calls. Use a sequence owned by the current script. Pairs such as 0.10 and 0.11 occur. Their exact playback interpretation is unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Requires the owning script VM and access to VM calls. Use a sequence owned by the current script. Pairs such as 0.10 and 0.11 occur. Their exact playback interpretation is not confirmed yet. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

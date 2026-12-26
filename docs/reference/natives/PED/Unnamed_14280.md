@@ -17,8 +17,8 @@ Unnamed_14280(ped: Ped, selector: integer, value: int64): void
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
-- `value` (int64): Eight-byte input. Its encoding is unresolved.
+- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Which values are valid is not known yet.
+- `value` (int64): Eight-byte input. Its encoding is not known yet.
 
 ## Returns
 

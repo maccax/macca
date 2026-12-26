@@ -16,8 +16,8 @@ Unnamed_14972(statKey: integer, value: integer): void
 
 ## Parameters
 
-- `statKey` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 1992520181.
-- `value` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 1.
+- `statKey` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 1992520181.
+- `value` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

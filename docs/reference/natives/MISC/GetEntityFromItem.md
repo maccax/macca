@@ -8,7 +8,7 @@ confidence: strong
 
 # GetEntityFromItem
 
-Resolves an indexed script item to its world entity. An unresolved item gives a null reference.
+Resolves an indexed script item to its world entity. An item that does not exist gives a null reference.
 
 ```lua
 GetEntityFromItem(item: integer): Entity
@@ -20,7 +20,7 @@ GetEntityFromItem(item: integer): Entity
 
 ## Returns
 
-A world entity handle for the indexed item, or a null reference when unresolved.
+A world entity handle for the indexed item, or a null reference when there is none.
 
 ## Notes
 

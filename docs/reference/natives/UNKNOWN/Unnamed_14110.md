@@ -16,14 +16,14 @@ Unnamed_14110(recordKey: integer, entity: Entity, option: boolean): (boolean, by
 
 ## Parameters
 
-- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
+- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Which values are valid is not known yet.
 - `entity` (Entity): World entity to resolve.
 - `option` (boolean): Selects an option of the operation.
 
 ## Returns
 
-- `result` (boolean): result
-- `status` (bytes[8]): status
+- `result` (boolean): Not described yet.
+- `status` (bytes[8]): Not described yet.
 
 ## Notes
 

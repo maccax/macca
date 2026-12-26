@@ -20,7 +20,7 @@ Unnamed_15378(firstCode: uint32, secondCode: uint32, recordId: uint32, entity: E
 - `secondCode` (uint32): Second code of the lookup or association.
 - `recordId` (uint32): Identifier of the record to resolve.
 - `entity` (Entity): World entity reference.
-- `data` (bytes[8]): Payload supplied by the caller. Its complete field layout is unresolved.
+- `data` (bytes[8]): Payload supplied by the caller. Its complete field layout is not known yet.
 
 ## Returns
 

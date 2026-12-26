@@ -16,8 +16,8 @@ Unnamed_13696(recordKey: integer, variant: integer): boolean
 
 ## Parameters
 
-- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
-- `variant` (integer): Selects a variant of the record. Signed 32-bit input. Its valid application range is unresolved.
+- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Which values are valid is not known yet.
+- `variant` (integer): Selects a variant of the record. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

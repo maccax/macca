@@ -17,7 +17,7 @@ SetFormationAutoAssignPosition(group: Group, enabled: boolean): void
 ## Parameters
 
 - `group` (Group): Script group handle from CreateGroup or GetPedGroupIndex.
-- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Observed values include true.
+- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Seen in the game: true.
 
 ## Returns
 

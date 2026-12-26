@@ -17,7 +17,7 @@ CollectNearbyItemsInSet(position: vector3, radius: number, itemSetId: integer): 
 ## Parameters
 
 - `position` (vector3): Position supplied as three coordinates.
-- `radius` (number): Search radius around the supplied point. The unit and accepted bounds are unresolved.
+- `radius` (number): Search radius around the supplied point. The unit and accepted bounds are not known yet.
 - `itemSetId` (integer): Identifier of the destination set whose remaining capacity limits the query.
 
 ## Returns

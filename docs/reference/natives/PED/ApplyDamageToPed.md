@@ -18,10 +18,10 @@ ApplyDamageToPed(ped: Ped, damagePoints: integer, boneId: integer, entity: Entit
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `damagePoints` (integer): Damage amount in whole health points.
-- `boneId` (integer): Bone identifier, or -1 for the branch that does not select a specific bone. Observed values include 64744, -1.
+- `boneId` (integer): Bone identifier, or -1 for the branch that does not select a specific bone. Seen in the game: 64744, -1.
 - `entity` (Entity): Entity attributed as the source of damage.
-- `damageOption` (boolean): Additional damage switch. The effect of each state is unresolved. Observed values include true.
-- `damageId` (integer): Optional damage classification. A negative value bypasses assignment. Observed values include 1285486694.
+- `damageOption` (boolean): Additional damage switch. What each state does is not known yet. Seen in the game: true.
+- `damageId` (integer): Optional damage classification. A negative value bypasses assignment. Seen in the game: 1285486694.
 
 ## Returns
 

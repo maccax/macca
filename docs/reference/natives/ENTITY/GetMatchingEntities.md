@@ -19,8 +19,8 @@ GetMatchingEntities(volume: integer, itemSet: integer, entityClass: integer, que
 - `volume` (integer): Handle of the search volume, created before the query.
 - `itemSet` (integer): Destination item-set handle created by the caller. The query appends matches.
 - `entityClass` (integer): Entity class filter. 1 selects peds and 2 vehicles. Code 3 selects a third class, probably objects, used in model-based lookups.
-- `queryMode` (integer): Additional integer selection mode. The accepted list is unconfirmed.
-- `modelId` (int64): 64-bit model identifier. For substitutions, supply the original and replacement in that order.
+- `queryMode` (integer): Additional integer selection mode. The accepted list is not confirmed yet.
+- `modelId` (int64): 64-bit model identifier.
 - `filterData` (in<QueryFilter>): Address of a structured query filter with fields beyond byte 40. Its full layout is unknown.
 
 ## Returns

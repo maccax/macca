@@ -22,8 +22,8 @@ Unnamed_13991(firstCode: uint32, secondCode: uint32, values: int64): (boolean, i
 
 ## Returns
 
-- `result` (boolean): result
-- `values` (int64): values
+- `result` (boolean): Not described yet.
+- `values` (int64): Not described yet.
 
 ## Notes
 

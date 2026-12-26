@@ -17,7 +17,7 @@ SetDriveTaskCruiseSpeed(ped: Ped, speed: number): void
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command. Observed values include 100.
+- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command. Seen in the game: 100.
 
 ## Returns
 

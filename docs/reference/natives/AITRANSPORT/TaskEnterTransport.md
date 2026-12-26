@@ -16,7 +16,7 @@ TaskEnterTransport(entryRequest: transport request input): void
 
 ## Parameters
 
-- `entryRequest` (transport request input): Prepared transport task description with the ped and transport references. Its complete layout is unconfirmed.
+- `entryRequest` (transport request input): Prepared transport task description with the ped and transport references. Its complete layout is not confirmed yet.
 
 ## Returns
 

@@ -20,7 +20,7 @@ RequestOutfitVariantByKey(mode: uint32, key: Hash, variant: integer, enabled: bo
 - `key` (Hash): Outfit key to look up.
 - `variant` (integer): Requested outfit variant.
 - `enabled` (boolean): True requests the enabled state and false the disabled state.
-- `context` (int64): 64-bit word. Its role or range is unresolved.
+- `context` (int64): 64-bit word. Its role or range is not known yet.
 - `taskToken` (integer): Token for the task type in the active program.
 
 ## Returns

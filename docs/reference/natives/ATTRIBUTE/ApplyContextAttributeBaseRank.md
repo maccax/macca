@@ -17,7 +17,7 @@ ApplyContextAttributeBaseRank(ped: Ped, attributeIndex: integer): void
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `attributeIndex` (integer): Attribute whose base rank is set. The complete index list is unresolved.
+- `attributeIndex` (integer): Attribute whose base rank is set. The complete index list is not known yet.
 
 ## Returns
 

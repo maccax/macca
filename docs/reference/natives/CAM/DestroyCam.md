@@ -17,7 +17,7 @@ DestroyCam(cam: Cam, scriptHostCam: boolean = false): void
 ## Parameters
 
 - `cam` (Cam): Integer camera handle returned by CreateCamera.
-- `scriptHostCam` (boolean): Destruction mode for the script host. false is used for a camera created by the caller. The true case is unconfirmed. Default is false.
+- `scriptHostCam` (boolean): Destruction mode for the script host. false is used for a camera created by the caller. The true case is not confirmed yet. Default is false.
 
 ## Returns
 

@@ -20,7 +20,7 @@ CreateModelSwap(position: vector3, radius: number, originalModel: int64, replace
 - `radius` (number): Nonnegative distance in metres.
 - `originalModel` (int64): Full ID of the original model.
 - `replacementModel` (int64): Full ID of the replacement model.
-- `swapOption` (boolean): Model-region option. Its effect across streaming or reload is unconfirmed.
+- `swapOption` (boolean): Model-region option. Its effect across streaming or reload is not confirmed yet.
 
 ## Returns
 

@@ -17,8 +17,8 @@ WriteScriptRecordInt32(recordId: uint32, fieldIndex: uint32, value: integer): vo
 ## Parameters
 
 - `recordId` (uint32): Identifier of the record to resolve.
-- `fieldIndex` (uint32): Ordinal selecting the field descriptor. Observed literals include 2, 6, 5, 12, 1.
-- `value` (integer): Value supplied to the operation. Its domain is unresolved.
+- `fieldIndex` (uint32): Ordinal selecting the field descriptor. Seen in the game: 2, 6, 5, 12, 1.
+- `value` (integer): Value supplied to the operation. Which values are valid is not known yet.
 
 ## Returns
 

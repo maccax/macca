@@ -16,7 +16,7 @@ NetworkSpawnConfigSetLevelWaterDepth(depthLevel: uint32): void
 
 ## Parameters
 
-- `depthLevel` (uint32): Depth class stored as an unsigned byte. The correspondence with water depth is unconfirmed.
+- `depthLevel` (uint32): Depth class stored as an unsigned byte. The correspondence with water depth is not confirmed yet.
 
 ## Returns
 

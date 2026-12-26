@@ -17,7 +17,7 @@ Unnamed_14960(ped: Ped, amount: number): void
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are unresolved.
+- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are not known yet.
 
 ## Returns
 

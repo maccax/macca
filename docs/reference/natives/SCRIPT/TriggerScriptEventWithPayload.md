@@ -18,7 +18,7 @@ TriggerScriptEventWithPayload(eventKey: Hash, context: bytes[8], payload: bytes[
 
 - `eventKey` (Hash): Identifier of the event to resolve. 32-bit identifier for the lookup.
 - `context` (bytes[8]): Packed context, seven of eight bytes copied.
-- `payload` (bytes[32]): Inline 32-byte record. The internal layout is unresolved.
+- `payload` (bytes[32]): Inline 32-byte record. How it is laid out inside is not known yet.
 
 ## Returns
 

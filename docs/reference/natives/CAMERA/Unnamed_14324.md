@@ -17,7 +17,7 @@ Unnamed_14324(entryId: int64, targetId: int64): void
 ## Parameters
 
 - `entryId` (int64): Identifier of the entry to process.
-- `targetId` (int64): 64-bit value. Its interpretation is unconfirmed.
+- `targetId` (int64): 64-bit value. Its interpretation is not confirmed yet.
 
 ## Returns
 

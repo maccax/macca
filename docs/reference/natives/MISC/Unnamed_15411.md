@@ -16,7 +16,7 @@ Unnamed_15411(selector: uint32): boolean
 
 ## Parameters
 
-- `selector` (uint32): Selects the record to inspect. Observed values (1, 0).
+- `selector` (uint32): Selects the record to inspect. Seen in the game: 1, 0.
 
 ## Returns
 

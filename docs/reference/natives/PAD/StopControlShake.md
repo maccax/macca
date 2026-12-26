@@ -16,7 +16,7 @@ StopControlShake(controlGroup: integer): void
 
 ## Parameters
 
-- `controlGroup` (integer): Input group index. Groups 0 and 1 have distinct routes. Group 2 uses the fallback route. Observed literals include 2.
+- `controlGroup` (integer): Input group index. Groups 0 and 1 have distinct routes. Group 2 uses the fallback route. Seen in the game: 2.
 
 ## Returns
 

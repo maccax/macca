@@ -18,7 +18,7 @@ TaskTurnPedToFaceCoord(ped: Ped, position: vector3, durationMs: integer): void
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `position` (vector3): World position in x, y, z order.
-- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Observed values include 0, 3000.
+- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Seen in the game: 0, 3000.
 
 ## Returns
 

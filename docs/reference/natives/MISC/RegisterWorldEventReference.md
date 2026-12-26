@@ -8,7 +8,7 @@ confidence: strong
 
 # RegisterWorldEventReference
 
-Resolves a 16-byte record reference and registers its identifier in a shared collection. The record type is unconfirmed.
+Resolves a 16-byte record reference and registers its identifier in a shared collection. The record type is not confirmed yet.
 
 ```lua
 RegisterWorldEventReference(recordRef: bytes[16]): void

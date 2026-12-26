@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13821
 
-Processes registered caller ownership or state using an identifier and three switches. Their individual effects remain unresolved.
+Processes registered caller ownership or state using an identifier and three switches. Their individual effects are not known yet.
 
 ```lua
 Unnamed_13821(recordId: integer, firstOption: boolean, secondOption: boolean, thirdOption: boolean): void
@@ -16,7 +16,7 @@ Unnamed_13821(recordId: integer, firstOption: boolean, secondOption: boolean, th
 
 ## Parameters
 
-- `recordId` (integer): Identifier used to select the record. Signed 32-bit input. Its valid application range is unresolved.
+- `recordId` (integer): Identifier used to select the record. Signed 32-bit input. Which values are valid is not known yet.
 - `firstOption` (boolean): Switch accepting true or false.
 - `secondOption` (boolean): Switch accepting true or false.
 - `thirdOption` (boolean): Switch accepting true or false.

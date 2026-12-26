@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14267
 
-Adds or updates an indexed entry in a managed record list. The lifetime of the incoming record is unresolved.
+Adds or updates an indexed entry in a managed record list. The lifetime of the incoming record is not known yet.
 
 ```lua
 Unnamed_14267(record: int64, index: integer): void
@@ -17,7 +17,7 @@ Unnamed_14267(record: int64, index: integer): void
 ## Parameters
 
 - `record` (int64): Live reference to the record to register.
-- `index` (integer): Selects an indexed entry. Signed 32-bit input. Its valid application range is unresolved.
+- `index` (integer): Selects an indexed entry. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

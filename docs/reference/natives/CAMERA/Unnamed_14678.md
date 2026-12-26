@@ -16,7 +16,7 @@ Unnamed_14678(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
+- `enabled` (boolean): Switch passed to the operation, exact effect not confirmed yet.
 
 ## Returns
 

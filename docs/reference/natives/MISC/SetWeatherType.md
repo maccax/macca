@@ -30,7 +30,7 @@ No return value.
 
 ## Notes
 
-Client only. An immediate change uses true, true, false, 0.0, false, true after the weather name. The individual flag effects and transition time unit remain unconfirmed.
+Client only. An immediate change uses true, true, false, 0.0, false, true after the weather name.
 
 ## Example
 

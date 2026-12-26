@@ -17,7 +17,7 @@ SetEntityLoadCollisionFlag(entity: Entity, loadCollision: boolean): void
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `loadCollision` (boolean): True requests collision loading for this entity, false clears the flag. Observed values (1, 0).
+- `loadCollision` (boolean): True requests collision loading for this entity, false clears the flag. Seen in the game: 1, 0.
 
 ## Returns
 

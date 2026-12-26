@@ -18,7 +18,7 @@ FindClosestEventGroupEntryByMask(position: vector3, radius: number, groupKey: in
 
 - `position` (vector3): Search center.
 - `radius` (number): Exclusive distance limit.
-- `groupKey` (integer): Group lookup key, falling back to a global search if unresolved.
+- `groupKey` (integer): Group lookup key, falling back to a global search if no group has it.
 - `mask` (uint32): Mask of attributes to compare.
 - `expected` (uint32): Value expected after masking.
 

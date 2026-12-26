@@ -17,8 +17,8 @@ AnimpostfxSetPotency(stackHash: Hash, channel: integer, potency: number): void
 ## Parameters
 
 - `stackHash` (Hash): 32-bit identifier of the post-processing stack.
-- `channel` (integer): Index of the potency channel within the specified stack. Observed values 0, 1, 2.
-- `potency` (number): New channel value. Its range depends on the effect and is unconfirmed.
+- `channel` (integer): Index of the potency channel within the specified stack. Seen in the game: 0, 1, 2.
+- `potency` (number): New channel value. Its range depends on the effect and is not confirmed yet.
 
 ## Returns
 

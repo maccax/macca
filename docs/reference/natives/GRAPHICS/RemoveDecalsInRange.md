@@ -3,7 +3,7 @@ name: RemoveDecalsInRange
 kind: native
 category: GRAPHICS
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # RemoveDecalsInRange
@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in game on 26/12/2026: within the radius, the marks on the ground go away, and so do the solid pieces that a crash leaves behind.
 
 ## Example
 

@@ -16,7 +16,7 @@ Unnamed_15297(record: bytes[16]): boolean
 
 ## Parameters
 
-- `record` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
+- `record` (bytes[16]): Inline 16-byte record. How it is laid out inside is not known yet.
 
 ## Returns
 

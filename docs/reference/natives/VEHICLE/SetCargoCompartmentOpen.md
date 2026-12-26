@@ -19,7 +19,7 @@ SetCargoCompartmentOpen(vehicle: Vehicle, open: boolean, immediate: boolean, com
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
 - `open` (boolean): Requests the open state. Accepts true or false.
 - `immediate` (boolean): Requests an immediate transition. Accepts true or false.
-- `compartmentIndex` (integer): Selector for the cargo compartment. Observed values include -1.
+- `compartmentIndex` (integer): Selector for the cargo compartment. Seen in the game: -1.
 
 ## Returns
 

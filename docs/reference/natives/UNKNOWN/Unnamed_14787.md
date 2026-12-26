@@ -16,12 +16,12 @@ Unnamed_14787(key: Hash): (boolean, bytes[24])
 
 ## Parameters
 
-- `key` (Hash): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (Hash): Lookup key for the selected registry. Its accepted keys are not known yet.
 
 ## Returns
 
-- `result` (boolean): result
-- `output` (bytes[24]): output
+- `result` (boolean): Not described yet.
+- `output` (bytes[24]): Not described yet.
 
 ## Notes
 

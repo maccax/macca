@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14064
 
-Processes a reference and two selectors to produce a 64-bit value. Its lifetime is unresolved.
+Processes a reference and two selectors to produce a 64-bit value. Its lifetime is not known yet.
 
 ```lua
 Unnamed_14064(vehicle: Vehicle, firstCode: integer, secondCode: integer): int64
@@ -17,8 +17,8 @@ Unnamed_14064(vehicle: Vehicle, firstCode: integer, secondCode: integer): int64
 ## Parameters
 
 - `vehicle` (Vehicle): Handle of the target vehicle.
-- `firstCode` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
-- `secondCode` (integer): Signed 32-bit integer in position 3. Its exact role is unresolved. Observed values (0x97E26B67, 0xCD63A430, 1917618760, 293844454, 1284090937, 615598669).
+- `firstCode` (integer): Signed 32-bit integer in position 2. What exactly it is for is not known yet.
+- `secondCode` (integer): Signed 32-bit integer in position 3. What exactly it is for is not known yet. Seen in the game: 0x97E26B67, 0xCD63A430, 1917618760, 293844454, 1284090937, 615598669.
 
 ## Returns
 

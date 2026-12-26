@@ -18,7 +18,7 @@ Unnamed_13868(entryId: integer, option: uint32, value: integer): void
 
 - `entryId` (integer): Identifier of the entry to process.
 - `option` (uint32): Only the low byte is read.
-- `value` (integer): 32-bit integer. Its domain is unconfirmed.
+- `value` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

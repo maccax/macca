@@ -18,7 +18,7 @@ Unnamed_15118(ped: Ped, target: Entity, mode: integer): void
 
 - `ped` (Ped): Ped receiving the operation.
 - `target` (Entity): Live entity reference.
-- `mode` (integer): Selects the processing mode. Signed 32-bit input. Its valid application range is unresolved.
+- `mode` (integer): Selects the processing mode. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

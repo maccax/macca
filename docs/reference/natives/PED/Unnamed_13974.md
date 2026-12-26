@@ -20,7 +20,7 @@ Unnamed_13974(ped: Ped): bytes[160]
 
 ## Returns
 
-- `record` (bytes[160]): record
+- `record` (bytes[160]): Not described yet.
 
 ## Notes
 

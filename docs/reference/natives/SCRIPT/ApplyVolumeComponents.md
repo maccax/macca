@@ -8,7 +8,7 @@ confidence: strong
 
 # ApplyVolumeComponents
 
-Applies components to a volume. Components of the same type may be replaced. The precise success condition is unconfirmed.
+Applies components to a volume. Components of the same type may be replaced. The precise success condition is not confirmed yet.
 
 ```lua
 ApplyVolumeComponents(volumeId: uint32, componentKey: Hash): boolean

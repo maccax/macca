@@ -18,8 +18,8 @@ Unnamed_14976(ped: Ped, target: Entity, mode: integer, amount: number): void
 
 - `ped` (Ped): Ped receiving the operation.
 - `target` (Entity): Target reference for the task.
-- `mode` (integer): Selects the processing mode. Signed 32-bit input. Its valid application range is unresolved. Observed values (0, 1).
-- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are unresolved. Observed values (3).
+- `mode` (integer): Selects the processing mode. Signed 32-bit input. Which values are valid is not known yet. Seen in the game: 0, 1.
+- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are not known yet. Seen in the game: 3.
 
 ## Returns
 

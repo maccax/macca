@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15396
 
-Dispatches two switches to an operation on a resolved ped. Their independent effects remain unresolved.
+Dispatches two switches to an operation on a resolved ped. Their independent effects are not known yet.
 
 ```lua
 Unnamed_15396(ped: Ped, firstOption: boolean, secondOption: boolean): void

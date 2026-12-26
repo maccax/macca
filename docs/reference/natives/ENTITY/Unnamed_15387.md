@@ -16,7 +16,7 @@ Unnamed_15387(key: integer, entity: Entity): boolean
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
 - `entity` (Entity): Entity whose component or state is accessed.
 
 ## Returns

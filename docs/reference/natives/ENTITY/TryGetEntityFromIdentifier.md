@@ -20,8 +20,8 @@ TryGetEntityFromIdentifier(identifier: bytes[16]): (boolean, Entity)
 
 ## Returns
 
-- `result` (boolean): result
-- `entityOut` (Entity): entityOut
+- `result` (boolean): True when the entity was found.
+- `entityOut` (Entity): The entity.
 
 ## Notes
 

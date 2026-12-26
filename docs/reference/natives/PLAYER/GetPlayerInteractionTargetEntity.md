@@ -17,8 +17,8 @@ GetPlayerInteractionTargetEntity(player: uint32, targetOptionA: boolean = false,
 ## Parameters
 
 - `player` (uint32): Local player index returned by GetPlayerIndex().
-- `targetOptionA` (boolean): Additional target a switch. The effect of each state is unresolved.
-- `targetOptionB` (boolean): Additional target b switch. The effect of each state is unresolved.
+- `targetOptionA` (boolean): Additional target a switch. What each state does is not known yet.
+- `targetOptionB` (boolean): Additional target b switch. What each state does is not known yet.
 
 ## Returns
 

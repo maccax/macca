@@ -17,7 +17,7 @@ GetPedBoneIndex(ped: Ped, boneId: integer): integer
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `boneId` (integer): Skeleton bone identifier. GetPedBoneIndex resolves this identifier for a given skeleton. Observed values include 11569, 21030, 56200.
+- `boneId` (integer): Skeleton bone identifier. GetPedBoneIndex resolves this identifier for a given skeleton. Seen in the game: 11569, 21030, 56200.
 
 ## Returns
 

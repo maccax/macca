@@ -17,7 +17,7 @@ Unnamed_15018(ped: Ped, selection: script reference): void
 ## Parameters
 
 - `ped` (Ped): Current ped handle.
-- `selection` (script reference): Memory layout or ownership is unresolved.
+- `selection` (script reference): Memory layout or ownership is not known yet.
 
 ## Returns
 

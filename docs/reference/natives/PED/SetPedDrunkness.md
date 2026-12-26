@@ -17,8 +17,8 @@ SetPedDrunkness(ped: Ped, enabled: boolean = true, drunkness: number): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Observed values include true.
-- `drunkness` (number): Strength of the drunken movement effect. Scale limits are unconfirmed. Observed values include 1.
+- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Seen in the game: true.
+- `drunkness` (number): Strength of the drunken movement effect. Scale limits are not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

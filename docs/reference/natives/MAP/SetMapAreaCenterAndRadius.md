@@ -17,7 +17,7 @@ SetMapAreaCenterAndRadius(center: vector3, radius: number): void
 ## Parameters
 
 - `center` (vector3): World position on all three axes.
-- `radius` (number): Area radius, unit unconfirmed.
+- `radius` (number): Area radius, unit not confirmed yet.
 
 ## Returns
 

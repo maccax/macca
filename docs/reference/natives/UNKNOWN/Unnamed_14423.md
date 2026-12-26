@@ -16,7 +16,7 @@ Unnamed_14423(mode: uint32): void
 
 ## Parameters
 
-- `mode` (uint32): Selects the processing mode. Unsigned integer input. Its valid application range is unresolved. Observed values (0).
+- `mode` (uint32): Selects the processing mode. Unsigned integer input. Which values are valid is not known yet. Seen in the game: 0.
 
 ## Returns
 

@@ -24,7 +24,7 @@ TryGetEntityBoneBounds(entity: Entity, boneKey: integer): (boolean, bytes[16], b
 - `found` (boolean): True when the game found it.
 - `first` (bytes[16]): The first bound.
 - `second` (bytes[16]): The second one.
-- `flag` (boolean): A flag whose meaning is unconfirmed.
+- `flag` (boolean): A flag whose meaning is not confirmed yet.
 
 ## Notes
 

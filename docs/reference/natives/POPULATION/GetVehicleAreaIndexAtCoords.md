@@ -17,7 +17,7 @@ GetVehicleAreaIndexAtCoords(position: vector3, alternate: boolean): integer
 ## Parameters
 
 - `position` (vector3): Reference position in world coordinates.
-- `alternate` (boolean): Search option, both values observed. Effect on elevation unconfirmed.
+- `alternate` (boolean): Search option, both values observed. Effect on elevation not confirmed yet.
 
 ## Returns
 

@@ -8,7 +8,7 @@ confidence: strong
 
 # IsShortPlayerSwitchStageReady
 
-Checks readiness of a short player switch stage.
+Checks whether a stage of a short change of character is ready.
 
 ```lua
 IsShortPlayerSwitchStageReady(): boolean
@@ -16,7 +16,7 @@ IsShortPlayerSwitchStageReady(): boolean
 
 ## Returns
 
-Checks readiness of a short player switch stage.
+true when that stage is ready, otherwise false.
 
 ## Notes
 

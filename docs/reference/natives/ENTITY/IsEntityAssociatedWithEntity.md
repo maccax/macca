@@ -17,7 +17,7 @@ IsEntityAssociatedWithEntity(entity: Entity, otherEntity: Entity): boolean
 ## Parameters
 
 - `entity` (Entity): Entity to resolve.
-- `otherEntity` (Entity): Live entity reference. Its subtype is unconfirmed.
+- `otherEntity` (Entity): Live entity reference. Its subtype is not confirmed yet.
 
 ## Returns
 

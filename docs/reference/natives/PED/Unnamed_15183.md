@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15183
 
-Applies a floating-point update to a component of the character with fixed auxiliary options. Its unit remains unresolved.
+Applies a floating-point update to a component of the character with fixed auxiliary options. Its unit is not known yet.
 
 ```lua
 Unnamed_15183(ped: Ped, value: number): void
@@ -17,7 +17,7 @@ Unnamed_15183(ped: Ped, value: number): void
 ## Parameters
 
 - `ped` (Ped): Live character reference.
-- `value` (number): Value supplied to the operation. Its domain is unresolved.
+- `value` (number): Value supplied to the operation. Which values are valid is not known yet.
 
 ## Returns
 

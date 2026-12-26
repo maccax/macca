@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedItemInteractionAmount
 
-Reads the item amount associated with the interaction. Returns -1 without an eligible task and may return zero without an object.
+Reads the quantity of the item used in the interaction. Returns -1 without an eligible task and may return zero without an object.
 
 ```lua
 GetPedItemInteractionAmount(ped: Ped, taskOption: boolean): integer

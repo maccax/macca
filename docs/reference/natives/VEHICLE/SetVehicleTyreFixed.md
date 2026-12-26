@@ -17,7 +17,7 @@ SetVehicleTyreFixed(vehicle: Vehicle, componentIndex: uint32): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle whose component is accessed.
-- `componentIndex` (uint32): Selects the component. Unsigned integer input. Its valid application range is unresolved.
+- `componentIndex` (uint32): Selects the component. Unsigned integer input. Which values are valid is not known yet.
 
 ## Returns
 

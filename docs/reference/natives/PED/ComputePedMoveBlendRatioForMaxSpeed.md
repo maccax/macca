@@ -17,7 +17,7 @@ ComputePedMoveBlendRatioForMaxSpeed(ped: Ped, speed: number): number
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `speed` (number): Movement speed used by this calculation or simulated input. The unit is unconfirmed.
+- `speed` (number): Movement speed used by this calculation or simulated input. The unit is not confirmed yet.
 
 ## Returns
 

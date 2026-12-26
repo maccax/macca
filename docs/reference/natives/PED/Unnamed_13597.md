@@ -17,7 +17,7 @@ Unnamed_13597(ped: Ped, enabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Ped whose component is accessed.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 1.
+- `enabled` (boolean): Selects the state to apply, true or false. Seen in the game: 1.
 
 ## Returns
 

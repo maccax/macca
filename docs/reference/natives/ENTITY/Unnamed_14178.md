@@ -17,7 +17,7 @@ Unnamed_14178(entity: Entity, record: in/out pointer): boolean
 ## Parameters
 
 - `entity` (Entity): Handle of the target entity.
-- `record` (in/out pointer): Mutable storage in position 2. Its exact role is unresolved.
+- `record` (in/out pointer): Mutable storage in position 2. What exactly it is for is not known yet.
 
 ## Returns
 

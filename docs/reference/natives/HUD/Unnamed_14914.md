@@ -16,9 +16,9 @@ Unnamed_14914(arg1: int64, arg2: int64, arg3: integer, arg4: input buffer): void
 
 ## Parameters
 
-- `arg1` (int64): The purpose of this input is unresolved.
-- `arg2` (int64): The purpose of this input is unresolved.
-- `arg3` (integer): The purpose of this input is unresolved. Observed literals include 4, 7, 3, 5.
+- `arg1` (int64): What it is for is not known yet.
+- `arg2` (int64): What it is for is not known yet.
+- `arg3` (integer): What it is for is not known yet. Seen in the game: 4, 7, 3, 5.
 - `arg4` (input buffer): Readable storage supplied by the caller.
 
 ## Returns

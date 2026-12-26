@@ -20,12 +20,12 @@ SetCamParams(camera: Cam, position: vector3, rotation: vector3, fov: number, dur
 - `position` (vector3): World position in metres, in x, y, z order.
 - `rotation` (vector3): Euler rotation in degrees about x, y and z.
 - `fov` (number): Camera field of view in degrees.
-- `durationMs` (integer): Duration in milliseconds. Observed value 0.
-- `positionCurve` (integer): Interpolation curve selector applied to the position channel. Accepted selectors are 0-41. Observed values 21, 30.
-- `rotationCurve` (integer): Interpolation curve selector for orientation and related channels. Accepted selectors are 0-41. Observed value 21.
+- `durationMs` (integer): Duration in milliseconds. Seen in the game: 0.
+- `positionCurve` (integer): Interpolation curve selector applied to the position channel. Accepted selectors are 0-41. Seen in the game: 21, 30.
+- `rotationCurve` (integer): Interpolation curve selector for orientation and related channels. Accepted selectors are 0-41. Seen in the game: 21.
 - `rotationOrder` (integer): Euler axis order. A value of 2 has been observed.
 - `updateWhenInstant` (boolean): Marks position and orientation for an immediate update when the transition duration is zero. All observed calls set it to true.
-- `interpolationOption` (boolean): Option passed when setting up the interpolating camera. All observed calls use false. The visual difference is unconfirmed.
+- `interpolationOption` (boolean): Option passed when setting up the interpolating camera. All observed calls use false. The visual difference is not confirmed yet.
 
 ## Returns
 

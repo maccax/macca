@@ -8,7 +8,7 @@ confidence: verified
 
 # Unnamed_13703
 
-Allocates and initializes a managed record and returns its 64-bit reference. Its ownership contract is unresolved.
+Allocates and initializes a managed record and returns its 64-bit reference. Its ownership contract is not known yet.
 
 ```lua
 Unnamed_13703(): int64

@@ -16,7 +16,7 @@ Unnamed_13776(value: int64, descriptor: input pointer, owner: integer): void
 
 ## Parameters
 
-- `value` (int64): 64-bit value in position 1. Its exact role is unresolved.
+- `value` (int64): 64-bit value in position 1. What exactly it is for is not known yet.
 - `descriptor` (input pointer): Data supplied by the caller. Its layout must be established. The observed memory access extends at least 20 bytes from the base.
 - `owner` (integer): Reference to the owner considered by the operation.
 

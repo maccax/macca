@@ -19,15 +19,15 @@ ShootSingleBulletBetweenCoordsIgnoreEntityNew(start: vector3, destination: vecto
 - `start` (vector3): Starting point in world coordinates.
 - `destination` (vector3): Endpoint in world coordinates.
 - `damage` (integer): Simulated damage magnitude associated with the shot.
-- `shotOption` (boolean): Additional simulated shot switch. Its effect is unresolved.
+- `shotOption` (boolean): Additional simulated shot switch. What it does is not known yet.
 - `weaponHash` (Hash): 32-bit key selecting the simulated projectile or weapon type.
 - `owner` (Entity): Ped credited with the shot. The lookup expects a valid ped.
 - `audible` (boolean): Candidate switch for audible projectile effects.
-- `speed` (number): Simulated projectile speed. Its physical unit and accepted bounds are unconfirmed.
+- `speed` (number): Simulated projectile speed. Its physical unit and accepted bounds are not confirmed yet.
 - `ignoreEntity` (Entity): Entity reference to exclude from the query or simulation, subject to confirmation for this variant.
-- `filterA` (boolean): Independent filtering switch at this position. Its selection rule is unconfirmed.
-- `filterB` (boolean): Independent filtering switch at this position. Its selection rule is unconfirmed.
-- `filterC` (boolean): Independent filtering switch at this position. Its selection rule is unconfirmed.
+- `filterA` (boolean): Independent filtering switch at this position. Its selection rule is not confirmed yet.
+- `filterB` (boolean): Independent filtering switch at this position. Its selection rule is not confirmed yet.
+- `filterC` (boolean): Independent filtering switch at this position. Its selection rule is not confirmed yet.
 - `secondaryEntity` (Entity): Second entity resolved while processing the shot. It likely provides an extra filter.
 
 ## Returns

@@ -19,7 +19,7 @@ StopAnimTask(ped: Ped, dictionaryHash: Hash, animationHash: Hash, blendOutSpeed:
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `dictionaryHash` (Hash): 32-bit identifier of the animation dictionary.
 - `animationHash` (Hash): 32-bit identifier of the animation clip.
-- `blendOutSpeed` (number): Blend-out setting for stopping the clip. Its units are unconfirmed. Observed values include 0.125.
+- `blendOutSpeed` (number): Blend-out setting for stopping the clip. Its units are not confirmed yet. Seen in the game: 0.125.
 
 ## Returns
 

@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPosixTime
 
-Writes six calendar and time components from the system clock. The time zone is unconfirmed.
+Writes six calendar and time components from the system clock. They are in universal time (UTC).
 
 ```lua
 GetPosixTime(): (integer, integer, integer, integer, integer, integer)

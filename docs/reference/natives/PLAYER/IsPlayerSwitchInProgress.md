@@ -8,7 +8,7 @@ confidence: verified
 
 # IsPlayerSwitchInProgress
 
-Checks whether a player switch transition is under way.
+Checks whether the player is changing from one character to another (a "player switch").
 
 ```lua
 IsPlayerSwitchInProgress(): boolean
@@ -16,7 +16,7 @@ IsPlayerSwitchInProgress(): boolean
 
 ## Returns
 
-true if a player switch transition is under way, otherwise false.
+true while the player is changing character, otherwise false.
 
 ## Notes
 

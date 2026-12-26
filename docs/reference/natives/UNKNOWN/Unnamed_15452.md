@@ -16,7 +16,7 @@ Unnamed_15452(recordKey: integer, firstValue: integer, secondValue: integer, thi
 
 ## Parameters
 
-- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
+- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Which values are valid is not known yet.
 - `firstValue` (integer): Replacement value for field 1, unit unknown.
 - `secondValue` (integer): Replacement value for field 2, unit unknown.
 - `thirdValue` (integer): Replacement value for field 3, unit unknown.

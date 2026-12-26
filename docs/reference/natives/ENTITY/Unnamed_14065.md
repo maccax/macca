@@ -20,6 +20,6 @@ Unnamed_14065(entity: Entity): int64
 
 ## Returns
 
-64-bit result. Its meaning is unconfirmed.
+64-bit result. Its meaning is not confirmed yet.
 
 Nobody knows its real name yet: `Unnamed_14065` is a placeholder. An idea? Open an issue.

@@ -18,8 +18,8 @@ HasEntityClearLosToCoord(source: Entity, position: vector3, losOptionA: boolean 
 
 - `source` (Entity): Handle of the entity at the start of the sight line.
 - `position` (vector3): World position in metres, ordered x, y, z.
-- `losOptionA` (boolean): False adds filter bit 24 to the sight query. The affected obstruction class is unconfirmed. Observed values (1).
-- `losOptionB` (boolean): True adds filter bit 29 to the sight query. The affected obstruction class is unconfirmed. Observed values (1).
+- `losOptionA` (boolean): False adds filter bit 24 to the sight query. The affected obstruction class is not confirmed yet. Seen in the game: 1.
+- `losOptionB` (boolean): True adds filter bit 29 to the sight query. The affected obstruction class is not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

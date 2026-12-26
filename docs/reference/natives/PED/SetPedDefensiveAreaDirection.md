@@ -18,7 +18,7 @@ SetPedDefensiveAreaDirection(ped: Ped, direction: vector3, areaOption: boolean =
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `direction` (vector3): Direction of the defensive area in three dimensions.
-- `areaOption` (boolean): Additional area switch. The effect of each state is unresolved.
+- `areaOption` (boolean): Additional area switch. What each state does is not known yet.
 
 ## Returns
 

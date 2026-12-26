@@ -19,7 +19,7 @@ TaskGoStraightToCoordRelativeToEntity(ped: Ped, targetEntity: Entity, offset: ve
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `targetEntity` (Entity): Entity used as the target or reference for the action.
 - `offset` (vector3): Offset relative to the reference entity along its axes.
-- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
 - `timeoutMs` (integer): Time allowed to complete the action, in milliseconds.
 - `optionBit` (integer): Only its first bit counts.
 

@@ -18,7 +18,7 @@ ApplyCapturedVehicleConfiguration(vehicle: Vehicle, snapshotId: integer, flags: 
 
 - `vehicle` (Vehicle): Vehicle to inspect or change.
 - `snapshotId` (integer): ID of a saved configuration.
-- `flags` (uint32): Flags passed as supplied. Combinations are unconfirmed.
+- `flags` (uint32): Flags passed as supplied. Combinations are not confirmed yet.
 
 ## Returns
 

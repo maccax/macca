@@ -18,7 +18,7 @@ Unnamed_13959(vehicle: Vehicle, entryIndex: integer, value: integer): void
 
 - `vehicle` (Vehicle): Live vehicle reference.
 - `entryIndex` (integer): Index of the entry within the selected collection.
-- `value` (integer): Value supplied to the operation. Its domain is unresolved.
+- `value` (integer): Value supplied to the operation. Which values are valid is not known yet.
 
 ## Returns
 

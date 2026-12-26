@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14638
 
-Configures a vehicle-related component with three distinct switches. Their gameplay effects are unresolved.
+Configures a vehicle-related component with three distinct switches. Their gameplay effects are not known yet.
 
 ```lua
 Unnamed_14638(vehicle: Vehicle, firstOption: boolean, secondOption: boolean, thirdOption: boolean): void

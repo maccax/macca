@@ -16,7 +16,7 @@ Unnamed_14416(categoryKey: Hash): integer
 
 ## Parameters
 
-- `categoryKey` (Hash): 32-bit key. The recognized set is unresolved.
+- `categoryKey` (Hash): 32-bit key. The complete list is not known yet.
 
 ## Returns
 

@@ -18,7 +18,7 @@ DecorSetInt(entity: Entity, key: Hash, intValue: integer): boolean
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
 - `key` (Hash): 32-bit decorator key. Use the same key for registration, lookup and storage.
-- `intValue` (integer): Signed 32-bit value to store. Observed values (0, 1, 159516293).
+- `intValue` (integer): Signed 32-bit value to store. Seen in the game: 0, 1, 159516293.
 
 ## Returns
 

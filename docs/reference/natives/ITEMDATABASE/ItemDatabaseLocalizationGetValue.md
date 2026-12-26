@@ -18,7 +18,7 @@ ItemDatabaseLocalizationGetValue(itemHash: Hash, labelType: Hash, valueIndex: in
 
 - `itemHash` (Hash): Item definition key. Use the registered name or its 32-bit hash.
 - `labelType` (Hash): Label type key returned for the item by ItemDatabaseLocalizationGetType. It selects the list to read.
-- `valueIndex` (integer): Zero-based index below the value count for this item and label type. Observed literals include 0.
+- `valueIndex` (integer): Zero-based index below the value count for this item and label type. Seen in the game: 0.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns

@@ -26,8 +26,8 @@ GetEventGroupPointsInRadius(position: vector3, radius: number, groupKey: integer
 
 ## Returns
 
-- `result` (boolean): result
-- `results` (int64): results
+- `result` (boolean): Not described yet.
+- `results` (int64): Not described yet.
 
 ## Notes
 

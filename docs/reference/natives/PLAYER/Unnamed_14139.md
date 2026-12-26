@@ -16,7 +16,7 @@ Unnamed_14139(playerIndex: integer, enabled: boolean): void
 
 ## Parameters
 
-- `playerIndex` (integer): Player whose state is used. Signed 32-bit input. Its valid application range is unresolved.
+- `playerIndex` (integer): Player whose state is used. Signed 32-bit input. Which values are valid is not known yet.
 - `enabled` (boolean): Switch passed to the operation.
 
 ## Returns

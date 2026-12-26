@@ -17,7 +17,7 @@ SetPedSweat(ped: Ped, sweat: number): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `sweat` (number): Sweat override level. Negative releases the override. The maximum visible level is unconfirmed. Observed values include -1.
+- `sweat` (number): Sweat override level. Negative releases the override. The maximum visible level is not confirmed yet. Seen in the game: -1.
 
 ## Returns
 

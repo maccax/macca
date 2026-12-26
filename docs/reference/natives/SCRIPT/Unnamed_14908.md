@@ -16,9 +16,9 @@ Unnamed_14908(arg1: integer, arg2: integer, arg3: integer): void
 
 ## Parameters
 
-- `arg1` (integer): The purpose of this input is unresolved.
-- `arg2` (integer): The purpose of this input is unresolved. Observed literals include Cardio (0x151FA137), Weight (0x9C0E774C), Muscle (0xBA36579A), Focus (0xE391E9E5).
-- `arg3` (integer): The purpose of this input is unresolved.
+- `arg1` (integer): What it is for is not known yet.
+- `arg2` (integer): What it is for is not known yet. Seen in the game: Cardio (0x151FA137), Weight (0x9C0E774C), Muscle (0xBA36579A), Focus (0xE391E9E5).
+- `arg3` (integer): What it is for is not known yet.
 
 ## Returns
 

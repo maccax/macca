@@ -16,9 +16,9 @@ SetVehicleConversationsPersist(persist: boolean, filterA: boolean, filterB: bool
 
 ## Parameters
 
-- `persist` (boolean): Switch for preserving a vehicle conversation. The circumstances covered are unconfirmed.
-- `filterA` (boolean): Independent filtering switch at this position. Its selection rule is unconfirmed.
-- `filterB` (boolean): Independent filtering switch at this position. Its selection rule is unconfirmed.
+- `persist` (boolean): Switch for preserving a vehicle conversation. The circumstances covered are not confirmed yet.
+- `filterA` (boolean): Independent filtering switch at this position. Its selection rule is not confirmed yet.
+- `filterB` (boolean): Independent filtering switch at this position. Its selection rule is not confirmed yet.
 
 ## Returns
 

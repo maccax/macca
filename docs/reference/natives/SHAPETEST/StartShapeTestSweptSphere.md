@@ -18,7 +18,7 @@ StartShapeTestSweptSphere(startPoint: vector3, endPoint: vector3, radius: number
 
 - `startPoint` (vector3): World coordinates of the start of the segment, in metres.
 - `endPoint` (vector3): World coordinates of the end of the segment, in metres.
-- `radius` (number): Nonnegative distance in metres. Observed values (0.1).
+- `radius` (number): Nonnegative distance in metres. Seen in the game: 0.1.
 - `traceFlags` (integer): Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants; -1 everything.
 - `ignoreEntity` (Entity): Entity excluded from the query, or 0 for no exclusion.
 - `optionFlags` (integer): What it goes through, by the values of StartExpensiveSynchronousShapeTestLosProbe: 4, nothing; 7, what one can see through. Measured with a ray, not with this shape.

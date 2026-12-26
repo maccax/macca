@@ -17,8 +17,8 @@ RemovePedFromMount(ped: Ped, mountOptionA: boolean = false, mountOptionB: boolea
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `mountOptionA` (boolean): Additional mount a switch. The effect of each state is unresolved.
-- `mountOptionB` (boolean): Additional mount b switch. The effect of each state is unresolved.
+- `mountOptionA` (boolean): Additional mount a switch. What each state does is not known yet.
+- `mountOptionB` (boolean): Additional mount b switch. What each state does is not known yet.
 
 ## Returns
 

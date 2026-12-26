@@ -18,7 +18,7 @@ PinClosestMapEntity(modelId: Model, position: vector3, pinFlags: integer): integ
 
 - `modelId` (Model): Model name, or its hash (GetHashKey).
 - `position` (vector3): Search center in world coordinates. The spatial role of this block is inferred.
-- `pinFlags` (integer): Search flags for the nearest matching map instance. Individual bits are unconfirmed. Observed values (11, 13, 15, 5, 9).
+- `pinFlags` (integer): Search flags for the nearest matching map instance. Individual bits are not confirmed yet. Seen in the game: 11, 13, 15, 5, 9.
 
 ## Returns
 

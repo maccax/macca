@@ -17,7 +17,7 @@ Unnamed_14993(recordId: integer, enabled: boolean): void
 ## Parameters
 
 - `recordId` (integer): Identifier used to locate the record.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 1.
+- `enabled` (boolean): True requests the enabled state and false the disabled state. Seen in the game: 1.
 
 ## Returns
 

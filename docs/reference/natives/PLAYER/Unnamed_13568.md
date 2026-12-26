@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13568
 
-Clears player-switch flag 128 when the switch controller is active. The visible effect of that flag is unresolved.
+Clears player-switch flag 128 when the switch controller is active. The visible effect of that flag is not known yet.
 
 ```lua
 Unnamed_13568(): void

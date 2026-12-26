@@ -21,9 +21,9 @@ TaskGoToCoordAndAimAtHatedEntitiesNearCoord(ped: Ped, destination: vector3, aimP
 - `aimPosition` (vector3): World position used for aiming.
 - `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait.
 - `radius` (number): Radius of the relevant area in metres.
-- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
-- `aimFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed.
-- `optionA` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
+- `aimFlags` (uint32): Option bits for this operation. The effect of each bit is not confirmed yet.
+- `optionA` (integer): Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
 
 ## Returns
 

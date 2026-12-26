@@ -17,9 +17,9 @@ SetGroupFormationSpacing(group: Entity, spacingA: number, spacingB: number, spac
 ## Parameters
 
 - `group` (Entity): Handle of the group whose formation should change.
-- `spacingA` (number): Additional spacing a parameter. Its interpretation and accepted range remain unconfirmed.
-- `spacingB` (number): Additional spacing b parameter. Its interpretation and accepted range remain unconfirmed.
-- `spacingC` (number): Additional spacing c parameter. Its interpretation and accepted range remain unconfirmed.
+- `spacingA` (number): Additional spacing a parameter. Its interpretation and accepted range are not confirmed yet.
+- `spacingB` (number): Additional spacing b parameter. Its interpretation and accepted range are not confirmed yet.
+- `spacingC` (number): Additional spacing c parameter. Its interpretation and accepted range are not confirmed yet.
 
 ## Returns
 

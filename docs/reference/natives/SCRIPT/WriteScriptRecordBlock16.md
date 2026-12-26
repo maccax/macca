@@ -16,9 +16,9 @@ WriteScriptRecordBlock16(recordId: uint32, fieldIndex: uint32, data: bytes[16]):
 
 ## Parameters
 
-- `recordId` (uint32): Identifier used to select the record. Unsigned integer input. Its valid application range is unresolved.
-- `fieldIndex` (uint32): Selector of the field in the record. Unsigned integer input. Its valid application range is unresolved. Observed values (0).
-- `data` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
+- `recordId` (uint32): Identifier used to select the record. Unsigned integer input. Which values are valid is not known yet.
+- `fieldIndex` (uint32): Selector of the field in the record. Unsigned integer input. Which values are valid is not known yet. Seen in the game: 0.
+- `data` (bytes[16]): Inline 16-byte record. How it is laid out inside is not known yet.
 
 ## Returns
 

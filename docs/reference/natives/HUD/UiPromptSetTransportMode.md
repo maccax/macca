@@ -17,7 +17,7 @@ UiPromptSetTransportMode(prompt: integer, transportMode: integer): void
 ## Parameters
 
 - `prompt` (integer): Prompt handle returned by UiPromptRegisterBegin.
-- `transportMode` (integer): Transport context index from 0 through 2. The physical transport categories are unconfirmed.
+- `transportMode` (integer): Transport context index from 0 through 2. The physical transport categories are not confirmed yet.
 
 ## Returns
 

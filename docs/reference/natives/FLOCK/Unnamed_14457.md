@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14457
 
-Reserves an indexed entry, initializes its state and returns the entry number. The individual selectors remain unresolved.
+Reserves an indexed entry, initializes its state and returns the entry number. The individual selectors are not known yet.
 
 ```lua
 Unnamed_14457(arg1: integer, arg2: integer, arg3: integer, arg4: boolean): integer
@@ -16,10 +16,10 @@ Unnamed_14457(arg1: integer, arg2: integer, arg3: integer, arg4: boolean): integ
 
 ## Parameters
 
-- `arg1` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg2` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg3` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg4` (boolean): Boolean switch. Its effect is unconfirmed.
+- `arg1` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `arg2` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `arg3` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `arg4` (boolean): Boolean switch. Its effect is not confirmed yet.
 
 ## Returns
 

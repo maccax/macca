@@ -20,7 +20,7 @@ GetPedGrappler(ped: Ped): Ped
 
 ## Returns
 
-Handle of the grappling ped, or 0 if the ped is not held.
+The other ped in the grapple, or 0 when there is none.
 
 ## Notes
 

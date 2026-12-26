@@ -16,7 +16,7 @@ TryGetGroupDisplayVariantData(key: integer, variant: uint32): (boolean, bytes[24
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
 - `variant` (uint32): One-byte variant code or zero for the base record.
 
 ## Returns

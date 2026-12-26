@@ -17,7 +17,7 @@ Unnamed_14619(vehicle: Vehicle, allowFallback: boolean): boolean
 ## Parameters
 
 - `vehicle` (Vehicle): Handle of the target vehicle.
-- `allowFallback` (boolean): Boolean in position 2. Its exact role is unresolved. Observed values (0).
+- `allowFallback` (boolean): Boolean in position 2. What exactly it is for is not known yet. Seen in the game: 0.
 
 ## Returns
 

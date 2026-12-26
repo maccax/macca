@@ -18,7 +18,7 @@ DecorSetString(entity: Entity, key: Hash, stringId: integer): boolean
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
 - `key` (Hash): 32-bit decorator key. Use the same key for registration, lookup and storage.
-- `stringId` (integer): Encoded 32-bit string value. The encoding required for arbitrary text remains unconfirmed.
+- `stringId` (integer): Encoded 32-bit string value. The encoding required for arbitrary text is not confirmed yet.
 
 ## Returns
 

@@ -16,10 +16,10 @@ Unnamed_15273(key: integer, firstValue: integer, secondValue: integer, option: i
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `firstValue` (integer): 32-bit integer. The valid domain is unresolved.
-- `secondValue` (integer): 32-bit integer. The valid domain is unresolved.
-- `option` (integer): 32-bit integer. The valid domain is unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
+- `firstValue` (integer): 32-bit integer. Which values are valid is not known yet.
+- `secondValue` (integer): 32-bit integer. Which values are valid is not known yet.
+- `option` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

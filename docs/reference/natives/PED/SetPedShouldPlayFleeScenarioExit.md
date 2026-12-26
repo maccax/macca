@@ -18,7 +18,7 @@ SetPedShouldPlayFleeScenarioExit(ped: Ped, position: vector3, lookIntensity: int
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `position` (vector3): World coordinates of the point, in metres.
-- `lookIntensity` (integer): Strength selector for the orientation of the scenario exit. Observed values include 1.
+- `lookIntensity` (integer): Strength selector for the orientation of the scenario exit. Seen in the game: 1.
 
 ## Returns
 

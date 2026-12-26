@@ -17,8 +17,8 @@ GetNumberOfBulletsImpactedEntity(entity: Entity, playerOnly: boolean, filterB: b
 ## Parameters
 
 - `entity` (Entity): Live world entity whose state is queried or changed.
-- `playerOnly` (boolean): Candidate ownership filter restricting the query to the player.
-- `filterB` (boolean): Independent filtering switch at this position. Its selection rule is unconfirmed.
+- `playerOnly` (boolean): Most likely: count only the bullets of the player. Not confirmed yet.
+- `filterB` (boolean): Independent filtering switch at this position. Its selection rule is not confirmed yet.
 
 ## Returns
 

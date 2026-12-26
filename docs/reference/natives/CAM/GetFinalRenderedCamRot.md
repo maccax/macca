@@ -16,7 +16,7 @@ GetFinalRenderedCamRot(rotationOrder: integer): vector3
 
 ## Parameters
 
-- `rotationOrder` (integer): Euler axis-order selector. Mode 2 is used for script cameras. Observed value 2.
+- `rotationOrder` (integer): Euler axis-order selector. Mode 2 is used for script cameras. Seen in the game: 2.
 
 ## Returns
 

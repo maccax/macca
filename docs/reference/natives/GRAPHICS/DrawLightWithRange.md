@@ -21,7 +21,7 @@ DrawLightWithRange(position: vector3, red: integer, green: integer, blue: intege
 - `green` (integer): Green intensity in byte units, 0-255.
 - `blue` (integer): Blue intensity in byte units, 0-255.
 - `range` (number): Light radius in world metres.
-- `intensity` (number): Brightness or contribution multiplier for the selected effect. An upper limit is unconfirmed. Observed value 1.
+- `intensity` (number): Brightness or contribution multiplier for the selected effect. An upper limit is not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

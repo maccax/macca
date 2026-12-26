@@ -16,9 +16,9 @@ Unnamed_13881(firstValue: integer, secondValue: integer, thirdValue: integer): v
 
 ## Parameters
 
-- `firstValue` (integer): 32-bit integer. The valid domain is unresolved.
-- `secondValue` (integer): 32-bit integer. The valid domain is unresolved.
-- `thirdValue` (integer): 32-bit integer. The valid domain is unresolved.
+- `firstValue` (integer): 32-bit integer. Which values are valid is not known yet.
+- `secondValue` (integer): 32-bit integer. Which values are valid is not known yet.
+- `thirdValue` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

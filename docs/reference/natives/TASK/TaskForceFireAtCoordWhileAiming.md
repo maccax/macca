@@ -20,7 +20,7 @@ TaskForceFireAtCoordWhileAiming(ped: Ped, aimPoint: vector3, fireDurationMs: int
 - `aimPoint` (vector3): World point to aim at.
 - `fireDurationMs` (integer): Requested duration in milliseconds, or -1 for the special mode.
 - `firingPattern` (Hash): Hash of a firing pattern supported by the weapon.
-- `fireOption` (boolean): Option passed on one aiming path, effect unconfirmed.
+- `fireOption` (boolean): Option passed on one aiming path, effect not confirmed yet.
 
 ## Returns
 

@@ -19,10 +19,10 @@ TaskVehicleEscort(ped: Ped, vehicle: Vehicle, targetVehicle: Vehicle, mode: inte
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
 - `targetVehicle` (Vehicle): Other vehicle serving as the target.
-- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed. Observed values include 3.
-- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is not confirmed yet. Seen in the game: 3.
+- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
 - `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
-- `followDistance` (number): Requested separation from the target. Observed values include -1.
+- `followDistance` (number): Requested separation from the target. Seen in the game: -1.
 
 ## Returns
 

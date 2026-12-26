@@ -16,7 +16,7 @@ Unnamed_14700(descriptor: bytes[16]): boolean
 
 ## Parameters
 
-- `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is unresolved.
+- `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is not known yet.
 
 ## Returns
 

@@ -20,7 +20,7 @@ RequestPlayerChangeToPerschar(characterHash: Hash, option1: boolean, option2: bo
 - `option1` (boolean): Additional option. Its gameplay effect remains unknown.
 - `option2` (boolean): Additional option. Its gameplay effect remains unknown.
 - `option3` (boolean): Additional option. Its gameplay effect remains unknown.
-- `contextData` (bytes[8]): Eight-byte context for the switch request. Its format remains unconfirmed.
+- `contextData` (bytes[8]): Eight-byte context for the switch request. Its format is not confirmed yet.
 - `taskToken` (uint32): Task token issued for the owning game script and request type.
 
 ## Returns

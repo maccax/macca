@@ -19,7 +19,7 @@ SetEntityRotationParallelToLine(entity: Entity, startPoint: vector3, endPoint: v
 - `entity` (Entity): Current handle of the world entity to inspect or change.
 - `startPoint` (vector3): World coordinates of the start of the segment, in metres.
 - `endPoint` (vector3): World coordinates of the end of the segment, in metres.
-- `alignmentOption` (boolean): Additional orientation switch. The effect of changing it is unconfirmed. Observed values (0).
+- `alignmentOption` (boolean): Additional orientation switch. The effect of changing it is not confirmed yet. Seen in the game: 0.
 
 ## Returns
 

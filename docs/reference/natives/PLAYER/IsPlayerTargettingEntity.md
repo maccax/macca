@@ -18,7 +18,7 @@ IsPlayerTargettingEntity(player: uint32, entity: Entity, targetOption: boolean =
 
 - `player` (uint32): Local player index returned by GetPlayerIndex().
 - `entity` (Entity): World entity used as the target or attachment reference.
-- `targetOption` (boolean): Additional target switch. The effect of each state is unresolved.
+- `targetOption` (boolean): Additional target switch. What each state does is not known yet.
 
 ## Returns
 

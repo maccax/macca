@@ -16,8 +16,8 @@ GetRandomVehicleNodeWithFilter(origin: vector3, radius: number, filter: boolean)
 
 ## Parameters
 
-- `origin` (vector3): Origin supplied to the spatial operation. Three single-precision components. Units and coordinate frame are unresolved.
-- `radius` (number): Spatial search radius. Single-precision input. Units and limits are unresolved.
+- `origin` (vector3): Origin supplied to the spatial operation. Three single-precision components. Units and coordinate frame are not known yet.
+- `radius` (number): Spatial search radius. Single-precision input. Units and limits are not known yet.
 - `filter` (boolean): Filter passed to the node search.
 
 ## Returns

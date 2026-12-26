@@ -19,9 +19,9 @@ SetEntityCoordsAndHeading(entity: Entity, position: vector3, heading: number, mo
 - `entity` (Entity): Current handle of the world entity to inspect or change.
 - `position` (vector3): World position in metres, ordered x, y, z.
 - `heading` (number): Heading around the vertical axis, in degrees.
-- `moveOptionA` (boolean): Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (0).
-- `moveOptionB` (boolean): Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1).
-- `placementValue` (number): Additional placement scalar. -1 is used in calls. Its unit and other useful values are unconfirmed. Observed values (-1).
+- `moveOptionA` (boolean): Placement switch forwarded with the move. Its independent effect has not been isolated. Seen in the game: 0.
+- `moveOptionB` (boolean): Placement switch forwarded with the move. Its independent effect has not been isolated. Seen in the game: 1.
+- `placementValue` (number): Additional placement scalar. -1 is used in calls. Its unit and other useful values are not confirmed yet. Seen in the game: -1.
 
 ## Returns
 

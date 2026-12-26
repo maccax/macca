@@ -16,11 +16,11 @@ Unnamed_15489(arg1: bytes[16], arg2: pointer, arg3: integer, arg4: int64, arg5: 
 
 ## Parameters
 
-- `arg1` (bytes[16]): Packed record. The field layout is unconfirmed.
+- `arg1` (bytes[16]): Packed record. The field layout is not confirmed yet.
 - `arg2` (pointer): Caller-owned storage with the required layout and lifetime.
-- `arg3` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg4` (int64): 64-bit value. Its interpretation is unconfirmed.
-- `arg5` (int64): 64-bit value. Its interpretation is unconfirmed.
+- `arg3` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `arg4` (int64): 64-bit value. Its interpretation is not confirmed yet.
+- `arg5` (int64): 64-bit value. Its interpretation is not confirmed yet.
 
 ## Returns
 

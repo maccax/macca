@@ -17,7 +17,7 @@ UpdateScriptRecordGroupOptions(groupId: integer, selector: integer, options: byt
 ## Parameters
 
 - `groupId` (integer): Record group ID.
-- `selector` (integer): Operation selector, exact meaning unconfirmed.
+- `selector` (integer): Operation selector, exact meaning not confirmed yet.
 - `options` (bytes[16]): 16-byte group values.
 
 ## Returns

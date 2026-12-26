@@ -17,8 +17,8 @@ SetPedCanPlayGestureAnims(ped: Ped, enabled: boolean, gestureSlot: integer): voi
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Observed values include false, true.
-- `gestureSlot` (integer): Gesture animation slot, 1 through 6 inclusive. The effect associated with each slot remains unconfirmed. Observed values include 1, 2.
+- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Seen in the game: false, true.
+- `gestureSlot` (integer): Gesture animation slot, 1 through 6 inclusive. The effect associated with each slot is not confirmed yet. Seen in the game: 1, 2.
 
 ## Returns
 

@@ -17,7 +17,7 @@ SetPlayerTargetingMode(targetMode: integer, targetOption: boolean = false): void
 ## Parameters
 
 - `targetMode` (integer): Targeting mode identifier.
-- `targetOption` (boolean): Additional target switch. The effect of each state is unresolved.
+- `targetOption` (boolean): Additional target switch. What each state does is not known yet.
 
 ## Returns
 

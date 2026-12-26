@@ -8,7 +8,7 @@ confidence: strong
 
 # RequestPlayerActionRelease
 
-Requests release of a player action through a callback. The exact time at which the ID becomes invalid is unconfirmed.
+Requests release of a player action through a callback. The exact time at which the ID becomes invalid is not confirmed yet.
 
 ```lua
 RequestPlayerActionRelease(actionId: integer): void

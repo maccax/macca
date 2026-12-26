@@ -16,9 +16,9 @@ Unnamed_14544(firstKey: integer, context: int64, selector: integer): int64
 
 ## Parameters
 
-- `firstKey` (integer): First lookup key. Signed 32-bit input. Its valid application range is unresolved.
+- `firstKey` (integer): First lookup key. Signed 32-bit input. Which values are valid is not known yet.
 - `context` (int64): Long context value used to build the result.
-- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
+- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

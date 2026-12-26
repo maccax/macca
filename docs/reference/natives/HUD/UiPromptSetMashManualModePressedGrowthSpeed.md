@@ -17,7 +17,7 @@ UiPromptSetMashManualModePressedGrowthSpeed(prompt: integer, growthSpeed: number
 ## Parameters
 
 - `prompt` (integer): Prompt handle returned by UiPromptRegisterBegin.
-- `growthSpeed` (number): Rate of progress growth during a press. The time base is unconfirmed.
+- `growthSpeed` (number): Rate of progress growth during a press. The time base is not confirmed yet.
 
 ## Returns
 

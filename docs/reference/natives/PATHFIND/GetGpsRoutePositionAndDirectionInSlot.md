@@ -17,13 +17,13 @@ GetGpsRoutePositionAndDirectionInSlot(slot: integer, offset: bytes[8], option: i
 ## Parameters
 
 - `slot` (integer): Active route slot from zero to three.
-- `offset` (bytes[8]): Indirect floating-point offset, unit unconfirmed.
+- `offset` (bytes[8]): Indirect floating-point offset, unit not confirmed yet.
 - `option` (integer): Only the low bit is passed, use zero or one.
 
 ## Returns
 
-- `position` (vector3): position
-- `direction` (vector3): direction
+- `position` (vector3): Not described yet.
+- `direction` (vector3): Not described yet.
 
 ## Notes
 

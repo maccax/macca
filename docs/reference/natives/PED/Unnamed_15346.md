@@ -17,7 +17,7 @@ Unnamed_15346(ped: Ped, timeWindow: uint32): boolean
 ## Parameters
 
 - `ped` (Ped): Ped whose component is accessed.
-- `timeWindow` (uint32): Unsigned 32-bit value. Its domain is unconfirmed. Observed: 10000.
+- `timeWindow` (uint32): Unsigned 32-bit value. Its domain is not confirmed yet. Seen in the game: 10000.
 
 ## Returns
 

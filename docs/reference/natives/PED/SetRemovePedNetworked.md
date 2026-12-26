@@ -17,7 +17,7 @@ SetRemovePedNetworked(ped: Ped, delayMs: integer): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `delayMs` (integer): Removal delay in milliseconds. A negative input selects 5000. Other inputs retain the low 16 bits. Observed values include 0, 1000, 2000, 5000.
+- `delayMs` (integer): Removal delay in milliseconds. A negative input selects 5000. Other inputs retain the low 16 bits. Seen in the game: 0, 1000, 2000, 5000.
 
 ## Returns
 

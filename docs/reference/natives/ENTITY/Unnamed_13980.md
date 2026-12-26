@@ -16,7 +16,7 @@ Unnamed_13980(reference: bytes[16], includeFlag: boolean): boolean
 
 ## Parameters
 
-- `reference` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
+- `reference` (bytes[16]): Inline 16-byte record. How it is laid out inside is not known yet.
 - `includeFlag` (boolean): Includes an additional flag in the test.
 
 ## Returns

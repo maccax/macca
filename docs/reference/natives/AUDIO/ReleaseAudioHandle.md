@@ -17,11 +17,11 @@ ReleaseAudioHandle(handle: bytes[16], option: boolean): bytes[16]
 ## Parameters
 
 - `handle` (bytes[16]): Writable sixteen-byte audio handle cleared on release.
-- `option` (boolean): Release option, true in observed uses, effect on playback unconfirmed.
+- `option` (boolean): Release option, true in observed uses, effect on playback not confirmed yet.
 
 ## Returns
 
-- `handle` (bytes[16]): handle
+- `handle` (bytes[16]): Not described yet.
 
 ## Notes
 

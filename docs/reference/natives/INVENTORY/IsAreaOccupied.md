@@ -18,7 +18,7 @@ IsAreaOccupied(lowerCorner: vector3, upperCorner: vector3, filterA: boolean, che
 
 - `lowerCorner` (vector3): Lower corner of the box on each axis.
 - `upperCorner` (vector3): Upper corner of the box on each axis.
-- `filterA` (boolean): First occupancy filter, meaning unconfirmed.
+- `filterA` (boolean): First occupancy filter, meaning not confirmed yet.
 - `checkVehicles` (boolean): Likely includes vehicles. Test separately.
 - `checkPeds` (boolean): Likely includes peds. Test separately.
 - `filterD` (boolean): Fourth search filter, meaning unknown.

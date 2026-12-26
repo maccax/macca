@@ -17,7 +17,7 @@ CollectableIncrementNumFound(collectableHash: Hash, amount: integer): void
 ## Parameters
 
 - `collectableHash` (Hash): Definition key of the individual collectable being queried or counted.
-- `amount` (integer): Number of finds to add. The observed increment is 1. Effects of zero or negative amounts are unknown. Observed literals include 1.
+- `amount` (integer): Number of finds to add. The observed increment is 1. Effects of zero or negative amounts are unknown. Seen in the game: 1.
 
 ## Returns
 

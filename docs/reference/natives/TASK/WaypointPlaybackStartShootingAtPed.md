@@ -18,9 +18,9 @@ WaypointPlaybackStartShootingAtPed(ped: Ped, targetPed: Ped, modeSwitch: boolean
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `targetPed` (Ped): Other character serving as the target.
-- `modeSwitch` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `modeSwitch` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 - `firingPattern` (Hash): The hash of a firing pattern; 0: the one of the ped.
-- `firingTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
+- `firingTuning` (number): Numeric tuning value for this action. Its unit and limits are not confirmed yet.
 
 ## Returns
 

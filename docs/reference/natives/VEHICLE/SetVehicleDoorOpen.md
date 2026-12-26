@@ -18,7 +18,7 @@ SetVehicleDoorOpen(vehicle: Vehicle, doorIndex: integer, loose: boolean, instant
 
 - `vehicle` (Vehicle): Vehicle to inspect or modify. Use an existing vehicle handle.
 - `doorIndex` (integer): The door, by its number: [numbers.md](../../numbers.md) has them all. 0 is the front left one; a car has 0 to 5, the bonnet and the boot included.
-- `loose` (boolean): Loose-door option. false is used for normal opening. The effect of true remains unconfirmed.
+- `loose` (boolean): Loose-door option. false is used for normal opening. The effect of true is not confirmed yet.
 - `instantly` (boolean): true requests an immediate change, false allows the normal transition.
 
 ## Returns

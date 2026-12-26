@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14032
 
-Returns the inverse of an inventory-record predicate. The condition's public meaning is unresolved.
+Returns the inverse of an inventory-record predicate. The condition's public meaning is not known yet.
 
 ```lua
 Unnamed_14032(inventoryId: integer): boolean
@@ -16,7 +16,7 @@ Unnamed_14032(inventoryId: integer): boolean
 
 ## Parameters
 
-- `inventoryId` (integer): Identifies the inventory to use. Signed 32-bit input. Its valid application range is unresolved.
+- `inventoryId` (integer): Identifies the inventory to use. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

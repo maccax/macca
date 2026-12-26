@@ -16,12 +16,12 @@ Unnamed_13697(arg1: integer, arg2: integer, arg3: int64): int64
 
 ## Parameters
 
-- `arg1` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg2` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg3` (int64): 64-bit value. Its interpretation is unconfirmed.
+- `arg1` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `arg2` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `arg3` (int64): 64-bit value. Its interpretation is not confirmed yet.
 
 ## Returns
 
-64-bit result. Its meaning is unconfirmed.
+64-bit result. Its meaning is not confirmed yet.
 
 Nobody knows its real name yet: `Unnamed_13697` is a placeholder. An idea? Open an issue.

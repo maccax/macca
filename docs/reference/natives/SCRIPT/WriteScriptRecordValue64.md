@@ -17,8 +17,8 @@ WriteScriptRecordValue64(recordId: uint32, fieldIndex: uint32, value: int64): vo
 ## Parameters
 
 - `recordId` (uint32): Live script record identifier.
-- `fieldIndex` (uint32): Zero-based field index in the record schema. The field type must match the writer. Observed values (4).
-- `value` (int64): Eight-byte input. Its encoding is unresolved.
+- `fieldIndex` (uint32): Zero-based field index in the record schema. The field type must match the writer. Seen in the game: 4.
+- `value` (int64): Eight-byte input. Its encoding is not known yet.
 
 ## Returns
 

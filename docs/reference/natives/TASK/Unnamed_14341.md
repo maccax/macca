@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14341
 
-Prepares a ped task using two descriptors and several options. The descriptor layouts are unresolved.
+Prepares a ped task using two descriptors and several options. The descriptor layouts are not known yet.
 
 ```lua
 Unnamed_14341(ped: Ped, firstDescriptor: input pointer, secondDescriptor: input pointer, mode: integer, enabled: boolean, option: integer): void
@@ -17,11 +17,11 @@ Unnamed_14341(ped: Ped, firstDescriptor: input pointer, secondDescriptor: input 
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `firstDescriptor` (input pointer): Caller-owned input storage in position 2. Its exact role is unresolved. The observed memory access extends at least 116 bytes from the base.
-- `secondDescriptor` (input pointer): Caller-owned input storage in position 3. Its exact role is unresolved. The observed memory access extends at least 58 bytes from the base.
-- `mode` (integer): Processing mode. The full mapping is unconfirmed.
+- `firstDescriptor` (input pointer): Caller-owned input storage in position 2. What exactly it is for is not known yet. The observed memory access extends at least 116 bytes from the base.
+- `secondDescriptor` (input pointer): Caller-owned input storage in position 3. What exactly it is for is not known yet. The observed memory access extends at least 58 bytes from the base.
+- `mode` (integer): Processing mode. The full mapping is not confirmed yet.
 - `enabled` (boolean): Switch passed to the operation.
-- `option` (integer): Signed 32-bit integer in position 6. Its exact role is unresolved.
+- `option` (integer): Signed 32-bit integer in position 6. What exactly it is for is not known yet.
 
 ## Returns
 

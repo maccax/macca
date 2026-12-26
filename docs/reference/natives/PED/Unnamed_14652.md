@@ -17,8 +17,8 @@ Unnamed_14652(subject: bytes[16], lookupCode: uint32, alternate: boolean): boole
 ## Parameters
 
 - `subject` (bytes[16]): 16-byte subject reference resolved by the service.
-- `lookupCode` (uint32): Key used in the lookup. Observed literals include 0.
-- `alternate` (boolean): Selects the alternative processing path. Observed literals include 1, 0.
+- `lookupCode` (uint32): Key used in the lookup. Seen in the game: 0.
+- `alternate` (boolean): Selects the alternative processing path. Seen in the game: 1, 0.
 
 ## Returns
 

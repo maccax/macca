@@ -19,11 +19,11 @@ TaskVehicleDriveToCoord(ped: Ped, vehicle: Vehicle, destination: vector3, speed:
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
 - `destination` (vector3): World position to reach, in x, y, z order.
-- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
-- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
+- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
 - `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
 - `stopDistance` (number): Distance from the destination at which to stop.
-- `approachDistance` (number): Distance setting for the final approach. Its switching condition is unconfirmed.
+- `approachDistance` (number): Distance setting for the final approach. Its switching condition is not confirmed yet.
 
 ## Returns
 

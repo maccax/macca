@@ -18,13 +18,13 @@ AddFlockEntryForEntity(flockId: integer, entity: Entity, settingA: number, setti
 
 - `flockId` (integer): Existing flock ID.
 - `entity` (Entity): Dynamic entity used as a spatial reference.
-- `settingA` (number): First request value, effect unconfirmed.
-- `settingB` (number): Second request value, effect unconfirmed.
-- `settingC` (number): Third request value, effect unconfirmed.
-- `settingD` (number): Fourth request value, effect unconfirmed.
-- `settingE` (number): Fifth request value, effect unconfirmed.
-- `settingF` (number): Sixth request value, effect unconfirmed.
-- `option` (boolean): Processing option, exact effect unconfirmed.
+- `settingA` (number): First request value, effect not confirmed yet.
+- `settingB` (number): Second request value, effect not confirmed yet.
+- `settingC` (number): Third request value, effect not confirmed yet.
+- `settingD` (number): Fourth request value, effect not confirmed yet.
+- `settingE` (number): Fifth request value, effect not confirmed yet.
+- `settingF` (number): Sixth request value, effect not confirmed yet.
+- `option` (boolean): Processing option, exact effect not confirmed yet.
 
 ## Returns
 

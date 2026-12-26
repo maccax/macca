@@ -20,7 +20,7 @@ The field of view of the final rendered camera.
 
 ## Notes
 
-Client only. The angular unit at this call boundary is unconfirmed.
+Client only. The angular unit at this call boundary is not confirmed yet.
 
 ## Example
 

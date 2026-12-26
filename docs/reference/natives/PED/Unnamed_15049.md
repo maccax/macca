@@ -17,7 +17,7 @@ Unnamed_15049(ped: Ped, entryValue: int64): void
 ## Parameters
 
 - `ped` (Ped): Live character reference.
-- `entryValue` (int64): Value sent to the nested character component. Its unit is unresolved.
+- `entryValue` (int64): Value sent to the nested character component. Its unit is not known yet.
 
 ## Returns
 

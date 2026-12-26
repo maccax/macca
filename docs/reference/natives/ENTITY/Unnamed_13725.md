@@ -16,8 +16,8 @@ Unnamed_13725(reference: bytes[16], flagIndex: uint32): boolean
 
 ## Parameters
 
-- `reference` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
-- `flagIndex` (uint32): Bit index from 0 through 3. An index of 4 or more returns false. Observed values (0).
+- `reference` (bytes[16]): Inline 16-byte record. How it is laid out inside is not known yet.
+- `flagIndex` (uint32): Bit index from 0 through 3. An index of 4 or more returns false. Seen in the game: 0.
 
 ## Returns
 

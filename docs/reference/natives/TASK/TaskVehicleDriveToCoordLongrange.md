@@ -19,7 +19,7 @@ TaskVehicleDriveToCoordLongrange(driver: Ped, vehicle: Vehicle, destination: vec
 - `driver` (Ped): Driver assigned to the task.
 - `vehicle` (Vehicle): Current vehicle handle.
 - `destination` (vector3): Destination in world coordinates in x, y, z order.
-- `speed` (number): Requested travel speed, unit unconfirmed.
+- `speed` (number): Requested travel speed, unit not confirmed yet.
 - `drivingFlags` (integer): Combined driving options for the trip.
 - `distance` (number): Distance passed to the task, likely the stopping tolerance.
 

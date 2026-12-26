@@ -17,8 +17,8 @@ ClearPedDamageDecalByZone(ped: Ped, zoneId: integer, decalHash: Hash): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `zoneId` (integer): Body zone selector for the damage or blood decals. Zone names are unconfirmed.
-- `decalHash` (Hash): Decal selection key. The complete key list is unconfirmed.
+- `zoneId` (integer): Body zone selector for the damage or blood decals. Zone names are not confirmed yet.
+- `decalHash` (Hash): Decal selection key. The complete key list is not confirmed yet.
 
 ## Returns
 

@@ -17,7 +17,7 @@ ReleaseLockVolume(lockRequest: integer, releaseMode: integer): void
 ## Parameters
 
 - `lockRequest` (integer): Identifier returned for a request to lock a volume.
-- `releaseMode` (integer): Release mode word. The meanings of the individual mode values remain unconfirmed. Observed examples include 0, 1.
+- `releaseMode` (integer): Release mode word. The meanings of the individual mode values are not confirmed yet. Seen in the game: 0, 1.
 
 ## Returns
 

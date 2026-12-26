@@ -17,9 +17,9 @@ KnockOffPedProp(ped: Ped, propOptionA: boolean = false, propOptionB: boolean = f
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `propOptionA` (boolean): Additional prop a switch. The effect of each state is unresolved. Observed values include false, true.
-- `propOptionB` (boolean): Additional prop b switch. The effect of each state is unresolved. Observed values include false, true.
-- `propOptionC` (boolean): Additional prop c switch. The effect of each state is unresolved. Observed values include false.
+- `propOptionA` (boolean): Additional prop a switch. What each state does is not known yet. Seen in the game: false, true.
+- `propOptionB` (boolean): Additional prop b switch. What each state does is not known yet. Seen in the game: false, true.
+- `propOptionC` (boolean): Additional prop c switch. What each state does is not known yet. Seen in the game: false.
 
 ## Returns
 

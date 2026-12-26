@@ -20,8 +20,8 @@ Unnamed_14383(recordId: integer): (boolean, bytes[16])
 
 ## Returns
 
-- `result` (boolean): result
-- `output` (bytes[16]): output
+- `result` (boolean): True when it succeeded.
+- `output` (bytes[16]): Not described yet.
 
 ## Notes
 

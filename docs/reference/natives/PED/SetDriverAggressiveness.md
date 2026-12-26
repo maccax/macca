@@ -17,7 +17,7 @@ SetDriverAggressiveness(ped: Ped, aggressiveness: number): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `aggressiveness` (number): Driving aggressiveness from 0 to 1 inclusive. Values outside this range are ignored. Observed values include 1, 0.9, 0.95.
+- `aggressiveness` (number): Driving aggressiveness from 0 to 1 inclusive. Values outside this range are ignored. Seen in the game: 1, 0.9, 0.95.
 
 ## Returns
 

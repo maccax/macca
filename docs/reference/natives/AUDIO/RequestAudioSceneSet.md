@@ -24,7 +24,7 @@ Index of the reserved set, 0 to 3; -1 if none is free.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: music heard lower in the menu and back on the track (set 1, scene 0). Asynchronous, no success value. Three sets at most for all the resources of a player: the fourth gives -1 (in game, 25/12/2026). Reserve once per session, not at each page: giving the scene and the set back (15535, then 15532) is still experimental.
+Client only. Seen in game on 18/12/2026: the music was lower in the menu, then as loud as before on the race track (set 1, scene 0). Asynchronous, no success value. Three sets at most for all the resources of a player: the fourth gives -1 (in game, 25/12/2026). Reserve once per session, not at each page: releasing the scene, then the set, is still experimental.
 
 ## Example
 

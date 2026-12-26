@@ -17,7 +17,7 @@ IsIncidentValid(incident: integer, skipStateCheck: boolean): boolean
 ## Parameters
 
 - `incident` (integer): Identifier of an existing game incident.
-- `skipStateCheck` (boolean): True skips the secondary incident-state rejection. False applies that check. Observed examples include false, true.
+- `skipStateCheck` (boolean): True skips the secondary incident-state rejection. False applies that check. Seen in the game: false, true.
 
 ## Returns
 

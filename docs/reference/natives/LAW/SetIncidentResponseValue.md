@@ -18,7 +18,7 @@ SetIncidentResponseValue(incidentId: integer, value: number, override: boolean):
 
 - `incidentId` (integer): ID of an active incident.
 - `value` (number): Response setting in unknown units.
-- `override` (boolean): Extra check option, exact effect unconfirmed.
+- `override` (boolean): Extra check option, exact effect not confirmed yet.
 
 ## Returns
 

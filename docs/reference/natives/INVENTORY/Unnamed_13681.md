@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13681
 
-Tests an outfit reference in the inventory registry. A reference with a zero first word yields false. The exact additional state tested for a live outfit remains unresolved.
+Tests an outfit reference in the inventory registry. A reference with a zero first word yields false. The exact additional state tested for a live outfit is not known yet.
 
 ```lua
 Unnamed_13681(outfitRef: bytes[16]): boolean

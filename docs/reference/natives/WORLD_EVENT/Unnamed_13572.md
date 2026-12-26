@@ -16,7 +16,7 @@ Unnamed_13572(eventId: uint32): boolean
 
 ## Parameters
 
-- `eventId` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
+- `eventId` (uint32): Unsigned 32-bit value. Its domain is not confirmed yet.
 
 ## Returns
 

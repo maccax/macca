@@ -17,7 +17,7 @@ Unnamed_15407(entity: Entity, mode: uint32): void
 ## Parameters
 
 - `entity` (Entity): Entity whose component or state is accessed.
-- `mode` (uint32): Selects the execution mode. The complete enumeration is unresolved.
+- `mode` (uint32): Selects the execution mode. The complete list is not known yet.
 
 ## Returns
 

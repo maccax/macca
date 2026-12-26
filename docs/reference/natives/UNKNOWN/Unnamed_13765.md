@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13765
 
-Stores a shared 32-bit setting. Its consumer and valid values remain unresolved.
+Stores a shared 32-bit setting. Its consumer and valid values are not known yet.
 
 ```lua
 Unnamed_13765(value: integer): void
@@ -16,7 +16,7 @@ Unnamed_13765(value: integer): void
 
 ## Parameters
 
-- `value` (integer): 32-bit integer. The valid domain is unresolved.
+- `value` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

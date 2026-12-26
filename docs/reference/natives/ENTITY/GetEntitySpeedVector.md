@@ -17,7 +17,7 @@ GetEntitySpeedVector(entity: Entity, relative: boolean): vector3
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `relative` (boolean): True expresses velocity along the entity's axes. False uses world axes. Observed values (0).
+- `relative` (boolean): True expresses velocity along the entity's axes. False uses world axes. Seen in the game: 0.
 
 ## Returns
 

@@ -19,7 +19,7 @@ RemoveModelHide(position: vector3, radius: number, modelId: Model, removeOption:
 - `position` (vector3): World position in metres, ordered x, y, z.
 - `radius` (number): Nonnegative distance in metres.
 - `modelId` (Model): Model name, or its hash (GetHashKey).
-- `removeOption` (boolean): Model-region option. Its effect across streaming or reload is unconfirmed.
+- `removeOption` (boolean): Model-region option. Its effect across streaming or reload is not confirmed yet.
 
 ## Returns
 

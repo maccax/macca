@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_13575
 
-Invokes the same managed-argument handler as another prompt operation. The prompt state change is unresolved.
+Invokes the same managed-argument handler as another prompt operation. The prompt state change is not known yet.
 
 ```lua
 Unnamed_13575(arg1: int64, arg2: int64, arg3: integer, arg4: input buffer): void
@@ -16,9 +16,9 @@ Unnamed_13575(arg1: int64, arg2: int64, arg3: integer, arg4: input buffer): void
 
 ## Parameters
 
-- `arg1` (int64): The purpose of this input is unresolved.
-- `arg2` (int64): The purpose of this input is unresolved.
-- `arg3` (integer): The purpose of this input is unresolved.
+- `arg1` (int64): What it is for is not known yet.
+- `arg2` (int64): What it is for is not known yet.
+- `arg3` (integer): What it is for is not known yet.
 - `arg4` (input buffer): Readable storage supplied by the caller.
 
 ## Returns

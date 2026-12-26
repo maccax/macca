@@ -17,7 +17,7 @@ AttachAlternatePlayerActionCode(actionId: integer, actionKey: Hash): void
 ## Parameters
 
 - `actionId` (integer): Existing action identifier.
-- `actionKey` (Hash): 32-bit key. The recognized set is unresolved.
+- `actionKey` (Hash): 32-bit key. The complete list is not known yet.
 
 ## Returns
 

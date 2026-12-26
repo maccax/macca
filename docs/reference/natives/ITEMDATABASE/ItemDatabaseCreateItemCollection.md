@@ -29,7 +29,7 @@ ItemDatabaseCreateItemCollection(catalogueFilter: bytes[48], filterFlags: bytes[
 
 ## Notes
 
-Client only. Seen in game on 22/12/2026, 42 filters, none made the game fall: no filter gives the whole catalogue (27 114 items); word 3 at 0xE1452659, 1 082 items, exactly the T-shirts and tank tops; word 7 at 0xBA83522E, 2 416; word 6 at 0xC38FD3EF, 1 555 (its meaning is not proven). At most five collections at a time (handles 0 to 4): release each one.
+Client only. Seen in game on 22/12/2026, 42 filters, none of them crashed the game. Without a filter, the whole catalogue (27,114 items); word 3 at 0xE1452659, 1 082 items, exactly the T-shirts and tank tops; word 7 at 0xBA83522E, 2 416; word 6 at 0xC38FD3EF, 1 555 (its meaning is not proven). At most five collections at a time (handles 0 to 4): release each one.
 
 ## Example
 

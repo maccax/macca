@@ -18,7 +18,7 @@ AddEntityToAudioMixGroup(entity: Entity, mixGroupHash: Hash, fadeIn: number): vo
 
 - `entity` (Entity): Live world entity whose state is queried or changed.
 - `mixGroupHash` (Hash): Name key for an audio mixing group.
-- `fadeIn` (number): Fade duration for the mixing change. Zero requests an immediate transition. Time unit is unconfirmed. Observed examples include 0.
+- `fadeIn` (number): Fade duration for the mixing change. Zero requests an immediate transition. Time unit is not confirmed yet. Seen in the game: 0.
 
 ## Returns
 

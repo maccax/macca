@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13738
 
-Submits one key to a statistics-related operation. Its effect on the stored statistic is unresolved.
+Submits one key to a statistics-related operation. Its effect on the stored statistic is not known yet.
 
 ```lua
 Unnamed_13738(statKey: Hash): void

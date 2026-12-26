@@ -17,8 +17,8 @@ Unnamed_13737(bindingCode: uint32, firstValue: int64, secondValue: int64): void
 ## Parameters
 
 - `bindingCode` (uint32): Lookup key in the script binding service.
-- `firstValue` (int64): First numeric input. Its unit is unresolved.
-- `secondValue` (int64): Second numeric input. Its unit is unresolved.
+- `firstValue` (int64): First numeric input. Its unit is not known yet.
+- `secondValue` (int64): Second numeric input. Its unit is not known yet.
 
 ## Returns
 

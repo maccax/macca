@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13808
 
-Tests a state held by a ped component. An unresolved ped yields false.
+Tests a state held by a ped component. A ped that does not exist yields false.
 
 ```lua
 Unnamed_13808(ped: Ped): boolean

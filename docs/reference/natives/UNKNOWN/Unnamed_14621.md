@@ -16,8 +16,8 @@ Unnamed_14621(groupKey: integer, entryKey: integer): void
 
 ## Parameters
 
-- `groupKey` (integer): Lookup key of the group. Signed 32-bit input. Its valid application range is unresolved.
-- `entryKey` (integer): Lookup key of the entry. Signed 32-bit input. Its valid application range is unresolved.
+- `groupKey` (integer): Lookup key of the group. Signed 32-bit input. Which values are valid is not known yet.
+- `entryKey` (integer): Lookup key of the entry. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

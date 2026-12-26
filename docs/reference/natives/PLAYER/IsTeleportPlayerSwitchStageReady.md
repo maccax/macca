@@ -8,7 +8,7 @@ confidence: strong
 
 # IsTeleportPlayerSwitchStageReady
 
-Checks whether the later stage of a teleport player switch is ready.
+Checks whether the later stage of a change of character by teleportation is ready.
 
 ```lua
 IsTeleportPlayerSwitchStageReady(): boolean
@@ -16,7 +16,7 @@ IsTeleportPlayerSwitchStageReady(): boolean
 
 ## Returns
 
-Checks whether the later stage of a teleport player switch is ready.
+true when that stage is ready, otherwise false.
 
 ## Notes
 

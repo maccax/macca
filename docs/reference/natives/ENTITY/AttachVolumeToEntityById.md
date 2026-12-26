@@ -19,8 +19,8 @@ AttachVolumeToEntityById(volumeId: uint32, entity: Entity, offset: vector3, opti
 - `volumeId` (uint32): Identifier of an existing volume.
 - `entity` (Entity): Existing world entity.
 - `offset` (vector3): Volume offset relative to the entity.
-- `optionA` (boolean): First option, effect unconfirmed.
-- `optionB` (boolean): Second option, effect unconfirmed.
+- `optionA` (boolean): First option, effect not confirmed yet.
+- `optionB` (boolean): Second option, effect not confirmed yet.
 - `mode` (integer): Attachment mode, -1 observed.
 
 ## Returns

@@ -16,7 +16,7 @@ Unnamed_14090(weaponKey: Hash): boolean
 
 ## Parameters
 
-- `weaponKey` (Hash): 32-bit key. The recognized set is unresolved.
+- `weaponKey` (Hash): 32-bit key. The complete list is not known yet.
 
 ## Returns
 

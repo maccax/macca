@@ -19,9 +19,9 @@ AttachVolumeToEntity(volumeId: integer, entity: Entity, offset: vector3, rotatio
 - `volumeId` (integer): Handle of an existing spatial volume.
 - `entity` (Entity): World entity used as the target or attachment reference.
 - `offset` (vector3): Translation in the local frame, in metres.
-- `rotation` (vector3): Three rotation components. Their unit and rotation order remain unconfirmed.
-- `rotationOrder` (integer): Selector used when composing the three rotations. The mapping to axis orders remains unconfirmed. Observed values include 2.
-- `attachOption` (boolean): Additional attach switch. The effect of each state is unresolved. Observed values include true.
+- `rotation` (vector3): Three rotation components. Their unit and rotation order are not confirmed yet.
+- `rotationOrder` (integer): Selector used when composing the three rotations. The mapping to axis orders is not confirmed yet. Seen in the game: 2.
+- `attachOption` (boolean): Additional attach switch. What each state does is not known yet. Seen in the game: true.
 
 ## Returns
 

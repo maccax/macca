@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14048
 
-Submits a managed script value for processing. The required lifetime and ownership of that value remain unresolved.
+Submits a managed script value for processing. The required lifetime and ownership of that value are not known yet.
 
 ```lua
 Unnamed_14048(record: script buffer): void
@@ -16,7 +16,7 @@ Unnamed_14048(record: script buffer): void
 
 ## Parameters
 
-- `record` (script buffer): Script storage passed by reference. The access contract is unresolved.
+- `record` (script buffer): Script storage passed by reference. The access contract is not known yet.
 
 ## Returns
 

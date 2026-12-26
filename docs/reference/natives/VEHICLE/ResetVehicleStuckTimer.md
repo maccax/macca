@@ -17,7 +17,7 @@ ResetVehicleStuckTimer(vehicle: Vehicle, timerIndex: integer): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `timerIndex` (integer): Selector for the vehicle's stuck timer. Observed values include 4.
+- `timerIndex` (integer): Selector for the vehicle's stuck timer. Seen in the game: 4.
 
 ## Returns
 
@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Index 4 is used when resetting. The meaning of each timer index is unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Index 4 is used when resetting. The meaning of each timer index is not confirmed yet. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

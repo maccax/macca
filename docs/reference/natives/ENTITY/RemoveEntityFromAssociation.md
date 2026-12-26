@@ -16,7 +16,7 @@ RemoveEntityFromAssociation(packedId: int64, entity: Entity): void
 
 ## Parameters
 
-- `packedId` (int64): Identifier passed in packed form. The full field layout is unresolved.
+- `packedId` (int64): Identifier passed in packed form. The full field layout is not known yet.
 - `entity` (Entity): World entity reference.
 
 ## Returns

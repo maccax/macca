@@ -17,7 +17,7 @@ Unnamed_13795(entryId: integer, amount: number): void
 ## Parameters
 
 - `entryId` (integer): Identifier of the entry to release.
-- `amount` (number): Single-precision value. Its unit and bounds are unknown. Observed: 0.
+- `amount` (number): Single-precision value. Its unit and bounds are unknown. Seen in the game: 0.
 
 ## Returns
 

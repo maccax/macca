@@ -17,7 +17,7 @@ RequestVehicleAsset(modelId: Model, requestFlags: uint32): void
 ## Parameters
 
 - `modelId` (Model): Model name, or its hash (GetHashKey).
-- `requestFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed.
+- `requestFlags` (uint32): Option bits for this operation. The effect of each bit is not confirmed yet.
 
 ## Returns
 

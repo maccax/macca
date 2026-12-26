@@ -17,7 +17,7 @@ GetPedWeaponGuidExcludingCurrent(ped: Ped, filterKey: Hash, ignoreEmptyAmmo: boo
 ## Parameters
 
 - `ped` (Ped): Handle of an existing ped.
-- `filterKey` (Hash): Zero for no filter, otherwise a selection key on the item record. Its exact meaning is unconfirmed.
+- `filterKey` (Hash): Zero for no filter, otherwise a selection key on the item record. Its exact meaning is not confirmed yet.
 - `ignoreEmptyAmmo` (boolean): True to allow selection even when the ammo reserve is empty.
 
 ## Returns

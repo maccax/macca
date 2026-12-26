@@ -19,7 +19,7 @@ IsEntityPlayingAnim(entity: Entity, animDict: Hash, clip: Hash, animFlags: integ
 - `entity` (Entity): Current handle of the world entity to inspect or change.
 - `animDict` (Hash): 32-bit identifier of the animation dictionary or its clip, respectively. Use a matching pair.
 - `clip` (Hash): 32-bit identifier of the animation dictionary or its clip, respectively. Use a matching pair.
-- `animFlags` (integer): Playback search mask. Bit 0 enables checking the two supported task branches. Observed values (1).
+- `animFlags` (integer): Playback search mask. Bit 0 enables checking the two supported task branches. Seen in the game: 1.
 
 ## Returns
 

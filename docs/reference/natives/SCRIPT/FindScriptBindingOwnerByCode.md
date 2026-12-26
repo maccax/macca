@@ -16,7 +16,7 @@ FindScriptBindingOwnerByCode(bindingCode: integer): (integer, integer)
 
 ## Parameters
 
-- `bindingCode` (integer): 32-bit integer. The valid domain is unresolved.
+- `bindingCode` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

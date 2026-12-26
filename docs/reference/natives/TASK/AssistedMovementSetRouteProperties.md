@@ -17,7 +17,7 @@ AssistedMovementSetRouteProperties(recordingId: integer, routeFlags: uint32): vo
 ## Parameters
 
 - `recordingId` (integer): 32-bit identifier for a waypoint recording. Use the same identifier for loading and playback.
-- `routeFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed.
+- `routeFlags` (uint32): Option bits for this operation. The effect of each bit is not confirmed yet.
 
 ## Returns
 

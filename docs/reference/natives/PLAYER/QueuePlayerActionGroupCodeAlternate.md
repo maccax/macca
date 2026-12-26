@@ -17,7 +17,7 @@ QueuePlayerActionGroupCodeAlternate(groupId: integer, key: Hash): void
 ## Parameters
 
 - `groupId` (integer): Existing action group.
-- `key` (Hash): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (Hash): Lookup key for the selected registry. Its accepted keys are not known yet.
 
 ## Returns
 

@@ -16,17 +16,17 @@ Unnamed_13988(arg1: bytes[16], arg2: bytes[16], arg3: number, arg4: integer, arg
 
 ## Parameters
 
-- `arg1` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg2` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg3` (number): Single-precision value. Its unit and bounds are unknown. Observed: 12.
-- `arg4` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 1048596.
-- `arg5` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg6` (bytes[16]): Packed record. The field layout is unconfirmed.
+- `arg1` (bytes[16]): Packed record. The field layout is not confirmed yet.
+- `arg2` (bytes[16]): Packed record. The field layout is not confirmed yet.
+- `arg3` (number): Single-precision value. Its unit and bounds are unknown. Seen in the game: 12.
+- `arg4` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 1048596.
+- `arg5` (bytes[16]): Packed record. The field layout is not confirmed yet.
+- `arg6` (bytes[16]): Packed record. The field layout is not confirmed yet.
 - `arg7` (number): Single-precision value. Its unit and bounds are unknown.
 - `arg8` (number): Single-precision value. Its unit and bounds are unknown.
 - `arg9` (number): Single-precision value. Its unit and bounds are unknown.
 - `arg10` (number): Single-precision value. Its unit and bounds are unknown.
-- `arg11` (boolean): Boolean switch. Its effect is unconfirmed. Observed: 1.
+- `arg11` (boolean): Boolean switch. Its effect is not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

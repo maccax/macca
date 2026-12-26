@@ -8,7 +8,7 @@ confidence: strong
 
 # SetControlBindingState
 
-Requests a change to a control binding state. Duration is unconfirmed.
+Requests a change to a control binding state. Duration is not confirmed yet.
 
 ```lua
 SetControlBindingState(controlGroup: integer, controlHash: Hash): void

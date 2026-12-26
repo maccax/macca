@@ -21,7 +21,7 @@ InventoryGetFullInventoryItemData(inventoryId: integer, itemGuid: bytes[16]): in
 
 ## Returns
 
-Game-managed instance data or a null reference. Its lifetime and Lua representation are unresolved.
+Game-managed instance data or a null reference. Its lifetime and Lua representation are not known yet.
 
 ## Notes
 

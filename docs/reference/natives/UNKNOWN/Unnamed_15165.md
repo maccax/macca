@@ -16,8 +16,8 @@ Unnamed_15165(keyHigh: integer, keyLow: integer): void
 
 ## Parameters
 
-- `keyHigh` (integer): 32-bit integer. The valid domain is unresolved.
-- `keyLow` (integer): 32-bit integer. The valid domain is unresolved.
+- `keyHigh` (integer): 32-bit integer. Which values are valid is not known yet.
+- `keyLow` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

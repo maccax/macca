@@ -19,8 +19,8 @@ StopRenderingScriptCamsWithCatchUpOptions(enabled: boolean, amount: number, blen
 - `enabled` (boolean): Switch passed to the operation.
 - `amount` (number): Camera catch-up value, unit unknown.
 - `blendMode` (integer): Blend mode, observed value of thirty-one.
-- `flags` (integer): Option bits passed to the operation. Their complete mapping is unresolved.
-- `option` (integer): Selects an option of the operation. Signed 32-bit input. Its valid application range is unresolved.
+- `flags` (integer): Option bits passed to the operation. Their complete mapping is not known yet.
+- `option` (integer): Selects an option of the operation. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

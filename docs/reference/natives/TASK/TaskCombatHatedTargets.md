@@ -23,7 +23,7 @@ TaskCombatHatedTargets(ped: Ped, center: vector3, radius: number, durationMs: in
 - `combatFlags` (uint32): Combat mask. Only the low 28 bits are retained.
 - `combatOption` (integer): Option combined with the center test. Range unknown.
 - `mode` (integer): Additional task selector of unknown effect.
-- `combatTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
+- `combatTuning` (number): Numeric tuning value for this action. Its unit and limits are not confirmed yet.
 
 ## Returns
 

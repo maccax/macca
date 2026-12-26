@@ -8,7 +8,7 @@ confidence: probable
 
 # ProcessScriptRecord
 
-Processes a registry entry by key. Whether the entry is released is unconfirmed.
+Processes a registry entry by key. Whether the entry is released is not confirmed yet.
 
 ```lua
 ProcessScriptRecord(key: Hash): void

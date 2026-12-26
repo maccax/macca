@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15145
 
-Writes a shared 32-bit audio setting. Its scale is unresolved.
+Writes a shared 32-bit audio setting. Its scale is not known yet.
 
 ```lua
 Unnamed_15145(value: integer): void
@@ -16,7 +16,7 @@ Unnamed_15145(value: integer): void
 
 ## Parameters
 
-- `value` (integer): 32-bit integer. The valid domain is unresolved.
+- `value` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

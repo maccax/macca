@@ -17,7 +17,7 @@ Unnamed_14753(ped: Ped, entryKey: uint32): void
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `entryKey` (uint32): Lookup key of the entry. Unsigned integer input. Its valid application range is unresolved. Observed values (Brisk (0x7F6B81F3)).
+- `entryKey` (uint32): Lookup key of the entry. Unsigned integer input. Which values are valid is not known yet. Seen in the game: Brisk (0x7F6B81F3).
 
 ## Returns
 

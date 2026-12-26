@@ -17,7 +17,7 @@ SetEntityAngularVelocity(entity: Entity, angularVelocity: vector3): void
 ## Parameters
 
 - `entity` (Entity): Entity to resolve.
-- `angularVelocity` (vector3): Angular velocity vector, unit unconfirmed.
+- `angularVelocity` (vector3): Angular velocity vector, unit not confirmed yet.
 
 ## Returns
 

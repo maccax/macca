@@ -19,7 +19,7 @@ SetMaterialVectorForEntity(entity: Entity, materialSlot: integer, materialId: in
 - `entity` (Entity): Valid world entity.
 - `materialSlot` (integer): Local slot from 0 to 5.
 - `materialId` (integer): Material parameter ID.
-- `value` (bytes[16]): Sixteen bytes passed by value. Exact format unconfirmed.
+- `value` (bytes[16]): Sixteen bytes passed by value. Exact format not confirmed yet.
 
 ## Returns
 

@@ -16,8 +16,8 @@ Unnamed_13809(arg1: integer, arg2: bytes[16]): void
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved. Observed values (0).
-- `arg2` (bytes[16]): Opaque by-value data in position 2. Its exact role is unresolved.
+- `arg1` (integer): Signed 32-bit integer in position 1. What exactly it is for is not known yet. Seen in the game: 0.
+- `arg2` (bytes[16]): Opaque by-value data in position 2. What exactly it is for is not known yet.
 
 ## Returns
 

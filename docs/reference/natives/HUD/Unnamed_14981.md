@@ -16,9 +16,9 @@ Unnamed_14981(arg1: boolean, arg2: integer, arg3: integer): void
 
 ## Parameters
 
-- `arg1` (boolean): Boolean switch. Its effect is unconfirmed. Observed: 1.
-- `arg2` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg3` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 0.
+- `arg1` (boolean): Boolean switch. Its effect is not confirmed yet. Seen in the game: 1.
+- `arg2` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `arg3` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 0.
 
 ## Returns
 

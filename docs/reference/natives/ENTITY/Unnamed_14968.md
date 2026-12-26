@@ -18,8 +18,8 @@ Unnamed_14968(entity: Entity, mode: integer, optionA: boolean, optionB: boolean)
 
 - `entity` (Entity): World entity reference.
 - `mode` (integer): Selects the processing branch.
-- `optionA` (boolean): First switch. Its gameplay effect is unresolved.
-- `optionB` (boolean): Second switch. Its gameplay effect is unresolved.
+- `optionA` (boolean): First switch. What it changes in the game is not known yet.
+- `optionB` (boolean): Second switch. What it changes in the game is not known yet.
 
 ## Returns
 

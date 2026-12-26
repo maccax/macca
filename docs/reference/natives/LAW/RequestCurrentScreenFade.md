@@ -8,7 +8,7 @@ confidence: verified
 
 # RequestCurrentScreenFade
 
-Registers a fade request for the current context with empty settings. The fade direction is unconfirmed.
+Registers a fade request for the current context with empty settings. The fade direction is not confirmed yet.
 
 ```lua
 RequestCurrentScreenFade(): void

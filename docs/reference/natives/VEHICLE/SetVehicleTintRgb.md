@@ -8,7 +8,7 @@ confidence: probable
 
 # SetVehicleTintRgb
 
-Applies a three-channel tint to the vehicle. The affected surface is unconfirmed.
+Applies a three-channel tint to the vehicle. The affected surface is not confirmed yet.
 
 ```lua
 SetVehicleTintRgb(vehicle: Vehicle, red: uint32, green: uint32, blue: uint32): void

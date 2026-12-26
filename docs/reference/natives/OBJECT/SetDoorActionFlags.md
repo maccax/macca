@@ -8,7 +8,7 @@ confidence: strong
 
 # SetDoorActionFlags
 
-Sends an option mask and a switch to a door. The effect of each option is unconfirmed.
+Sends an option mask and a switch to a door. The effect of each option is not confirmed yet.
 
 ```lua
 SetDoorActionFlags(doorId: int64, flags: int64, enabled: boolean): void
@@ -18,7 +18,7 @@ SetDoorActionFlags(doorId: int64, flags: int64, enabled: boolean): void
 
 - `doorId` (int64): Door identifier.
 - `flags` (int64): Mask of actions to change.
-- `enabled` (boolean): Requested state for the selection, polarity unconfirmed.
+- `enabled` (boolean): Requested state for the selection, polarity not confirmed yet.
 
 ## Returns
 
@@ -26,7 +26,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Take the number from GetDoorIdFromHash: another one keeps one of the 1,250 places of the game until it closes, and counts among the 500 doors that scripts can ask for.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Take the number from GetDoorIdFromHash: another one keeps one of the 1,250 places of the game until the game closes, and counts among the 500 doors that scripts can ask for.
 
 ## Example
 

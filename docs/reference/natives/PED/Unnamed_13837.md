@@ -17,7 +17,7 @@ Unnamed_13837(ped: Ped, alternate: boolean): void
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `alternate` (boolean): True selects entry 13. False selects entry 12. Observed values (1, 0).
+- `alternate` (boolean): True selects entry 13. False selects entry 12. Seen in the game: 1, 0.
 
 ## Returns
 

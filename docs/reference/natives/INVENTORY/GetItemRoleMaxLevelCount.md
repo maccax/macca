@@ -22,7 +22,7 @@ GetItemRoleMaxLevelCount(inventoryId: integer, itemHash: Hash, roleKey: Hash = 0
 
 ## Returns
 
-Accumulated quantity under the selected rule, or zero for an unavailable inventory. A value of -1 can propagate through the count. Its gameplay meaning is unresolved.
+Accumulated quantity under the selected rule, or zero for an unavailable inventory. A value of -1 can propagate through the count. What it means in the game is not known yet.
 
 ## Notes
 

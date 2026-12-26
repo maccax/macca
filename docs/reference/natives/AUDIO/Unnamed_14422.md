@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14422
 
-Replaces a shared integer in the audio manager. Its audible effect is unresolved.
+Replaces a shared integer in the audio manager. Its audible effect is not known yet.
 
 ```lua
 Unnamed_14422(value: integer): void
@@ -16,7 +16,7 @@ Unnamed_14422(value: integer): void
 
 ## Parameters
 
-- `value` (integer): Signed 32-bit input. Its valid application range is unresolved.
+- `value` (integer): Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

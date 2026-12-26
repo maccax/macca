@@ -17,7 +17,7 @@ SetPedLegIkMode(ped: Ped, ikMode: integer): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `ikMode` (integer): Leg IK mode, 0 through 3 inclusive. Individual mode names are unresolved.
+- `ikMode` (integer): Leg IK mode, 0 through 3 inclusive. Individual mode names are not known yet.
 
 ## Returns
 

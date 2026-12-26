@@ -17,10 +17,10 @@ AddBloodPool2(position: vector3, poolA: number, poolB: number, poolC: number, po
 ## Parameters
 
 - `position` (vector3): World position in metres, in x, y, z order.
-- `poolA` (number): First scalar in the pool appearance record. Its physical unit is unconfirmed.
-- `poolB` (number): Second scalar in the pool appearance record. Its physical unit is unconfirmed.
-- `poolC` (number): Third scalar in the pool appearance record. Its physical unit is unconfirmed.
-- `poolOption` (boolean): Boolean copied into the pool appearance record. Its visual effect is unconfirmed.
+- `poolA` (number): First scalar in the pool appearance record. Its physical unit is not confirmed yet.
+- `poolB` (number): Second scalar in the pool appearance record. Its physical unit is not confirmed yet.
+- `poolC` (number): Third scalar in the pool appearance record. Its physical unit is not confirmed yet.
+- `poolOption` (boolean): Boolean copied into the pool appearance record. Its visual effect is not confirmed yet.
 
 ## Returns
 

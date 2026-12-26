@@ -18,7 +18,7 @@ TaskVehicleShootAtCoord(ped: Ped, aimPosition: vector3, firingTuning: number): v
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `aimPosition` (vector3): World position used for aiming.
-- `firingTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
+- `firingTuning` (number): Numeric tuning value for this action. Its unit and limits are not confirmed yet.
 
 ## Returns
 

@@ -17,7 +17,7 @@ UiPromptSetHoldMode(prompt: integer, holdTime: integer): void
 ## Parameters
 
 - `prompt` (integer): Registered prompt ID.
-- `holdTime` (integer): Positive hold value, unit unconfirmed.
+- `holdTime` (integer): Positive hold value, unit not confirmed yet.
 
 ## Returns
 

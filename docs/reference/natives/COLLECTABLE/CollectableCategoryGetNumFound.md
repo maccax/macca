@@ -16,8 +16,8 @@ CollectableCategoryGetNumFound(categoryHash: Hash, subcategoryHash: Hash = 0): i
 
 ## Parameters
 
-- `categoryHash` (Hash): Collectable category key, as returned by CollectableGetCategory. Observed literals include 0x6F773578.
-- `subcategoryHash` (Hash): Use 0 for the category total. A nonzero subcategory key takes precedence over the category key. Observed literals include 0x00000000.
+- `categoryHash` (Hash): Collectable category key, as returned by CollectableGetCategory. Seen in the game: 0x6F773578.
+- `subcategoryHash` (Hash): Use 0 for the category total. A nonzero subcategory key takes precedence over the category key. Seen in the game: 0x00000000.
 
 ## Returns
 

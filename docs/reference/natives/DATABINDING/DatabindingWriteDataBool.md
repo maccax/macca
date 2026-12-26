@@ -17,7 +17,7 @@ DatabindingWriteDataBool(entry: integer, value: boolean): void
 ## Parameters
 
 - `entry` (integer): Handle of an existing UI data entry of the required type.
-- `value` (boolean): New value stored in the entry. Its unit belongs to the UI field.
+- `value` (boolean): The new value: true or false.
 
 ## Returns
 

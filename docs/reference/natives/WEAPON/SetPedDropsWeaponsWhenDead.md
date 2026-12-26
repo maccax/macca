@@ -17,7 +17,7 @@ SetPedDropsWeaponsWhenDead(ped: Ped, dropMask: uint32, enabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Character whose equipment or state is being inspected or changed.
-- `dropMask` (uint32): Bit mask controlling drops on death. Only the low eight bits are stored. Use 0-255. The meaning of individual bits is unconfirmed.
+- `dropMask` (uint32): Bit mask controlling drops on death. Only the low eight bits are stored. Use 0-255. The meaning of individual bits is not confirmed yet.
 - `enabled` (boolean): true enables this policy for the character. false disables it.
 
 ## Returns

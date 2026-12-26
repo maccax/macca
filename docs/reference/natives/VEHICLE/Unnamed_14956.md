@@ -17,11 +17,11 @@ Unnamed_14956(vehicle: Vehicle, mode: integer, firstFlag: boolean, secondFlag: b
 ## Parameters
 
 - `vehicle` (Vehicle): Handle of the target vehicle.
-- `mode` (integer): Processing mode. The full mapping is unconfirmed. Observed values (0, 1).
-- `firstFlag` (boolean): Storage for the first boolean flag. Observed values (0, 1).
-- `secondFlag` (boolean): Storage for the second boolean flag. Observed values (0).
-- `context` (int64): 64-bit value in position 5. Its exact role is unresolved.
-- `taskToken` (uint32): Completion token supplied by the game task system. Observed values (30835, 44026).
+- `mode` (integer): Processing mode. The full mapping is not confirmed yet. Seen in the game: 0, 1.
+- `firstFlag` (boolean): Storage for the first boolean flag. Seen in the game: 0, 1.
+- `secondFlag` (boolean): Storage for the second boolean flag. Seen in the game: 0.
+- `context` (int64): 64-bit value in position 5. What exactly it is for is not known yet.
+- `taskToken` (uint32): Completion token supplied by the game task system. Seen in the game: 30835, 44026.
 
 ## Returns
 

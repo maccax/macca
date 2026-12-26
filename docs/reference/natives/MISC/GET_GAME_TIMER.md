@@ -20,7 +20,7 @@ The game timer in milliseconds.
 
 ## Notes
 
-Client only. The registered game-native name is uppercase. GetGameTimer is a separate layer entry.
+Client only. The name of this native is in capitals. GetGameTimer is another function, made by Macca.
 
 ## Example
 

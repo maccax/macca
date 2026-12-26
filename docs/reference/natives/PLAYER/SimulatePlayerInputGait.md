@@ -17,11 +17,11 @@ SimulatePlayerInputGait(player: uint32, speed: number, durationMs: integer, head
 ## Parameters
 
 - `player` (uint32): Local player index returned by GetPlayerIndex().
-- `speed` (number): Movement speed used by this calculation or simulated input. The unit is unconfirmed.
+- `speed` (number): Movement speed used by this calculation or simulated input. The unit is not confirmed yet.
 - `durationMs` (integer): Duration in milliseconds.
 - `heading` (number): Desired heading. Units depend on the movement operation.
-- `gaitOptionA` (boolean): Additional gait a switch. The effect of each state is unresolved.
-- `gaitOptionB` (boolean): Additional gait b switch. The effect of each state is unresolved. Observed values include false.
+- `gaitOptionA` (boolean): Additional gait a switch. What each state does is not known yet.
+- `gaitOptionB` (boolean): Additional gait b switch. What each state does is not known yet. Seen in the game: false.
 
 ## Returns
 

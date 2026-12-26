@@ -17,7 +17,7 @@ Unnamed_14600(position: vector3, option: boolean): boolean
 ## Parameters
 
 - `position` (vector3): Position used by the operation in x, y, z order.
-- `option` (boolean): Switch accepting false or true. Its individual effect is unresolved.
+- `option` (boolean): Switch accepting false or true. What it does on its own is not known yet.
 
 ## Returns
 

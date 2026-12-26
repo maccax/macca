@@ -18,7 +18,7 @@ Unnamed_13870(entryId: integer, recordRef: bytes[16], value: integer): void
 
 - `entryId` (integer): Identifier of the entry to process.
 - `recordRef` (bytes[16]): Binary record reference supplied by its owning system.
-- `value` (integer): 32-bit integer. Its domain is unconfirmed.
+- `value` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

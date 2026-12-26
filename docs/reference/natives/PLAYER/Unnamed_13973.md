@@ -16,7 +16,7 @@ Unnamed_13973(recordKey: uint32): uint32
 
 ## Parameters
 
-- `recordKey` (uint32): Key used to look up the record. Unsigned integer input. Its valid application range is unresolved.
+- `recordKey` (uint32): Key used to look up the record. Unsigned integer input. Which values are valid is not known yet.
 
 ## Returns
 

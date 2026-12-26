@@ -17,7 +17,7 @@ GetAssociatedEntityBySelector(entity: Entity, selector: integer): Entity
 ## Parameters
 
 - `entity` (Entity): Entity to use.
-- `selector` (integer): Operation selector, exact meaning unconfirmed.
+- `selector` (integer): Operation selector, exact meaning not confirmed yet.
 
 ## Returns
 

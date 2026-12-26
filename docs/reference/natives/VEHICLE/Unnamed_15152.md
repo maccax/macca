@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15152
 
-Switches a property on a resolved vehicle component. Its gameplay effect is unresolved.
+Switches a property on a resolved vehicle component. What it changes in the game is not known yet.
 
 ```lua
 Unnamed_15152(vehicle: Vehicle, enabled: boolean): void

@@ -16,8 +16,8 @@ Unnamed_13929(mask: uint32, enabled: boolean): void
 
 ## Parameters
 
-- `mask` (uint32): Each set bit selects one flag to change. Observed values: 1, 2.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 0, 1.
+- `mask` (uint32): Each set bit selects one flag to change. Seen in the game: 1, 2.
+- `enabled` (boolean): True requests the enabled state and false the disabled state. Seen in the game: 0, 1.
 
 ## Returns
 

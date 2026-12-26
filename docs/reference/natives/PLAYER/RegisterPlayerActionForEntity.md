@@ -8,7 +8,7 @@ confidence: strong
 
 # RegisterPlayerActionForEntity
 
-Registers an action for an entity or adds a reference to it.
+Registers an action for an entity, or counts one more reference to that action.
 
 ```lua
 RegisterPlayerActionForEntity(actionCode: Hash, entity: Entity, actionOptions: int64): void

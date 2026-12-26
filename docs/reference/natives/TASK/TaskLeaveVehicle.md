@@ -18,10 +18,10 @@ TaskLeaveVehicle(ped: Ped, vehicle: Vehicle, exitFlags: uint32, relatedPed: Ped,
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `exitFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 0, 1, 8.
+- `exitFlags` (uint32): Option bits for this operation. The effect of each bit is not confirmed yet. Seen in the game: 0, 1, 8.
 - `relatedPed` (Ped): Ped involved in the exit. Use zero if absent. The exact role depends on the task.
 - `exitTuning` (bytes[8]): Eight bytes containing a single-precision value and a 32-bit word. Their roles are uncertain.
-- `delayMs` (integer): Delay associated with the exit request, in milliseconds. Observed values include 0, 500.
+- `delayMs` (integer): Delay associated with the exit request, in milliseconds. Seen in the game: 0, 500.
 
 ## Returns
 

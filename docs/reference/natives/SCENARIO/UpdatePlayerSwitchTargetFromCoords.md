@@ -8,7 +8,7 @@ confidence: strong
 
 # UpdatePlayerSwitchTargetFromCoords
 
-Updates the player switch target from a position and heading.
+Changes where a change of character leads, from a position and a heading.
 
 ```lua
 UpdatePlayerSwitchTargetFromCoords(destination: vector3, heading: number): void

@@ -18,7 +18,7 @@ QueuePlayerModelChange(player: uint32, modelId: Model, modelOption: boolean): vo
 
 - `player` (uint32): Local player index returned by GetPlayerIndex().
 - `modelId` (Model): Model name, or its hash (GetHashKey).
-- `modelOption` (boolean): Additional model switch. The effect of each state is unresolved.
+- `modelOption` (boolean): Additional model switch. What each state does is not known yet.
 
 ## Returns
 

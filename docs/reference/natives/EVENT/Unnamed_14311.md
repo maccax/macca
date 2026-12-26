@@ -17,7 +17,7 @@ Unnamed_14311(entity: Entity, value: int64): boolean
 ## Parameters
 
 - `entity` (Entity): Handle of the target entity.
-- `value` (int64): 64-bit value in position 2. Its exact role is unresolved.
+- `value` (int64): 64-bit value in position 2. What exactly it is for is not known yet.
 
 ## Returns
 

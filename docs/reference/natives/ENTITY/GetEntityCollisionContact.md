@@ -22,7 +22,7 @@ GetEntityCollisionContact(entity: Entity): (boolean, Entity, int64)
 
 - `found` (boolean): True when the game found it.
 - `contact` (Entity): The entity it touches.
-- `detail` (int64): A value whose meaning is unconfirmed.
+- `detail` (int64): A value whose meaning is not confirmed yet.
 
 ## Notes
 

@@ -8,7 +8,7 @@ confidence: verified
 
 # GetClosestObjectOfType
 
-Finds the nearest object of a model that a script or the game created. Those the map placed are not seen.
+Finds the nearest object of a model that a script or the game created. Most of those the map placed are not seen.
 
 ```lua
 GetClosestObjectOfType(position: vector3, radius: number, modelId: Model, scriptCheck: boolean): Object

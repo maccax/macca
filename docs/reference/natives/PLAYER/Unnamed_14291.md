@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14291
 
-Clears player-switch flag 64 when the switch controller is active. The visible effect of that flag is unresolved.
+Clears player-switch flag 64 when the switch controller is active. The visible effect of that flag is not known yet.
 
 ```lua
 Unnamed_14291(): void

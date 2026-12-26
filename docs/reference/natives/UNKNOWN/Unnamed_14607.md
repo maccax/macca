@@ -16,11 +16,11 @@ Unnamed_14607(firstKey: integer, selector: integer, secondKey: integer, option: 
 
 ## Parameters
 
-- `firstKey` (integer): 32-bit integer. The valid domain is unresolved.
+- `firstKey` (integer): 32-bit integer. Which values are valid is not known yet.
 - `selector` (integer): Selects a variant or field for this operation.
-- `secondKey` (integer): 32-bit integer. The valid domain is unresolved.
-- `option` (integer): 32-bit integer. The valid domain is unresolved.
-- `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is unresolved.
+- `secondKey` (integer): 32-bit integer. Which values are valid is not known yet.
+- `option` (integer): 32-bit integer. Which values are valid is not known yet.
+- `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is not known yet.
 
 ## Returns
 

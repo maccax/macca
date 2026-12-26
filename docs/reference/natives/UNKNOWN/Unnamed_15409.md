@@ -16,9 +16,9 @@ Unnamed_15409(key: integer, filter: unknown, output: script reference): boolean
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `filter` (unknown): Memory layout or ownership is unresolved. Observed values: 250899, 647335152.
-- `output` (script reference): Caller-owned writable output. Its complete layout is unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
+- `filter` (unknown): Memory layout or ownership is not known yet. Seen in the game: 250899, 647335152.
+- `output` (script reference): Caller-owned writable output. Its complete layout is not known yet.
 
 ## Returns
 

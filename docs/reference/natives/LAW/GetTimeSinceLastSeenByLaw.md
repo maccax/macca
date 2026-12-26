@@ -22,7 +22,7 @@ GetTimeSinceLastSeenByLaw(playerPed: Ped, incidentKey: integer, includeFiltered:
 
 ## Returns
 
-Elapsed time, or 0.0 if unavailable. Its unit is unconfirmed.
+Elapsed time, or 0.0 if unavailable. Its unit is not confirmed yet.
 
 ## Notes
 

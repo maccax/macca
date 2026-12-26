@@ -17,7 +17,7 @@ SetHdArea(center: vector3, radius: number): void
 ## Parameters
 
 - `center` (vector3): World-space location as x, y and z in metres.
-- `radius` (number): Search or effect radius in metres, measured from the center. Observed examples include 0.5.
+- `radius` (number): Search or effect radius in metres, measured from the center. Seen in the game: 0.5.
 
 ## Returns
 

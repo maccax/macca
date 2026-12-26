@@ -16,14 +16,14 @@ Unnamed_15331(firstKey: integer, secondKey: integer): (boolean, int64, bytes[16]
 
 ## Parameters
 
-- `firstKey` (integer): 32-bit integer. The valid domain is unresolved.
-- `secondKey` (integer): 32-bit integer. The valid domain is unresolved.
+- `firstKey` (integer): 32-bit integer. Which values are valid is not known yet.
+- `secondKey` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 
-- `result` (boolean): result
-- `valueOut` (int64): valueOut
-- `listOut` (bytes[16]): listOut
+- `result` (boolean): Not described yet.
+- `valueOut` (int64): Not described yet.
+- `listOut` (bytes[16]): Not described yet.
 
 ## Notes
 

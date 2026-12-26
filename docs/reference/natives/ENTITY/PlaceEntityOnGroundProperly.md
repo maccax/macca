@@ -17,7 +17,7 @@ PlaceEntityOnGroundProperly(entity: Entity, groundOption: boolean = false): bool
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `groundOption` (boolean): Ground placement switch. The independent effect is unconfirmed. Observed values (0).
+- `groundOption` (boolean): Ground placement switch. The independent effect is not confirmed yet. Seen in the game: 0.
 
 ## Returns
 

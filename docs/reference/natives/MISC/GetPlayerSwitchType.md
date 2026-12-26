@@ -8,7 +8,7 @@ confidence: verified
 
 # GetPlayerSwitchType
 
-Appears to return the character switch type. Its mapping to transition modes is unconfirmed.
+Appears to return the character switch type. Its mapping to transition modes is not confirmed yet.
 
 ```lua
 GetPlayerSwitchType(): integer
@@ -16,7 +16,7 @@ GetPlayerSwitchType(): integer
 
 ## Returns
 
-A shared 32-bit integer. The represented gameplay state is unresolved.
+A shared 32-bit integer. The represented gameplay state is not known yet.
 
 ## Notes
 

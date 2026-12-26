@@ -17,7 +17,7 @@ GetItemSlotMaxCount(itemHash: Hash, slotHash: Hash, reserved: integer = 0): inte
 ## Parameters
 
 - `itemHash` (Hash): Item definition key. Use the registered name or its 32-bit hash.
-- `slotHash` (Hash): Slot definition key. It identifies a named position on an inventory item or its category. Observed literals include 0xE2F17C38.
+- `slotHash` (Hash): Slot definition key. It identifies a named position on an inventory item or its category. Seen in the game: 0xE2F17C38.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns

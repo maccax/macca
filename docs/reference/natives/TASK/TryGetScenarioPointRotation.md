@@ -20,8 +20,8 @@ TryGetScenarioPointRotation(pointRef: bytes[16]): (boolean, vector3)
 
 ## Returns
 
-- `result` (boolean): result
-- `rotation` (vector3): rotation
+- `result` (boolean): Not described yet.
+- `rotation` (vector3): Not described yet.
 
 ## Notes
 

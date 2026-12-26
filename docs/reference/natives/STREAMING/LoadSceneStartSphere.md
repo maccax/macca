@@ -17,8 +17,8 @@ LoadSceneStartSphere(center: vector3, radius: number, loadFlags: integer): boole
 ## Parameters
 
 - `center` (vector3): World-space location as x, y and z in metres.
-- `radius` (number): Search or effect radius in metres, measured from the center. Observed examples include 20.
-- `loadFlags` (integer): Scene streaming options. The complete set of supported flag bits is unconfirmed. Observed examples include 1.
+- `radius` (number): Search or effect radius in metres, measured from the center. Seen in the game: 20.
+- `loadFlags` (integer): Scene streaming options. The complete set of supported flag bits is not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

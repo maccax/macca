@@ -16,13 +16,13 @@ Unnamed_14867(arg1: bytes[16], arg2: bytes[16], arg3: bytes[16], arg4: pointer, 
 
 ## Parameters
 
-- `arg1` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg2` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg3` (bytes[16]): Packed record. The field layout is unconfirmed.
+- `arg1` (bytes[16]): Packed record. The field layout is not confirmed yet.
+- `arg2` (bytes[16]): Packed record. The field layout is not confirmed yet.
+- `arg3` (bytes[16]): Packed record. The field layout is not confirmed yet.
 - `arg4` (pointer): Caller-owned storage with the required layout and lifetime.
-- `arg5` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 0, 2.
-- `arg6` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg7` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 4.
+- `arg5` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 0, 2.
+- `arg6` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `arg7` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 4.
 
 ## Returns
 

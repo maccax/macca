@@ -17,8 +17,8 @@ UiPromptSetRotateMode(prompt: integer, rotationAmount: number, rotationMode: int
 ## Parameters
 
 - `prompt` (integer): Prompt handle returned by UiPromptRegisterBegin.
-- `rotationAmount` (number): Rotational progress setting. Its angular unit is unconfirmed.
-- `rotationMode` (integer): Rotation mode or direction selector. Both its symbolic values and direction convention are unconfirmed.
+- `rotationAmount` (number): Rotational progress setting. Its angular unit is not confirmed yet.
+- `rotationMode` (integer): Rotation mode or direction selector. Both its symbolic values and direction convention are not confirmed yet.
 
 ## Returns
 

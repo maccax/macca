@@ -18,7 +18,7 @@ DecorSetBool(entity: Entity, key: Hash, boolValue: boolean): boolean
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
 - `key` (Hash): 32-bit decorator key. Use the same key for registration, lookup and storage.
-- `boolValue` (boolean): Boolean value to store, true or false. Observed values (1, 0).
+- `boolValue` (boolean): Boolean value to store, true or false. Seen in the game: 1, 0.
 
 ## Returns
 

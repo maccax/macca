@@ -17,7 +17,7 @@ Unnamed_13699(entryId: integer, value: integer): void
 ## Parameters
 
 - `entryId` (integer): Identifier of the entry to process.
-- `value` (integer): 32-bit integer. Its domain is unconfirmed.
+- `value` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

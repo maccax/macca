@@ -21,7 +21,7 @@ AddOrientedEntryToLawIncident(reportPosition: vector3, reportDirection: vector3,
 - `reportKey` (Hash): Definition key recognized by the incident manager.
 - `playerPed` (Ped): Player character to check or change.
 - `incidentKey` (integer): Player incident key. Zero uses the current selection.
-- `reportOption` (boolean): Option for the stored entry, effect unconfirmed.
+- `reportOption` (boolean): Option for the stored entry, effect not confirmed yet.
 
 ## Returns
 

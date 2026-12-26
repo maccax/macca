@@ -20,7 +20,7 @@ MakePedDropWeapon(ped: Ped, dropOption: boolean = true, attachPoint: integer = 0
 - `dropOption` (boolean): Keep true: with false, the ped keeps an empty place where the weapon was.
 - `attachPoint` (integer): Where the weapon is, 0 through 17: 0 in hand, 2 at the belt, 9 on the back.
 - `updatePrimary` (boolean): Requests an additional equipment update after a successful drop from slot 0. false is observed.
-- `processObject` (boolean): Applies additional processing to the created world object. false is observed. The visible difference is unconfirmed.
+- `processObject` (boolean): Applies additional processing to the created world object. false is observed. The visible difference is not confirmed yet.
 
 ## Returns
 

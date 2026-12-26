@@ -20,8 +20,8 @@ IsPointInAngledArea(position: vector3, startPoint: vector3, endPoint: vector3, w
 - `startPoint` (vector3): World coordinates of the start of the segment, in metres.
 - `endPoint` (vector3): World coordinates of the end of the segment, in metres.
 - `width` (number): Nonnegative distance in metres.
-- `areaOption` (boolean): Additional area-test switch. The debug display effect is unverified. Observed values (0).
-- `includeZ` (boolean): True includes height in the area check. False selects the planar variant. Observed values (1).
+- `areaOption` (boolean): Additional area-test switch. The debug display effect is unverified. Seen in the game: 0.
+- `includeZ` (boolean): True includes height in the area check. False selects the planar variant. Seen in the game: 1.
 
 ## Returns
 

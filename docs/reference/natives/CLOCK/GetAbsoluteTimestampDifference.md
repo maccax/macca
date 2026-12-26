@@ -21,11 +21,11 @@ GetAbsoluteTimestampDifference(firstTimestamp: integer, secondTimestamp: integer
 
 ## Returns
 
-- `secondsOut` (integer): secondsOut
-- `minutesOut` (integer): minutesOut
-- `hoursOut` (integer): hoursOut
-- `daysOut` (integer): daysOut
-- `yearsOut` (integer): yearsOut
+- `secondsOut` (integer): Not described yet.
+- `minutesOut` (integer): Not described yet.
+- `hoursOut` (integer): Not described yet.
+- `daysOut` (integer): Not described yet.
+- `yearsOut` (integer): Not described yet.
 
 ## Notes
 

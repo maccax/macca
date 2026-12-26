@@ -8,7 +8,7 @@ confidence: strong
 
 # TaskVehiclePark
 
-Requests parking at the given position. Heading is in degrees. The second angle is in degrees. Its exact purpose is unconfirmed.
+Requests parking at the given position. Heading is in degrees. The second angle is in degrees. Its exact purpose is not confirmed yet.
 
 ```lua
 TaskVehiclePark(ped: Ped, vehicle: Vehicle, position: vector3, heading: number, mode: integer, angleDegrees: number, keepEngineOn: boolean): void
@@ -20,7 +20,7 @@ TaskVehiclePark(ped: Ped, vehicle: Vehicle, position: vector3, heading: number, 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
 - `position` (vector3): World position in x, y, z order.
 - `heading` (number): Target heading in the game's angular convention, in degrees.
-- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
 - `angleDegrees` (number): An angle, in degrees; its exact use is still to be confirmed.
 - `keepEngineOn` (boolean): Requests keeping the engine running. Accepts true or false.
 

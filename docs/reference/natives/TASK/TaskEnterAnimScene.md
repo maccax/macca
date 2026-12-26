@@ -25,7 +25,7 @@ An opaque 64-bit value, or 0 on failure.
 
 ## Notes
 
-Client only. No Lua binding for this reference layout. Scene-task data is a managed record. A zero return indicates failure. The lifetime of a nonzero result is unconfirmed.
+Client only. No Lua binding for this reference layout. Scene-task data is a managed record. A zero return indicates failure. The lifetime of a nonzero result is not confirmed yet.
 
 ## Example
 

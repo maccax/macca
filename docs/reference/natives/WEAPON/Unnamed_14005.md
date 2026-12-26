@@ -21,8 +21,8 @@ Unnamed_14005(ped: Ped, item: bytes[16]): (boolean, bytes[8])
 
 ## Returns
 
-- `result` (boolean): result
-- `output` (bytes[8]): output
+- `result` (boolean): Not described yet.
+- `output` (bytes[8]): Not described yet.
 
 ## Notes
 

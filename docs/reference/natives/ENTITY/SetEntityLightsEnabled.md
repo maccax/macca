@@ -17,7 +17,7 @@ SetEntityLightsEnabled(entity: Entity, enabled: boolean): void
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `enabled` (boolean): True enables the behaviour described here. False clears it. Observed values (1, 0).
+- `enabled` (boolean): True enables the behaviour described here. False clears it. Seen in the game: 1, 0.
 
 ## Returns
 

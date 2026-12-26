@@ -16,12 +16,12 @@ Unnamed_13656(record: bytes[16]): (boolean, bytes[8])
 
 ## Parameters
 
-- `record` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
+- `record` (bytes[16]): Inline 16-byte record. How it is laid out inside is not known yet.
 
 ## Returns
 
-- `result` (boolean): result
-- `data` (bytes[8]): data
+- `result` (boolean): Not described yet.
+- `data` (bytes[8]): Not described yet.
 
 ## Notes
 

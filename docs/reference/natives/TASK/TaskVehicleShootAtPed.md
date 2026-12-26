@@ -18,7 +18,7 @@ TaskVehicleShootAtPed(ped: Ped, targetPed: Ped, firingTuning: number): void
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `targetPed` (Ped): Other character serving as the target.
-- `firingTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
+- `firingTuning` (number): Numeric tuning value for this action. Its unit and limits are not confirmed yet.
 
 ## Returns
 

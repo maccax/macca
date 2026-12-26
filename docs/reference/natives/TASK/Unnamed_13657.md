@@ -17,7 +17,7 @@ Unnamed_13657(ped: Ped, descriptor: script reference): void
 ## Parameters
 
 - `ped` (Ped): Current ped handle.
-- `descriptor` (script reference): Record supplied to the operation. Its complete layout is unresolved.
+- `descriptor` (script reference): Record supplied to the operation. Its complete layout is not known yet.
 
 ## Returns
 

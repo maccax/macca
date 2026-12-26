@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_13994
 
-Submits a script descriptor to request channel 11 and returns an unsigned result. The meaning of that result is unresolved.
+Submits a script descriptor to request channel 11 and returns an unsigned result. The meaning of that result is not known yet.
 
 ```lua
 Unnamed_13994(descriptor: input buffer): uint32

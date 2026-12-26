@@ -16,7 +16,7 @@ GetStatusOfSavegameOperation(operation: integer): integer
 
 ## Parameters
 
-- `operation` (integer): Save operation selector, 0 or 1. The mapping to named operations is unconfirmed. Observed examples include 0, 1.
+- `operation` (integer): Save operation selector, 0 or 1. The mapping to named operations is not confirmed yet. Seen in the game: 0, 1.
 
 ## Returns
 

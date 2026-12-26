@@ -17,7 +17,7 @@ SetScriptRecordIntBySelector(recordId: uint32, selector: uint32, value: integer)
 ## Parameters
 
 - `recordId` (uint32): Identifier of an existing script record.
-- `selector` (uint32): Selector used to read this integer.
+- `selector` (uint32): The integer to write: 6, 8, 9 or 10, as in GetScriptRecordIntBySelector.
 - `value` (integer): Integer to store.
 
 ## Returns

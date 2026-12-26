@@ -20,7 +20,7 @@ The current system time step.
 
 ## Notes
 
-Client only. The time unit or clock origin for this reading remains unconfirmed.
+Client only. The time unit or clock origin for this reading is not confirmed yet.
 
 ## Example
 

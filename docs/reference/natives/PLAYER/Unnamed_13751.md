@@ -17,7 +17,7 @@ Unnamed_13751(playerId: uint32, percent: number): void
 ## Parameters
 
 - `playerId` (uint32): Player identifier. Only the low byte is read.
-- `percent` (number): Percentage from 0 to 100 inclusive. Values outside that interval leave the level untouched. Observed values: 100.
+- `percent` (number): Percentage from 0 to 100 inclusive. Values outside that interval leave the level untouched. Seen in the game: 100.
 
 ## Returns
 

@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14541
 
-Submits three 32-bit values to an update. The individual roles are unresolved.
+Submits three 32-bit values to an update. The individual roles are not known yet.
 
 ```lua
 Unnamed_14541(arg1: integer, arg2: integer, arg3: integer): void
@@ -16,9 +16,9 @@ Unnamed_14541(arg1: integer, arg2: integer, arg3: integer): void
 
 ## Parameters
 
-- `arg1` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg2` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg3` (integer): 32-bit integer. Its domain is unconfirmed.
+- `arg1` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `arg2` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `arg3` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

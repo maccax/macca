@@ -17,7 +17,7 @@ IsScenarioPointFlagSet(scenarioPoint: Entity, flagIndex: integer): boolean
 ## Parameters
 
 - `scenarioPoint` (Entity): Scenario point handle from a scenario search. Only the first 64-bit word is read.
-- `flagIndex` (integer): Index of the individual behaviour flag to read or change. Observed values include 84, 88, 24, 27, 65, 78.
+- `flagIndex` (integer): Index of the individual behaviour flag to read or change. Seen in the game: 84, 88, 24, 27, 65, 78.
 
 ## Returns
 

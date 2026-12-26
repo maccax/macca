@@ -17,8 +17,8 @@ Unnamed_13664(ped: Ped, secondPed: Ped, enabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Ped whose component is accessed.
-- `secondPed` (Ped): Live entity reference. Its subtype is unconfirmed.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0.
+- `secondPed` (Ped): Live entity reference. Its subtype is not confirmed yet.
+- `enabled` (boolean): Selects the state to apply, true or false. Seen in the game: 0.
 
 ## Returns
 

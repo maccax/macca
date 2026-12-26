@@ -16,9 +16,9 @@ Unnamed_14917(arg1: integer, arg2: number, arg3: integer, data: bytes[16], conte
 
 ## Parameters
 
-- `arg1` (integer): 32-bit integer. Its domain is unconfirmed.
+- `arg1` (integer): 32-bit integer. Its domain is not confirmed yet.
 - `arg2` (number): Single-precision value. Its unit and bounds are unknown.
-- `arg3` (integer): 32-bit integer. Its domain is unconfirmed.
+- `arg3` (integer): 32-bit integer. Its domain is not confirmed yet.
 - `data` (bytes[16]): Sixteen-byte block copied into the request.
 - `context` (int64): Task creation context.
 - `taskToken` (integer): Task type token.

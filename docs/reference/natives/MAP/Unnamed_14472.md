@@ -16,7 +16,7 @@ Unnamed_14472(entryKey: integer): void
 
 ## Parameters
 
-- `entryKey` (integer): 32-bit integer. Its domain is unconfirmed.
+- `entryKey` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

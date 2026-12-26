@@ -17,7 +17,7 @@ Unnamed_14312(object: Object, enabled: boolean): void
 ## Parameters
 
 - `object` (Object): World object to resolve.
-- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
+- `enabled` (boolean): Switch passed to the operation, exact effect not confirmed yet.
 
 ## Returns
 

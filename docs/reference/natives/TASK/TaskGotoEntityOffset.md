@@ -18,7 +18,7 @@ TaskGotoEntityOffset(ped: Ped, target: Entity, duration: integer, targetRadius: 
 
 - `ped` (Ped): Current ped handle.
 - `target` (Entity): Live target entity.
-- `duration` (integer): Positive duration or -1 for special handling. Unit unconfirmed.
+- `duration` (integer): Positive duration or -1 for special handling. Unit not confirmed yet.
 - `targetRadius` (number): Requested distance from the target.
 - `angle` (number): Angle in degrees from -180 to 180.
 - `moveBlendRatio` (number): Requested movement blend ratio.

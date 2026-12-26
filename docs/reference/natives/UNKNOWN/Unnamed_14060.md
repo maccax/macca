@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14060
 
-Reads a shared signed integer. The gameplay meaning of this counter or state is unresolved.
+Reads a shared signed integer. The gameplay meaning of this counter or state is not known yet.
 
 ```lua
 Unnamed_14060(): integer

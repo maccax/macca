@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14833
 
-Tests flag 156 of a resolved weapon specification. The gameplay meaning of this flag is unresolved.
+Tests flag 156 of a resolved weapon specification. The gameplay meaning of this flag is not known yet.
 
 ```lua
 Unnamed_14833(weaponCode: uint32): boolean

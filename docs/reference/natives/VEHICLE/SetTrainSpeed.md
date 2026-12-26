@@ -17,7 +17,7 @@ SetTrainSpeed(vehicle: Vehicle, speed: number): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
 
 ## Returns
 

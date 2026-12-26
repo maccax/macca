@@ -16,7 +16,7 @@ HasRouteInGpsSlot(slot: integer): boolean
 
 ## Parameters
 
-- `slot` (integer): GPS route slot. Slots 1 through 3 are used.
+- `slot` (integer): GPS route slot, from 0 to 3. The game uses 1 to 3.
 
 ## Returns
 

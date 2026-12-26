@@ -17,7 +17,7 @@ UiPromptSetMashManualModeDecaySpeed(prompt: integer, decaySpeed: number): void
 ## Parameters
 
 - `prompt` (integer): Prompt handle returned by UiPromptRegisterBegin.
-- `decaySpeed` (number): Rate of progress loss. The time base is unconfirmed.
+- `decaySpeed` (number): Rate of progress loss. The time base is not confirmed yet.
 
 ## Returns
 

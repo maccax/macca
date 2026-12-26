@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14049
 
-Creates and initializes a record and returns a 64-bit reference. Its ownership is unresolved.
+Creates and initializes a record and returns a 64-bit reference. Its ownership is not known yet.
 
 ```lua
 Unnamed_14049(): int64

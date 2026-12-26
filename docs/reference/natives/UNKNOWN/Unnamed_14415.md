@@ -16,7 +16,7 @@ Unnamed_14415(selector: integer, enabled: boolean, option: boolean): void
 
 ## Parameters
 
-- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
+- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Which values are valid is not known yet.
 - `enabled` (boolean): Switch passed to the operation.
 - `option` (boolean): Selects an option of the operation.
 

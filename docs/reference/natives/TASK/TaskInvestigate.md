@@ -18,7 +18,7 @@ TaskInvestigate(ped: Ped, position: vector3, investigationFlags: uint32): void
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `position` (vector3): World position in x, y, z order.
-- `investigationFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 72.
+- `investigationFlags` (uint32): Option bits for this operation. The effect of each bit is not confirmed yet. Seen in the game: 72.
 
 ## Returns
 

@@ -8,7 +8,7 @@ confidence: strong
 
 # AttachPlayerActionContext
 
-Updates a registration using a player-action identifier and a context value. The context format is unresolved.
+Updates a registration using a player-action identifier and a context value. The context format is not known yet.
 
 ```lua
 AttachPlayerActionContext(actionId: integer, context: int64): void
@@ -16,7 +16,7 @@ AttachPlayerActionContext(actionId: integer, context: int64): void
 
 ## Parameters
 
-- `actionId` (integer): Identifier of the action being processed. Signed 32-bit input. Its valid application range is unresolved.
+- `actionId` (integer): Identifier of the action being processed. Signed 32-bit input. Which values are valid is not known yet.
 - `context` (int64): Nonzero context reference to attach to the action.
 
 ## Returns

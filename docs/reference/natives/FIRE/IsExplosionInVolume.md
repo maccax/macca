@@ -16,7 +16,7 @@ IsExplosionInVolume(volumeType: integer, volume: integer): boolean
 
 ## Parameters
 
-- `volumeType` (integer): Explosion type to match, or -1 for any type. The supported named types are unconfirmed.
+- `volumeType` (integer): Explosion type to match, or -1 for any type. The supported named types are not confirmed yet.
 - `volume` (integer): Existing scripted volume handle whose shape defines the search region.
 
 ## Returns

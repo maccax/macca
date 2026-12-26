@@ -17,7 +17,7 @@ Unnamed_14443(ped: Ped, incidentKey: integer): void
 ## Parameters
 
 - `ped` (Ped): Current ped handle.
-- `incidentKey` (integer): 32-bit integer. The valid domain is unresolved.
+- `incidentKey` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

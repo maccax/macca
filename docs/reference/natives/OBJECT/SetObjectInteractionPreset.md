@@ -17,7 +17,7 @@ SetObjectInteractionPreset(object: Object, presetId: integer = 0): void
 ## Parameters
 
 - `object` (Object): Handle of the world object. Fragment operations require a destructible object.
-- `presetId` (integer): Interaction preset selector for this object. The preset list depends on the object. Observed values (0).
+- `presetId` (integer): Interaction preset selector for this object. The preset list depends on the object. Seen in the game: 0.
 
 ## Returns
 

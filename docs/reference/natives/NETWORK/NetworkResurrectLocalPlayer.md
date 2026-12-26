@@ -18,9 +18,9 @@ NetworkResurrectLocalPlayer(position: vector3, heading: number, spawnOption: int
 
 - `position` (vector3): World-space position, in x, y, z order, in world units.
 - `heading` (number): World heading in radians.
-- `spawnOption` (integer): Respawn option. The local request tests whether it is positive. Its gameplay effect is unconfirmed.
+- `spawnOption` (integer): Respawn option. The local request tests whether it is positive. Its gameplay effect is not confirmed yet.
 - `relativeEntity` (Entity): Optional reference carried in the resurrection request. Its role relative to the spawn position needs confirmation.
-- `spawnFlag` (boolean): True selects resurrection flags 0x49 and false selects 0x4D. The effect of the differing bit is unconfirmed.
+- `spawnFlag` (boolean): True selects resurrection flags 0x49 and false selects 0x4D. The effect of the differing bit is not confirmed yet.
 
 ## Returns
 

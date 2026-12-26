@@ -17,10 +17,10 @@ TaskAnimalUnalerted(ped: Ped, durationMs: integer = -1, behaviourId: integer, op
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Observed values include -1.
+- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Seen in the game: -1.
 - `behaviourId` (integer): Code selecting an animal behaviour.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `optionB` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+- `optionB` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

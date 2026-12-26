@@ -20,8 +20,8 @@ GetVehicleModItemPairs(modHash: Hash): (boolean, int64)
 
 ## Returns
 
-- `result` (boolean): result
-- `pairs` (int64): pairs
+- `result` (boolean): Not described yet.
+- `pairs` (int64): Not described yet.
 
 ## Notes
 

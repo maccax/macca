@@ -18,11 +18,11 @@ StartNewScriptWithNameHash(scriptHash: Hash, scriptArgs: script argument object,
 
 - `scriptHash` (Hash): Name or hash of the game script program.
 - `scriptArgs` (script argument object): Typed argument object passed to the new thread. The object describes the size and representation of its data.
-- `stackSize` (uint32): Thread start setting associated with stack allocation. The unit and permitted sizes are unconfirmed.
+- `stackSize` (uint32): Thread start setting associated with stack allocation. The unit and permitted sizes are not confirmed yet.
 
 ## Returns
 
-New thread identifier. The failure value is unconfirmed.
+New thread identifier. The failure value is not confirmed yet.
 
 ## Notes
 

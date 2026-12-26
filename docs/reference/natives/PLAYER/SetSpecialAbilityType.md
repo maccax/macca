@@ -17,8 +17,8 @@ SetSpecialAbilityType(playerPed: Ped, abilityType: integer, abilitySlot: integer
 ## Parameters
 
 - `playerPed` (Ped): World ped controlled by the player. Use PlayerPedId().
-- `abilityType` (integer): Identifier of a special-ability type. Observed values include 2, 9.
-- `abilitySlot` (integer): Index of a special-ability slot on the player ped. Only use a known slot. Observed values include 0, 1.
+- `abilityType` (integer): Identifier of a special-ability type. Seen in the game: 2, 9.
+- `abilitySlot` (integer): Index of a special-ability slot on the player ped. Only use a known slot. Seen in the game: 0, 1.
 
 ## Returns
 

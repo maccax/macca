@@ -17,7 +17,7 @@ SetEntityFlagsFromMask(entity: Entity, mask: int64, enabled: boolean): void
 ## Parameters
 
 - `entity` (Entity): World entity reference.
-- `mask` (int64): Bit mask supplied to the operation. Individual flag meanings are unresolved.
+- `mask` (int64): Bit mask supplied to the operation. Individual flag meanings are not known yet.
 - `enabled` (boolean): Switch passed to the operation.
 
 ## Returns

@@ -8,7 +8,7 @@ confidence: strong
 
 # ClearTimecycleModifier
 
-Clears the active timecycle modifier and its transition state.
+Clears the active screen filter (a "timecycle modifier") and its transition state.
 
 ```lua
 ClearTimecycleModifier(): void

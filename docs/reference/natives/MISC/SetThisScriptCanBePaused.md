@@ -16,7 +16,7 @@ SetThisScriptCanBePaused(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): True enables the named behavior. False disables it. Observed examples include false.
+- `enabled` (boolean): True enables the named behavior. False disables it. Seen in the game: false.
 
 ## Returns
 

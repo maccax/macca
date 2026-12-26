@@ -18,7 +18,7 @@ Unnamed_14779(ped: Ped, relatedData: pointer, enabled: boolean): void
 
 - `ped` (Ped): Ped whose component is accessed.
 - `relatedData` (pointer): Caller-owned storage with the required layout and lifetime.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0.
+- `enabled` (boolean): Selects the state to apply, true or false. Seen in the game: 0.
 
 ## Returns
 

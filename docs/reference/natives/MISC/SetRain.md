@@ -16,7 +16,7 @@ SetRain(intensity: number): void
 
 ## Parameters
 
-- `intensity` (number): Floating-point strength of the specified effect. Clamping and absolute units are unconfirmed. Observed examples include 0.
+- `intensity` (number): Floating-point strength of the specified effect. Clamping and absolute units are not confirmed yet. Seen in the game: 0.
 
 ## Returns
 

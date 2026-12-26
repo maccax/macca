@@ -16,7 +16,7 @@ UnlockIsNew(unlockHash: Hash, reserved: integer = 0): boolean
 
 ## Parameters
 
-- `unlockHash` (Hash): Key identifying the unlock whose state is read. Observed literals include 0xFA6B2080.
+- `unlockHash` (Hash): Key identifying the unlock whose state is read. Seen in the game: 0xFA6B2080.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns

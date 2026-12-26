@@ -17,7 +17,7 @@ GetOffsetFromCoordAndHeadingInWorldCoords(origin: vector3, heading: number, offs
 ## Parameters
 
 - `origin` (vector3): World position in metres, ordered x, y, z.
-- `heading` (number): Heading around the vertical axis, in degrees. Observed values (0).
+- `heading` (number): Heading around the vertical axis, in degrees. Seen in the game: 0.
 - `offset` (vector3): Displacement from the reference origin along its axes, in metres.
 
 ## Returns

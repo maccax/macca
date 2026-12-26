@@ -8,7 +8,7 @@ confidence: strong
 
 # GetTimecycleModifierIndex
 
-Returns the index of the active timecycle visual modifier.
+Returns the index of the active screen filter (a "timecycle modifier").
 
 ```lua
 GetTimecycleModifierIndex(): integer
@@ -16,7 +16,7 @@ GetTimecycleModifierIndex(): integer
 
 ## Returns
 
-The index of the active timecycle visual modifier.
+The index of the active screen filter.
 
 ## Notes
 

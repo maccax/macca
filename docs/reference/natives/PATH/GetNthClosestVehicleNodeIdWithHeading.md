@@ -18,7 +18,7 @@ GetNthClosestVehicleNodeIdWithHeading(position: vector3, rank: integer, nodeFlag
 
 - `position` (vector3): World-space location as x, y and z in metres.
 - `rank` (integer): Rank of the candidate node in the proximity search.
-- `nodeFlags` (integer): Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
+- `nodeFlags` (integer): Bit mask selecting navigation options. The complete bit assignments are not confirmed yet.
 
 ## Returns
 

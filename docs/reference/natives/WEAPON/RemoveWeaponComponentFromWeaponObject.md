@@ -25,7 +25,7 @@ true when the game took the request.
 
 ## Notes
 
-Client only. Seen in game on 23/12/2026. The pieces last while the weapon is in hand: put away and drawn again, it has the pieces it was given with. To keep them, give them with the weapon (GiveWeaponToPed). The other players see them.
+Client only. Seen in game on 23/12/2026. The change lasts while the weapon is in hand: put away and drawn again, the weapon has the pieces it was given with (GiveWeaponToPed). The other players see the change.
 
 ## Example
 

@@ -16,7 +16,7 @@ Unnamed_13972(): uint32
 
 ## Returns
 
-- `result` (uint32): result
+- `result` (uint32): Not described yet.
 
 ## Notes
 

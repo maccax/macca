@@ -17,7 +17,7 @@ IsTextureDictionaryEntryReady(recordValue: int64, selector: integer): boolean
 ## Parameters
 
 - `recordValue` (int64): Long value used to locate the texture record.
-- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
+- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

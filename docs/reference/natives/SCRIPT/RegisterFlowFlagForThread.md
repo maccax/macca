@@ -20,7 +20,7 @@ RegisterFlowFlagForThread(record: bytes[24]): uint32
 
 ## Returns
 
-Multiple words of a caller-supplied record, validates its key and updates a registered entry on the matching path.
+What this number means is not known, and this call throws it away.
 
 ## Notes
 

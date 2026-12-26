@@ -16,7 +16,7 @@ Unnamed_14463(key: integer): boolean
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
 
 ## Returns
 

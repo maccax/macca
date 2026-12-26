@@ -18,8 +18,8 @@ SetEntityRotation(entity: Entity, rotation: vector3, rotationOrder: integer = 2,
 
 - `entity` (Entity): World entity to inspect or modify.
 - `rotation` (vector3): Euler angles in degrees. The z component is heading at rotation order 2.
-- `rotationOrder` (integer): Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index remains unconfirmed. Default is 2.
-- `checkDead` (boolean): Life-state check flag. true is the observed setting. Its exact effect is unconfirmed. Default is true.
+- `rotationOrder` (integer): Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index is not confirmed yet. Default is 2.
+- `checkDead` (boolean): Life-state check flag. true is the observed setting. Its exact effect is not confirmed yet. Default is true.
 
 ## Returns
 

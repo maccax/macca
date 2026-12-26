@@ -16,7 +16,7 @@ ChalIsGoalActive(challengeHash: Hash, goalKey: integer): boolean
 
 ## Parameters
 
-- `challengeHash` (Hash): Key identifying the challenge definition. Observed literals include 0x348D4BE2.
+- `challengeHash` (Hash): Key identifying the challenge definition. Seen in the game: 0x348D4BE2.
 - `goalKey` (integer): 32-bit goal selector within the challenge. An enumeration of valid goals is unavailable.
 
 ## Returns

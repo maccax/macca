@@ -17,7 +17,7 @@ RemoveParticleFxInRange(position: vector3, radius: number): void
 ## Parameters
 
 - `position` (vector3): World position in metres, in x, y, z order.
-- `radius` (number): Sphere or interaction radius in world metres. Use a nonnegative distance. Observed value 10.
+- `radius` (number): Sphere or interaction radius in world metres. Use a nonnegative distance. Seen in the game: 10.
 
 ## Returns
 

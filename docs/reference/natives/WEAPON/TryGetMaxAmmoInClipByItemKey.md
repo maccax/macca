@@ -20,8 +20,8 @@ TryGetMaxAmmoInClipByItemKey(itemKey: Hash): (boolean, integer)
 
 ## Returns
 
-- `result` (boolean): Receives a four-byte integer.
-- `result` (integer): Receives a four-byte integer.
+- `result` (boolean): True when the capacity was read.
+- `result` (integer): The capacity of the clip.
 
 ## Notes
 

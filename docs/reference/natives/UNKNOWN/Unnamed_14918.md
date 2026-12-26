@@ -17,7 +17,7 @@ Unnamed_14918(recordId: integer, bitIndex: integer): boolean
 ## Parameters
 
 - `recordId` (integer): Identifier used to locate the record.
-- `bitIndex` (integer): Zero-based index in the flag array. Use a known index for this record. Observed values: 2, 4.
+- `bitIndex` (integer): Zero-based index in the flag array. Use a known index for this record. Seen in the game: 2, 4.
 
 ## Returns
 

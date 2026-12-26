@@ -17,7 +17,7 @@ ExplodePedHead(ped: Ped, weaponHash: Hash): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `weaponHash` (Hash): Weapon identifier. For a stun query, zero is used without a specific weapon.
+- `weaponHash` (Hash): Name or hash of the weapon; 0: no weapon in particular.
 
 ## Returns
 

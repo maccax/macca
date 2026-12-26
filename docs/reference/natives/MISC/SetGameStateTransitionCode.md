@@ -16,7 +16,7 @@ SetGameStateTransitionCode(stateCode: integer): void
 
 ## Parameters
 
-- `stateCode` (integer): Code selecting a state. The full mapping is unresolved.
+- `stateCode` (integer): Code selecting a state. The full mapping is not known yet.
 
 ## Returns
 

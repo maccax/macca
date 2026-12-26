@@ -17,7 +17,7 @@ AnimpostfxSetStrength(stackHash: Hash, strength: number): void
 ## Parameters
 
 - `stackHash` (Hash): 32-bit identifier of the post-processing stack. Examples include 0xAFF9D39C, 0x96145F10, 0xD8B88C67, 0xBC36141C.
-- `strength` (number): Blend weight. Zero removes the contribution and 1 denotes full strength. The accepted interval is unconfirmed. Observed values 0, 0.25, 1.
+- `strength` (number): Blend weight. Zero removes the contribution and 1 denotes full strength. The accepted interval is not confirmed yet. Seen in the game: 0, 0.25, 1.
 
 ## Returns
 

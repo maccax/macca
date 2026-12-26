@@ -18,11 +18,11 @@ CreateLawDispatchResponseForCoords(playerPed: Ped, position: vector3, responseOp
 
 - `playerPed` (Ped): Current player character, normally PlayerPedId().
 - `position` (vector3): World-space position, in x, y, z order, in world units.
-- `responseOption` (integer): Response creation option passed with the position. Zero is attested. Its effect is unconfirmed.
-- `responseType` (integer): Dispatch response selector passed to creation. Its enumeration is unconfirmed.
+- `responseOption` (integer): Response creation option passed with the position. Zero is attested. Its effect is not confirmed yet.
+- `responseType` (integer): Dispatch response selector passed to creation. Its enumeration is not confirmed yet.
 - `combatProfile` (Hash): Name or key of the registered combat profile.
 - `incidentKey` (integer): Law incident lookup key for this player. Zero selects the current entry.
-- `extraResponse` (boolean): True enables an additional response update after creation. Its gameplay effect is unconfirmed.
+- `extraResponse` (boolean): True enables an additional response update after creation. Its gameplay effect is not confirmed yet.
 
 ## Returns
 

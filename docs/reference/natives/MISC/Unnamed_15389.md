@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15389
 
-Reads bit zero of a shared state byte. The gameplay condition represented by this bit is unresolved.
+Reads bit zero of a shared state byte. The gameplay condition represented by this bit is not known yet.
 
 ```lua
 Unnamed_15389(): boolean

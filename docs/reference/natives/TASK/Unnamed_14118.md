@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14118
 
-Processes a scenario request and returns a composite value whose public layout is unresolved.
+Processes a scenario request and returns a composite value whose public layout is not known yet.
 
 ```lua
 Unnamed_14118(request: pointer): unknown
@@ -20,7 +20,7 @@ Unnamed_14118(request: pointer): unknown
 
 ## Returns
 
-The return representation is unresolved.
+The return representation is not known yet.
 
 ## Notes
 

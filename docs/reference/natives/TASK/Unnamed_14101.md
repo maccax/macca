@@ -16,10 +16,10 @@ Unnamed_14101(arg1: bytes[16], arg2: pointer, arg3: number, arg4: integer): void
 
 ## Parameters
 
-- `arg1` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg2` (pointer): Caller-owned storage with the required layout and lifetime. Observed: 1.8.
-- `arg3` (number): Single-precision value. Its unit and bounds are unknown. Observed: 40000.
-- `arg4` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 1.
+- `arg1` (bytes[16]): Packed record. The field layout is not confirmed yet.
+- `arg2` (pointer): Caller-owned storage with the required layout and lifetime. Seen in the game: 1.8.
+- `arg3` (number): Single-precision value. Its unit and bounds are unknown. Seen in the game: 40000.
+- `arg4` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

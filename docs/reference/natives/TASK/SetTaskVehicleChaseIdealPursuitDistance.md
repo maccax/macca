@@ -17,7 +17,7 @@ SetTaskVehicleChaseIdealPursuitDistance(ped: Ped, distance: number): void
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `distance` (number): Distance requested by the operation, in metres. Observed values include 25.
+- `distance` (number): Distance requested by the operation, in metres. Seen in the game: 25.
 
 ## Returns
 

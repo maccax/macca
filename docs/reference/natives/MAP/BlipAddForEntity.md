@@ -16,12 +16,12 @@ BlipAddForEntity(styleHash: Hash, entity: Entity, groupHash: Hash = 0xEA2BE367, 
 
 ## Parameters
 
-- `styleHash` (Hash): Name key of a map marker style. Observed examples include 0xDB06A0D3, 0x811F9939, 0x977EADA5.
+- `styleHash` (Hash): Name key of a map marker style. Seen in the game: 0xDB06A0D3, 0x811F9939, 0x977EADA5.
 - `entity` (Entity): Live world entity whose state is queried or changed.
-- `groupHash` (Hash): Group key used to label or look up an entity's attached marker. Observed examples include 0xEA2BE367.
-- `markerOption` (integer): Additional integer passed when configuring an attached marker. Its meaning is unresolved. Observed examples include 0.
+- `groupHash` (Hash): Group key used to label or look up an entity's attached marker. Seen in the game: 0xEA2BE367.
+- `markerOption` (integer): Additional integer passed when configuring an attached marker. Its meaning is not known yet. Seen in the game: 0.
 - `attachmentData` (bytes[16]): 16-byte block stored with the marker. The individual fields are unknown.
-- `markerSwitch` (boolean): Switch forwarded to the marker or map operation. Its visual effect remains unconfirmed. Observed examples include true.
+- `markerSwitch` (boolean): Switch forwarded to the marker or map operation. Its visual effect is not confirmed yet. Seen in the game: true.
 
 ## Returns
 

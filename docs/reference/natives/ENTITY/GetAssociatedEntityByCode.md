@@ -18,11 +18,11 @@ GetAssociatedEntityByCode(entity: Entity, lookupCode: uint32, option: boolean = 
 
 - `entity` (Entity): World entity reference.
 - `lookupCode` (uint32): Key used in the lookup.
-- `option` (boolean): Switch that selects a processing path. Its gameplay meaning is unresolved.
+- `option` (boolean): Switch that selects a processing path. What it means in the game is not known yet.
 
 ## Returns
 
-The logical result type is unresolved.
+The real type of this result is not known yet.
 
 ## Notes
 

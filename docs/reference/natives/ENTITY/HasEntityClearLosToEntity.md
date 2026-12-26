@@ -18,8 +18,8 @@ HasEntityClearLosToEntity(source: Entity, target: Entity, losOptionA: boolean = 
 
 - `source` (Entity): Handle of the entity at the start of the sight line.
 - `target` (Entity): Handle of the target entity.
-- `losOptionA` (boolean): False adds filter bit 24 to the sight query. The affected obstruction class is unconfirmed. Observed values (1, 0).
-- `losOptionB` (boolean): True adds filter bit 29 to the sight query. The affected obstruction class is unconfirmed. Observed values (1, 0).
+- `losOptionA` (boolean): False adds filter bit 24 to the sight query. The affected obstruction class is not confirmed yet. Seen in the game: 1, 0.
+- `losOptionB` (boolean): True adds filter bit 29 to the sight query. The affected obstruction class is not confirmed yet. Seen in the game: 1, 0.
 
 ## Returns
 

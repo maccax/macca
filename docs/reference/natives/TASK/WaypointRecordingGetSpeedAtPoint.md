@@ -17,7 +17,7 @@ WaypointRecordingGetSpeedAtPoint(recordingId: integer, pointIndex: integer): num
 ## Parameters
 
 - `recordingId` (integer): 32-bit identifier for a waypoint recording. Use the same identifier for loading and playback.
-- `pointIndex` (integer): Index of a point in the supplied recording. Observed values include 1.
+- `pointIndex` (integer): Index of a point in the supplied recording. Seen in the game: 1.
 
 ## Returns
 

@@ -17,8 +17,8 @@ IsBoatGrounded(vehicle: Vehicle, probeTuning: number, depthTuning: number): bool
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `probeTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 0.
-- `depthTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include -1, 3.
+- `probeTuning` (number): Numeric tuning value for this action. Its unit and limits are not confirmed yet. Seen in the game: 0.
+- `depthTuning` (number): Numeric tuning value for this action. Its unit and limits are not confirmed yet. Seen in the game: -1, 3.
 
 ## Returns
 

@@ -17,7 +17,7 @@ SetEntityAsMissionEntity(entity: Entity, hostOption: boolean, takeOwnership: boo
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `hostOption` (boolean): Mission ownership option forwarded when an existing claim is reassigned. Its effect on each host type is unconfirmed. Observed values (1, 0).
+- `hostOption` (boolean): Mission ownership option forwarded when an existing claim is reassigned. Its effect on each host type is not confirmed yet. Seen in the game: 1, 0.
 - `takeOwnership` (boolean): Allows control to be transferred from a previous owner.
 
 ## Returns

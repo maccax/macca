@@ -21,7 +21,7 @@ RemoveWorldEventGroupCode(groupId: integer, code: integer): boolean
 
 ## Returns
 
-Boolean. Passes a record identifier and a copied 32-bit value to a registry operation and returns its condition.
+What this boolean says is not known yet.
 
 ## Notes
 

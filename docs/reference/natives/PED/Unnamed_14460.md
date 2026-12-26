@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14460
 
-Tests bit 4 in a component of the ped. An unresolved component yields false.
+Tests bit 4 in a component of the ped. A component that does not exist yields false.
 
 ```lua
 Unnamed_14460(ped: Ped): boolean

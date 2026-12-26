@@ -20,7 +20,7 @@ Unnamed_14322(entryCode: uint32): int64
 
 ## Returns
 
-- `valuesOut` (int64): valuesOut
+- `valuesOut` (int64): Not described yet.
 
 ## Notes
 

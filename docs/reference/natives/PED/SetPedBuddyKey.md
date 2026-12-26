@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedBuddyKey
 
-Sets a key in the ped's buddy entry. Its effect on behaviour is unconfirmed.
+Sets a key in the ped's buddy entry. Its effect on behaviour is not confirmed yet.
 
 ```lua
 SetPedBuddyKey(ped: Ped, buddyKey: Hash): void

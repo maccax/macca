@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14729
 
-Switches an option on a shared player-related component. Persistence is unconfirmed.
+Switches an option on a shared player-related component. Persistence is not confirmed yet.
 
 ```lua
 Unnamed_14729(enabled: boolean): void

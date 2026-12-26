@@ -8,7 +8,7 @@ confidence: strong
 
 # ReleaseEntityVisibilityTracking
 
-Cancels visibility tracking on a dynamic entity. An unresolved entity is ignored.
+Cancels visibility tracking on a dynamic entity. An entity that does not exist is ignored.
 
 ```lua
 ReleaseEntityVisibilityTracking(entity: Entity): void

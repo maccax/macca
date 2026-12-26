@@ -20,9 +20,9 @@ TaskStartScenarioInPlace2(ped: Ped, scenarioPoint: ScenarioPoint, scenarioData: 
 - `scenarioPoint` (ScenarioPoint): Opaque reference returned by a scenario-point lookup. Keep the complete reference.
 - `scenarioData` (record reference): Prepared data for this action, passed by reference. Its field layout is incomplete.
 - `durationMs` (integer): Duration of the requested state or action, in milliseconds.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 - `blend` (number): Blend setting for the transition. The scale depends on the task.
-- `optionB` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `optionB` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

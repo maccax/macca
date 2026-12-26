@@ -16,10 +16,10 @@ Unnamed_14511(firstValue: integer, secondValue: integer, thirdValue: integer, fo
 
 ## Parameters
 
-- `firstValue` (integer): 32-bit integer. Its domain is unconfirmed.
-- `secondValue` (integer): 32-bit integer. Its domain is unconfirmed.
-- `thirdValue` (integer): 32-bit integer. Its domain is unconfirmed.
-- `fourthValue` (integer): 32-bit integer. Its domain is unconfirmed.
+- `firstValue` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `secondValue` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `thirdValue` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `fourthValue` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

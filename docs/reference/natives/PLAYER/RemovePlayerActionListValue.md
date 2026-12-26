@@ -17,7 +17,7 @@ RemovePlayerActionListValue(actionId: uint32, value: int64): void
 ## Parameters
 
 - `actionId` (uint32): ID of an existing player action.
-- `value` (int64): Eight-byte input. Its encoding is unresolved.
+- `value` (int64): Eight-byte input. Its encoding is not known yet.
 
 ## Returns
 

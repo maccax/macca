@@ -18,8 +18,8 @@ HasEntityBeenDamagedByEntity(entity: Entity, damager: Entity, includeVehicle: bo
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
 - `damager` (Entity): Handle of the candidate damage source.
-- `includeVehicle` (boolean): Includes an additional damage-source check for a ped and its vehicle. Exact attribution depends on the source. Observed values (1).
-- `damageOption` (boolean): Second attribution switch. Its independent effect is unconfirmed. Observed values (1).
+- `includeVehicle` (boolean): Includes an additional damage-source check for a ped and its vehicle. Exact attribution depends on the source. Seen in the game: 1.
+- `damageOption` (boolean): Second attribution switch. Its independent effect is not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

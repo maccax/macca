@@ -16,8 +16,8 @@ Unnamed_14126(arg1: int64, arg2: integer, arg3: input buffer): boolean
 
 ## Parameters
 
-- `arg1` (int64): The purpose of this input is unresolved.
-- `arg2` (integer): The purpose of this input is unresolved.
+- `arg1` (int64): What it is for is not known yet.
+- `arg2` (integer): What it is for is not known yet.
 - `arg3` (input buffer): Readable storage supplied by the caller.
 
 ## Returns

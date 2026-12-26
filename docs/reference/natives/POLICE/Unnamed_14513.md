@@ -19,9 +19,9 @@ Unnamed_14513(ped: Ped, incidentId: uint32, selector: integer, firstOption: bool
 - `ped` (Ped): Current ped handle.
 - `incidentId` (uint32): Incident identifier. A low half of 65535 selects the default result.
 - `selector` (integer): Selects a variant or field for this operation.
-- `firstOption` (boolean): Switch accepting false or true. Its individual effect is unresolved.
-- `secondOption` (boolean): Switch accepting false or true. Its individual effect is unresolved.
-- `thirdOption` (boolean): Switch accepting false or true. Its individual effect is unresolved.
+- `firstOption` (boolean): Switch accepting false or true. What it does on its own is not known yet.
+- `secondOption` (boolean): Switch accepting false or true. What it does on its own is not known yet.
+- `thirdOption` (boolean): Switch accepting false or true. What it does on its own is not known yet.
 
 ## Returns
 

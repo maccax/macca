@@ -21,7 +21,7 @@ RequestObjectCreation(modelId: Model, placement: bytes[16], firstOption: boolean
 - `firstOption` (boolean): First creation option.
 - `secondOption` (boolean): Second creation option.
 - `thirdOption` (boolean): Additional creation option.
-- `mode` (integer): Processing mode, exact meaning unconfirmed.
+- `mode` (integer): Processing mode, exact meaning not confirmed yet.
 - `context` (int64): Valid asynchronous task context.
 - `taskToken` (uint32): Task callback token.
 

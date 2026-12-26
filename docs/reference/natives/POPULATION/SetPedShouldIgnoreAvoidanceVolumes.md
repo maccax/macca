@@ -17,7 +17,7 @@ SetPedShouldIgnoreAvoidanceVolumes(ped: Ped, avoidanceMode: integer): void
 ## Parameters
 
 - `ped` (Ped): Character whose state or task is being inspected or changed.
-- `avoidanceMode` (integer): Mode 0, 1 or 2. The effect of each mode is unconfirmed.
+- `avoidanceMode` (integer): Mode 0, 1 or 2. The effect of each mode is not confirmed yet.
 
 ## Returns
 

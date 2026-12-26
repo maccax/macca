@@ -17,10 +17,10 @@ AddBloodPoolsForPedWithParams(ped: Ped, poolA: number, poolB: number, poolC: num
 ## Parameters
 
 - `ped` (Ped): Live ped handle.
-- `poolA` (number): First scalar in the pool appearance record. Its physical unit is unconfirmed.
-- `poolB` (number): Second scalar in the pool appearance record. Its physical unit is unconfirmed.
-- `poolC` (number): Third scalar in the pool appearance record. Its physical unit is unconfirmed.
-- `surfaceHash` (Hash): Optional appearance identifier. Zero selects the built-in default 0x6686685C. Its precise asset class is unconfirmed.
+- `poolA` (number): First scalar in the pool appearance record. Its physical unit is not confirmed yet.
+- `poolB` (number): Second scalar in the pool appearance record. Its physical unit is not confirmed yet.
+- `poolC` (number): Third scalar in the pool appearance record. Its physical unit is not confirmed yet.
+- `surfaceHash` (Hash): Optional appearance identifier. Zero selects the built-in default 0x6686685C. Its precise asset class is not confirmed yet.
 
 ## Returns
 

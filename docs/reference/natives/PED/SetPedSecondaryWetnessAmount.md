@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedSecondaryWetnessAmount
 
-Sets a secondary wetness component. Its separate visual effect is unconfirmed.
+Sets a secondary wetness component. Its separate visual effect is not confirmed yet.
 
 ```lua
 SetPedSecondaryWetnessAmount(ped: Ped, wetness: number): void

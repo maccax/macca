@@ -17,7 +17,7 @@ SetVehicleSteerBias(vehicle: Vehicle, steeringBias: number): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `steeringBias` (number): Signed steering correction. Its full range is unconfirmed.
+- `steeringBias` (number): Signed steering correction. Its full range is not confirmed yet.
 
 ## Returns
 

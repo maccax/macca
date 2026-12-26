@@ -17,7 +17,7 @@ IsSphereVisible(position: vector3, radius: number): boolean
 ## Parameters
 
 - `position` (vector3): World position in metres, in x, y, z order.
-- `radius` (number): Sphere or interaction radius in world metres. Use a nonnegative distance. Observed values 0.5, 5, 10, 20.
+- `radius` (number): Sphere or interaction radius in world metres. Use a nonnegative distance. Seen in the game: 0.5, 5, 10, 20.
 
 ## Returns
 

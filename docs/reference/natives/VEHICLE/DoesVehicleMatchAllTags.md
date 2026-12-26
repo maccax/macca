@@ -17,7 +17,7 @@ DoesVehicleMatchAllTags(vehicle: Vehicle, tags: script reference): boolean
 ## Parameters
 
 - `vehicle` (Vehicle): Current vehicle handle.
-- `tags` (script reference): Memory layout or ownership is unresolved.
+- `tags` (script reference): Memory layout or ownership is not known yet.
 
 ## Returns
 

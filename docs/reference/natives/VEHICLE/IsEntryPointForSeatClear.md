@@ -18,8 +18,8 @@ IsEntryPointForSeatClear(ped: Ped, vehicle: Vehicle, seatIndex: integer, checkSi
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `seatIndex` (integer): Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model. Observed values include -1.
-- `checkSide` (boolean): Side check option. Its exact effect is unconfirmed.
+- `seatIndex` (integer): Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model. Seen in the game: -1.
+- `checkSide` (boolean): Side check option. Its exact effect is not confirmed yet.
 - `onEnter` (boolean): Likely selects the entry check.
 
 ## Returns

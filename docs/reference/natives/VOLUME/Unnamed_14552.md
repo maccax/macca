@@ -16,7 +16,7 @@ Unnamed_14552(volume: integer): void
 
 ## Parameters
 
-- `volume` (integer): 32-bit integer. Its domain is unconfirmed.
+- `volume` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

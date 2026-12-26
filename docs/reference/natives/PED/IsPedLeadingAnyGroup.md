@@ -17,7 +17,7 @@ IsPedLeadingAnyGroup(ped: Ped, groupOption: boolean = false): boolean
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `groupOption` (boolean): Additional group switch. The effect of each state is unresolved.
+- `groupOption` (boolean): Additional group switch. What each state does is not known yet.
 
 ## Returns
 

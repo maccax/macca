@@ -19,8 +19,8 @@ UiPromptSetMashManualMode(prompt: integer, increasePerPress: number, decaySpeed:
 - `prompt` (integer): Prompt handle returned by UiPromptRegisterBegin.
 - `increasePerPress` (number): Manual progress setting stored as the per-press gain coefficient.
 - `decaySpeed` (number): Manual progress decay coefficient. Its sign is inverted internally.
-- `growthSpeed` (number): Progress growth speed while pressed in manual mode. The time base is unconfirmed.
-- `initialProgress` (number): Initial progress setting copied to the current and initial progress fields. Its range is unconfirmed.
+- `growthSpeed` (number): Progress growth speed while pressed in manual mode. The time base is not confirmed yet.
+- `initialProgress` (number): Initial progress setting copied to the current and initial progress fields. Its range is not confirmed yet.
 
 ## Returns
 

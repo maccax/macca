@@ -18,7 +18,7 @@ AbsolvePedByFaction(ped: Ped, factionHash: Hash, enabled: boolean): void
 
 - `ped` (Ped): Ped to act on or inspect. Use a current world ped handle.
 - `factionHash` (Hash): Faction name or hash. Use "law" for the police.
-- `enabled` (boolean): Pardon switch for the faction. Both states are used. Persistence is unconfirmed.
+- `enabled` (boolean): Pardon switch for the faction. Both states are used. Persistence is not confirmed yet.
 
 ## Returns
 

@@ -22,10 +22,10 @@ TaskGoToCoordAnyMeansExtraParams(ped: Ped, destination: vector3, moveBlendRatio:
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
 - `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
 - `range` (number): Range setting for this task. Special negative values may be task-specific.
-- `approachDistance` (number): Distance setting for the final approach. Its switching condition is unconfirmed.
-- `routeTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
-- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
-- `extraTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
+- `approachDistance` (number): Distance setting for the final approach. Its switching condition is not confirmed yet.
+- `routeTuning` (number): Numeric tuning value for this action. Its unit and limits are not confirmed yet.
+- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
+- `extraTuning` (number): Numeric tuning value for this action. Its unit and limits are not confirmed yet.
 
 ## Returns
 

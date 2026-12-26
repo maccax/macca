@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_13992
 
-Sends a 64-bit resource identifier to a handler with a fixed zero option. Resource lifetime is unresolved.
+Sends a 64-bit resource identifier to a handler with a fixed zero option. Resource lifetime is not known yet.
 
 ```lua
 Unnamed_13992(arg1: int64): void
@@ -16,7 +16,7 @@ Unnamed_13992(arg1: int64): void
 
 ## Parameters
 
-- `arg1` (int64): 64-bit value in position 1. Its exact role is unresolved.
+- `arg1` (int64): 64-bit value in position 1. What exactly it is for is not known yet.
 
 ## Returns
 

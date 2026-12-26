@@ -17,7 +17,7 @@ SetObjectTargettable(object: Object, targetable: boolean): void
 ## Parameters
 
 - `object` (Object): Handle of the world object. Fragment operations require a destructible object.
-- `targetable` (boolean): True allows targeting. False clears that targetable state. Observed values (1).
+- `targetable` (boolean): True allows targeting. False clears that targetable state. Seen in the game: 1.
 
 ## Returns
 

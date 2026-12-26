@@ -19,7 +19,7 @@ GetClosestVehicle(position: vector3, radius: number, modelId: Model, searchFlags
 - `position` (vector3): World position in x, y, z order.
 - `radius` (number): Radius of the relevant area in metres.
 - `modelId` (Model): Model name, or its hash (GetHashKey).
-- `searchFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed.
+- `searchFlags` (uint32): Option bits for this operation. The effect of each bit is not confirmed yet.
 
 ## Returns
 
@@ -27,7 +27,7 @@ The vehicle found by the search, or an empty reference.
 
 ## Notes
 
-Client only. Model 0 means any model. Seen in game: searchFlags 2 finds a parked, empty car, and 70 one with a driver too; 0 finds nothing. The other bits remain unconfirmed.
+Client only. Model 0 means any model. Seen in game: searchFlags 2 finds a parked, empty car, and 70 one with a driver too; 0 finds nothing. The other bits are not confirmed yet.
 
 ## Example
 

@@ -17,9 +17,9 @@ IsPedInAnyVehicle(ped: Ped, includeTargetA: boolean = false, includeTargetB: boo
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `includeTargetA` (boolean): If no vehicle is occupied, also check the primary transport target. This branch takes precedence over the secondary lookup. Observed values include false, true. Default is false.
-- `includeTargetB` (boolean): If no vehicle is occupied and the first switch is off, check a secondary transport target. The corresponding task states are unresolved. Observed values include false, true. Default is false.
-- `invertFilter` (boolean): Reverses the filter applied by the target lookup. Its effect during entry or exit remains unconfirmed. Observed values include false, true. Default is false.
+- `includeTargetA` (boolean): If no vehicle is occupied, also check the primary transport target. This branch takes precedence over the secondary lookup. Seen in the game: false, true. Default is false.
+- `includeTargetB` (boolean): If no vehicle is occupied and the first switch is off, check a secondary transport target. The corresponding task states are not known yet. Seen in the game: false, true. Default is false.
+- `invertFilter` (boolean): Reverses the filter applied by the target lookup. Its effect during entry or exit is not confirmed yet. Seen in the game: false, true. Default is false.
 
 ## Returns
 

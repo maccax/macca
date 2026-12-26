@@ -16,12 +16,12 @@ Unnamed_14610(arg1: integer, arg2: integer, flag3: boolean, arg4: number, arg5: 
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
-- `arg2` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
-- `flag3` (boolean): Boolean in position 3. Its exact role is unresolved.
-- `arg4` (number): Single-precision number in position 4. Its exact role is unresolved. Unit unconfirmed.
-- `arg5` (integer): Signed 32-bit integer in position 5. Its exact role is unresolved.
-- `flag6` (boolean): Boolean in position 6. Its exact role is unresolved.
+- `arg1` (integer): Signed 32-bit integer in position 1. What exactly it is for is not known yet.
+- `arg2` (integer): Signed 32-bit integer in position 2. What exactly it is for is not known yet.
+- `flag3` (boolean): Boolean in position 3. What exactly it is for is not known yet.
+- `arg4` (number): Single-precision number in position 4. What exactly it is for is not known yet. Unit not confirmed yet.
+- `arg5` (integer): Signed 32-bit integer in position 5. What exactly it is for is not known yet.
+- `flag6` (boolean): Boolean in position 6. What exactly it is for is not known yet.
 
 ## Returns
 

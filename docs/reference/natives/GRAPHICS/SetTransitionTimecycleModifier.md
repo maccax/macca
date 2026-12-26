@@ -8,7 +8,7 @@ confidence: strong
 
 # SetTransitionTimecycleModifier
 
-Starts a transition to a named timecycle modifier.
+Starts a transition to a screen filter (a "timecycle modifier"), by its name.
 
 ```lua
 SetTransitionTimecycleModifier(modifierHash: Hash, transitionTime: number): void
@@ -16,8 +16,8 @@ SetTransitionTimecycleModifier(modifierHash: Hash, transitionTime: number): void
 
 ## Parameters
 
-- `modifierHash` (Hash): 32-bit name hash of the target timecycle modifier.
-- `transitionTime` (number): Positive blend interval. The game divides its strength by this value. The time unit is unconfirmed.
+- `modifierHash` (Hash): 32-bit name hash of the filter.
+- `transitionTime` (number): Positive blend interval. The game divides its strength by this value. The time unit is not confirmed yet.
 
 ## Returns
 

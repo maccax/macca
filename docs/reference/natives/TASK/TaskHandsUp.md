@@ -19,8 +19,8 @@ TaskHandsUp(ped: Ped, durationMs: integer, targetPed: Ped, mode: integer, option
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `durationMs` (integer): Duration of the requested state or action, in milliseconds.
 - `targetPed` (Ped): Other character serving as the target.
-- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
-- `optionA` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
+- `optionA` (integer): Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
 
 ## Returns
 

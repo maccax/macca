@@ -8,7 +8,7 @@ confidence: strong
 
 # RequestVolumeChannelById
 
-Registers a volume-related request for a channel from 0 to 24 and returns its identifier.
+Registers a request for a volume, on a channel from 0 to 24, and returns the identifier of the request.
 
 ```lua
 RequestVolumeChannelById(volumeId: integer, channel: uint32, enabled: boolean): uint32

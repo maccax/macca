@@ -16,9 +16,9 @@ Unnamed_14151(mode: integer, context: int64, taskToken: integer): int64
 
 ## Parameters
 
-- `mode` (integer): Selects the execution mode. The complete enumeration is unresolved. Observed values: 0.
-- `context` (int64): 64-bit word. Its role or range is unresolved.
-- `taskToken` (integer): Token for the task type in the active script program. Observed values: 0x8000002E.
+- `mode` (integer): Selects the execution mode. The complete list is not known yet. Seen in the game: 0.
+- `context` (int64): 64-bit word. Its role or range is not known yet.
+- `taskToken` (integer): Token for the task type in the active script program. Seen in the game: 0x8000002E.
 
 ## Returns
 

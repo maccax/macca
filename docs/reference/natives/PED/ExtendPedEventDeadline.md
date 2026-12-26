@@ -18,7 +18,7 @@ ExtendPedEventDeadline(ped: Ped, bank: integer, delay: integer): void
 
 - `ped` (Ped): Current ped handle.
 - `bank` (integer): Existing series number. Only the low byte is read.
-- `delay` (integer): Positive delay added to the current counter. Unit unconfirmed.
+- `delay` (integer): Positive delay added to the current counter. Unit not confirmed yet.
 
 ## Returns
 

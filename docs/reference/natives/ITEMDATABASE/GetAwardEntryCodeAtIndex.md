@@ -18,7 +18,7 @@ GetAwardEntryCodeAtIndex(awardKey: Hash, index: integer, option: integer = 0): i
 
 - `awardKey` (Hash): Award definition key.
 - `index` (integer): Zero-based item entry index. Negative values and indices greater than or equal to the count fail the lookup.
-- `option` (integer): Selects an option of the operation. Signed 32-bit input. Its valid application range is unresolved.
+- `option` (integer): Selects an option of the operation. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 

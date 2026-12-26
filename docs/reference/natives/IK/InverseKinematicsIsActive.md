@@ -17,7 +17,7 @@ InverseKinematicsIsActive(ped: Ped, queryChannel: integer): boolean
 ## Parameters
 
 - `ped` (Ped): Character whose state or task is being inspected or changed.
-- `queryChannel` (integer): IK group selector, 0-6. Each selects one or two internal solvers. Limb names are unconfirmed.
+- `queryChannel` (integer): IK group selector, 0-6. Each selects one or two internal solvers. Limb names are not confirmed yet.
 
 ## Returns
 

@@ -17,7 +17,7 @@ BlipAddStyle(blip: integer, styleHash: Hash): boolean
 ## Parameters
 
 - `blip` (integer): Handle of a map marker, as returned when a marker is created.
-- `styleHash` (Hash): Name key of a map marker style. Observed examples include 0xBDB63CD4, 0x754DAF0A.
+- `styleHash` (Hash): Name key of a map marker style. Seen in the game: 0xBDB63CD4, 0x754DAF0A.
 
 ## Returns
 

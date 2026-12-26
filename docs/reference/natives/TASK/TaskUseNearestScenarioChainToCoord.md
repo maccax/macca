@@ -20,9 +20,9 @@ TaskUseNearestScenarioChainToCoord(ped: Ped, position: vector3, radius: number, 
 - `position` (vector3): World position in x, y, z order.
 - `radius` (number): Radius of the relevant area in metres.
 - `durationMs` (integer): Duration of the requested state or action, in milliseconds.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `optionB` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `optionC` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+- `optionB` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+- `optionC` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

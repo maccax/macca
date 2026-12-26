@@ -19,7 +19,7 @@ TaskWanderInVolumeShape(ped: Ped, shapeId: integer, wanderTuning: number, pauseT
 - `ped` (Ped): Current ped handle.
 - `shapeId` (integer): Shape ID accepted by the closest point query.
 - `wanderTuning` (number): First wander setting, unit unknown.
-- `pauseTuning` (number): Second wander setting, effect on pauses unconfirmed.
+- `pauseTuning` (number): Second wander setting, effect on pauses not confirmed yet.
 - `useScenarioWrapper` (boolean): True to include the shared scenario handling.
 
 ## Returns

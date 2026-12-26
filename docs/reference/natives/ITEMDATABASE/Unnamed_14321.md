@@ -18,7 +18,7 @@ Unnamed_14321(itemCode: uint32, selector: internal reference, option: integer): 
 
 - `itemCode` (uint32): Code selecting an item definition.
 - `selector` (internal reference): Code selecting an entry, mode or field.
-- `option` (integer): Switch that selects a processing path. Its gameplay meaning is unresolved. Observed literals include 0.
+- `option` (integer): Switch that selects a processing path. What it means in the game is not known yet. Seen in the game: 0.
 
 ## Returns
 

@@ -18,7 +18,7 @@ Unnamed_14230(entity: Entity, entryCode: uint32, data: bytes[16]): void
 
 - `entity` (Entity): World entity reference.
 - `entryCode` (uint32): Key of the entry in the selected collection.
-- `data` (bytes[16]): Payload supplied by the caller. Its complete field layout is unresolved.
+- `data` (bytes[16]): Payload supplied by the caller. Its complete field layout is not known yet.
 
 ## Returns
 

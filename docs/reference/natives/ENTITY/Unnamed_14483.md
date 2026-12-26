@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14483
 
-Finds a component of the entity and requests an update on that component. The visible effect is unresolved.
+Finds a component of the entity and requests an update on that component. The visible effect is not known yet.
 
 ```lua
 Unnamed_14483(entity: Entity): void

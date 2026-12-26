@@ -17,7 +17,7 @@ SetVolumeRotation(volume: integer, rotation: vector3): boolean
 ## Parameters
 
 - `volume` (integer): Handle of a world volume, as returned by a volume creation call.
-- `rotation` (vector3): Rotation about the three local axes, in degrees. The axis order is unconfirmed.
+- `rotation` (vector3): Rotation about the three local axes, in degrees. The axis order is not confirmed yet.
 
 ## Returns
 

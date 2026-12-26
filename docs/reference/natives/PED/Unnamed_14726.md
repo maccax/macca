@@ -18,7 +18,7 @@ Unnamed_14726(firstPed: Entity, secondPed: Entity, mode: integer): boolean
 
 - `firstPed` (Entity): First ped in the pair being tested.
 - `secondPed` (Entity): Second ped in the pair being tested.
-- `mode` (integer): Selects the execution mode. The complete enumeration is unresolved. Observed values: 2, 1, 3.
+- `mode` (integer): Selects the execution mode. The complete list is not known yet. Seen in the game: 2, 1, 3.
 
 ## Returns
 

@@ -17,9 +17,9 @@ TaskGuardCurrentPosition(ped: Ped, radius: number = 0, guardTuning: number = 3, 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `radius` (number): Radius of the relevant area in metres. Observed values include 0.
-- `guardTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 3.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `radius` (number): Radius of the relevant area in metres. Seen in the game: 0.
+- `guardTuning` (number): Numeric tuning value for this action. Its unit and limits are not confirmed yet. Seen in the game: 3.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

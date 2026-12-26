@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Opened with the menu sounds on 18/12/2026; PlaySound prepares the sound itself.
+Client only. It can be called since 18/12/2026, with the menu sounds; PlaySound prepares the sound itself.
 
 ## Example
 

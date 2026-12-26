@@ -16,10 +16,10 @@ Unnamed_13996(data: bytes[16], optionA: boolean, value: integer, optionB: boolea
 
 ## Parameters
 
-- `data` (bytes[16]): Payload supplied by the caller. Its complete field layout is unresolved.
-- `optionA` (boolean): First switch. Its gameplay effect is unresolved.
-- `value` (integer): Value supplied to the operation. Its domain is unresolved.
-- `optionB` (boolean): Second switch. Its gameplay effect is unresolved.
+- `data` (bytes[16]): Payload supplied by the caller. Its complete field layout is not known yet.
+- `optionA` (boolean): First switch. What it changes in the game is not known yet.
+- `value` (integer): Value supplied to the operation. Which values are valid is not known yet.
+- `optionB` (boolean): Second switch. What it changes in the game is not known yet.
 
 ## Returns
 

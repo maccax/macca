@@ -16,8 +16,8 @@ Unnamed_13700(key: integer, value: integer): void
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `value` (integer): 32-bit integer. The valid domain is unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
+- `value` (integer): 32-bit integer. Which values are valid is not known yet.
 
 ## Returns
 

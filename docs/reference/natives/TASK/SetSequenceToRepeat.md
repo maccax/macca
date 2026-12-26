@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Requires the owning script VM and access to VM calls. The current open sequence accepts four modes, encoded in the low two bits. Their individual repeat behaviours are unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Requires the owning script VM and access to VM calls. The current open sequence accepts four modes, encoded in the low two bits. Their individual repeat behaviours are not confirmed yet. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

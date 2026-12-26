@@ -18,7 +18,7 @@ ExplodeVehicle(vehicle: Vehicle, useDefaultAttribution: boolean = true, ownerEnt
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
 - `useDefaultAttribution` (boolean): When false, allows the supplied owner to be considered.
-- `ownerEntity` (Entity): Entity supplied for attribution. The attribution rules are unconfirmed.
+- `ownerEntity` (Entity): Entity supplied for attribution. The attribution rules are not confirmed yet.
 
 ## Returns
 

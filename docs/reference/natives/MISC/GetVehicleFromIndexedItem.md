@@ -20,7 +20,7 @@ GetVehicleFromIndexedItem(item: integer): Entity
 
 ## Returns
 
-A world entity handle for the indexed item, or a null reference when unresolved.
+A world entity handle for the indexed item, or a null reference when there is none.
 
 ## Notes
 

@@ -16,8 +16,8 @@ Unnamed_14076(flagIndex: uint32, enabled: boolean): void
 
 ## Parameters
 
-- `flagIndex` (uint32): Zero-based bit index from 0 to 6. Larger unsigned values are ignored. Observed values (3, 5).
-- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
+- `flagIndex` (uint32): Zero-based bit index from 0 to 6. Larger unsigned values are ignored. Seen in the game: 3, 5.
+- `enabled` (boolean): Switch passed to the operation. Seen in the game: 0, 1.
 
 ## Returns
 

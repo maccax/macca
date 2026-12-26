@@ -20,8 +20,8 @@ Unnamed_13611(entryId: integer): (int64, integer)
 
 ## Returns
 
-- `firstResult` (int64): firstResult
-- `secondResult` (integer): secondResult
+- `firstResult` (int64): Not described yet.
+- `secondResult` (integer): Not described yet.
 
 ## Notes
 

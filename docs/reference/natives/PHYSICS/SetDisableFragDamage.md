@@ -17,7 +17,7 @@ SetDisableFragDamage(object: Object, disabled: boolean): void
 ## Parameters
 
 - `object` (Object): Handle of the world object. Fragment operations require a destructible object.
-- `disabled` (boolean): True suppresses the behaviour. False lifts the restriction. Observed values (1).
+- `disabled` (boolean): True suppresses the behaviour. False lifts the restriction. Seen in the game: 1.
 
 ## Returns
 

@@ -17,7 +17,7 @@ SetTotalPedDamageFromAi(ped: Ped, damage: number): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `damage` (number): Damage amount associated with this operation. The scale is unconfirmed. Observed values include 1.
+- `damage` (number): Damage amount associated with this operation. The scale is not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

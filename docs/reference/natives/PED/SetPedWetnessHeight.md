@@ -17,7 +17,7 @@ SetPedWetnessHeight(ped: Ped, height: number): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `height` (number): Height of the wetness boundary. The origin of this measurement is unconfirmed. Observed values include 1.
+- `height` (number): Height of the wetness boundary. The origin of this measurement is not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

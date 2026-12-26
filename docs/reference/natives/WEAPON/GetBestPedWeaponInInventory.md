@@ -18,7 +18,7 @@ GetBestPedWeaponInInventory(ped: Ped, ignoreEmptyAmmo: boolean, selectionMode: b
 
 - `ped` (Ped): Character whose equipment or state is being inspected or changed.
 - `ignoreEmptyAmmo` (boolean): True allows candidates with an empty ammunition reserve to pass the ammunition check. false applies the check for weapons using limited ammunition.
-- `selectionMode` (boolean): Selects inventory search mode 1 when true and mode 2 when false. Its effect on the search order is unconfirmed.
+- `selectionMode` (boolean): Selects inventory search mode 1 when true and mode 2 when false. Its effect on the search order is not confirmed yet.
 
 ## Returns
 

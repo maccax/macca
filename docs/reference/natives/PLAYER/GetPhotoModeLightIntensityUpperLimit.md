@@ -20,4 +20,4 @@ GetPhotoModeLightIntensityUpperLimit(presetIndex: uint32): number
 
 ## Returns
 
-Single-precision result. Units are unresolved.
+Single-precision result. Units are not known yet.

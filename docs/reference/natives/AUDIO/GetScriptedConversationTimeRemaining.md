@@ -8,7 +8,7 @@ confidence: strong
 
 # GetScriptedConversationTimeRemaining
 
-Estimates the time left to the last line. Returns zero when unavailable. Units are unconfirmed.
+Estimates the time left to the last line. Returns zero when unavailable. Units are not confirmed yet.
 
 ```lua
 GetScriptedConversationTimeRemaining(conversation: Hash): integer
@@ -20,7 +20,7 @@ GetScriptedConversationTimeRemaining(conversation: Hash): integer
 
 ## Returns
 
-Estimates the time left to the last line. Returns zero when unavailable. Units are unconfirmed.
+Estimates the time left to the last line. Returns zero when unavailable. Units are not confirmed yet.
 
 ## Notes
 

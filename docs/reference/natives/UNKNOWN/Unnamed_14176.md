@@ -16,13 +16,13 @@ Unnamed_14176(key: integer, output: int64): (boolean, int64)
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
 - `output` (int64): Managed collection reference to initialize before the lookup.
 
 ## Returns
 
-- `result` (boolean): result
-- `output` (int64): output
+- `result` (boolean): Not described yet.
+- `output` (int64): Not described yet.
 
 ## Notes
 

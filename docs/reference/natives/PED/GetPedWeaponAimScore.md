@@ -18,12 +18,12 @@ GetPedWeaponAimScore(ped: Ped, entity: Entity, position: vector3, checkState: bo
 
 - `ped` (Ped): Ped whose component is accessed.
 - `entity` (Entity): Entity to resolve.
-- `position` (vector3): Three components. Their coordinate system and units are unconfirmed.
-- `checkState` (boolean): Boolean switch. Its effect is unconfirmed.
+- `position` (vector3): Three components. Their coordinate system and units are not confirmed yet.
+- `checkState` (boolean): Boolean switch. Its effect is not confirmed yet.
 
 ## Returns
 
-Single-precision number. Its unit is unconfirmed.
+Single-precision number. Its unit is not confirmed yet.
 
 ## Notes
 

@@ -17,8 +17,8 @@ DetachEntity(entity: Entity, dynamic: boolean, collisionEnabled: boolean = true)
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `dynamic` (boolean): True requests dynamic behaviour. False clears it. Observed values (0, 1).
-- `collisionEnabled` (boolean): True enables collision handling. False disables it. Observed values (1).
+- `dynamic` (boolean): True requests dynamic behaviour. False clears it. Seen in the game: 0, 1.
+- `collisionEnabled` (boolean): True enables collision handling. False disables it. Seen in the game: 1.
 
 ## Returns
 

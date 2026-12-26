@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Another resource that asked for it keeps it. Macca gives it back when your resource stops.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Another resource that asked for it keeps it. Macca releases what you got from it when your resource stops.
 
 ## Example
 

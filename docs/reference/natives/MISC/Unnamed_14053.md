@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14053
 
-Returns a tagged record carrying type 4. Its Lua representation is unresolved.
+Returns a tagged record carrying type 4. Its Lua representation is not known yet.
 
 ```lua
 Unnamed_14053(entryId: integer): unknown
@@ -20,6 +20,6 @@ Unnamed_14053(entryId: integer): unknown
 
 ## Returns
 
-The return representation is unresolved.
+The return representation is not known yet.
 
 Nobody knows its real name yet: `Unnamed_14053` is a placeholder. An idea? Open an issue.

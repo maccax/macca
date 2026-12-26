@@ -17,7 +17,7 @@ SetPerscharSchedule(characterHash: Hash, scheduleHash: Hash): void
 ## Parameters
 
 - `characterHash` (Hash): Identity of a persistent-character definition. GetPerscharInfoHash reads it from a record.
-- `scheduleHash` (Hash): Identifier of the schedule to assign. Observed values include 0x00000000.
+- `scheduleHash` (Hash): Identifier of the schedule to assign. Seen in the game: 0x00000000.
 
 ## Returns
 

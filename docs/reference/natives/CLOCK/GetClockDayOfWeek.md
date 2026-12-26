@@ -20,7 +20,7 @@ The weekday index on the game calendar.
 
 ## Notes
 
-Client only. The correspondence between indices and weekday names is unconfirmed.
+Client only. The correspondence between indices and weekday names is not confirmed yet.
 
 ## Example
 

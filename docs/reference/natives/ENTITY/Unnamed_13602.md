@@ -17,9 +17,9 @@ Unnamed_13602(entity: Entity, optionA: boolean, optionB: boolean, optionC: boole
 ## Parameters
 
 - `entity` (Entity): World entity reference.
-- `optionA` (boolean): First switch. Its gameplay effect is unresolved.
-- `optionB` (boolean): Second switch. Its gameplay effect is unresolved.
-- `optionC` (boolean): Third switch. Its gameplay effect is unresolved.
+- `optionA` (boolean): First switch. What it changes in the game is not known yet.
+- `optionB` (boolean): Second switch. What it changes in the game is not known yet.
+- `optionC` (boolean): Third switch. What it changes in the game is not known yet.
 
 ## Returns
 

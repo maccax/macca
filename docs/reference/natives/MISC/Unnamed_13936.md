@@ -17,8 +17,8 @@ Unnamed_13936(modelId: Model, first: bytes[16], second: bytes[16]): int64
 ## Parameters
 
 - `modelId` (Model): Model name, or its hash (GetHashKey).
-- `first` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
-- `second` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
+- `first` (bytes[16]): Inline 16-byte record. How it is laid out inside is not known yet.
+- `second` (bytes[16]): Inline 16-byte record. How it is laid out inside is not known yet.
 
 ## Returns
 

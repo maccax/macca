@@ -18,7 +18,7 @@ SetVehicleAutomaticallyAttaches(vehicle: Vehicle, enabled: boolean, attachOption
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
 - `enabled` (boolean): Enables the behaviour described here. Accepts true or false.
-- `attachOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `attachOption` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

@@ -17,7 +17,7 @@ SetCarriablePickupLight(carriable: Entity, enabled: boolean): void
 ## Parameters
 
 - `carriable` (Entity): Handle of an entity that supports carrying.
-- `enabled` (boolean): True enables the behaviour described here. False clears it. Observed values (0, 1).
+- `enabled` (boolean): True enables the behaviour described here. False clears it. Seen in the game: 0, 1.
 
 ## Returns
 

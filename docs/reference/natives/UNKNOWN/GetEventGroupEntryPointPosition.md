@@ -8,7 +8,7 @@ confidence: verified
 
 # GetEventGroupEntryPointPosition
 
-Returns the selected group entry point position, falling back to its stored position or a zero vector.
+Returns the position of the chosen point of a group entry, or else the position stored in that entry, or else a zero vector.
 
 ```lua
 GetEventGroupEntryPointPosition(entryKey: integer, pointIndex: integer): vector3

@@ -17,8 +17,8 @@ Unnamed_15303(ped: Ped, selector: integer, enabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Ped whose component is accessed.
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0.
+- `selector` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `enabled` (boolean): Selects the state to apply, true or false. Seen in the game: 0.
 
 ## Returns
 

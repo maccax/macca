@@ -17,7 +17,7 @@ IsPedRunningMobilePhoneTask(ped: Ped, phoneFilter: boolean = false): boolean
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `phoneFilter` (boolean): Additional task filter. false is observed. The distinction made by true remains unconfirmed. Observed values include false.
+- `phoneFilter` (boolean): Additional task filter. false is observed. The distinction made by true is not confirmed yet. Seen in the game: false.
 
 ## Returns
 

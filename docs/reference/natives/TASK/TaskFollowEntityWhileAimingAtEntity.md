@@ -20,7 +20,7 @@ TaskFollowEntityWhileAimingAtEntity(ped: Ped, follow: Entity, aimAt: Entity, sho
 - `follow` (Entity): Entity to follow.
 - `aimAt` (Entity): Entity to aim at.
 - `shoot` (boolean): Likely allows firing while aiming. Check with a dummy.
-- `duration` (integer): Positive duration or -1 for special handling. Unit unconfirmed.
+- `duration` (integer): Positive duration or -1 for special handling. Unit not confirmed yet.
 - `targetRadius` (number): Requested distance from the target.
 - `moveBlendRatio` (number): Requested movement blend ratio.
 - `flags` (uint32): Movement flags. Start with zero.

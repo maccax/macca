@@ -16,8 +16,8 @@ Unnamed_13805(arg1: integer, arg2: int64, arg3: output buffer): boolean
 
 ## Parameters
 
-- `arg1` (integer): The purpose of this input is unresolved.
-- `arg2` (int64): The purpose of this input is unresolved.
+- `arg1` (integer): What it is for is not known yet.
+- `arg2` (int64): What it is for is not known yet.
 - `arg3` (output buffer): Writable caller-owned arg3 storage.
 
 ## Returns

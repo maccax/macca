@@ -16,8 +16,8 @@ Unnamed_13859(descriptor: bytes[16], mode: integer): void
 
 ## Parameters
 
-- `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is unresolved.
-- `mode` (integer): Selects the execution mode. The complete enumeration is unresolved. Observed values: 1.
+- `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is not known yet.
+- `mode` (integer): Selects the execution mode. The complete list is not known yet. Seen in the game: 1.
 
 ## Returns
 

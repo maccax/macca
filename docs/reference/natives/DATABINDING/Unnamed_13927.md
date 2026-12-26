@@ -20,8 +20,8 @@ Unnamed_13927(recordId: integer): (int64, boolean)
 
 ## Returns
 
-- `result` (int64): result
-- `found` (boolean): found
+- `result` (int64): Not described yet.
+- `found` (boolean): Not described yet.
 
 ## Notes
 

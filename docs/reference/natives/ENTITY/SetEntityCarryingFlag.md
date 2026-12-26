@@ -17,8 +17,8 @@ SetEntityCarryingFlag(entity: Entity, carryMask: int64, enabled: boolean): void
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `carryMask` (int64): Bitmask of carrying flags. Bits 0 through 60 participate. Meanings of individual bits are unconfirmed. Observed values (8, 131072, 0x8008159E, 0x80081596).
-- `enabled` (boolean): True enables the behaviour described here. False clears it. Observed values (1, 0).
+- `carryMask` (int64): Bitmask of carrying flags. Bits 0 through 60 participate. Meanings of individual bits are not confirmed yet. Seen in the game: 8, 131072, 0x8008159E, 0x80081596.
+- `enabled` (boolean): True enables the behaviour described here. False clears it. Seen in the game: 1, 0.
 
 ## Returns
 

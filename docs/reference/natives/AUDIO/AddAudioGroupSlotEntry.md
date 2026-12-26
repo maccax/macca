@@ -18,7 +18,7 @@ AddAudioGroupSlotEntry(audioGroup: bytes[16], entry: int64, slot: uint32): void
 
 - `audioGroup` (bytes[16]): Live 16-byte audio group handle.
 - `entry` (int64): Managed reference to the entry to add.
-- `slot` (uint32): Group index from 0 to 3 and below the current count.
+- `slot` (uint32): Index of the member in the group, from 0 to 3, below the number of members.
 
 ## Returns
 

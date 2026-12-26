@@ -19,12 +19,12 @@ TaskVehicleMissionCoorsTarget(ped: Ped, vehicle: Vehicle, destination: vector3, 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
 - `destination` (vector3): World position to reach, in x, y, z order.
-- `missionType` (integer): Numeric selector for the vehicle mission. Observed values include 4, 33.
-- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+- `missionType` (integer): Numeric selector for the vehicle mission. Seen in the game: 4, 33.
+- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
 - `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
-- `radius` (number): Radius of the relevant area in metres. Observed values include 5.
-- `approachDistance` (number): Distance setting for the final approach. Its switching condition is unconfirmed. Observed values include 15, 20.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `radius` (number): Radius of the relevant area in metres. Seen in the game: 5.
+- `approachDistance` (number): Distance setting for the final approach. Its switching condition is not confirmed yet. Seen in the game: 15, 20.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13651
 
-Tests a classification flag on a weapon definition. An unresolved weapon gives false. The category represented by the flag is unknown.
+Tests a classification flag on a weapon definition. A weapon that does not exist gives false. The category represented by the flag is unknown.
 
 ```lua
 Unnamed_13651(weaponHash: Hash): boolean

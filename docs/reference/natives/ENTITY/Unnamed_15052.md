@@ -21,8 +21,8 @@ Unnamed_15052(entity: Entity, recordKey: int64): (boolean, int64)
 
 ## Returns
 
-- `result` (boolean): result
-- `record` (int64): record
+- `result` (boolean): Not described yet.
+- `record` (int64): Not described yet.
 
 ## Notes
 

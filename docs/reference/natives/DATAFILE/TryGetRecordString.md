@@ -16,10 +16,10 @@ TryGetRecordString(recordId: uint32, fieldKey: uint32, stringOutput: output poin
 
 ## Parameters
 
-- `recordId` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
-- `fieldKey` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
+- `recordId` (uint32): Unsigned 32-bit value. Its domain is not confirmed yet.
+- `fieldKey` (uint32): Unsigned 32-bit value. Its domain is not confirmed yet.
 - `stringOutput` (output pointer): Writable caller-owned storage. Its layout must match the operation.
-- `selector` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
+- `selector` (uint32): Unsigned 32-bit value. Its domain is not confirmed yet.
 
 ## Returns
 

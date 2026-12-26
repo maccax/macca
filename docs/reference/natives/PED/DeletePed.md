@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 19/12/2026. DeleteEntity does the same for all three. The number no longer works afterwards.
+Client only. Seen in game on 19/12/2026. DeleteEntity does the same for a ped, a vehicle or an object. The number no longer works afterwards.
 
 ## Example
 

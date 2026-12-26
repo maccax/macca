@@ -17,7 +17,7 @@ SetEntityTargetingOptions(entity: Entity, enabled: boolean, flags: uint32): void
 ## Parameters
 
 - `entity` (Entity): Entity to resolve.
-- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
+- `enabled` (boolean): Switch passed to the operation, exact effect not confirmed yet.
 - `flags` (uint32): Targeting mask, bits two through five select additional processing.
 
 ## Returns

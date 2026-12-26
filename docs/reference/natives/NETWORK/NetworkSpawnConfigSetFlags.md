@@ -16,7 +16,7 @@ NetworkSpawnConfigSetFlags(spawnFlags: uint32): void
 
 ## Parameters
 
-- `spawnFlags` (uint32): Spawn configuration bit mask. Only the low eight bits are stored. Individual flags are unconfirmed.
+- `spawnFlags` (uint32): Spawn configuration bit mask. Only the low eight bits are stored. Individual flags are not confirmed yet.
 
 ## Returns
 

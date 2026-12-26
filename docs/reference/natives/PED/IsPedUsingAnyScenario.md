@@ -17,7 +17,7 @@ IsPedUsingAnyScenario(ped: Ped, includeSecondary: boolean): boolean
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `includeSecondary` (boolean): true also accepts the secondary scenario state. false requires the primary state. Observed values include false, true.
+- `includeSecondary` (boolean): true also accepts the secondary scenario state. false requires the primary state. Seen in the game: false, true.
 
 ## Returns
 

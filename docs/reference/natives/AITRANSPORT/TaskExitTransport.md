@@ -16,7 +16,7 @@ TaskExitTransport(exitRequest: transport request input): void
 
 ## Parameters
 
-- `exitRequest` (transport request input): Prepared transport task description with the ped and transport references. Its complete layout is unconfirmed.
+- `exitRequest` (transport request input): Prepared transport task description with the ped and transport references. Its complete layout is not confirmed yet.
 
 ## Returns
 

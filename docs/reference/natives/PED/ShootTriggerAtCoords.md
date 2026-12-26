@@ -18,10 +18,10 @@ ShootTriggerAtCoords(ped: Ped, position: vector3, triggerOption: boolean, trigge
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `position` (vector3): World coordinates of the point, in metres.
-- `triggerOption` (boolean): Additional trigger switch. The effect of each state is unresolved.
-- `triggerValue` (number): Additional trigger value parameter. Its interpretation and accepted range remain unconfirmed.
-- `triggerMode` (integer): Additional trigger mode parameter. Its interpretation and accepted range remain unconfirmed.
-- `triggerScale` (number): Additional trigger scale parameter. Its interpretation and accepted range remain unconfirmed.
+- `triggerOption` (boolean): Additional trigger switch. What each state does is not known yet.
+- `triggerValue` (number): Additional trigger value parameter. Its interpretation and accepted range are not confirmed yet.
+- `triggerMode` (integer): Additional trigger mode parameter. Its interpretation and accepted range are not confirmed yet.
+- `triggerScale` (number): Additional trigger scale parameter. Its interpretation and accepted range are not confirmed yet.
 
 ## Returns
 

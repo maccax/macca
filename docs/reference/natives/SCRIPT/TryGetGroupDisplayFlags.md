@@ -21,8 +21,8 @@ TryGetGroupDisplayFlags(recordKey: uint32, flags: bytes[8]): (boolean, bytes[8])
 
 ## Returns
 
-- `result` (boolean): result
-- `flags` (bytes[8]): flags
+- `result` (boolean): Not described yet.
+- `flags` (bytes[8]): Not described yet.
 
 ## Notes
 

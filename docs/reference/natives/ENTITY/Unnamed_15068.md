@@ -17,7 +17,7 @@ Unnamed_15068(entity: Entity, selector: integer): void
 ## Parameters
 
 - `entity` (Entity): Entity to resolve.
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed.
+- `selector` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

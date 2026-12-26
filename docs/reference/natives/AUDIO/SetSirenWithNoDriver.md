@@ -17,7 +17,7 @@ SetSirenWithNoDriver(vehicle: Vehicle, enabled: boolean): void
 ## Parameters
 
 - `vehicle` (Vehicle): Handle of the vehicle whose audio behavior is affected.
-- `enabled` (boolean): True enables the named behavior. False disables it. Observed examples include false, true.
+- `enabled` (boolean): True enables the named behavior. False disables it. Seen in the game: false, true.
 
 ## Returns
 

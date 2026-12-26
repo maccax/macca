@@ -17,9 +17,9 @@ WaypointPlaybackResume(ped: Ped, optionA: boolean, waypointIndex: integer, optio
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 - `waypointIndex` (integer): The point to resume from, starting at 0; -1: the current one.
-- `optionC` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+- `optionC` (integer): Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
 
 ## Returns
 

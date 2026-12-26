@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_15156
 
-Builds a context-dependent record using a source and a descriptor. Returns a 64-bit value, with zero on a failure path. Ownership of the result is unresolved.
+Builds a context-dependent record using a source and a descriptor. Returns a 64-bit value, with zero on a failure path. Ownership of the result is not known yet.
 
 ```lua
 Unnamed_15156(contextId: integer, source: input pointer, mode: integer, descriptor: input pointer): int64
@@ -16,10 +16,10 @@ Unnamed_15156(contextId: integer, source: input pointer, mode: integer, descript
 
 ## Parameters
 
-- `contextId` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
-- `source` (input pointer): Caller-owned input storage in position 2. Its exact role is unresolved.
-- `mode` (integer): Processing mode. The full mapping is unconfirmed.
-- `descriptor` (input pointer): Data supplied by the caller. Its layout must be established. The observed memory access extends at least 8 bytes from the base. Observed values (0).
+- `contextId` (integer): Signed 32-bit integer in position 1. What exactly it is for is not known yet.
+- `source` (input pointer): Caller-owned input storage in position 2. What exactly it is for is not known yet.
+- `mode` (integer): Processing mode. The full mapping is not confirmed yet.
+- `descriptor` (input pointer): Data supplied by the caller. Its layout must be established. The observed memory access extends at least 8 bytes from the base. Seen in the game: 0.
 
 ## Returns
 

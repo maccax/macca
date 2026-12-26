@@ -8,7 +8,7 @@ confidence: strong
 
 # GetVehicleNodeClass
 
-Reads the class of a road node. The meaning of each class is unconfirmed.
+Reads the class of a road node. The meaning of each class is not confirmed yet.
 
 ```lua
 GetVehicleNodeClass(nodeId: integer): (boolean, uint32)
@@ -21,7 +21,7 @@ GetVehicleNodeClass(nodeId: integer): (boolean, uint32)
 ## Returns
 
 - `found` (boolean): True when the game found it.
-- `nodeClass` (uint32): The class of the node, whose meaning is unconfirmed.
+- `nodeClass` (uint32): The class of the node, whose meaning is not confirmed yet.
 
 ## Notes
 

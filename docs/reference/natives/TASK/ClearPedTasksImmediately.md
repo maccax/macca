@@ -17,8 +17,8 @@ ClearPedTasksImmediately(ped: Ped, clearOption: boolean = false, immediateOption
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `clearOption` (boolean): Enables an additional cancellation path. The subset of behaviours affected is unconfirmed. Accepts true or false.
-- `immediateOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `clearOption` (boolean): Enables an additional cancellation path. The subset of behaviours affected is not confirmed yet. Accepts true or false.
+- `immediateOption` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

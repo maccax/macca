@@ -17,7 +17,7 @@ Unnamed_15060(ped: Ped, enabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+- `enabled` (boolean): Switch passed to the operation. Seen in the game: 1, 0.
 
 ## Returns
 

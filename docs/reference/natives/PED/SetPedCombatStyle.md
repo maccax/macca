@@ -18,8 +18,8 @@ SetPedCombatStyle(ped: Ped, styleHash: Hash, styleSlot: integer = 1, duration: n
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `styleHash` (Hash): One of the three of the game, by its number: 0x33938905, 0x51EBA42F or 0x93E7E443. None has a known name.
-- `styleSlot` (integer): Selector for the combat style. The slot meanings remain unconfirmed. Observed values include 1.
-- `duration` (number): Duration in seconds, converted to milliseconds. Nonpositive values give a zero timer. Observed values include -1.
+- `styleSlot` (integer): Selector for the combat style. The slot meanings are not confirmed yet. Seen in the game: 1.
+- `duration` (number): Duration in seconds, converted to milliseconds. Nonpositive values give a zero timer. Seen in the game: -1.
 
 ## Returns
 

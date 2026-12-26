@@ -17,7 +17,7 @@ GetItemInteractionEntityFromPed(ped: Ped, slotIndex: integer): Entity
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `slotIndex` (integer): Interaction slot to query on the ped. Observed values include 0.
+- `slotIndex` (integer): Interaction slot to query on the ped. Seen in the game: 0.
 
 ## Returns
 

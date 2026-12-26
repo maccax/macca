@@ -25,7 +25,7 @@ SubmitPlayerActionForEntityWithDescriptorGroup(player: uint32, target: Entity, a
 - `secondaryPoint` (vector3): Preferred secondary point. Use zero for the related entity or the primary target.
 - `relatedEntity` (Entity): Related entity or null handle.
 - `actionChannel` (integer): Selection key. Zero chooses the default key.
-- `actionScalar` (number): Floating-point action parameter. Its role is unconfirmed.
+- `actionScalar` (number): Floating-point action parameter. Its role is not confirmed yet.
 - `trackingOffset` (vector3): Offset for a tracked target. Zero targets the entity directly.
 
 ## Returns

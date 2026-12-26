@@ -17,7 +17,7 @@ SetWorldEventRegistrationMode(recordId: uint32, mode: integer): void
 ## Parameters
 
 - `recordId` (uint32): Valid world event instance ID.
-- `mode` (integer): Processing mode, exact meaning unconfirmed.
+- `mode` (integer): Processing mode, exact meaning not confirmed yet.
 
 ## Returns
 

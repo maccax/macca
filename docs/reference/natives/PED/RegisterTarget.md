@@ -18,7 +18,7 @@ RegisterTarget(ped: Ped, targetPed: Ped, targetOption: boolean = false): void
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `targetPed` (Ped): Other ped involved in the operation.
-- `targetOption` (boolean): Additional target switch. The effect of each state is unresolved. Observed values include false.
+- `targetOption` (boolean): Additional target switch. What each state does is not known yet. Seen in the game: false.
 
 ## Returns
 

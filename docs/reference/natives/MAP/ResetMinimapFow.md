@@ -16,7 +16,7 @@ ResetMinimapFow(layerHash: Hash): void
 
 ## Parameters
 
-- `layerHash` (Hash): Name key selecting a minimap exploration layer. Observed examples include 0x36548962.
+- `layerHash` (Hash): Name key selecting a minimap exploration layer. Seen in the game: 0x36548962.
 
 ## Returns
 

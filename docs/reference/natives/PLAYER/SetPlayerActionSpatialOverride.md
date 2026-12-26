@@ -8,7 +8,7 @@ confidence: probable
 
 # SetPlayerActionSpatialOverride
 
-Sets a spatial parameter for the action in the chosen scope. The exact component is unconfirmed.
+Sets a spatial parameter for the action in the chosen scope. The exact component is not confirmed yet.
 
 ```lua
 SetPlayerActionSpatialOverride(actionScope: bytes[48], spatialData: bytes[16]): void
@@ -17,7 +17,7 @@ SetPlayerActionSpatialOverride(actionScope: bytes[48], spatialData: bytes[16]): 
 ## Parameters
 
 - `actionScope` (bytes[48]): Full action scope with context and a nonzero key.
-- `spatialData` (bytes[16]): Full spatial block, meaning of the fourth word unconfirmed.
+- `spatialData` (bytes[16]): Full spatial block, meaning of the fourth word not confirmed yet.
 
 ## Returns
 

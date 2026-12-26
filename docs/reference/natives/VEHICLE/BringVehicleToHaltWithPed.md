@@ -22,7 +22,7 @@ BringVehicleToHaltWithPed(vehicle: Vehicle, ped: Ped, distance: number, duration
 - `durationMs` (integer): Positive duration in milliseconds. The special value -1 is accepted.
 - `controlVertical` (boolean): Likely controls vertical motion.
 - `haltOption` (boolean): Unconfirmed braking option.
-- `timing` (integer): Timing value no greater than duration. Unit unconfirmed.
+- `timing` (integer): Timing value no greater than duration. Unit not confirmed yet.
 
 ## Returns
 

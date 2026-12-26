@@ -20,8 +20,8 @@ TaskGoToCoordAnyMeans(ped: Ped, destination: vector3, moveBlendRatio: number, ve
 - `destination` (vector3): World position to reach, in x, y, z order.
 - `moveBlendRatio` (number): How fast on foot: 1.0 walks, 3.0 runs.
 - `vehicle` (Vehicle): The car to take. 0: the ped picks one itself, if it finds any.
-- `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Observed values include 1065091.
-- `range` (number): Range setting for this task. Special negative values may be task-specific. Observed values include -1.
+- `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Seen in the game: 1065091.
+- `range` (number): Range setting for this task. Special negative values may be task-specific. Seen in the game: -1.
 
 ## Returns
 

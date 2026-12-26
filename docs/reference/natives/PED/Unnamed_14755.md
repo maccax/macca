@@ -17,7 +17,7 @@ Unnamed_14755(ped: Ped, enabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Ped affected by the command.
-- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
+- `enabled` (boolean): Switch passed to the operation, exact effect not confirmed yet.
 
 ## Returns
 

@@ -16,8 +16,8 @@ Unnamed_14173(arg1: bytes[16], arg2: number): void
 
 ## Parameters
 
-- `arg1` (bytes[16]): Opaque by-value data in position 1. Its exact role is unresolved.
-- `arg2` (number): Single-precision number in position 2. Its exact role is unresolved. Unit unconfirmed.
+- `arg1` (bytes[16]): Opaque by-value data in position 1. What exactly it is for is not known yet.
+- `arg2` (number): Single-precision number in position 2. What exactly it is for is not known yet. Unit not confirmed yet.
 
 ## Returns
 

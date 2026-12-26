@@ -17,8 +17,8 @@ Unnamed_14991(position: vector3, filterKey: Hash, output: script reference): voi
 ## Parameters
 
 - `position` (vector3): Position used by the operation in x, y, z order.
-- `filterKey` (Hash): Key used when filtering collection members. Observed values: 0x8D920BBE, 0xBC6892D8, 0xFF7121C9, 2139859980.
-- `output` (script reference): Caller-owned writable output. Its complete layout is unresolved.
+- `filterKey` (Hash): Key used when filtering collection members. Seen in the game: 0x8D920BBE, 0xBC6892D8, 0xFF7121C9, 2139859980.
+- `output` (script reference): Caller-owned writable output. Its complete layout is not known yet.
 
 ## Returns
 

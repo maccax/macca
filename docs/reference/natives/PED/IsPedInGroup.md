@@ -17,7 +17,7 @@ IsPedInGroup(ped: Ped, groupOption: boolean = false): boolean
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `groupOption` (boolean): true includes an alternative membership lookup when the primary group lookup fails. Observed values include false.
+- `groupOption` (boolean): true includes an alternative membership lookup when the primary group lookup fails. Seen in the game: false.
 
 ## Returns
 

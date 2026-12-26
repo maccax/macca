@@ -17,7 +17,7 @@ SetPedDamageCleanliness(ped: Ped, cleanliness: integer): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `cleanliness` (integer): Damage cleanliness classification from 0 to 3 inclusive. The class labels remain unresolved.
+- `cleanliness` (integer): Damage cleanliness classification from 0 to 3 inclusive. The class labels are not known yet.
 
 ## Returns
 

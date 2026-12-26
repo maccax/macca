@@ -18,8 +18,8 @@ HasBulletImpactedInArea(center: vector3, radius: number, filterA: boolean, filte
 
 - `center` (vector3): World-space location as x, y and z in metres.
 - `radius` (number): Search or effect radius in metres, measured from the center.
-- `filterA` (boolean): Independent filtering switch at this position. Its selection rule is unconfirmed.
-- `filterB` (boolean): Independent filtering switch at this position. Its selection rule is unconfirmed.
+- `filterA` (boolean): Independent filtering switch at this position. Its selection rule is not confirmed yet.
+- `filterB` (boolean): Independent filtering switch at this position. Its selection rule is not confirmed yet.
 
 ## Returns
 

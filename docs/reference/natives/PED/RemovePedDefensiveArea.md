@@ -17,7 +17,7 @@ RemovePedDefensiveArea(ped: Ped, areaOption: boolean = false): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `areaOption` (boolean): Additional area switch. The effect of each state is unresolved.
+- `areaOption` (boolean): Additional area switch. What each state does is not known yet.
 
 ## Returns
 

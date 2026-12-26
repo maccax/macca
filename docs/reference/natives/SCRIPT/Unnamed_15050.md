@@ -17,7 +17,7 @@ Unnamed_15050(recordId: uint32, value: integer): void
 ## Parameters
 
 - `recordId` (uint32): Identifier of the record to resolve.
-- `value` (integer): Value supplied to the operation. Its domain is unresolved.
+- `value` (integer): Value supplied to the operation. Which values are valid is not known yet.
 
 ## Returns
 

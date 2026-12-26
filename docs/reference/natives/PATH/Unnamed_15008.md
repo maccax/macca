@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15008
 
-Reads a shared integer in the route-related group. Its gameplay meaning is unconfirmed.
+Reads a shared integer in the route-related group. Its gameplay meaning is not confirmed yet.
 
 ```lua
 Unnamed_15008(): integer

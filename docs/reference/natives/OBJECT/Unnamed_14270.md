@@ -18,7 +18,7 @@ Unnamed_14270(doorId: int64, amount: number, enabled: boolean, option: uint32): 
 
 - `doorId` (int64): Long door identifier obtained with GetDoorIdFromHash.
 - `amount` (number): Value clamped between zero and one before storage.
-- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
+- `enabled` (boolean): Switch passed to the operation, exact effect not confirmed yet.
 - `option` (uint32): Additional one-byte option, zero observed.
 
 ## Returns

@@ -16,9 +16,9 @@ StopAllScriptedConversations(finishLine: boolean, stopOption2: boolean = false, 
 
 ## Parameters
 
-- `finishLine` (boolean): Candidate switch for waiting until the current line ends. Timing requires confirmation. Observed examples include true, false.
-- `stopOption2` (boolean): Playback stop switch. Its individual effect is unresolved. Observed examples include false.
-- `stopOption3` (boolean): Playback stop switch. Its individual effect is unresolved. Observed examples include false.
+- `finishLine` (boolean): Candidate switch for waiting until the current line ends. Timing requires confirmation. Seen in the game: true, false.
+- `stopOption2` (boolean): Playback stop switch. What it does on its own is not known yet. Seen in the game: false.
+- `stopOption3` (boolean): Playback stop switch. What it does on its own is not known yet. Seen in the game: false.
 
 ## Returns
 

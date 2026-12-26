@@ -8,7 +8,7 @@ confidence: probable
 
 # StartPlayerTeleportSwitch
 
-Starts a player switch with teleportation using a prepared transition request.
+Starts a change of character with teleportation, from a prepared transition request.
 
 ```lua
 StartPlayerTeleportSwitch(settings: address[64]): void

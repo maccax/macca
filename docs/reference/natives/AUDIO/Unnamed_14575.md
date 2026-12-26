@@ -21,8 +21,8 @@ Unnamed_14575(groupKey: integer, entryKey: integer): (boolean, integer)
 
 ## Returns
 
-- `result` (boolean): result
-- `result` (integer): result
+- `result` (boolean): Not described yet.
+- `result` (integer): Not described yet.
 
 ## Notes
 

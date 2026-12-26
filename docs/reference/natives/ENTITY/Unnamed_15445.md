@@ -17,7 +17,7 @@ Unnamed_15445(entity: Entity, entryKey: uint32): boolean
 ## Parameters
 
 - `entity` (Entity): World entity to resolve.
-- `entryKey` (uint32): Lookup key of the entry. Unsigned integer input. Its valid application range is unresolved.
+- `entryKey` (uint32): Lookup key of the entry. Unsigned integer input. Which values are valid is not known yet.
 
 ## Returns
 

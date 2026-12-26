@@ -16,12 +16,12 @@ Unnamed_15097(selector: integer): (boolean, integer)
 
 ## Parameters
 
-- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
+- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Which values are valid is not known yet.
 
 ## Returns
 
-- `result` (boolean): result
-- `value` (integer): value
+- `result` (boolean): Not described yet.
+- `value` (integer): Not described yet.
 
 ## Notes
 

@@ -16,8 +16,8 @@ Unnamed_15198(recordKey: integer, reference: bytes[16], firstOption: boolean, se
 
 ## Parameters
 
-- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
-- `reference` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
+- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Which values are valid is not known yet.
+- `reference` (bytes[16]): Inline 16-byte record. How it is laid out inside is not known yet.
 - `firstOption` (boolean): Switch accepting true or false.
 - `secondOption` (boolean): Switch accepting true or false.
 - `thirdOption` (boolean): Switch accepting true or false.

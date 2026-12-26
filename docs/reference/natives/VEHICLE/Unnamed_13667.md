@@ -17,8 +17,8 @@ Unnamed_13667(vehicle: Vehicle, selector: integer, enabled: boolean): boolean
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle whose component is accessed.
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed.
-- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
+- `selector` (integer): 32-bit integer. Its domain is not confirmed yet.
+- `enabled` (boolean): Switch passed to the operation, exact effect not confirmed yet.
 
 ## Returns
 

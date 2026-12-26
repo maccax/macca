@@ -17,8 +17,8 @@ AddModelToEventMonitor(modelId: Model, firstFlag: boolean, secondFlag: boolean):
 ## Parameters
 
 - `modelId` (Model): Model name, or its hash (GetHashKey).
-- `firstFlag` (boolean): First monitor flag. Its effect is unresolved.
-- `secondFlag` (boolean): Second monitor flag. Its effect is unresolved.
+- `firstFlag` (boolean): First monitor flag. What it does is not known yet.
+- `secondFlag` (boolean): Second monitor flag. What it does is not known yet.
 
 ## Returns
 

@@ -17,7 +17,7 @@ SetPedCanHeadIk(ped: Ped, enabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Observed values include true.
+- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Seen in the game: true.
 
 ## Returns
 

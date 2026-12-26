@@ -19,7 +19,7 @@ GetMatchingPedTrackerCategories(ped: Ped, target: Entity, mask: int64, testOptio
 - `ped` (Ped): Ped whose reaction, profile or event history is used.
 - `target` (Entity): Second ped in the test.
 - `mask` (int64): Candidate categories in the low 51 bits.
-- `testOption` (boolean): Option passed to each category test. Its gameplay meaning is unresolved.
+- `testOption` (boolean): Option passed to each category test. What it means in the game is not known yet.
 
 ## Returns
 

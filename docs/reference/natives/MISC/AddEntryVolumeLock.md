@@ -8,7 +8,7 @@ confidence: strong
 
 # AddEntryVolumeLock
 
-Processes a request record after a volume lock is granted. The exact change is unconfirmed.
+Processes a request record after a volume lock is granted. The exact change is not confirmed yet.
 
 ```lua
 AddEntryVolumeLock(request: bytes[80]): boolean

@@ -16,14 +16,14 @@ Unnamed_14878(key: integer): (boolean, int64, int64, int64)
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
 
 ## Returns
 
-- `result` (boolean): result
-- `firstOutput` (int64): firstOutput
-- `secondOutput` (int64): secondOutput
-- `difference` (int64): difference
+- `result` (boolean): Not described yet.
+- `firstOutput` (int64): Not described yet.
+- `secondOutput` (int64): Not described yet.
+- `difference` (int64): Not described yet.
 
 ## Notes
 

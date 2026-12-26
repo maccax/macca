@@ -17,7 +17,7 @@ Unnamed_14928(vehicle: Vehicle, doorIndex: integer): boolean
 ## Parameters
 
 - `vehicle` (Vehicle): Current vehicle handle.
-- `doorIndex` (integer): Door index on the supplied vehicle. Observed values: 1, 3.
+- `doorIndex` (integer): Door index on the supplied vehicle. Seen in the game: 1, 3.
 
 ## Returns
 

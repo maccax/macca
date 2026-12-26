@@ -16,8 +16,8 @@ Unnamed_13802(threadId: integer, value: uint32): void
 
 ## Parameters
 
-- `threadId` (integer): 32-bit integer. The valid domain is unresolved.
-- `value` (uint32): Unsigned 32-bit value. Observed values: 10, 0, 1.
+- `threadId` (integer): 32-bit integer. Which values are valid is not known yet.
+- `value` (uint32): Unsigned 32-bit value. Seen in the game: 10, 0, 1.
 
 ## Returns
 

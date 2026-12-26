@@ -19,7 +19,7 @@ StopEntityAnim(entity: Entity, animDict: Hash, clip: Hash, blendValue: number): 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
 - `animDict` (Hash): First animation key, likely the dictionary.
 - `clip` (Hash): Second animation key, likely the clip.
-- `blendValue` (number): Nonnegative values request a blend setting before stopping. The time scale is unconfirmed.
+- `blendValue` (number): Nonnegative values request a blend setting before stopping. The time scale is not confirmed yet.
 
 ## Returns
 

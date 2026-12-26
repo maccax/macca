@@ -20,11 +20,11 @@ TaskLeadAndConverse(leader: Entity, targetPed: Ped, movementData: bytes[128], en
 - `targetPed` (Ped): Other ped taking part in the conversation.
 - `movementData` (bytes[128]): 128-byte structure containing an entity reference. Its layout is only partially known.
 - `enabled` (boolean): True requests the enabled state and false the disabled state.
-- `firstValue` (number): Single-precision value. Units and limits are unresolved.
-- `secondValue` (number): Single-precision value. Units and limits are unresolved.
-- `thirdValue` (number): Single-precision value. Units and limits are unresolved.
-- `fourthValue` (number): Single-precision value. Units and limits are unresolved.
-- `fifthValue` (number): Single-precision value. Units and limits are unresolved.
+- `firstValue` (number): Single-precision value. Units and limits are not known yet.
+- `secondValue` (number): Single-precision value. Units and limits are not known yet.
+- `thirdValue` (number): Single-precision value. Units and limits are not known yet.
+- `fourthValue` (number): Single-precision value. Units and limits are not known yet.
+- `fifthValue` (number): Single-precision value. Units and limits are not known yet.
 
 ## Returns
 

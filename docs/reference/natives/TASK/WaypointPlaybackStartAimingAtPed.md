@@ -18,8 +18,8 @@ WaypointPlaybackStartAimingAtPed(ped: Ped, targetPed: Ped, aimOption: boolean, a
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `targetPed` (Ped): Other character serving as the target.
-- `aimOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `aimTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
+- `aimOption` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+- `aimTuning` (number): Numeric tuning value for this action. Its unit and limits are not confirmed yet.
 
 ## Returns
 

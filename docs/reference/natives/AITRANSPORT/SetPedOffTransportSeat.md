@@ -17,7 +17,7 @@ SetPedOffTransportSeat(ped: Ped, detachMode: integer): void
 ## Parameters
 
 - `ped` (Ped): Character whose state or task is being inspected or changed.
-- `detachMode` (integer): Seat removal option passed to the movement system. The domain is unconfirmed.
+- `detachMode` (integer): Seat removal option passed to the movement system. The domain is not confirmed yet.
 
 ## Returns
 

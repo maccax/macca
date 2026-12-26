@@ -17,7 +17,7 @@ GetPedBoneCoords(ped: Ped, boneId: integer, offset: vector3): vector3
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `boneId` (integer): Skeleton bone identifier. GetPedBoneIndex resolves this identifier for a given skeleton. Observed values include 21030.
+- `boneId` (integer): Skeleton bone identifier. GetPedBoneIndex resolves this identifier for a given skeleton. Seen in the game: 21030.
 - `offset` (vector3): Translation in the local frame, in metres.
 
 ## Returns

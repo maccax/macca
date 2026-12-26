@@ -21,7 +21,7 @@ GetVehicleTags(vehicle: Vehicle, tags: int64): int64
 
 ## Returns
 
-- `tags` (int64): tags
+- `tags` (int64): Not described yet.
 
 ## Notes
 

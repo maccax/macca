@@ -18,7 +18,7 @@ Unnamed_14821(inputValue: managed value, componentHandle: int64, entryIndex: int
 
 - `inputValue` (managed value): Value supplied by the script VM.
 - `componentHandle` (int64): Component handle whose generation is validated before use.
-- `entryIndex` (integer): Index of the entry within the selected collection. Observed literals include 0.
+- `entryIndex` (integer): Index of the entry within the selected collection. Seen in the game: 0.
 - `typeDescriptor` (bytes[16]): Descriptor used to validate the type of the selected component.
 - `recordOut` (output buffer): Writable caller-owned record storage.
 

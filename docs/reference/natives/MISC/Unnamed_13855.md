@@ -16,7 +16,7 @@ Unnamed_13855(counter: integer): void
 
 ## Parameters
 
-- `counter` (integer): 32-bit integer. Its domain is unconfirmed.
+- `counter` (integer): 32-bit integer. Its domain is not confirmed yet.
 
 ## Returns
 

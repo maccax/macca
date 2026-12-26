@@ -18,7 +18,7 @@ Unnamed_15238(ped: Ped, selector: integer, option: boolean): integer
 
 - `ped` (Ped): Live character reference.
 - `selector` (integer): Code selecting an entry, mode or field.
-- `option` (boolean): Switch that selects a processing path. Its gameplay meaning is unresolved.
+- `option` (boolean): Switch that selects a processing path. What it means in the game is not known yet.
 
 ## Returns
 

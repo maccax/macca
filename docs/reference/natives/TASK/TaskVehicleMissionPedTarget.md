@@ -20,11 +20,11 @@ TaskVehicleMissionPedTarget(ped: Ped, vehicle: Vehicle, targetPed: Ped, missionT
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
 - `targetPed` (Ped): Other character serving as the target.
 - `missionType` (integer): Numeric selector for the vehicle mission.
-- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
 - `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
 - `radius` (number): Radius of the relevant area in metres.
-- `approachDistance` (number): Distance setting for the final approach. Its switching condition is unconfirmed.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `approachDistance` (number): Distance setting for the final approach. Its switching condition is not confirmed yet.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
 
 ## Returns
 

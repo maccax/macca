@@ -17,7 +17,7 @@ IsDoorFullyOpenWithinTolerance(doorId: int64, tolerance: number): boolean
 ## Parameters
 
 - `doorId` (int64): Identifies the door being tested.
-- `tolerance` (number): Dimensionless margin subtracted from 1. Its accepted range is unresolved.
+- `tolerance` (number): Dimensionless margin subtracted from 1. Which values are valid is not known yet.
 
 ## Returns
 

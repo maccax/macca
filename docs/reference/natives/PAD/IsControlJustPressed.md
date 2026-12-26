@@ -16,8 +16,8 @@ IsControlJustPressed(controlGroup: integer, actionHash: Hash): boolean
 
 ## Parameters
 
-- `controlGroup` (integer): Input group identifier. Groups 0 and 2 occur in input queries. Observed values 0, 2.
-- `actionHash` (Hash): 32-bit identifier of the input action to query or bind. Observed values 0x1C698089, INPUT_GAME_MENU_DOWN (0x4403F97F), INPUT_GAME_MENU_RIGHT (0x65F9EC5B), INPUT_GAME_MENU_UP (0x911CB09E), 0xA8F6DE66, INPUT_GAME_MENU_LEFT (0xAD7FCC5B), 0xD04E9FE2.
+- `controlGroup` (integer): Input group identifier. Groups 0 and 2 occur in input queries. Seen in the game: 0, 2.
+- `actionHash` (Hash): 32-bit identifier of the input action to query or bind. Seen in the game: 0x1C698089, INPUT_GAME_MENU_DOWN (0x4403F97F), INPUT_GAME_MENU_RIGHT (0x65F9EC5B), INPUT_GAME_MENU_UP (0x911CB09E), 0xA8F6DE66, INPUT_GAME_MENU_LEFT (0xAD7FCC5B), 0xD04E9FE2.
 
 ## Returns
 

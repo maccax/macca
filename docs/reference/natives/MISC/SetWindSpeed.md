@@ -16,7 +16,7 @@ SetWindSpeed(windSpeed: number): void
 
 ## Parameters
 
-- `windSpeed` (number): Wind speed override. A negative value releases it. Physical speed units are unconfirmed.
+- `windSpeed` (number): Wind speed override. A negative value releases it. Physical speed units are not confirmed yet.
 
 ## Returns
 

@@ -16,7 +16,7 @@ UnreserveAmbientPeds(count: integer): void
 
 ## Parameters
 
-- `count` (integer): Positive number to release, at most the number currently reserved by the same game script. Observed values include 1, 2.
+- `count` (integer): Positive number to release, at most the number currently reserved by the same game script. Seen in the game: 1, 2.
 
 ## Returns
 

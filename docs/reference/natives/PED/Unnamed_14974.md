@@ -17,7 +17,7 @@ Unnamed_14974(inventoryId: integer, value: int64, ped: Ped, selector: integer): 
 ## Parameters
 
 - `inventoryId` (integer): Identifies the inventory or entry to resolve.
-- `value` (int64): 64-bit value in position 2. Its exact role is unresolved.
+- `value` (int64): 64-bit value in position 2. What exactly it is for is not known yet.
 - `ped` (Ped): Handle of the target ped.
 - `selector` (integer): Selects the record to inspect.
 

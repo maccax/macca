@@ -20,7 +20,7 @@ TaskSeekClearLosToEntity(ped: Ped, targetEntity: Entity, distance: number, moveB
 - `targetEntity` (Entity): Entity used as the target or reference for the action.
 - `distance` (number): Distance requested by the operation, in metres.
 - `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait.
-- `searchTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
+- `searchTuning` (number): Numeric tuning value for this action. Its unit and limits are not confirmed yet.
 
 ## Returns
 

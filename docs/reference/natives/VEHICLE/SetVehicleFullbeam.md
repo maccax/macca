@@ -8,7 +8,7 @@ confidence: probable
 
 # SetVehicleFullbeam
 
-Changes a vehicle lighting setting. Its effect on the high beams is unconfirmed.
+Changes a vehicle lighting setting. Its effect on the high beams is not confirmed yet.
 
 ```lua
 SetVehicleFullbeam(vehicle: Vehicle, enabled: boolean): void

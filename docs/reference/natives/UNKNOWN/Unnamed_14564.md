@@ -16,12 +16,12 @@ Unnamed_14564(key: integer): (boolean, bytes[16])
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
 
 ## Returns
 
-- `result` (boolean): result
-- `output` (bytes[16]): output
+- `result` (boolean): Not described yet.
+- `output` (bytes[16]): Not described yet.
 
 ## Notes
 

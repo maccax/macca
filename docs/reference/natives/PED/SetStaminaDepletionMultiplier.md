@@ -17,7 +17,7 @@ SetStaminaDepletionMultiplier(ped: Ped, multiplier: number): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `multiplier` (number): Nonnegative stamina scaling factor. A negative input is ignored. Observed values include 1.
+- `multiplier` (number): Nonnegative stamina scaling factor. A negative input is ignored. Seen in the game: 1.
 
 ## Returns
 

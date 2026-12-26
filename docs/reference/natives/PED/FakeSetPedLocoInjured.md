@@ -17,8 +17,8 @@ FakeSetPedLocoInjured(ped: Ped, enabled: boolean = true, intensity: number): voi
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Observed values include true.
-- `intensity` (number): Strength of the effect. Observed values include 1, 0.8, 0.4.
+- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Seen in the game: true.
+- `intensity` (number): Strength of the effect. Seen in the game: 1, 0.8, 0.4.
 
 ## Returns
 

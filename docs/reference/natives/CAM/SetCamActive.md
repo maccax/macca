@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. A camera made active after yours takes the view, the one of the game's own start included. Called on each frame, SetCamActive takes it back.
 
 ## Example
 

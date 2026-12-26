@@ -18,7 +18,7 @@ ForcePedDeath(ped: Ped, killerPed: Ped, weaponHash: Hash = 0): void
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `killerPed` (Ped): Ped credited with the death.
-- `weaponHash` (Hash): Weapon identifier. For a stun query, zero is used without a specific weapon. Observed values include 0x00000000.
+- `weaponHash` (Hash): Name or hash of the weapon; 0: no weapon in particular. Seen in the game: 0x00000000.
 
 ## Returns
 

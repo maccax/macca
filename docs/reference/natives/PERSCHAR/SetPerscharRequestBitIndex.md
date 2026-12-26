@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPerscharRequestBitIndex
 
-Stores the value used to choose a bit for a persistent character request. The purpose of the mask is unconfirmed.
+Stores the value used to choose a bit for a persistent character request. The purpose of the mask is not confirmed yet.
 
 ```lua
 SetPerscharRequestBitIndex(characterKey: Hash, entryKey: uint32, bitIndex: uint32): void
@@ -17,7 +17,7 @@ SetPerscharRequestBitIndex(characterKey: Hash, entryKey: uint32, bitIndex: uint3
 ## Parameters
 
 - `characterKey` (Hash): Key used to look up the persistent character. 32-bit identifier for the lookup.
-- `entryKey` (uint32): Lookup key of the entry. Unsigned integer input. Its valid application range is unresolved.
+- `entryKey` (uint32): Lookup key of the entry. Unsigned integer input. Which values are valid is not known yet.
 - `bitIndex` (uint32): Likely index, only the low five bits are used to form the mask.
 
 ## Returns

@@ -17,7 +17,7 @@ UilogSetObjectiveStepState(index: uint32, state: uint32): void
 ## Parameters
 
 - `index` (uint32): Zero-based index below the entry count.
-- `state` (uint32): State code, 0 and 2 observed, appearance unconfirmed.
+- `state` (uint32): State code, 0 and 2 observed, appearance not confirmed yet.
 
 ## Returns
 

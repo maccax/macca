@@ -16,7 +16,7 @@ Unnamed_14379(typeId: int64): uint32
 
 ## Parameters
 
-- `typeId` (int64): Lookup key of the requested type. Eight-byte input. Its encoding is unresolved.
+- `typeId` (int64): Lookup key of the requested type. Eight-byte input. Its encoding is not known yet.
 
 ## Returns
 

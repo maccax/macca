@@ -18,7 +18,7 @@ ParsedDataFindFieldIndex(recordId: integer, fieldCode: integer, selector: intege
 
 - `recordId` (integer): Loaded data ID.
 - `fieldCode` (integer): Code of the field whose index is needed.
-- `selector` (integer): Additional lookup selector, scope unconfirmed.
+- `selector` (integer): Additional lookup selector, scope not confirmed yet.
 
 ## Returns
 

@@ -16,8 +16,8 @@ Unnamed_15092(arg1: bytes[16], arg2: integer, arg3: pointer, arg4: output pointe
 
 ## Parameters
 
-- `arg1` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg2` (integer): 32-bit integer. Its domain is unconfirmed.
+- `arg1` (bytes[16]): Packed record. The field layout is not confirmed yet.
+- `arg2` (integer): 32-bit integer. Its domain is not confirmed yet.
 - `arg3` (pointer): Caller-owned storage with the required layout and lifetime.
 - `arg4` (output pointer): Writable caller-owned storage. Its layout must match the operation.
 

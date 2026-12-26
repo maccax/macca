@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14961
 
-Looks up a code in vehicle-type data and returns an unsigned result. The additional input format is unresolved.
+Looks up a code in vehicle-type data and returns an unsigned result. The additional input format is not known yet.
 
 ```lua
 Unnamed_14961(recordId: uint32, baseHash: Hash, modListAddress: int64): uint32

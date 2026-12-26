@@ -16,7 +16,7 @@ CollectableGetNumFound(collectableHash: Hash): integer
 
 ## Parameters
 
-- `collectableHash` (Hash): Definition key of the individual collectable being queried or counted. Observed literals include 0x459290FB, 0x53C7AD65, 0x252DBD4A.
+- `collectableHash` (Hash): Definition key of the individual collectable being queried or counted. Seen in the game: 0x459290FB, 0x53C7AD65, 0x252DBD4A.
 
 ## Returns
 

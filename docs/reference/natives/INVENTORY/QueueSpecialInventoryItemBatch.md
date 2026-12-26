@@ -8,7 +8,7 @@ confidence: strong
 
 # QueueSpecialInventoryItemBatch
 
-Queues a list of item operations and returns the task token. The direction of any item movement is unconfirmed.
+Queues a list of item operations and returns the task token. The direction of any item movement is not confirmed yet.
 
 ```lua
 QueueSpecialInventoryItemBatch(specialInventory: integer, pendingList: int64, batchFirst: boolean, batchSecond: boolean, requestContext: int64, taskToken: integer): int64
@@ -25,7 +25,7 @@ QueueSpecialInventoryItemBatch(specialInventory: integer, pendingList: int64, ba
 
 ## Returns
 
-Queues a list of item operations and returns the task token. The direction of any item movement is unconfirmed.
+Queues a list of item operations and returns the task token. The direction of any item movement is not confirmed yet.
 
 ## Notes
 

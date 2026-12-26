@@ -16,7 +16,7 @@ Unnamed_14044(eventKey: uint32): void
 
 ## Parameters
 
-- `eventKey` (uint32): Identifier of the event to resolve. Unsigned integer input. Its valid application range is unresolved.
+- `eventKey` (uint32): Identifier of the event to resolve. Unsigned integer input. Which values are valid is not known yet.
 
 ## Returns
 

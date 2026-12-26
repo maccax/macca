@@ -19,8 +19,8 @@ AddPropToMinimap(propId: int64, worldX: number, worldY: number, rotationAngle: i
 - `propId` (int64): 64-bit identifier of a minimap prop.
 - `worldX` (number): Horizontal world coordinate in distance units along the indicated axis.
 - `worldY` (number): Horizontal world coordinate in distance units along the indicated axis.
-- `rotationAngle` (integer): Orientation angle. The angular unit and positive direction are unconfirmed. Observed examples include 0.
-- `mapLayer` (integer): Selector forwarded with the minimap prop. Its layer mapping is unconfirmed.
+- `rotationAngle` (integer): Orientation angle. The angular unit and positive direction are not confirmed yet. Seen in the game: 0.
+- `mapLayer` (integer): Selector forwarded with the minimap prop. Its layer mapping is not confirmed yet.
 
 ## Returns
 

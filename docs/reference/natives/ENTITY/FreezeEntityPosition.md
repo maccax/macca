@@ -17,7 +17,7 @@ FreezeEntityPosition(entity: Entity, frozen: boolean): void
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `frozen` (boolean): True freezes the position. False releases the freeze. Observed values (1, 0).
+- `frozen` (boolean): True freezes the position. False releases the freeze. Seen in the game: 1, 0.
 
 ## Returns
 

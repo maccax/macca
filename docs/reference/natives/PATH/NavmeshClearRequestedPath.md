@@ -24,7 +24,7 @@ True when the engine accepts the operation, otherwise false.
 
 ## Notes
 
-Client only. It frees one of the eight paths of the game. It does not let the next request come sooner: one per second (measured in game on 25/12/2026).
+Client only. It gives back one of the eight paths of the game: until then, its place stays taken, even once the answer is read.
 
 ## Example
 

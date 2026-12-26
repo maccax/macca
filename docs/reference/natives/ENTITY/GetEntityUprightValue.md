@@ -24,7 +24,7 @@ The world Z component of the entity's up axis, approximately -1 inverted and +1 
 
 ## Notes
 
-Client only. A level entity normally gives +1. An unresolved entity gives 0. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. A level entity normally gives +1. An entity that does not exist gives 0. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

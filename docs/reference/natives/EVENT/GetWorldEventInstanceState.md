@@ -20,10 +20,10 @@ GetWorldEventInstanceState(eventId: bytes[16]): (boolean, integer, boolean, bool
 
 ## Returns
 
-- `result` (boolean): result
-- `state` (integer): state
-- `firstFlag` (boolean): firstFlag
-- `secondFlag` (boolean): secondFlag
+- `result` (boolean): Not described yet.
+- `state` (integer): Not described yet.
+- `firstFlag` (boolean): Not described yet.
+- `secondFlag` (boolean): Not described yet.
 
 ## Notes
 

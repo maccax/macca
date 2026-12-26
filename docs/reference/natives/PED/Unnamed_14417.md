@@ -17,7 +17,7 @@ Unnamed_14417(ped: Ped, value: uint32): void
 ## Parameters
 
 - `ped` (Ped): Ped whose component is accessed.
-- `value` (uint32): Unsigned 32-bit value. Its domain is unconfirmed. Observed: 1.
+- `value` (uint32): Unsigned 32-bit value. Its domain is not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

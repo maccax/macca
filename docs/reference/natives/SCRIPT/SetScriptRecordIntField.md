@@ -16,7 +16,7 @@ SetScriptRecordIntField(recordId: uint32, fieldIndex: uint32, value: integer): v
 
 ## Parameters
 
-- `recordId` (uint32): Identifier used to select the record. Unsigned integer input. Its valid application range is unresolved.
+- `recordId` (uint32): Identifier used to select the record. Unsigned integer input. Which values are valid is not known yet.
 - `fieldIndex` (uint32): Index of a type 2 field in the record schema.
 - `value` (integer): Integer to store in the selected field.
 

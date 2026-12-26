@@ -21,9 +21,9 @@ GetScriptObjectTransform(objectKey: Hash, contextId: uint32): (boolean, vector3,
 
 ## Returns
 
-- `result` (boolean): result
-- `positionOut` (vector3): positionOut
-- `rotationOut` (vector3): rotationOut
+- `result` (boolean): Not described yet.
+- `positionOut` (vector3): Not described yet.
+- `rotationOut` (vector3): Not described yet.
 
 ## Notes
 

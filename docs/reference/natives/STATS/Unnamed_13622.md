@@ -16,9 +16,9 @@ Unnamed_13622(arg1: int64, arg2: int64, arg3: integer): boolean
 
 ## Parameters
 
-- `arg1` (int64): 64-bit value. Its interpretation is unconfirmed.
-- `arg2` (int64): 64-bit value. Its interpretation is unconfirmed.
-- `arg3` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 1.
+- `arg1` (int64): 64-bit value. Its interpretation is not confirmed yet.
+- `arg2` (int64): 64-bit value. Its interpretation is not confirmed yet.
+- `arg3` (integer): 32-bit integer. Its domain is not confirmed yet. Seen in the game: 1.
 
 ## Returns
 

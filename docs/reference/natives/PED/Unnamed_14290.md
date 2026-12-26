@@ -17,8 +17,8 @@ Unnamed_14290(ped: Ped, level: number, enabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `level` (number): Component level, clamped to -1 through 1. Observed values (0).
-- `enabled` (boolean): Switch passed to the operation. Observed values (0).
+- `level` (number): Component level, clamped to -1 through 1. Seen in the game: 0.
+- `enabled` (boolean): Switch passed to the operation. Seen in the game: 0.
 
 ## Returns
 

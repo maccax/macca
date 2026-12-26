@@ -24,4 +24,4 @@ No return value.
 
 ## Notes
 
-The complete packed layout is unconfirmed. No Lua construction example is available.
+The complete packed layout is not confirmed yet. No Lua construction example is available.

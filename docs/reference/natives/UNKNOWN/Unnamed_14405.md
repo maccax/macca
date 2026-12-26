@@ -16,8 +16,8 @@ Unnamed_14405(key: integer, descriptor: bytes[16]): void
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is unresolved.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are not known yet.
+- `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is not known yet.
 
 ## Returns
 

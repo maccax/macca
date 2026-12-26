@@ -16,7 +16,7 @@ SetClockTimeFromDayPhase(dayPhase: number, advance: boolean): void
 
 ## Parameters
 
-- `dayPhase` (number): Day phase to convert, unit unconfirmed.
+- `dayPhase` (number): Day phase to convert, unit not confirmed yet.
 - `advance` (boolean): True to advance, false to set directly.
 
 ## Returns

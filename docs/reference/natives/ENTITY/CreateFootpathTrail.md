@@ -17,17 +17,17 @@ CreateFootpathTrail(entity: Entity, trailKey: integer, trailOptionA: boolean, tr
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `trailKey` (integer): 32-bit trail definition selector. The identifier scheme is unconfirmed.
-- `trailOptionA` (boolean): Switch passed during trail creation. Its precise effect is unconfirmed.
-- `trailValueA` (number): Trail tuning scalar. Units and useful range remain unconfirmed.
-- `trailValueB` (number): Trail tuning scalar. Units and useful range remain unconfirmed.
-- `trailOptionB` (boolean): Switch passed during trail creation. Its precise effect is unconfirmed.
-- `trailValueC` (number): Trail tuning scalar. Units and useful range remain unconfirmed.
-- `trailValueD` (number): Trail tuning scalar. Units and useful range remain unconfirmed.
-- `trailValueE` (number): Trail tuning scalar. Units and useful range remain unconfirmed.
-- `trailValueF` (number): Trail tuning scalar. Units and useful range remain unconfirmed.
-- `trailOptionC` (boolean): Switch passed during trail creation. Its precise effect is unconfirmed.
-- `initialize` (boolean): Switch passed during trail creation. Its precise effect is unconfirmed.
+- `trailKey` (integer): 32-bit trail definition selector. The identifier scheme is not confirmed yet.
+- `trailOptionA` (boolean): Switch passed during trail creation. Its precise effect is not confirmed yet.
+- `trailValueA` (number): Trail tuning scalar. Units and useful range are not confirmed yet.
+- `trailValueB` (number): Trail tuning scalar. Units and useful range are not confirmed yet.
+- `trailOptionB` (boolean): Switch passed during trail creation. Its precise effect is not confirmed yet.
+- `trailValueC` (number): Trail tuning scalar. Units and useful range are not confirmed yet.
+- `trailValueD` (number): Trail tuning scalar. Units and useful range are not confirmed yet.
+- `trailValueE` (number): Trail tuning scalar. Units and useful range are not confirmed yet.
+- `trailValueF` (number): Trail tuning scalar. Units and useful range are not confirmed yet.
+- `trailOptionC` (boolean): Switch passed during trail creation. Its precise effect is not confirmed yet.
+- `initialize` (boolean): Switch passed during trail creation. Its precise effect is not confirmed yet.
 
 ## Returns
 

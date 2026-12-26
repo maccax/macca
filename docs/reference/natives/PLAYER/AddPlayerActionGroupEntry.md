@@ -17,7 +17,7 @@ AddPlayerActionGroupEntry(ownerId: integer, key: Hash): void
 ## Parameters
 
 - `ownerId` (integer): Identifier of the action group to update.
-- `key` (Hash): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `key` (Hash): Lookup key for the selected registry. Its accepted keys are not known yet.
 
 ## Returns
 

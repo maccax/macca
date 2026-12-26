@@ -17,7 +17,7 @@ DeactivateScenarioPointsInArea(center: vector3, extent: number): void
 ## Parameters
 
 - `center` (vector3): World position at the center of the affected area.
-- `extent` (number): Distance applied along each axis in world units. The selection shape is unconfirmed.
+- `extent` (number): Distance applied along each axis in world units. The selection shape is not confirmed yet.
 
 ## Returns
 

@@ -16,7 +16,7 @@ CreateScriptRecord(schemaKey: Hash): uint32
 
 ## Parameters
 
-- `schemaKey` (Hash): Key of the record schema. 32-bit identifier for the lookup. Observed values (0x87B92255).
+- `schemaKey` (Hash): Key of the record schema. 32-bit identifier for the lookup. Seen in the game: 0x87B92255.
 
 ## Returns
 

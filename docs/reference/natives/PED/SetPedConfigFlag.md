@@ -18,7 +18,7 @@ SetPedConfigFlag(ped: Ped, flagIndex: uint32, enabled: boolean): void
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `flagIndex` (uint32): The setting, by its number: [numbers.md](../../numbers.md) says what 282 of them do, for example 527 (no jumping) or 6 (does not go through the windscreen).
-- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Observed values include false, true.
+- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Seen in the game: false, true.
 
 ## Returns
 

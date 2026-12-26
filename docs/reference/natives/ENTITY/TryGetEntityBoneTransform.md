@@ -18,7 +18,7 @@ TryGetEntityBoneTransform(entity: Entity, boneKey: integer, mode: boolean): (boo
 
 - `entity` (Entity): Handle of the target entity.
 - `boneKey` (integer): 32-bit key for the spatial entry to look up.
-- `mode` (boolean): Processing mode. The full mapping is unconfirmed.
+- `mode` (boolean): Processing mode. The full mapping is not confirmed yet.
 
 ## Returns
 

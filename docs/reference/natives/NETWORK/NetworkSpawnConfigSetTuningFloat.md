@@ -16,7 +16,7 @@ NetworkSpawnConfigSetTuningFloat(tuningKey: integer, tuningValue: number): void
 
 ## Parameters
 
-- `tuningKey` (integer): Selector of the spawn tuning entry. Its enumeration is unconfirmed.
+- `tuningKey` (integer): Selector of the spawn tuning entry. Its enumeration is not confirmed yet.
 - `tuningValue` (number): Value to store. Units and range depend on the selected setting.
 
 ## Returns

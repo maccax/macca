@@ -21,8 +21,8 @@ GetIncidentData(incidentId: integer, bypassCheck: boolean): (boolean, bytes[112]
 
 ## Returns
 
-- `result` (boolean): result
-- `dataOut` (bytes[112]): dataOut
+- `result` (boolean): Not described yet.
+- `dataOut` (bytes[112]): Not described yet.
 
 ## Notes
 

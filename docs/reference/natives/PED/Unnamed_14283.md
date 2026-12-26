@@ -17,7 +17,7 @@ Unnamed_14283(ped: Ped, level: integer): void
 ## Parameters
 
 - `ped` (Ped): Current ped handle.
-- `level` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 2, 1.
+- `level` (integer): 32-bit integer. Which values are valid is not known yet. Seen in the game: 2, 1.
 
 ## Returns
 

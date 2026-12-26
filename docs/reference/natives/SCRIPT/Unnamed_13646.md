@@ -16,11 +16,11 @@ Unnamed_13646(arg1: integer, arg2: integer, arg3: integer, arg4: integer, arg5: 
 
 ## Parameters
 
-- `arg1` (integer): The purpose of this input is unresolved.
-- `arg2` (integer): The purpose of this input is unresolved. Observed literals include 0xFFFFFFFF.
-- `arg3` (integer): The purpose of this input is unresolved. Observed literals include 0xC853263D, 0xF06C8A2E, 1674618213.
-- `arg4` (integer): The purpose of this input is unresolved. Observed literals include 0xFFFFFFFF.
-- `arg5` (bytes[16]): The purpose of this input is unresolved.
+- `arg1` (integer): What it is for is not known yet.
+- `arg2` (integer): What it is for is not known yet. Seen in the game: 0xFFFFFFFF.
+- `arg3` (integer): What it is for is not known yet. Seen in the game: 0xC853263D, 0xF06C8A2E, 1674618213.
+- `arg4` (integer): What it is for is not known yet. Seen in the game: 0xFFFFFFFF.
+- `arg5` (bytes[16]): What it is for is not known yet.
 
 ## Returns
 

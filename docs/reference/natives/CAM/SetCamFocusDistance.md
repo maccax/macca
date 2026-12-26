@@ -17,7 +17,7 @@ SetCamFocusDistance(camera: Cam, distance: number): void
 ## Parameters
 
 - `camera` (Cam): Live scripted camera handle obtained from camera creation.
-- `distance` (number): Distance in world metres. Observed values 0.5, 1.
+- `distance` (number): Distance in world metres. Seen in the game: 0.5, 1.
 
 ## Returns
 

@@ -17,7 +17,7 @@ SetEntityOnlyDamagedByPlayer(entity: Entity, enabled: boolean): void
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `enabled` (boolean): True enables the behaviour described here. False clears it. Observed values (0).
+- `enabled` (boolean): True enables the behaviour described here. False clears it. Seen in the game: 0.
 
 ## Returns
 

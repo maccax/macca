@@ -8,7 +8,7 @@ confidence: strong
 
 # GetEntityType
 
-Returns the entity class code, with 0 for unresolved or unsupported, 1 for a ped and 2 for a vehicle.
+Returns the entity class code, with 0 when it does not exist or is of another kind, 1 for a ped and 2 for a vehicle.
 
 ```lua
 GetEntityType(entity: Entity): uint32
@@ -20,7 +20,7 @@ GetEntityType(entity: Entity): uint32
 
 ## Returns
 
-The entity class code, with 0 for unresolved or unsupported, 1 for a ped and 2 for a vehicle.
+The entity class code, with 0 when it does not exist or is of another kind, 1 for a ped and 2 for a vehicle.
 
 ## Notes
 

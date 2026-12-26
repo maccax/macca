@@ -17,7 +17,7 @@ SetVehicleIsConsideredByPlayer(vehicle: Vehicle, considered: boolean): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or modify. Use an existing vehicle handle.
-- `considered` (boolean): true marks the vehicle as eligible for consideration by the player. The affected interactions remain unconfirmed.
+- `considered` (boolean): true marks the vehicle as eligible for consideration by the player. The affected interactions are not confirmed yet.
 
 ## Returns
 

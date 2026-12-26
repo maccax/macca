@@ -17,7 +17,7 @@ SetShowInfoCard(player: uint32, enabled: boolean): void
 ## Parameters
 
 - `player` (uint32): Local player index returned by GetPlayerIndex().
-- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Observed values include false, true.
+- `enabled` (boolean): true enables the named behaviour or flag. false clears it. Seen in the game: false, true.
 
 ## Returns
 

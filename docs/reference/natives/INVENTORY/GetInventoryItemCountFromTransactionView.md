@@ -8,7 +8,7 @@ confidence: strong
 
 # GetInventoryItemCountFromTransactionView
 
-Reads an item instance count from the transaction view. Falls back to the stored stack count if available.
+Reads the quantity of one item from the transaction view, or else the quantity of its stack when there is one.
 
 ```lua
 GetInventoryItemCountFromTransactionView(inventoryId: uint32, itemGuid: bytes[16], excludeExpired: boolean): int64

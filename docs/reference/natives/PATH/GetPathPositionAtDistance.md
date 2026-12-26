@@ -17,7 +17,7 @@ GetPathPositionAtDistance(pathId: uint32, distance: number): (boolean, vector3, 
 ## Parameters
 
 - `pathId` (uint32): Identifier used to resolve the path.
-- `distance` (number): Distance measured along the path. The conversion to metres is unconfirmed.
+- `distance` (number): Distance measured along the path. The conversion to metres is not confirmed yet.
 
 ## Returns
 

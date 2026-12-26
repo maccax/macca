@@ -17,7 +17,7 @@ GetEntityCarryingFlag(entity: Entity, carryMask: int64): boolean
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `carryMask` (int64): Bitmask of carrying flags. Bits 0 through 60 participate. Meanings of individual bits are unconfirmed. Observed values (8).
+- `carryMask` (int64): Bitmask of carrying flags. Bits 0 through 60 participate. Meanings of individual bits are not confirmed yet. Seen in the game: 8.
 
 ## Returns
 

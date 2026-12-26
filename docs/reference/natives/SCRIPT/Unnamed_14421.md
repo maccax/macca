@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14421
 
-Updates a registry under a condition and returns the processing status. The input structure is unresolved.
+Updates a registry under a condition and returns the processing status. The input structure is not known yet.
 
 ```lua
 Unnamed_14421(record: bytes[32], code: integer): boolean

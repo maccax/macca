@@ -19,11 +19,11 @@ StartPlayerTeleport(player: uint32, position: vector3, heading: number, teleport
 - `player` (uint32): Local player index returned by GetPlayerIndex().
 - `position` (vector3): World coordinates of the point, in metres.
 - `heading` (number): Destination heading in degrees, normalised over one full turn (360).
-- `teleportOptionA` (boolean): Additional teleport a switch. The effect of each state is unresolved.
-- `teleportOptionB` (boolean): Additional teleport b switch. The effect of each state is unresolved.
-- `teleportOptionC` (boolean): Additional teleport c switch. The effect of each state is unresolved.
-- `teleportOptionD` (boolean): Additional teleport d switch. The effect of each state is unresolved.
-- `teleportOptionE` (boolean): Additional teleport e switch. The effect of each state is unresolved.
+- `teleportOptionA` (boolean): Additional teleport a switch. What each state does is not known yet.
+- `teleportOptionB` (boolean): Additional teleport b switch. What each state does is not known yet.
+- `teleportOptionC` (boolean): Additional teleport c switch. What each state does is not known yet.
+- `teleportOptionD` (boolean): Additional teleport d switch. What each state does is not known yet.
+- `teleportOptionE` (boolean): Additional teleport e switch. What each state does is not known yet.
 
 ## Returns
 

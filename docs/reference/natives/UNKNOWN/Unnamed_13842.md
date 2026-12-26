@@ -16,8 +16,8 @@ Unnamed_13842(entryId: integer, amount: number): void
 
 ## Parameters
 
-- `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Its valid application range is unresolved.
-- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are unresolved.
+- `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Which values are valid is not known yet.
+- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are not known yet.
 
 ## Returns
 

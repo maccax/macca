@@ -18,8 +18,8 @@ TaskFleeCoord(ped: Ped, position: vector3, fleeMode: integer, fleeFlags: int64):
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `position` (vector3): World position in x, y, z order.
-- `fleeMode` (integer): Selector for the flee behaviour. Mode meanings are unconfirmed. Observed values include 7, 1, 5, 8.
-- `fleeFlags` (int64): 64-bit mask defining options for the flee task. Zero leaves all these bits clear. Observed values include 0, 65792.
+- `fleeMode` (integer): Selector for the flee behaviour. Mode meanings are not confirmed yet. Seen in the game: 7, 1, 5, 8.
+- `fleeFlags` (int64): 64-bit mask defining options for the flee task. Zero leaves all these bits clear. Seen in the game: 0, 65792.
 
 ## Returns
 

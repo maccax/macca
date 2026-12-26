@@ -20,9 +20,9 @@ GetPerscharOwner(character: Entity): (boolean, uint32, bytes[8])
 
 ## Returns
 
-- `result` (boolean): result
-- `contextOut` (uint32): contextOut
-- `tagOut` (bytes[8]): tagOut
+- `result` (boolean): Not described yet.
+- `contextOut` (uint32): Not described yet.
+- `tagOut` (bytes[8]): Not described yet.
 
 ## Notes
 

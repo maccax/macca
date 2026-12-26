@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Call it at every frame. Seen in game on 23/12/2026: it keeps the phone, the radio and the marks of the screen away from the D-pad. In a vehicle, the choice of the character (D-pad right), the radio (D-pad left held) and getting out (Y) still pass: turn them off with DisableControlAction.
+Client only. Call it at every frame. Seen in game on 23/12/2026: it keeps the phone, the radio and the markers on the screen away from the D-pad. In a vehicle, the choice of the character (D-pad right), the radio (D-pad left held) and getting out (Y) still pass: turn them off with DisableControlAction.
 
 ## Example
 

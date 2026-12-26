@@ -21,11 +21,11 @@ TaskBoatMission(ped: Ped, vehicle: Vehicle, targetVehicle: Vehicle, targetPed: P
 - `targetVehicle` (Vehicle): Other vehicle serving as the target.
 - `targetPed` (Ped): Other character serving as the target.
 - `destination` (vector3): World position to reach, in x, y, z order.
-- `missionType` (integer): Numeric selector for the vehicle mission. Observed values include 8, 26.
-- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
-- `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Observed values include 1064983.
-- `radius` (number): Radius of the relevant area in metres. Observed values include 5, 15.
-- `missionFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 7.
+- `missionType` (integer): Numeric selector for the vehicle mission. Seen in the game: 8, 26.
+- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
+- `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Seen in the game: 1064983.
+- `radius` (number): Radius of the relevant area in metres. Seen in the game: 5, 15.
+- `missionFlags` (uint32): Option bits for this operation. The effect of each bit is not confirmed yet. Seen in the game: 7.
 
 ## Returns
 

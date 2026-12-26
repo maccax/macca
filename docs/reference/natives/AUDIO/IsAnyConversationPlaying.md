@@ -16,7 +16,7 @@ IsAnyConversationPlaying(currentScriptOnly: boolean): boolean
 
 ## Parameters
 
-- `currentScriptOnly` (boolean): True supplies the current script identifier to the conversation search. False searches with a zero script filter. Observed examples include false, true.
+- `currentScriptOnly` (boolean): True supplies the current script identifier to the conversation search. False searches with a zero script filter. Seen in the game: false, true.
 
 ## Returns
 

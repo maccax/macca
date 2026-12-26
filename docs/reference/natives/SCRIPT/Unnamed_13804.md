@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_13804
 
-Retrieves a managed 64-bit result from a shared context. Its ownership is unresolved.
+Retrieves a managed 64-bit result from a shared context. Its ownership is not known yet.
 
 ```lua
 Unnamed_13804(): int64

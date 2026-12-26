@@ -20,8 +20,8 @@ TryGetScriptRecord(recordId: uint32): (boolean, bytes[160])
 
 ## Returns
 
-- `result` (boolean): result
-- `recordOut` (bytes[160]): recordOut
+- `result` (boolean): Not described yet.
+- `recordOut` (bytes[160]): Not described yet.
 
 ## Notes
 

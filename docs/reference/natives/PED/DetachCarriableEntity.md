@@ -17,7 +17,7 @@ DetachCarriableEntity(entity: Entity, detachOption: boolean = false): void
 ## Parameters
 
 - `entity` (Entity): World entity used as the target or attachment reference.
-- `detachOption` (boolean): Additional detach switch. The effect of each state is unresolved. Observed values include false.
+- `detachOption` (boolean): Additional detach switch. What each state does is not known yet. Seen in the game: false.
 
 ## Returns
 

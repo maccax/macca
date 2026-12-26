@@ -17,7 +17,7 @@ StopPedSpeaking(ped: Ped, disabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Ped whose speech, audio or path state is used. Supply a live ped handle.
-- `disabled` (boolean): True applies the named audio suppression. False lifts it. Observed examples include false, true.
+- `disabled` (boolean): True applies the named audio suppression. False lifts it. Seen in the game: false, true.
 
 ## Returns
 

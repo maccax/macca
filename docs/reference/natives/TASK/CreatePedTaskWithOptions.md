@@ -18,13 +18,13 @@ CreatePedTaskWithOptions(modelId: Model, position: vector3, heading: number, cre
 
 - `modelId` (Model): Long identifier of the model to create.
 - `position` (vector3): Spawn position for the ped.
-- `heading` (number): Initial heading, unit unconfirmed.
-- `creationOptionA` (boolean): Separate creation option, effect unconfirmed.
-- `creationOptionB` (boolean): Separate creation option, effect unconfirmed.
-- `creationOptionC` (boolean): Separate creation option, effect unconfirmed.
+- `heading` (number): Initial heading, unit not confirmed yet.
+- `creationOptionA` (boolean): Separate creation option, effect not confirmed yet.
+- `creationOptionB` (boolean): Separate creation option, effect not confirmed yet.
+- `creationOptionC` (boolean): Separate creation option, effect not confirmed yet.
 - `extraData` (int64): Long part of the additional descriptor.
 - `extraCode` (integer): Final word of the additional descriptor.
-- `creationOptionD` (boolean): Separate creation option, effect unconfirmed.
+- `creationOptionD` (boolean): Separate creation option, effect not confirmed yet.
 - `context` (bytes[16]): Creation context copied as sixteen bytes.
 - `taskToken` (uint32): Program token for this task.
 

@@ -16,7 +16,7 @@ IsVehicleNodeIdValid(nodeId: integer): boolean
 
 ## Parameters
 
-- `nodeId` (integer): Vehicle navigation node identifier returned by a node lookup. Observed examples include 0, 1.
+- `nodeId` (integer): Vehicle navigation node identifier returned by a node lookup. Seen in the game: 0, 1.
 
 ## Returns
 

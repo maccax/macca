@@ -16,7 +16,7 @@ Unnamed_14527(categoryIndex: integer, value: uint32): uint32
 
 ## Parameters
 
-- `categoryIndex` (integer): Category selected by its integer index. Observed literals include 12, 11, 4.
+- `categoryIndex` (integer): Category selected by its integer index. Seen in the game: 12, 11, 4.
 - `value` (uint32): Unsigned value compared to both limits of the selected category.
 
 ## Returns

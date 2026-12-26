@@ -17,7 +17,7 @@ Unnamed_14925(ped: Ped, value: int64): void
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `value` (int64): 64-bit value in position 2. Its exact role is unresolved. Observed values (0, 100666247, 0xC1EF55E8).
+- `value` (int64): 64-bit value in position 2. What exactly it is for is not known yet. Seen in the game: 0, 100666247, 0xC1EF55E8.
 
 ## Returns
 

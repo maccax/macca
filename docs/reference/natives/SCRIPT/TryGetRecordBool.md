@@ -18,7 +18,7 @@ TryGetRecordBool(recordKey: uint32, fieldKey: uint32, selector: uint32): (boolea
 
 - `recordKey` (uint32): Key of the record to read.
 - `fieldKey` (uint32): Key of the requested field.
-- `selector` (uint32): Lookup selector, range unconfirmed.
+- `selector` (uint32): Lookup selector, range not confirmed yet.
 
 ## Returns
 

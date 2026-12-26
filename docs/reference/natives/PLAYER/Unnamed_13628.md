@@ -17,7 +17,7 @@ Unnamed_13628(actionId: integer, entryCode: uint32): void
 ## Parameters
 
 - `actionId` (integer): Existing player action identifier.
-- `entryCode` (uint32): Key of the entry in the selected collection. Observed literals include 0, 10, 1, 2, 11.
+- `entryCode` (uint32): Key of the entry in the selected collection. Seen in the game: 0, 10, 1, 2, 11.
 
 ## Returns
 

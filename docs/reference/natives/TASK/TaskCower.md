@@ -17,9 +17,9 @@ TaskCower(ped: Ped, durationMs: integer, targetEntity: Entity, mode: integer): v
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Observed values include -1.
+- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Seen in the game: -1.
 - `targetEntity` (Entity): Entity used as the target or reference for the action.
-- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
 
 ## Returns
 

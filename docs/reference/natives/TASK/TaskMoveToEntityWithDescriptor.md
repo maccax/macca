@@ -18,7 +18,7 @@ TaskMoveToEntityWithDescriptor(ped: Ped, target: Entity, descriptor: bytes[48]):
 
 - `ped` (Ped): Ped receiving the task.
 - `target` (Entity): Live entity reference.
-- `descriptor` (bytes[48]): Inline 48-byte record. The internal layout is unresolved.
+- `descriptor` (bytes[48]): Inline 48-byte record. How it is laid out inside is not known yet.
 
 ## Returns
 

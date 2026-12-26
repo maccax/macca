@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14970
 
-Returns a floating-point vehicle property selected by a flag, or zero on lookup failure. Its unit is unresolved.
+Returns a floating-point vehicle property selected by a flag, or zero on lookup failure. Its unit is not known yet.
 
 ```lua
 Unnamed_14970(vehicle: Vehicle, alternate: boolean): number

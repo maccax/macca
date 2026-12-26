@@ -22,7 +22,7 @@ declare function SetPedClothes(ped: Ped, pieces: string | (string | ClothesPiece
  * Applies a faction pardon to the ped.
  * @param ped Ped to act on or inspect. Use a current world ped handle.
  * @param factionHash Faction name or hash. Use "law" for the police.
- * @param enabled Pardon switch for the faction. Both states are used. Persistence is unconfirmed.
+ * @param enabled Pardon switch for the faction. Both states are used. Persistence is not confirmed yet.
  */
 declare function AbsolvePedByFaction(ped: Ped, factionHash: Hash, enabled: boolean): void;
 /**
@@ -53,10 +53,10 @@ declare function ActivatePhysics(entity: Entity): void;
  * @param volumeId Existing volume identifier for the population restriction.
  * @param includeFlags Population inclusion mask. Only the low 29 bits are retained.
  * @param excludeFlags Population exclusion mask. Only the low 29 bits are retained.
- * @param restrictionKey Optional restriction lookup key. Zero omits the lookup. The key list is unconfirmed.
- * @param firstFilter Filter value passed to a separate population restriction filter. The accepted values are unconfirmed.
- * @param secondFilter Filter value passed to a separate population restriction filter. The accepted values are unconfirmed.
- * @param restrictionMode Mode used to create the restriction entry. Zero occurs. Other modes are unconfirmed.
+ * @param restrictionKey Optional restriction lookup key. Zero omits the lookup. The key list is not confirmed yet.
+ * @param firstFilter Filter value passed to a separate population restriction filter. The accepted values are not confirmed yet.
+ * @param secondFilter Filter value passed to a separate population restriction filter. The accepted values are not confirmed yet.
+ * @param restrictionMode Mode used to create the restriction entry. Zero occurs. Other modes are not confirmed yet.
  */
 declare function AddAmbientAvoidanceRestriction(volumeId: number, includeFlags: number, excludeFlags: number, restrictionKey: number, firstFilter: number, secondFilter: number, restrictionMode: number): void;
 /**
@@ -96,7 +96,7 @@ declare function AddDecal(decalType: Hash, position: Place, direction: Place, si
 /**
  * Creates a dispatch spawn exclusion from a volume. Failure can return -1.
  * @param volume Handle of a world volume, as returned by a volume creation call.
- * @returns Exclusion slot 0-15, or -1 for an unresolved volume or a full slot table.
+ * @returns Exclusion slot 0-15, or -1 when the volume does not exist or a full slot table.
  */
 declare function AddDispatchSpawnBlockingArea(volume: number): number;
 /**
@@ -109,20 +109,20 @@ declare function AddEntityTag(entity: Entity, tagHash: Hash): void;
  * Adds an entity to an audio mixing group using the supplied fade.
  * @param entity Live world entity whose state is queried or changed.
  * @param mixGroupHash Name key for an audio mixing group.
- * @param fadeIn Fade duration for the mixing change. Zero requests an immediate transition. Time unit is unconfirmed. Observed examples include 0.
+ * @param fadeIn Fade duration for the mixing change. Zero requests an immediate transition. Time unit is not confirmed yet. Seen in the game: 0.
  */
 declare function AddEntityToAudioMixGroup(entity: Entity, mixGroupHash: Hash, fadeIn: number): void;
 /**
  * Adds an entity to a rendering mask at full intensity.
  * @param entity Current world entity handle.
- * @param maskMode Entity-mask channel or mode. The meanings of the individual codes remain unconfirmed. Observed value 4.
+ * @param maskMode Entity-mask channel or mode. The meanings of the individual codes are not confirmed yet. Seen in the game: 4.
  */
 declare function AddEntityToEntityMask(entity: Entity, maskMode: number): void;
 /**
  * Adds an entity to a rendering mask with a chosen intensity.
  * @param entity Current world entity handle.
- * @param maskMode Entity-mask channel or mode. The meanings of the individual codes remain unconfirmed. Observed value 5.
- * @param intensity Brightness or contribution multiplier for the selected effect. An upper limit is unconfirmed. Observed value 1.
+ * @param maskMode Entity-mask channel or mode. The meanings of the individual codes are not confirmed yet. Seen in the game: 5.
+ * @param intensity Brightness or contribution multiplier for the selected effect. An upper limit is not confirmed yet. Seen in the game: 1.
  */
 declare function AddEntityToEntityMaskWithIntensity(entity: Entity, maskMode: number, intensity: number): void;
 /**
@@ -143,12 +143,12 @@ declare function AddExplosion(position: Place, explosionType: number, damageScal
 /**
  * Creates an explosion with a caller-selected visual effect.
  * @param position World coordinates in metres, in x, y, z order.
- * @param explosionType Explosion type identifier. Use a type defined for this game version. The full creation list is unconfirmed.
- * @param effectId Visual effect identifier for the explosion. Its naming scheme and allowed identifiers are unconfirmed.
- * @param damageScale Explosion scale, interpreted as a damage multiplier. The effective range and zero behaviour are unconfirmed.
+ * @param explosionType Explosion type identifier. Use a type defined for this game version. The full creation list is not confirmed yet.
+ * @param effectId Visual effect identifier for the explosion. Its naming scheme and allowed identifiers are not confirmed yet.
+ * @param damageScale Explosion scale, interpreted as a damage multiplier. The effective range and zero behaviour are not confirmed yet.
  * @param audible Probable sound switch. true is the observed setting for an attributed explosion.
  * @param invisible Probable visual suppression switch. false is the observed setting for an attributed explosion.
- * @param shakeScale Probable camera shake scale. 1.0 is observed for ordinary and attributed explosions. Its limits are unconfirmed.
+ * @param shakeScale Probable camera shake scale. 1.0 is observed for ordinary and attributed explosions. Its limits are not confirmed yet.
  */
 declare function AddExplosionWithUserVfx(position: Place, explosionType: number, effectId: number, damageScale: number, audible: boolean, invisible: boolean, shakeScale: number): void;
 /**
@@ -168,23 +168,23 @@ declare function AddFleeTargetPed(ped: Ped, targetPed: Ped, durationSeconds: num
 /**
  * Adds a model to the event monitor or updates its two flags.
  * @param modelId Model name, or its hash (GetHashKey).
- * @param firstFlag First monitor flag. Its effect is unresolved.
- * @param secondFlag Second monitor flag. Its effect is unresolved.
+ * @param firstFlag First monitor flag. What it does is not known yet.
+ * @param secondFlag Second monitor flag. What it does is not known yet.
  */
 declare function AddModelToEventMonitor(modelId: Hash, firstFlag: boolean, secondFlag: boolean): void;
 /**
  * Registers an oriented obstruction in the navigation mesh and returns its handle.
  * @param center World-space location as x, y and z in metres.
  * @param dimensions Size on the three local axes of the navigation obstruction.
- * @param heading Orientation angle. The angular unit and positive direction are unconfirmed.
- * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
+ * @param heading Orientation angle. The angular unit and positive direction are not confirmed yet.
+ * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are not confirmed yet.
  * @returns A navigation obstacle handle to use for later updates or removal.
  */
 declare function AddNavmeshBlockingObject(center: Place, dimensions: Place, heading: number, nodeFlags: number): number;
 /**
  * Registers a volume as an obstacle for navigation and reports acceptance.
  * @param volume Handle of a world volume, as returned by a volume creation call.
- * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are unconfirmed. Observed examples include 65552, 24583, 23.
+ * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are not confirmed yet. Seen in the game: 65552, 24583, 23.
  * @returns True when the engine accepts the operation, otherwise false.
  */
 declare function AddNavmeshBlockingVolume(volume: number, nodeFlags: number): boolean;
@@ -199,11 +199,11 @@ declare function AddNavmeshRequiredRegion(x: number, y: number, radius: number):
  * Creates an explosion at a world position and attributes it to an entity.
  * @param owner Existing world entity to credit with the explosion. A null owner suppresses this request.
  * @param position World coordinates in metres, in x, y, z order.
- * @param explosionType Explosion type identifier. Use a type defined for this game version. The full creation list is unconfirmed.
- * @param damageScale Explosion scale, interpreted as a damage multiplier. The effective range and zero behaviour are unconfirmed.
+ * @param explosionType Explosion type identifier. Use a type defined for this game version. The full creation list is not confirmed yet.
+ * @param damageScale Explosion scale, interpreted as a damage multiplier. The effective range and zero behaviour are not confirmed yet.
  * @param audible Probable sound switch. true is the observed setting for an attributed explosion.
  * @param invisible Probable visual suppression switch. false is the observed setting for an attributed explosion.
- * @param shakeScale Probable camera shake scale. 1.0 is observed for ordinary and attributed explosions. Its limits are unconfirmed.
+ * @param shakeScale Probable camera shake scale. 1.0 is observed for ordinary and attributed explosions. Its limits are not confirmed yet.
  */
 declare function AddOwnedExplosion(owner: Entity, position: Place, explosionType: number, damageScale: number, audible?: boolean, invisible?: boolean, shakeScale?: number): void;
 /**
@@ -235,7 +235,7 @@ declare function AddPetrolTrailPoint(position: Place, trailValue: number): void;
 /**
  * Registers a newly allocated action entry for the selected owner and nonzero key.
  * @param ownerId Identifier of the action group to update.
- * @param key Lookup key for the selected registry. Its accepted keys are unresolved.
+ * @param key Lookup key for the selected registry. Its accepted keys are not known yet.
  */
 declare function AddPlayerActionGroupEntry(ownerId: number, key: Hash): void;
 /**
@@ -265,14 +265,14 @@ declare function AddPropSetForVehicle(vehicle: Vehicle, propSetKey: Hash): void;
  * @param propId 64-bit identifier of a minimap prop.
  * @param worldX Horizontal world coordinate in distance units along the indicated axis.
  * @param worldY Horizontal world coordinate in distance units along the indicated axis.
- * @param rotationAngle Orientation angle. The angular unit and positive direction are unconfirmed. Observed examples include 0.
- * @param mapLayer Selector forwarded with the minimap prop. Its layer mapping is unconfirmed.
+ * @param rotationAngle Orientation angle. The angular unit and positive direction are not confirmed yet. Seen in the game: 0.
+ * @param mapLayer Selector forwarded with the minimap prop. Its layer mapping is not confirmed yet.
  */
 declare function AddPropToMinimap(propId: number | string, worldX: number, worldY: number, rotationAngle: number, mapLayer: number): void;
 /**
  * Adds an offset to a radio station's accumulated time when its time adjustment is unlocked. The boolean reports whether the offset was applied.
  * @param stationKey ID of the radio station to adjust.
- * @param timeOffset Positive or negative offset added to the station time. The unit is unconfirmed.
+ * @param timeOffset Positive or negative offset added to the station time. The unit is not confirmed yet.
  * @returns Boolean result of the test.
  */
 declare function AddRadioStationTimeOffset(stationKey: number, timeOffset: number): boolean;
@@ -285,8 +285,8 @@ declare function AddRelationshipGroup(groupHash: Hash): [boolean, number];
 /**
  * Creates a scenario blocking area from a volume and a flag mask.
  * @param volumeId Handle of an existing spatial volume.
- * @param flags Blocking-area mask. Only the low ten bits are retained (0-1023). Observed values include 68, 71.
- * @returns Blocking-area identifier, or -1 for an unresolved volume.
+ * @param flags Blocking-area mask. Only the low ten bits are retained (0-1023). Seen in the game: 68, 71.
+ * @returns Blocking-area identifier, or -1 when the volume does not exist.
  */
 declare function AddScenarioBlockingVolume(volumeId: number, flags: number): number;
 /**
@@ -349,9 +349,9 @@ declare function AddTextComponentSubstringTextLabel(key: string): void;
 declare function AddTextEntry(key: string, text: string): void;
 /**
  * Advances the game clock by the supplied time interval.
- * @param hours Signed interval in the indicated time unit to add to the game clock. Observed examples include 0.
- * @param minutes Signed interval in the indicated time unit to add to the game clock. Observed examples include 15, 0.
- * @param seconds Signed interval in the indicated time unit to add to the game clock. Observed examples include 0.
+ * @param hours Signed interval in the indicated time unit to add to the game clock. Seen in the game: 0.
+ * @param minutes Signed interval in the indicated time unit to add to the game clock. Seen in the game: 15, 0.
+ * @param seconds Signed interval in the indicated time unit to add to the game clock. Seen in the game: 0.
  */
 declare function AddToClockTime(hours: number, minutes: number, seconds: number): void;
 /**
@@ -382,11 +382,11 @@ declare function AddVolumeEntryBool(volumeId: number, entryKey: Hash, enabled: b
  */
 declare function AddVolumeEntryByCode(volumeId: number, entryHash: Hash): void;
 /**
- * Adds a 32-bit volume property without overwriting an existing value. Signed interpretation is unconfirmed.
+ * Adds a 32-bit volume property without overwriting an existing value. Signed interpretation is not confirmed yet.
  * @param volumeId Existing volume ID.
  * @param entryKey Volume property hash.
  * @param value Integer value to pass.
- * @returns Adds a 32-bit volume property without overwriting an existing value. Signed interpretation is unconfirmed.
+ * @returns Adds a 32-bit volume property without overwriting an existing value. Signed interpretation is not confirmed yet.
  */
 declare function AddVolumeEntryInt(volumeId: number, entryKey: Hash, value: number): boolean;
 /**
@@ -453,14 +453,14 @@ declare function AnimpostfxPreloadPostfxByStackhash(stackHash: Hash): void;
 /**
  * Sets one potency channel on an animated post-processing stack.
  * @param stackHash 32-bit identifier of the post-processing stack.
- * @param channel Index of the potency channel within the specified stack. Observed values 0, 1, 2.
- * @param potency New channel value. Its range depends on the effect and is unconfirmed.
+ * @param channel Index of the potency channel within the specified stack. Seen in the game: 0, 1, 2.
+ * @param potency New channel value. Its range depends on the effect and is not confirmed yet.
  */
 declare function AnimpostfxSetPotency(stackHash: Hash, channel: number, potency: number): void;
 /**
  * Changes the strength of an animated post-processing stack.
  * @param stackHash 32-bit identifier of the post-processing stack. Examples include 0xAFF9D39C, 0x96145F10, 0xD8B88C67, 0xBC36141C.
- * @param strength Blend weight. Zero removes the contribution and 1 denotes full strength. The accepted interval is unconfirmed. Observed values 0, 0.25, 1.
+ * @param strength Blend weight. Zero removes the contribution and 1 denotes full strength. The accepted interval is not confirmed yet. Seen in the game: 0, 0.25, 1.
  */
 declare function AnimpostfxSetStrength(stackHash: Hash, strength: number): void;
 /**
@@ -492,38 +492,38 @@ declare function AnimpostfxStopTag(tagHash: Hash): void;
  * Applies a saved configuration to the vehicle. True means the request was accepted.
  * @param vehicle Vehicle to inspect or change.
  * @param snapshotId ID of a saved configuration.
- * @param flags Flags passed as supplied. Combinations are unconfirmed.
+ * @param flags Flags passed as supplied. Combinations are not confirmed yet.
  * @returns Applies a saved configuration to the vehicle. True means the request was accepted.
  */
 declare function ApplyCapturedVehicleConfiguration(vehicle: Vehicle, snapshotId: number, flags: number): boolean;
 /**
  * Applies the base rank from the current context to the selected ped attribute.
  * @param ped Handle of the target ped.
- * @param attributeIndex Attribute whose base rank is set. The complete index list is unresolved.
+ * @param attributeIndex Attribute whose base rank is set. The complete index list is not known yet.
  */
 declare function ApplyContextAttributeBaseRank(ped: Ped, attributeIndex: number): void;
 /**
  * Applies damage to a ped with a source and damage classification.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param damagePoints Damage amount in whole health points.
- * @param boneId Bone identifier, or -1 for the branch that does not select a specific bone. Observed values include 64744, -1.
+ * @param boneId Bone identifier, or -1 for the branch that does not select a specific bone. Seen in the game: 64744, -1.
  * @param entity Entity attributed as the source of damage.
- * @param damageOption Additional damage switch. The effect of each state is unresolved. Observed values include true.
- * @param damageId Optional damage classification. A negative value bypasses assignment. Observed values include 1285486694.
+ * @param damageOption Additional damage switch. What each state does is not known yet. Seen in the game: true.
+ * @param damageId Optional damage classification. A negative value bypasses assignment. Seen in the game: 1285486694.
  */
 declare function ApplyDamageToPed(ped: Ped, damagePoints: number, boneId: number, entity: Entity, damageOption: boolean | null, damageId: number): void;
 /**
  * Applies a force at an offset from the entity's origin.
  * @param entity Current handle of the world entity to inspect or change.
- * @param forceType Force application mode. Units and the mode table depend on the simulation. Observed values (3).
+ * @param forceType Force application mode. Units and the mode table depend on the simulation. Seen in the game: 3.
  * @param force Force or impulse components along x, y and z, interpreted according to forceType.
  * @param offset Displacement from the reference origin along its axes, in metres.
- * @param component Index of the receiving physics component on the entity. Observed values (0).
- * @param localForce True uses the entity's axes for the force vector. Observed values (0).
- * @param offsetOption Offset handling switch. The precise frame is unconfirmed. Observed values (1).
- * @param scaleByMass Requests scaling of the force by the entity's mass. Observed values (1).
- * @param audioOption Additional force effect switch. Its audio effect is unconfirmed. Observed values (0).
- * @param scaleByTime Requests time-dependent scaling. The scaling factor is unconfirmed. Observed values (0, 1).
+ * @param component Index of the receiving physics component on the entity. Seen in the game: 0.
+ * @param localForce True uses the entity's axes for the force vector. Seen in the game: 0.
+ * @param offsetOption Offset handling switch. The precise frame is not confirmed yet. Seen in the game: 1.
+ * @param scaleByMass Requests scaling of the force by the entity's mass. Seen in the game: 1.
+ * @param audioOption Additional force effect switch. Its audio effect is not confirmed yet. Seen in the game: 0.
+ * @param scaleByTime Requests time-dependent scaling. The scaling factor is not confirmed yet. Seen in the game: 0, 1.
  */
 declare function ApplyForceToEntity(entity: Entity, forceType: number, force: Place, offset: Place, component: number | null, localForce: boolean | null, offsetOption: boolean | null, scaleByMass: boolean | null, audioOption: boolean | null, scaleByTime: boolean): void;
 /**
@@ -545,11 +545,11 @@ declare function ApplyForceToEntityCenterOfMass(entity: Entity, forceType: numbe
  */
 declare function ApplyInventoryItemToPed(ped: Ped, outfitRef: Uint8Array | string, isPart: boolean): boolean;
 /**
- * Applies a named damage appearance pack to the ped.
+ * Puts one of the four sets of damage marks of the game on the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param damagePackHash One of the four sets of marks of the game, by its number: 0x40149AAE, 0x4FD8E7BF, 0xE792CBAE or 0xD7D636E5. None has a known name.
- * @param damage Damage amount associated with this operation. The scale is unconfirmed. Observed values include 0.
- * @param multiplier Scaling factor for the quantity named by this function. 1 represents unit scale. Observed values include 1, 0.7.
+ * @param damage Damage amount associated with this operation. The scale is not confirmed yet. Seen in the game: 0.
+ * @param multiplier Scaling factor for the quantity named by this function. 1 represents unit scale. Seen in the game: 1, 0.7.
  */
 declare function ApplyPedDamagePack(ped: Ped, damagePackHash: Hash, damage: number, multiplier: number): void;
 /**
@@ -558,14 +558,14 @@ declare function ApplyPedDamagePack(ped: Ped, damagePackHash: Hash, damage: numb
  */
 declare function ApplyPedWetnessToAllZones(ped: Ped): void;
 /**
- * Applies a magnitude to a component selected by key on a vehicle. An optional entity identifies the source. The exact damage channel and units are unresolved.
+ * Applies a magnitude to a component selected by key on a vehicle. An optional entity identifies the source. The exact damage channel and units are not known yet.
  * @param vehicle Current vehicle handle.
  * @param componentKey Key looked up in the vehicle component table.
- * @param amount Single-precision value. Units and limits are unresolved.
- * @param firstOption Switch accepting false or true. Its individual effect is unresolved.
- * @param secondOption Switch accepting false or true. Its individual effect is unresolved.
+ * @param amount Single-precision value. Units and limits are not known yet.
+ * @param firstOption Switch accepting false or true. What it does on its own is not known yet.
+ * @param secondOption Switch accepting false or true. What it does on its own is not known yet.
  * @param sourceEntity Source of the operation. A null entity is accepted.
- * @param detail 32-bit integer. The valid domain is unresolved.
+ * @param detail 32-bit integer. Which values are valid is not known yet.
  */
 declare function ApplyVehicleComponentDamage(vehicle: Vehicle, componentKey: Hash, amount: number, firstOption: boolean, secondOption: boolean, sourceEntity: Entity, detail: number): void;
 /**
@@ -575,7 +575,7 @@ declare function ApplyVehicleComponentDamage(vehicle: Vehicle, componentKey: Has
  * @param damageRule Hash of the rule that provides the amount.
  * @param additive True adds the amount. False targets this total.
  * @param sourceEntity Entity to credit for the damage.
- * @param detail Detail passed with the source. Values are unconfirmed.
+ * @param detail Detail passed with the source. Values are not confirmed yet.
  */
 declare function ApplyVehicleComponentDamageByRule(vehicle: Vehicle, componentKey: Hash, damageRule: Hash, additive: boolean, sourceEntity: Entity, detail: number): void;
 /**
@@ -585,7 +585,7 @@ declare function ApplyVehicleComponentDamageByRule(vehicle: Vehicle, componentKe
  * @param damageRule Hash of the rule that provides the amount.
  * @param additive True adds the amount. False targets this total.
  * @param sourceEntity Entity to credit for the damage.
- * @param detail Detail passed with the source. Values are unconfirmed.
+ * @param detail Detail passed with the source. Values are not confirmed yet.
  */
 declare function ApplyVehiclePartGroupDamageByRule(vehicle: Vehicle, partGroupHash: Hash, damageRule: Hash, additive: boolean, sourceEntity: Entity, detail: number): void;
 /**
@@ -595,7 +595,7 @@ declare function ApplyVehiclePartGroupDamageByRule(vehicle: Vehicle, partGroupHa
  */
 declare function ApplyVehiclePreset(vehicle: Vehicle, presetHash: Hash): void;
 /**
- * Applies components to a volume. Components of the same type may be replaced. The precise success condition is unconfirmed.
+ * Applies components to a volume. Components of the same type may be replaced. The precise success condition is not confirmed yet.
  * @param volumeId Existing volume ID.
  * @param componentKey Key of the component definition to apply.
  * @returns Boolean result of the operation.
@@ -614,7 +614,7 @@ declare function AreAllNavmeshRegionsLoaded(): boolean;
 /**
  * Checks whether the vehicle has any available seats.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param seatOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param seatOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @returns true if the vehicle has any available seats, otherwise false.
  */
 declare function AreAnyVehicleSeatsFree(vehicle: Vehicle, seatOption?: boolean): boolean;
@@ -640,13 +640,13 @@ declare function ArmourZoneMax(ped: Ped, zoneIndex: number): number;
 /**
  * Changes the properties of an assisted movement route.
  * @param recordingId 32-bit identifier for a waypoint recording. Use the same identifier for loading and playback.
- * @param routeFlags Option bits for this operation. The effect of each bit is unconfirmed.
+ * @param routeFlags Option bits for this operation. The effect of each bit is not confirmed yet.
  */
 declare function AssistedMovementSetRouteProperties(recordingId: number, routeFlags: number): void;
 /**
  * Attaches a nonzero key to a player action in a fixed mode.
  * @param actionId Existing action identifier.
- * @param actionKey 32-bit key. The recognized set is unresolved.
+ * @param actionKey 32-bit key. The complete list is not known yet.
  */
 declare function AttachAlternatePlayerActionCode(actionId: number, actionKey: Hash): void;
 /**
@@ -683,14 +683,14 @@ declare function AttachCombatBehaviourToEntityWithOffset(behaviourKey: Hash, ent
  * Attaches a child entity to a parent at a bone-relative offset and orientation.
  * @param child Handle of the entity mounted on the parent.
  * @param parent Handle of the entity that carries the child.
- * @param boneIndex Zero-based index in this skeleton. Obtain it for the same model and reject a negative lookup result. Observed values (0).
+ * @param boneIndex Zero-based index in this skeleton. Obtain it for the same model and reject a negative lookup result. Seen in the game: 0.
  * @param offset Displacement from the reference origin along its axes, in metres.
  * @param rotation Euler angles around the three axes, in degrees.
- * @param attachmentOption Attachment switch. Behaviour when changed in isolation remains unconfirmed. Observed values (0).
- * @param softPin Attachment switch. Behaviour when changed in isolation remains unconfirmed. Observed values (0).
- * @param collisionEnabled True enables collision handling. False disables it. Observed values (0).
- * @param attachmentMode Attachment switch. Behaviour when changed in isolation remains unconfirmed. Observed values (0).
- * @param rotationOrder Euler rotation order, 0-5. Use the order used to produce the angles. Order 2 occurs with entity rotations. Observed values (2).
+ * @param attachmentOption Attachment switch. Behaviour when changed in isolation is not confirmed yet. Seen in the game: 0.
+ * @param softPin Attachment switch. Behaviour when changed in isolation is not confirmed yet. Seen in the game: 0.
+ * @param collisionEnabled True enables collision handling. False disables it. Seen in the game: 0.
+ * @param attachmentMode Attachment switch. Behaviour when changed in isolation is not confirmed yet. Seen in the game: 0.
+ * @param rotationOrder Euler rotation order, 0-5. Use the order used to produce the angles. Order 2 occurs with entity rotations. Seen in the game: 2.
  */
 declare function AttachEntityToEntity(child: Entity, parent: Entity, boneIndex: number, offset: Place, rotation: Place, attachmentOption?: boolean, softPin?: boolean, collisionEnabled?: boolean, attachmentMode?: boolean, rotationOrder?: number): void;
 /**
@@ -698,19 +698,19 @@ declare function AttachEntityToEntity(child: Entity, parent: Entity, boneIndex: 
  * @param carrier Carrier vehicle equipped for this link.
  * @param otherEntity Other entity in the link.
  * @param mode Link mode to confirm.
- * @param pointKey Attachment point selector. Values unconfirmed.
+ * @param pointKey Attachment point selector. Values not confirmed yet.
  * @param mountKey Mount key. Zero lets the engine choose.
  */
 declare function AttachEntityToVehicleMount(carrier: Entity, otherEntity: Entity, mode: boolean, pointKey: number, mountKey: number): void;
 /**
- * Updates a registration using a player-action identifier and a context value. The context format is unresolved.
- * @param actionId Identifier of the action being processed. Signed 32-bit input. Its valid application range is unresolved.
+ * Updates a registration using a player-action identifier and a context value. The context format is not known yet.
+ * @param actionId Identifier of the action being processed. Signed 32-bit input. Which values are valid is not known yet.
  * @param context Nonzero context reference to attach to the action.
  */
 declare function AttachPlayerActionContext(actionId: number, context: number | string): void;
 /**
  * Copies text from a managed text object into an action entry when the selector is nonzero. The entry also retains the supplied flags.
- * @param actionId Identifier of the action being processed. Unsigned integer input. Its valid application range is unresolved.
+ * @param actionId Identifier of the action being processed. Unsigned integer input. Which values are valid is not known yet.
  * @param textObject Managed reference to localized text.
  * @param selector Nonzero key to attach to the text.
  * @param flags Options stored alongside the text.
@@ -728,9 +728,9 @@ declare function AttachVehicleToCarrierSlot(load: Entity, carrier: Entity, slotI
  * @param volumeId Handle of an existing spatial volume.
  * @param entity World entity used as the target or attachment reference.
  * @param offset Translation in the local frame, in metres.
- * @param rotation Three rotation components. Their unit and rotation order remain unconfirmed.
- * @param rotationOrder Selector used when composing the three rotations. The mapping to axis orders remains unconfirmed. Observed values include 2.
- * @param attachOption Additional attach switch. The effect of each state is unresolved. Observed values include true.
+ * @param rotation Three rotation components. Their unit and rotation order are not confirmed yet.
+ * @param rotationOrder Selector used when composing the three rotations. The mapping to axis orders is not confirmed yet. Seen in the game: 2.
+ * @param attachOption Additional attach switch. What each state does is not known yet. Seen in the game: true.
  */
 declare function AttachVolumeToEntity(volumeId: number, entity: Entity, offset: Place, rotation: Place, rotationOrder?: number, attachOption?: boolean): void;
 /**
@@ -817,12 +817,12 @@ declare function BindDrawTargetToEntity(targetId: number, entity: Entity): void;
 declare function BlipAddForCoords(styleHash: Hash, position: Place): number;
 /**
  * Creates a map marker attached to an entity. Returns zero if the entity cannot be resolved.
- * @param styleHash Name key of a map marker style. Observed examples include 0xDB06A0D3, 0x811F9939, 0x977EADA5.
+ * @param styleHash Name key of a map marker style. Seen in the game: 0xDB06A0D3, 0x811F9939, 0x977EADA5.
  * @param entity Live world entity whose state is queried or changed.
- * @param groupHash Group key used to label or look up an entity's attached marker. Observed examples include 0xEA2BE367.
- * @param markerOption Additional integer passed when configuring an attached marker. Its meaning is unresolved. Observed examples include 0.
+ * @param groupHash Group key used to label or look up an entity's attached marker. Seen in the game: 0xEA2BE367.
+ * @param markerOption Additional integer passed when configuring an attached marker. Its meaning is not known yet. Seen in the game: 0.
  * @param attachmentData 16-byte block stored with the marker. The individual fields are unknown.
- * @param markerSwitch Switch forwarded to the marker or map operation. Its visual effect remains unconfirmed. Observed examples include true.
+ * @param markerSwitch Switch forwarded to the marker or map operation. Its visual effect is not confirmed yet. Seen in the game: true.
  * @returns A handle for the new map marker.
  */
 declare function BlipAddForEntity(styleHash: Hash, entity: Entity, groupHash?: Hash, markerOption?: number, attachmentData?: Uint8Array | string, markerSwitch?: boolean): number;
@@ -842,10 +842,10 @@ declare function BlipAddForRadiusWithOptions(styleHash: Hash, position: Place, r
  */
 declare function BlipAddForStyle(styleHash: Hash): number;
 /**
- * Creates a map marker for a volume. An unresolved volume gives a zero handle.
- * @param styleHash Name key of a map marker style. Observed examples include 0x3ED1133E.
+ * Creates a map marker for a volume. A volume that does not exist gives a zero handle.
+ * @param styleHash Name key of a map marker style. Seen in the game: 0x3ED1133E.
  * @param volume Handle of a world volume, as returned by a volume creation call.
- * @param markerSwitch Switch forwarded to the marker or map operation. Its visual effect remains unconfirmed. Observed examples include false.
+ * @param markerSwitch Switch forwarded to the marker or map operation. Its visual effect is not confirmed yet. Seen in the game: false.
  * @returns A handle for the new map marker.
  */
 declare function BlipAddForVolume(styleHash: Hash, volume: number, markerSwitch: boolean): number;
@@ -854,8 +854,8 @@ declare function BlipAddForVolume(styleHash: Hash, volume: number, markerSwitch:
  * @param styleHash Blip style hash.
  * @param volumeId Existing volume ID.
  * @param position World point to check.
- * @param firstOption First option, effect unconfirmed.
- * @param secondOption Second option, effect unconfirmed.
+ * @param firstOption First option, effect not confirmed yet.
+ * @param secondOption Second option, effect not confirmed yet.
  * @returns Creates a volume blip at the requested position and returns its ID.
  */
 declare function BlipAddForVolumeAtCoords(styleHash: Hash, volumeId: number, position: Place, firstOption?: boolean, secondOption?: boolean): number;
@@ -878,21 +878,21 @@ declare function BlipAddModifier(blip: number, modifierHash: Hash): boolean;
 /**
  * Adds a map style to the specified marker and reports the result.
  * @param blip Handle of a map marker, as returned when a marker is created.
- * @param styleHash Name key of a map marker style. Observed examples include 0xBDB63CD4, 0x754DAF0A.
+ * @param styleHash Name key of a map marker style. Seen in the game: 0xBDB63CD4, 0x754DAF0A.
  * @returns True when the engine accepts the operation, otherwise false.
  */
 declare function BlipAddStyle(blip: number, styleHash: Hash): boolean;
 /**
  * Removes a visual modifier from the marker and reports the result.
  * @param blip Handle of a map marker, as returned when a marker is created.
- * @param modifierHash Name key of a map-marker modifier. Observed examples include 0x9EA8A46C, 0x00000000, 0xB946AEF0, 0x9573EE81, 0x5CB9A684, 0x589CBAB2, 0xC45132D4, 0x72A03928, 0x23380028.
+ * @param modifierHash Name key of a map-marker modifier. Seen in the game: 0x9EA8A46C, 0x00000000, 0xB946AEF0, 0x9573EE81, 0x5CB9A684, 0x589CBAB2, 0xC45132D4, 0x72A03928, 0x23380028.
  * @returns The removal operation's boolean result. Zero selects a distinct reset path for an existing marker.
  */
 declare function BlipRemoveModifier(blip: number, modifierHash: Hash): boolean;
 /**
  * Selects the style used by a marker and reports acceptance.
  * @param blip Handle of a map marker, as returned when a marker is created.
- * @param styleHash Name key of a map marker style. Observed examples include 0xC8A4C90E.
+ * @param styleHash Name key of a map marker style. Seen in the game: 0xC8A4C90E.
  * @returns True when the engine accepts the operation, otherwise false.
  */
 declare function BlipSetStyle(blip: number, styleHash: Hash): boolean;
@@ -927,10 +927,10 @@ declare function BreakAllObjectFragmentBones(object: Prop): void;
 /**
  * Applies a glass-breaking effect to the entity.
  * @param entity Current handle of the world entity to inspect or change.
- * @param impactPoint Proposed impact point or direction. The reference frame is unconfirmed.
- * @param impactScale Scalar forwarded with the impact. Its unit is unconfirmed.
- * @param impactDirection Proposed impact point or direction. The reference frame is unconfirmed.
- * @param mode Glass effect mode. The available values are unconfirmed.
+ * @param impactPoint Most likely where the impact is. The reference frame is not confirmed yet.
+ * @param impactScale Scalar forwarded with the impact. Its unit is not confirmed yet.
+ * @param impactDirection Most likely which way the impact goes. The reference frame is not confirmed yet.
+ * @param mode Glass effect mode. The available values are not confirmed yet.
  * @param effectOption True enables an additional context around the glass effect.
  */
 declare function BreakEntityGlass(entity: Entity, impactPoint: Place, impactScale: number, impactDirection: Place, mode: number, effectOption?: boolean): void;
@@ -965,7 +965,7 @@ declare function BringVehicleToHaltInMilliseconds(vehicle: Vehicle, distance: nu
  * @param durationMs Positive duration in milliseconds. The special value -1 is accepted.
  * @param controlVertical Likely controls vertical motion.
  * @param haltOption Unconfirmed braking option.
- * @param timing Timing value no greater than duration. Unit unconfirmed.
+ * @param timing Timing value no greater than duration. Unit not confirmed yet.
  */
 declare function BringVehicleToHaltWithPed(vehicle: Vehicle, ped: Ped, distance: number, durationMs: number, controlVertical: boolean, haltOption: boolean, timing: number): void;
 /**
@@ -1060,7 +1060,7 @@ declare function CancelOnscreenKeyboard(): void;
 declare function CaptureVehicleConfiguration(vehicle: Vehicle): number;
 /**
  * Checks whether the selected goal of a challenge is active.
- * @param challengeHash Key identifying the challenge definition. Observed literals include 0x348D4BE2.
+ * @param challengeHash Key identifying the challenge definition. Seen in the game: 0x348D4BE2.
  * @param goalKey 32-bit goal selector within the challenge. An enumeration of valid goals is unavailable.
  * @returns True if the goal exists and is marked active.
  */
@@ -1109,7 +1109,7 @@ declare function ClearAmbientVehicleDensityLimit(): void;
 /**
  * Clears selected classes of world objects within a radius.
  * @param center World-space location as x, y and z in metres.
- * @param radius Search or effect radius in metres, measured from the center. Observed examples include 5, 300, 10, 20, 15, 99999, 1.0, 25, 3, 6, 1.5.
+ * @param radius Search or effect radius in metres, measured from the center. Seen in the game: 5, 300, 10, 20, 15, 99999, 1.0, 25, 3, 6, 1.5.
  * @param clearMask 64-bit selection mask for clearing. Individual object-class bits are not fully mapped. Common examples include 190580099, 5242889, 8, 1074004024, 56446395, 17408, 19456, 0x80004400, 391384825, 40, 190580107, 1.
  */
 declare function ClearArea(center: Place, radius: number, clearMask: number | string): void;
@@ -1125,7 +1125,7 @@ declare function ClearBlip(blip: number): boolean;
  */
 declare function ClearBlipName(blip: number): void;
 /**
- * Resolves a control in the selected input group and clears a pair of state words for its matching bindings. A binding with an absolute input magnitude of at least one millionth can also have a flag set. The duration is unconfirmed.
+ * Resolves a control in the selected input group and clears a pair of state words for its matching bindings. A binding with an absolute input magnitude of at least one millionth can also have a flag set. The duration is not confirmed yet.
  * @param controlGroup Input group for the control, such as 0 or 2.
  * @param controlHash Hash of the control whose binding state should be cleared.
  */
@@ -1211,7 +1211,7 @@ declare function ClearPedBloodDamage(ped: Ped): void;
 /**
  * Clears visible blood damage from a body zone.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param zoneId Body zone selector for the damage or blood decals. Zone names are unconfirmed.
+ * @param zoneId Body zone selector for the damage or blood decals. Zone names are not confirmed yet.
  */
 declare function ClearPedBloodDamageByZone(ped: Ped, zoneId: number): void;
 /**
@@ -1227,20 +1227,20 @@ declare function ClearPedCombatBehaviourOverride(ped: Ped): void;
 /**
  * Clears a combat style from the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param styleSlot Selector for the combat style. The slot meanings remain unconfirmed. Observed values include 1, 2.
+ * @param styleSlot Selector for the combat style. The slot meanings are not confirmed yet. Seen in the game: 1, 2.
  */
 declare function ClearPedCombatStyle(ped: Ped, styleSlot: number): void;
 /**
  * Clears a specific combat-style modifier.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param styleModHash Identifier of a combat-style modifier. Observed values include 0x64F125F6, 0x8DF59D30, 0xCD4C37E0.
+ * @param styleModHash Identifier of a combat-style modifier. Seen in the game: 0x64F125F6, 0x8DF59D30, 0xCD4C37E0.
  */
 declare function ClearPedCombatStyleMod(ped: Ped, styleModHash: Hash): void;
 /**
  * Clears damage decals selected by body zone and decal identifier.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param zoneId Body zone selector for the damage or blood decals. Zone names are unconfirmed.
- * @param decalHash Decal selection key. The complete key list is unconfirmed.
+ * @param zoneId Body zone selector for the damage or blood decals. Zone names are not confirmed yet.
+ * @param decalHash Decal selection key. The complete key list is not confirmed yet.
  */
 declare function ClearPedDamageDecalByZone(ped: Ped, zoneId: number, decalHash: Hash): void;
 /**
@@ -1271,14 +1271,14 @@ declare function ClearPedSecondaryTask(ped: Ped): void;
 /**
  * Cancels the ped's current tasks.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param clearOption Enables an additional cancellation path. The subset of behaviours affected is unconfirmed. Accepts true or false.
+ * @param clearOption Enables an additional cancellation path. The subset of behaviours affected is not confirmed yet. Accepts true or false.
  */
 declare function ClearPedTasks(ped: Ped, clearOption?: boolean): void;
 /**
  * Interrupts the ped's current tasks immediately.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param clearOption Enables an additional cancellation path. The subset of behaviours affected is unconfirmed. Accepts true or false.
- * @param immediateOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param clearOption Enables an additional cancellation path. The subset of behaviours affected is not confirmed yet. Accepts true or false.
+ * @param immediateOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function ClearPedTasksImmediately(ped: Ped, clearOption?: boolean, immediateOption?: boolean): void;
 /**
@@ -1289,7 +1289,7 @@ declare function ClearPedWetness(ped: Ped): void;
 /**
  * Clears forced aiming at a point for the local player.
  * @param player Local player index. Use 0. Only the low byte is read.
- * @param clearTarget Selects how the previous target is cleared. The effect on the transition is unconfirmed.
+ * @param clearTarget Selects how the previous target is cleared. The effect on the transition is not confirmed yet.
  */
 declare function ClearPlayerForcedAimPosition(player: number, clearTarget: boolean): void;
 /**
@@ -1354,7 +1354,7 @@ declare function ClearSpeechEventOverride(eventType: number): void;
  */
 declare function ClearTimeOfDayOverride(): void;
 /**
- * Clears the active timecycle modifier and its transition state.
+ * Clears the active screen filter (a "timecycle modifier") and its transition state.
  */
 declare function ClearTimecycleModifier(): void;
 /**
@@ -1384,7 +1384,7 @@ declare function ClearVehicleWaypointPlaybackOffset(vehicle: Vehicle): void;
 /**
  * Clears the selected classes of objects inside a volume.
  * @param volume Handle of a world volume, as returned by a volume creation call.
- * @param clearMask 64-bit selection mask for clearing. Individual object-class bits are not fully mapped. Observed examples include 190580107, 459015555, 56, 190579083, 0x81040008, 190580099, 1074004024, 0x81040000, 2.
+ * @param clearMask 64-bit selection mask for clearing. Individual object-class bits are not fully mapped. Seen in the game: 190580107, 459015555, 56, 190579083, 0x81040008, 190580099, 1074004024, 0x81040000, 2.
  */
 declare function ClearVolumeArea(volume: number, clearMask: number | string): void;
 /**
@@ -1409,7 +1409,7 @@ declare function CloseSequenceTask(sequenceId: number): void;
 /**
  * Runs a spatial query around a point and uses the remaining capacity of the target set to limit each batch to at most 32 entries.
  * @param position Position supplied as three coordinates.
- * @param radius Search radius around the supplied point. The unit and accepted bounds are unresolved.
+ * @param radius Search radius around the supplied point. The unit and accepted bounds are not known yet.
  * @param itemSetId Identifier of the destination set whose remaining capacity limits the query.
  */
 declare function CollectNearbyItemsInSet(position: Place, radius: number, itemSetId: number): void;
@@ -1422,14 +1422,14 @@ declare function CollectPedItemsInSet(ped: Ped, itemSet: number): void;
 /**
  * Counts collectables defined in a category or subcategory.
  * @param categoryHash Collectable category key, as returned by CollectableGetCategory.
- * @param subcategoryHash Use 0 for the category total. A nonzero subcategory key takes precedence over the category key. Observed literals include 0x00000000.
+ * @param subcategoryHash Use 0 for the category total. A nonzero subcategory key takes precedence over the category key. Seen in the game: 0x00000000.
  * @returns Total number of defined collectables in the selected category or subcategory. A missing category returns zero.
  */
 declare function CollectableCategoryGetNumCollectables(categoryHash: Hash, subcategoryHash?: Hash): number;
 /**
  * Counts finds for a collectable category or subcategory.
- * @param categoryHash Collectable category key, as returned by CollectableGetCategory. Observed literals include 0x6F773578.
- * @param subcategoryHash Use 0 for the category total. A nonzero subcategory key takes precedence over the category key. Observed literals include 0x00000000.
+ * @param categoryHash Collectable category key, as returned by CollectableGetCategory. Seen in the game: 0x6F773578.
+ * @param subcategoryHash Use 0 for the category total. A nonzero subcategory key takes precedence over the category key. Seen in the game: 0x00000000.
  * @returns Number found in the selected category or subcategory, or zero if it is missing.
  */
 declare function CollectableCategoryGetNumFound(categoryHash: Hash, subcategoryHash?: Hash): number;
@@ -1448,7 +1448,7 @@ declare function CollectableCategoryGetNumTurnedIn(categoryHash: Hash, subcatego
 declare function CollectableGetCategory(collectableHash: Hash): number;
 /**
  * Reads the found count for one collectable.
- * @param collectableHash Definition key of the individual collectable being queried or counted. Observed literals include 0x459290FB, 0x53C7AD65, 0x252DBD4A.
+ * @param collectableHash Definition key of the individual collectable being queried or counted. Seen in the game: 0x459290FB, 0x53C7AD65, 0x252DBD4A.
  * @returns Number of finds for the specified collectable, or zero on a missing entry.
  */
 declare function CollectableGetNumFound(collectableHash: Hash): number;
@@ -1467,13 +1467,13 @@ declare function CollectableGetSubcategory(collectableHash: Hash): number;
 /**
  * Increments the found count for one collectable.
  * @param collectableHash Definition key of the individual collectable being queried or counted.
- * @param amount Number of finds to add. The observed increment is 1. Effects of zero or negative amounts are unknown. Observed literals include 1.
+ * @param amount Number of finds to add. The observed increment is 1. Effects of zero or negative amounts are unknown. Seen in the game: 1.
  */
 declare function CollectableIncrementNumFound(collectableHash: Hash, amount: number): void;
 /**
  * Computes a movement blend ratio for the requested maximum speed.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param speed Movement speed used by this calculation or simulated input. The unit is unconfirmed.
+ * @param speed Movement speed used by this calculation or simulated input. The unit is not confirmed yet.
  * @returns Movement blend ratio for the requested maximum speed.
  */
 declare function ComputePedMoveBlendRatioForMaxSpeed(ped: Ped, speed: number): number;
@@ -1493,7 +1493,7 @@ declare function CopyScriptRecordGroupSettings(destinationId: number, sourceId: 
 /**
  * Counts peds fighting the given target under the supplied filter.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param combatFlags Bit mask used to filter the combatants counted. Individual bit meanings remain unconfirmed. Observed values include 1, 8, 1049088, 536871424, 536871428, 620757508.
+ * @param combatFlags Bit mask used to filter the combatants counted. Individual bit meanings are not confirmed yet. Seen in the game: 1, 8, 1049088, 536871424, 536871428, 620757508.
  * @returns Number of matching attackers. A missing target gives 0.
  */
 declare function CountPedsInCombatWithTarget(ped: Ped, combatFlags: number): number;
@@ -1509,8 +1509,8 @@ declare function CountPedsInCombatWithTargetByFilter(ped: Ped, filterKey: number
  * Counts attackers targeting the ped within a sphere centred at the supplied coordinates.
  * @param ped Target of the combatants being counted. The search centre is supplied separately.
  * @param position World coordinates of the point, in metres.
- * @param radius Radius measured from the supplied centre, in metres. Observed values include 20, 80, 50.
- * @param combatFlags Bit mask used to filter the combatants counted. Individual bit meanings remain unconfirmed. Observed values include 0, 1, 620756992.
+ * @param radius Radius measured from the supplied centre, in metres. Seen in the game: 20, 80, 50.
+ * @param combatFlags Bit mask used to filter the combatants counted. Individual bit meanings are not confirmed yet. Seen in the game: 0, 1, 620756992.
  * @returns Number of matching attackers in the sphere.
  */
 declare function CountPedsInCombatWithTargetWithinRadius(ped: Ped, position: Place, radius: number, combatFlags: number): number;
@@ -1524,7 +1524,7 @@ declare function CountScriptRecordCountersAtTarget(recordId: number): number;
  * Creates a protection volume and returns its handle, or -1 if creation is unavailable.
  * @param shapeHash 32-bit key selecting the volume's geometric primitive.
  * @param center World-space location as x, y and z in metres.
- * @param rotation Rotation about the three local axes, in degrees. The axis order is unconfirmed.
+ * @param rotation Rotation about the three local axes, in degrees. The axis order is not confirmed yet.
  * @param scale Scale along the volume's three local axes. How each component maps to full or half extents depends on the shape.
  * @returns A handle for the newly created volume.
  */
@@ -1550,17 +1550,17 @@ declare function CreateCameraWithParams(cameraType: Hash, position: Place, rotat
 /**
  * Requests a footpath trail for an entity with the supplied trail settings.
  * @param entity Current handle of the world entity to inspect or change.
- * @param trailKey 32-bit trail definition selector. The identifier scheme is unconfirmed.
- * @param trailOptionA Switch passed during trail creation. Its precise effect is unconfirmed.
- * @param trailValueA Trail tuning scalar. Units and useful range remain unconfirmed.
- * @param trailValueB Trail tuning scalar. Units and useful range remain unconfirmed.
- * @param trailOptionB Switch passed during trail creation. Its precise effect is unconfirmed.
- * @param trailValueC Trail tuning scalar. Units and useful range remain unconfirmed.
- * @param trailValueD Trail tuning scalar. Units and useful range remain unconfirmed.
- * @param trailValueE Trail tuning scalar. Units and useful range remain unconfirmed.
- * @param trailValueF Trail tuning scalar. Units and useful range remain unconfirmed.
- * @param trailOptionC Switch passed during trail creation. Its precise effect is unconfirmed.
- * @param initialize Switch passed during trail creation. Its precise effect is unconfirmed.
+ * @param trailKey 32-bit trail definition selector. The identifier scheme is not confirmed yet.
+ * @param trailOptionA Switch passed during trail creation. Its precise effect is not confirmed yet.
+ * @param trailValueA Trail tuning scalar. Units and useful range are not confirmed yet.
+ * @param trailValueB Trail tuning scalar. Units and useful range are not confirmed yet.
+ * @param trailOptionB Switch passed during trail creation. Its precise effect is not confirmed yet.
+ * @param trailValueC Trail tuning scalar. Units and useful range are not confirmed yet.
+ * @param trailValueD Trail tuning scalar. Units and useful range are not confirmed yet.
+ * @param trailValueE Trail tuning scalar. Units and useful range are not confirmed yet.
+ * @param trailValueF Trail tuning scalar. Units and useful range are not confirmed yet.
+ * @param trailOptionC Switch passed during trail creation. Its precise effect is not confirmed yet.
+ * @param initialize Switch passed during trail creation. Its precise effect is not confirmed yet.
  * @returns True when trail creation reports success.
  */
 declare function CreateFootpathTrail(entity: Entity, trailKey: number, trailOptionA: boolean, trailValueA: number, trailValueB: number, trailOptionB: boolean, trailValueC: number, trailValueD: number, trailValueE: number, trailValueF: number, trailOptionC: boolean, initialize: boolean): boolean;
@@ -1589,11 +1589,11 @@ declare function CreateItemSet(cleanInvalid: boolean): number;
  * Creates a dispatch response at world coordinates. Returns the response identifier, or -1 on initial lookup failure.
  * @param playerPed Current player character, normally PlayerPedId().
  * @param position World-space position, in x, y, z order, in world units.
- * @param responseOption Response creation option passed with the position. Zero is attested. Its effect is unconfirmed.
- * @param responseType Dispatch response selector passed to creation. Its enumeration is unconfirmed.
+ * @param responseOption Response creation option passed with the position. Zero is attested. Its effect is not confirmed yet.
+ * @param responseType Dispatch response selector passed to creation. Its enumeration is not confirmed yet.
  * @param combatProfile Name or key of the registered combat profile.
  * @param incidentKey Law incident lookup key for this player. Zero selects the current entry.
- * @param extraResponse True enables an additional response update after creation. Its gameplay effect is unconfirmed.
+ * @param extraResponse True enables an additional response update after creation. Its gameplay effect is not confirmed yet.
  * @returns Dispatch response identifier, or -1 on initial lookup failure.
  */
 declare function CreateLawDispatchResponseForCoords(playerPed: Ped, position: Place, responseOption: number, responseType: number, combatProfile: Hash, incidentKey: number, extraResponse: boolean): number;
@@ -1602,8 +1602,8 @@ declare function CreateLawDispatchResponseForCoords(playerPed: Ped, position: Pl
  * @param position World position in metres, ordered x, y, z.
  * @param radius Nonnegative distance in metres.
  * @param modelId Model name, or its hash (GetHashKey).
- * @param hideOption Model-region option. Its effect across streaming or reload is unconfirmed.
- * @param extraHideOption Model-region option. Its effect across streaming or reload is unconfirmed.
+ * @param hideOption Model-region option. Its effect across streaming or reload is not confirmed yet.
+ * @param extraHideOption Model-region option. Its effect across streaming or reload is not confirmed yet.
  */
 declare function CreateModelHide(position: Place, radius: number, modelId: Hash, hideOption?: boolean, extraHideOption?: boolean): void;
 /**
@@ -1611,7 +1611,7 @@ declare function CreateModelHide(position: Place, radius: number, modelId: Hash,
  * @param position World position in metres, ordered x, y, z.
  * @param radius Nonnegative distance in metres.
  * @param modelId Model name, or its hash (GetHashKey).
- * @param hideOption Model-region option. Its effect across streaming or reload is unconfirmed.
+ * @param hideOption Model-region option. Its effect across streaming or reload is not confirmed yet.
  */
 declare function CreateModelHideExcludingScriptObjects(position: Place, radius: number, modelId: Hash, hideOption?: boolean): void;
 /**
@@ -1620,7 +1620,7 @@ declare function CreateModelHideExcludingScriptObjects(position: Place, radius: 
  * @param radius Nonnegative distance in metres.
  * @param originalModel Full ID of the original model.
  * @param replacementModel Full ID of the replacement model.
- * @param swapOption Model-region option. Its effect across streaming or reload is unconfirmed.
+ * @param swapOption Model-region option. Its effect across streaming or reload is not confirmed yet.
  */
 declare function CreateModelSwap(position: Place, radius: number, originalModel: number | string, replacementModel: number | string, swapOption?: boolean): void;
 /**
@@ -1681,7 +1681,7 @@ declare function CreatePed(pedType: number, model: Hash, x: number, y: number, z
 declare function CreatePedPortrait(ped: Ped, expression?: string): Promise<number>;
 /**
  * Obtains a persistent-character record from its definition for the calling script.
- * @param characterHash Identity of a persistent-character definition. GetPerscharInfoHash reads it from a record. Observed values include Player_Jason (0x072B3FF4), 0xECDE033B.
+ * @param characterHash Identity of a persistent-character definition. GetPerscharInfoHash reads it from a record. Seen in the game: Player_Jason (0x072B3FF4), 0xECDE033B.
  * @returns Persistent-character handle, or 0 if no record is available to this script.
  */
 declare function CreatePersistentCharacter(characterHash: Hash): Perschar;
@@ -1689,25 +1689,25 @@ declare function CreatePersistentCharacter(characterHash: Hash): Perschar;
  * Creates a pickup at a world position and returns its reference.
  * @param pickupType What to pick up, by its name or its hash: pickups.md has the 768 of them, for example "PICKUP_HEALTH_STANDARD".
  * @param position World position in metres, ordered x, y, z.
- * @param pickupFlags Creation flags. The low bit is cleared before the request. Observed values (10).
- * @param quantity Nonnegative values enable the pickup's value setup branch. The unit depends on the pickup. Observed values (1).
+ * @param pickupFlags Creation flags. The low bit is cleared before the request. Seen in the game: 10.
+ * @param quantity Nonnegative values enable the pickup's value setup branch. The unit depends on the pickup. Seen in the game: 1.
  * @param scriptCheck Requests a check on the calling context.
  * @param modelId Model name, or its hash (GetHashKey).
- * @param pickupOption Additional integer pickup setting. Zero leaves the corresponding optional branch inactive. Observed values (0).
- * @param pickupValue Scalar stored on the new pickup. Its unit remains unconfirmed. Observed values (0).
+ * @param pickupOption Additional integer pickup setting. Zero leaves the corresponding optional branch inactive. Seen in the game: 0.
+ * @param pickupValue Scalar stored on the new pickup. Its unit is not confirmed yet. Seen in the game: 0.
  * @param relatedEntity Optional related entity for creation, or 0 for an empty reference.
- * @param pickupMode Additional integer pickup setting. Zero leaves the corresponding optional branch inactive. Observed values (0).
+ * @param pickupMode Additional integer pickup setting. Zero leaves the corresponding optional branch inactive. Seen in the game: 0.
  * @returns Pickup reference, or 0 if creation fails.
  */
 declare function CreatePickup(pickupType: Hash, position: Place, pickupFlags: number, quantity: number, scriptCheck: boolean, modelId: Hash, pickupOption: number, pickupValue: number, relatedEntity: Entity, pickupMode: number): Entity;
 /**
  * Creates a scenario point of the requested type at a world position.
  * @param requestedPoint Optional point identity. Pass 0 to request a new point. An already registered identity is rejected.
- * @param scenarioHash 32-bit identifier of a scenario type. Observed values include 0xA98783F1, 604595446, 878747052.
+ * @param scenarioHash 32-bit identifier of a scenario type. Seen in the game: 0xA98783F1, 604595446, 878747052.
  * @param position World position in x, y, z order.
  * @param heading Target heading in the game's angular convention, in degrees.
- * @param range Range setting for this task. Special negative values may be task-specific. Observed values include -1, 0.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param range Range setting for this task. Special negative values may be task-specific. Seen in the game: -1, 0.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @returns The new scenario-point reference.
  */
 declare function CreateScenarioPointHash(requestedPoint: ScenarioPoint, scenarioHash: Hash, position: Place, heading: number, range: number, optionA?: boolean): ScenarioPoint;
@@ -1715,17 +1715,17 @@ declare function CreateScenarioPointHash(requestedPoint: ScenarioPoint, scenario
  * Creates a scenario point attached to an entity.
  * @param parentEntity Entity to which the point is attached.
  * @param requestedPoint Optional point identity. Pass 0 to request a new point. An already registered identity is rejected.
- * @param scenarioHash 32-bit identifier of a scenario type. Observed values include 681208293.
+ * @param scenarioHash 32-bit identifier of a scenario type. Seen in the game: 681208293.
  * @param offset Offset relative to the reference entity along its axes.
  * @param heading Target heading in the game's angular convention, in degrees.
- * @param range Range setting for this task. Special negative values may be task-specific. Observed values include 0.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param range Range setting for this task. Special negative values may be task-specific. Seen in the game: 0.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @returns The new scenario-point reference.
  */
 declare function CreateScenarioPointHashAttachedToEntity(parentEntity: Entity, requestedPoint: ScenarioPoint, scenarioHash: Hash, offset: Place, heading: number, range: number, optionA?: boolean): ScenarioPoint;
 /**
  * Creates a script record using a registered schema and returns its identifier. The spare slot is ignored.
- * @param schemaKey Key of the record schema. 32-bit identifier for the lookup. Observed values (0x87B92255).
+ * @param schemaKey Key of the record schema. 32-bit identifier for the lookup. Seen in the game: 0x87B92255.
  * @returns Unsigned 32-bit result.
  */
 declare function CreateScriptRecord(schemaKey: Hash): number;
@@ -1784,7 +1784,7 @@ declare function CreateVolumeAggregate(): number;
  * Creates a volume from its shape and transform and returns its handle.
  * @param shapeHash Volume shape key. Known examples are volBox (0x9FDE1AC6), volSphere (0xE63A0D71) and volCylinder (0x27ACC35B).
  * @param center World-space location as x, y and z in metres.
- * @param rotation Rotation about the three local axes, in degrees. The axis order is unconfirmed.
+ * @param rotation Rotation about the three local axes, in degrees. The axis order is not confirmed yet.
  * @param scale Positive x, y and z shape dimensions. Their interpretation as full or half extents depends on the primitive.
  * @returns A handle for the newly created volume.
  */
@@ -1868,19 +1868,19 @@ declare function DatabindingRemoveDataEntry(entry: number): void;
 /**
  * Writes a Boolean to a UI data entry.
  * @param entry Handle of an existing UI data entry of the required type.
- * @param value New value stored in the entry. Its unit belongs to the UI field.
+ * @param value The new value: true or false.
  */
 declare function DatabindingWriteDataBool(entry: number, value: boolean): void;
 /**
  * Writes a floating-point value to a UI data entry.
  * @param entry Handle of an existing UI data entry of the required type.
- * @param value New value stored in the entry. Its unit belongs to the UI field. Observed value 1.
+ * @param value New value stored in the entry. Its unit belongs to the UI field. Seen in the game: 1.
  */
 declare function DatabindingWriteDataFloat(entry: number, value: number): void;
 /**
  * Writes a signed integer to a UI data entry.
  * @param entry Handle of an existing UI data entry of the required type.
- * @param value New value stored in the entry. Its unit belongs to the UI field. Observed values 1, 2, 4, 6, 63, 600.
+ * @param value New value stored in the entry. Its unit belongs to the UI field. Seen in the game: 1, 2, 4, 6, 63, 600.
  */
 declare function DatabindingWriteDataInt(entry: number, value: number): void;
 /**
@@ -1898,7 +1898,7 @@ declare function DeactivateInteriorEntitySet(interior: number, setHash: Hash, up
 /**
  * Deactivates scenario points around a world position.
  * @param center World position at the center of the affected area.
- * @param extent Distance applied along each axis in world units. The selection shape is unconfirmed.
+ * @param extent Distance applied along each axis in world units. The selection shape is not confirmed yet.
  */
 declare function DeactivateScenarioPointsInArea(center: Place, extent: number): void;
 /**
@@ -1937,14 +1937,14 @@ declare function DecorGetInt(entity: Entity, key: Hash): number;
 /**
  * Reads a long integer property attached to an entity. Returns zero when unavailable.
  * @param entity Entity whose component or state is accessed.
- * @param propertyKey 32-bit key. The recognized set is unresolved.
+ * @param propertyKey 32-bit key. The complete list is not known yet.
  * @returns Reads a keyed 64-bit property from the entity's associated record, returning zero if unavailable.
  */
 declare function DecorGetLong(entity: Entity, propertyKey: Hash): number | string;
 /**
  * Tests whether the decorator key is registered with the requested type.
  * @param key 32-bit decorator key. Use the same key for registration, lookup and storage.
- * @param decorType Decorator type code. 2 is boolean, 3 a signed 32-bit integer, 4 an encoded 32-bit string value, and 7 a 64-bit value used for flags. Observed values (3, 2).
+ * @param decorType Decorator type code. 2 is boolean, 3 a signed 32-bit integer, 4 an encoded 32-bit string value, and 7 a 64-bit value used for flags. Seen in the game: 3, 2.
  * @returns True if the decorator key is registered with the requested type.
  */
 declare function DecorIsRegisteredAsType(key: Hash, decorType: number): boolean;
@@ -1959,7 +1959,7 @@ declare function DecorMatchesHash(entity: Entity, key: Hash, expected: Hash): bo
 /**
  * Registers a decorator key and its value type while registration is open.
  * @param key 32-bit decorator key. Use the same key for registration, lookup and storage.
- * @param decorType Decorator type code. 2 is boolean, 3 a signed 32-bit integer, 4 an encoded 32-bit string value, and 7 a 64-bit value used for flags. Observed values (2, 3, 4, 7).
+ * @param decorType Decorator type code. 2 is boolean, 3 a signed 32-bit integer, 4 an encoded 32-bit string value, and 7 a 64-bit value used for flags. Seen in the game: 2, 3, 4, 7.
  */
 declare function DecorRegister(key: Hash, decorType: number): void;
 /**
@@ -1973,7 +1973,7 @@ declare function DecorRemove(entity: Entity, key: Hash): boolean;
  * Stores a boolean on the entity under the registered key.
  * @param entity Current handle of the world entity to inspect or change.
  * @param key 32-bit decorator key. Use the same key for registration, lookup and storage.
- * @param boolValue Boolean value to store, true or false. Observed values (1, 0).
+ * @param boolValue Boolean value to store, true or false. Seen in the game: 1, 0.
  * @returns True if the entity resolves for writing. Read the key back to confirm storage.
  */
 declare function DecorSetBool(entity: Entity, key: Hash, boolValue: boolean): boolean;
@@ -1981,7 +1981,7 @@ declare function DecorSetBool(entity: Entity, key: Hash, boolValue: boolean): bo
  * Stores a signed integer on this entity under the registered key.
  * @param entity Current handle of the world entity to inspect or change.
  * @param key 32-bit decorator key. Use the same key for registration, lookup and storage.
- * @param intValue Signed 32-bit value to store. Observed values (0, 1, 159516293).
+ * @param intValue Signed 32-bit value to store. Seen in the game: 0, 1, 159516293.
  * @returns True if the entity resolves for writing. Read the key back to confirm storage.
  */
 declare function DecorSetInt(entity: Entity, key: Hash, intValue: number): boolean;
@@ -1990,14 +1990,14 @@ declare function DecorSetInt(entity: Entity, key: Hash, intValue: number): boole
  * @param entity Entity holding the decorator.
  * @param key Property key.
  * @param value Wide value passed to the manager.
- * @returns Boolean. Returns a condition.
+ * @returns What this boolean says is not known yet: true does not prove that the value was stored.
  */
 declare function DecorSetLong(entity: Entity, key: Hash, value: number | string): boolean;
 /**
  * Stores an encoded string identifier under a decorator key.
  * @param entity Current handle of the world entity to inspect or change.
  * @param key 32-bit decorator key. Use the same key for registration, lookup and storage.
- * @param stringId Encoded 32-bit string value. The encoding required for arbitrary text remains unconfirmed.
+ * @param stringId Encoded 32-bit string value. The encoding required for arbitrary text is not confirmed yet.
  * @returns True if the entity resolves for writing. Check the key separately to confirm storage.
  */
 declare function DecorSetString(entity: Entity, key: Hash, stringId: number): boolean;
@@ -2074,7 +2074,7 @@ declare function DeleteWorldEventInstance(worldEvent: number): void;
 /**
  * Destroys a script camera.
  * @param cam Integer camera handle returned by CreateCamera.
- * @param scriptHostCam Destruction mode for the script host. false is used for a camera created by the caller. The true case is unconfirmed. Default is false.
+ * @param scriptHostCam Destruction mode for the script host. false is used for a camera created by the caller. The true case is not confirmed yet. Default is false.
  */
 declare function DestroyCam(cam: Cam, scriptHostCam?: boolean): void;
 /**
@@ -2095,7 +2095,7 @@ declare function DetachCam(camera: Cam): void;
 /**
  * Detaches an entity that can be carried.
  * @param entity World entity used as the target or attachment reference.
- * @param detachOption Additional detach switch. The effect of each state is unresolved. Observed values include false.
+ * @param detachOption Additional detach switch. What each state does is not known yet. Seen in the game: false.
  */
 declare function DetachCarriableEntity(entity: Entity, detachOption?: boolean): void;
 /**
@@ -2106,8 +2106,8 @@ declare function DetachCombatBehaviourFromEntity(behaviourKey: Hash): void;
 /**
  * Detaches the child from its parent and applies the release options.
  * @param entity Current handle of the world entity to inspect or change.
- * @param dynamic True requests dynamic behaviour. False clears it. Observed values (0, 1).
- * @param collisionEnabled True enables collision handling. False disables it. Observed values (1).
+ * @param dynamic True requests dynamic behaviour. False clears it. Seen in the game: 0, 1.
+ * @param collisionEnabled True enables collision handling. False disables it. Seen in the game: 1.
  */
 declare function DetachEntity(entity: Entity, dynamic: boolean, collisionEnabled?: boolean): void;
 /**
@@ -2166,7 +2166,7 @@ declare function DisablePedInjuredOnGroundBehaviour(ped: Ped): void;
 /**
  * Enables or suppresses the ped's pain sounds.
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
- * @param disabled True applies the named audio suppression. False lifts it. Observed examples include false, true.
+ * @param disabled True applies the named audio suppression. False lifts it. Seen in the game: false, true.
  */
 declare function DisablePedPainAudio(ped: Ped, disabled: boolean): void;
 /**
@@ -2182,7 +2182,7 @@ declare function DisablePlayerInteractiveFocusPreset(player: number, presetHash:
 /**
  * Disables weapon selection for the ped with additional restrictions.
  * @param ped Ped to use.
- * @param selectionOption Option for the disable request. Its effect is unconfirmed.
+ * @param selectionOption Option for the disable request. Its effect is not confirmed yet.
  * @param options Restriction flags. Start with zero.
  */
 declare function DisableWeaponSelection(ped: Ped, selectionOption?: boolean, options?: number): void;
@@ -2397,8 +2397,8 @@ declare function DoesPedTaskCodeMatch(ped: Ped, code: number): boolean;
 declare function DoesPedVehicleMatchCategory(ped: Ped, transportTest: number): boolean;
 /**
  * Checks whether the character value meets the entry threshold. A signed adjustment may apply before comparison.
- * @param characterKey Key used to look up the persistent character. Unsigned integer input. Its valid application range is unresolved.
- * @param entryKey Lookup key of the entry. Unsigned integer input. Its valid application range is unresolved.
+ * @param characterKey Key used to look up the persistent character. Unsigned integer input. Which values are valid is not known yet.
+ * @param entryKey Lookup key of the entry. Unsigned integer input. Which values are valid is not known yet.
  * @returns Boolean result of the test.
  */
 declare function DoesPerscharMeetEntryThreshold(characterKey: Hash, entryKey: number): boolean;
@@ -2461,7 +2461,7 @@ declare function DoesScriptEventGroupContainEntry(groupKey: Hash, entryKey: numb
 /**
  * Searches a record's list of 32-bit values for a match.
  * @param recordId Identifier used to locate the record.
- * @param value 32-bit integer. The valid domain is unresolved.
+ * @param value 32-bit integer. Which values are valid is not known yet.
  * @returns The outcome of the test described here.
  */
 declare function DoesScriptRecordContainValue(recordId: number, value: number): boolean;
@@ -2539,7 +2539,7 @@ declare function DoesWorldEventInstanceExist(worldEvent: number): boolean;
 /**
  * Clears what a script has set on a door: it is free again.
  * @param doorId The door, as GetDoorIdFromHash gives it.
- * @param primary The hand to clear, as given to DoorSystemSetDoorState.
+ * @param primary Which of the two sets of settings to clear, as given to DoorSystemSetDoorState.
  */
 declare function DoorSystemClearDoorState(doorId: number | string, primary: boolean): void;
 /**
@@ -2581,7 +2581,7 @@ declare function DoorSystemGetOpenRatio(doorId: number | string): number;
 /**
  * Changes the settings of a door, the lock first.
  * @param doorId The door, as GetDoorIdFromHash gives it.
- * @param primary true or false: two hands that set the door apart, each cleared on its own by DoorSystemClearDoorState.
+ * @param primary true or false: a door has two sets of settings, and each one is cleared on its own by DoorSystemClearDoorState.
  * @param mask The settings to change, one bit each: 1 is the lock.
  * @param values Their new values, on the same bits: 1 to lock, 0 to free.
  * @param option 0 in the game.
@@ -2616,7 +2616,7 @@ declare function DrawBox(x1: number, y1: number, z1: number, x2: number, y2: num
  * @param green Green intensity in byte units, 0-255.
  * @param blue Blue intensity in byte units, 0-255.
  * @param range Light radius in world metres.
- * @param intensity Brightness or contribution multiplier for the selected effect. An upper limit is unconfirmed. Observed value 1.
+ * @param intensity Brightness or contribution multiplier for the selected effect. An upper limit is not confirmed yet. Seen in the game: 1.
  */
 declare function DrawLightWithRange(position: Place, red: number, green: number, blue: number, range: number, intensity: number): void;
 /**
@@ -2867,7 +2867,7 @@ declare function EndTextCommandGetScreenWidthOfDisplayText(p0?: boolean): number
  */
 declare function EnsureVehicleInventory(vehicleLive: Vehicle): boolean;
 /**
- * Clamps the weight to 0-1 and evaluates the selected curve. Curve 0 returns the clamped weight unchanged. The full set of permitted indices is unresolved.
+ * Clamps the weight to 0-1 and evaluates the selected curve. Curve 0 returns the clamped weight unchanged. The full set of permitted indices is not known yet.
  * @param curveIndex Selects an interpolation curve. The complete set of valid indices is unknown.
  * @param fraction Dimensionless interpolation weight. Values are clamped to 0-1.
  * @returns Single-precision number. Curve 0 returns the clamped weight unchanged.
@@ -2882,7 +2882,7 @@ declare function EventFlushAllEventTrackers(ped: Ped): void;
  * Returns the entity recorded for this event, or zero if the reference is missing or expired. Use a defined type from 0 to 700, bank 0 or 1 and slot 0 to 3.
  * @param ped Ped whose reaction, profile or event history is used.
  * @param historyType Event index within the history bank.
- * @param historyBank Index of the event-history bank inside the tracker. Accepted range is unresolved.
+ * @param historyBank Index of the event-history bank inside the tracker. Which values are valid is not known yet.
  * @param trackerSlot Tracker slot on the ped. The four slots are numbered 0 through 3.
  * @returns Source entity, or zero if the record or source is unavailable.
  */
@@ -2891,7 +2891,7 @@ declare function EventGetSourceEntityFromEvent(ped: Ped, historyType: number, hi
  * Returns elapsed game time in milliseconds, or -1 without a valid timestamp. Use a defined type from 1 to 700, bank 0 or 1 and slot 0 to 3.
  * @param ped Ped whose reaction, profile or event history is used.
  * @param historyType Event index within the history bank.
- * @param historyBank Index of the event-history bank inside the tracker. Accepted range is unresolved.
+ * @param historyBank Index of the event-history bank inside the tracker. Which values are valid is not known yet.
  * @param trackerSlot Tracker slot on the ped. The four slots are numbered 0 through 3.
  * @returns Elapsed clock units, or -1 if the timestamp is unavailable.
  */
@@ -2921,21 +2921,21 @@ declare function ExecuteCommand(commandLine: string): void;
 /**
  * Requests a head destruction effect associated with the weapon identifier.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param weaponHash Weapon identifier. For a stun query, zero is used without a specific weapon.
+ * @param weaponHash Name or hash of the weapon
  */
 declare function ExplodePedHead(ped: Ped, weaponHash: Hash): void;
 /**
  * Requests an explosion of the specified vehicle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param useDefaultAttribution When false, allows the supplied owner to be considered.
- * @param ownerEntity Entity supplied for attribution. The attribution rules are unconfirmed.
+ * @param ownerEntity Entity supplied for attribution. The attribution rules are not confirmed yet.
  */
 declare function ExplodeVehicle(vehicle: Vehicle, useDefaultAttribution: boolean | null, ownerEntity: Entity): void;
 /**
  * Extends a behavior deadline if the new time is later.
  * @param ped Current ped handle.
  * @param bank Existing series number. Only the low byte is read.
- * @param delay Positive delay added to the current counter. Unit unconfirmed.
+ * @param delay Positive delay added to the current counter. Unit not confirmed yet.
  */
 declare function ExtendPedEventDeadline(ped: Ped, bank: number, delay: number): void;
 /**
@@ -2946,8 +2946,8 @@ declare function ExtinguishEntityFire(entity: Entity): void;
 /**
  * Applies an injured locomotion override.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include true.
- * @param intensity Strength of the effect. Observed values include 1, 0.8, 0.4.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: true.
+ * @param intensity Strength of the effect. Seen in the game: 1, 0.8, 0.4.
  */
 declare function FakeSetPedLocoInjured(ped: Ped, enabled: boolean | null, intensity: number): void;
 /**
@@ -2977,7 +2977,7 @@ declare function FindClosestEventGroupEntryByFlag(position: Place, radius: numbe
  * Returns the closest group entry key within the radius after filtering masked attributes, or zero if none matches.
  * @param position Search center.
  * @param radius Exclusive distance limit.
- * @param groupKey Group lookup key, falling back to a global search if unresolved.
+ * @param groupKey Group lookup key, falling back to a global search if no group has it.
  * @param mask Mask of attributes to compare.
  * @param expected Value expected after masking.
  * @returns Unsigned integer.
@@ -3000,14 +3000,14 @@ declare function FindKvp(handle: number): string | null;
  * @param position World position in x, y, z order.
  * @param scenarioHash 32-bit identifier of a scenario type.
  * @param radius Radius of the relevant area in metres.
- * @param searchOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param searchOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @returns Scenario-point reference.
  */
 declare function FindScenarioOfTypeHash(position: Place, scenarioHash: Hash, radius: number, searchOption?: boolean, optionA?: boolean): Entity;
 /**
  * Looks up the owner of a binding by its code.
- * @param bindingCode 32-bit integer. The valid domain is unresolved.
+ * @param bindingCode 32-bit integer. Which values are valid is not known yet.
  * @returns owner (integer) - Owner value, zero if absent. ; binding (integer) - Associated binding number or -1.
  */
 declare function FindScriptBindingOwnerByCode(bindingCode: number): [number, number];
@@ -3045,7 +3045,7 @@ declare function ForceDespawnPerschar(perschar: Perschar): void;
 /**
  * Requests an immediate AI and animation update for the entity.
  * @param entity Current handle of the world entity to inspect or change.
- * @param updateOption Selects the update path. Its effect on animation timing is unconfirmed. Observed values (1).
+ * @param updateOption Selects the update path. Its effect on animation timing is not confirmed yet. Seen in the game: 1.
  */
 declare function ForceEntityAiAndAnimationUpdate(entity: Entity, updateOption?: boolean): void;
 /**
@@ -3062,8 +3062,8 @@ declare function ForceInstantLegIkSetup(ped: Ped): void;
 /**
  * Requests an immediate law response for the player. Returns a response identifier or -1 on failure.
  * @param playerPed Current player character, normally PlayerPedId().
- * @param lawKey Optional law response lookup key. Zero omits this lookup. Enumerated values are unconfirmed.
- * @param responseKey Optional law response lookup key. Zero omits this lookup. Enumerated values are unconfirmed.
+ * @param lawKey Optional law response lookup key. Zero omits this lookup. Enumerated values are not confirmed yet.
+ * @param responseKey Optional law response lookup key. Zero omits this lookup. Enumerated values are not confirmed yet.
  * @returns Response identifier, or -1 on failure.
  */
 declare function ForceLawOnLocalPlayerImmediately(playerPed: Ped, lawKey: number, responseKey: number): number;
@@ -3079,15 +3079,15 @@ declare function ForceLightningFlashAtCoords(position: Place): void;
 /**
  * Requests an AI and animation update for the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param updateOptionA Additional update a switch. The effect of each state is unresolved. Observed values include false.
- * @param updateOptionB Additional update b switch. The effect of each state is unresolved. Observed values include false.
+ * @param updateOptionA Additional update a switch. What each state does is not known yet. Seen in the game: false.
+ * @param updateOptionB Additional update b switch. What each state does is not known yet. Seen in the game: false.
  */
 declare function ForcePedAiAndAnimationUpdate(ped: Ped, updateOptionA?: boolean, updateOptionB?: boolean): void;
 /**
  * Requests the ped's death with a source ped and weapon identifier.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param killerPed Ped credited with the death.
- * @param weaponHash Weapon identifier. For a stun query, zero is used without a specific weapon. Observed values include 0x00000000.
+ * @param weaponHash Name or hash of the weapon
  */
 declare function ForcePedDeath(ped: Ped, killerPed: Ped, weaponHash?: Hash): void;
 /**
@@ -3119,7 +3119,7 @@ declare function ForceSpawnPerschar(perschar: Entity): Ped;
 /**
  * Freezes the entity at its current position or releases it to move again.
  * @param entity Current handle of the world entity to inspect or change.
- * @param frozen True freezes the position. False releases the freeze. Observed values (1, 0).
+ * @param frozen True freezes the position. False releases the freeze. Seen in the game: 1, 0.
  */
 declare function FreezeEntityPosition(entity: Entity, frozen: boolean): void;
 /**
@@ -3203,7 +3203,7 @@ declare function GetAnimDuration(dict: string, clip: string): number;
 /**
  * Reads a Boolean tuning parameter on an animal. Returns false when the parameter or component is unavailable.
  * @param animal Existing animal ped with the relevant behaviour component.
- * @param boolTuning Boolean tuning index, 0-119. Index 57 occurs. The setting names are unconfirmed.
+ * @param boolTuning Boolean tuning index, 0-119. Index 57 occurs. The setting names are not confirmed yet.
  * @returns Current Boolean setting, or false when unavailable.
  */
 declare function GetAnimalTuningBoolParam(animal: Ped, boolTuning: number): boolean;
@@ -3230,8 +3230,8 @@ declare function GetAspectRatio(): number;
  * Looks up an associated entity by code. Code 2 is used to select a vehicle.
  * @param entity World entity reference.
  * @param lookupCode Key used in the lookup.
- * @param option Switch that selects a processing path. Its gameplay meaning is unresolved.
- * @returns The logical result type is unresolved.
+ * @param option Switch that selects a processing path. What it means in the game is not known yet.
+ * @returns The real type of this result is not known yet.
  */
 declare function GetAssociatedEntityByCode(entity: Entity, lookupCode: number, option?: boolean): Entity;
 /**
@@ -3245,7 +3245,7 @@ declare function GetAttributeRank(ped: Ped, attributeId: number): number;
  * Reads the code at the start of an award entry. Returns zero if the record or index is missing.
  * @param awardKey Award definition key.
  * @param index Zero-based item entry index. Negative values and indices greater than or equal to the count fail the lookup.
- * @param option Selects an option of the operation. Signed 32-bit input. Its valid application range is unresolved.
+ * @param option Selects an option of the operation. Signed 32-bit input. Which values are valid is not known yet.
  * @returns Signed 32-bit result.
  */
 declare function GetAwardEntryCodeAtIndex(awardKey: Hash, index: number, option?: number): number;
@@ -3253,7 +3253,7 @@ declare function GetAwardEntryCodeAtIndex(awardKey: Hash, index: number, option?
  * Writes the inventory identifier of the selected sidearm.
  * @param ped Character whose equipment or state is being inspected or changed.
  * @param ignoreEmptyAmmo True allows candidates with an empty ammunition reserve to pass the ammunition check. false applies the check for weapons using limited ammunition.
- * @param selectionMode Selects inventory search mode 1 when true and mode 2 when false. Its effect on the search order is unconfirmed.
+ * @param selectionMode Selects inventory search mode 1 when true and mode 2 when false. Its effect on the search order is not confirmed yet.
  * @returns outGuid (bytes[16]) - Instance ID as four 32-bit words.
  */
 declare function GetBestPedShortarmGuid(ped: Ped, ignoreEmptyAmmo: boolean, selectionMode: boolean): string;
@@ -3276,7 +3276,7 @@ declare function GetBestPedWeaponInGroup(ped: Ped, groupHash: Hash, ignoreEmptyA
  * Writes the inventory identifier of the highest-ranked eligible weapon.
  * @param ped Character whose equipment or state is being inspected or changed.
  * @param ignoreEmptyAmmo True allows candidates with an empty ammunition reserve to pass the ammunition check. false applies the check for weapons using limited ammunition.
- * @param selectionMode Selects inventory search mode 1 when true and mode 2 when false. Its effect on the search order is unconfirmed.
+ * @param selectionMode Selects inventory search mode 1 when true and mode 2 when false. Its effect on the search order is not confirmed yet.
  * @returns outGuid (bytes[16]) - Instance ID as four 32-bit words.
  */
 declare function GetBestPedWeaponInInventory(ped: Ped, ignoreEmptyAmmo: boolean, selectionMode: boolean): string;
@@ -3307,7 +3307,7 @@ declare function GetBlipCoords(blip: number): Vector3;
 /**
  * Looks up the map marker attached to an entity for a specified group. Zero means none was found.
  * @param entity Live world entity whose state is queried or changed.
- * @param groupHash Group key used to label or look up an entity's attached marker. Observed examples include 0xEA2BE367.
+ * @param groupHash Group key used to label or look up an entity's attached marker. Seen in the game: 0xEA2BE367.
  * @returns Marker handle for this entity and group. Zero means no marker was resolved.
  */
 declare function GetBlipFromEntity(entity: Entity, groupHash: Hash): number;
@@ -3344,7 +3344,7 @@ declare function GetCamFov(camera: Cam): number;
 /**
  * Returns the script camera's Euler angles in degrees.
  * @param cam Integer camera handle returned by CreateCamera.
- * @param rotationOrder Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index remains unconfirmed. Default is 2.
+ * @param rotationOrder Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index is not confirmed yet. Default is 2.
  * @returns The script camera's Euler angles in degrees.
  */
 declare function GetCamRot(cam: Cam, rotationOrder?: number): Vector3;
@@ -3388,7 +3388,7 @@ declare function GetCharacterNameLabelHash(characterKey: number): number;
  * Builds managed text for the name associated with the entity.
  * @param entity Entity to resolve.
  * @param option Name lookup mode, precise effect unknown.
- * @returns 64-bit result. Its meaning is unconfirmed.
+ * @returns 64-bit result. Its meaning is not confirmed yet.
  */
 declare function GetCharacterNameText(entity: Entity, option?: boolean): number | string;
 /**
@@ -3447,7 +3447,7 @@ declare function GetClockYear(): number;
  */
 declare function GetClosestFirePos(firePosition: Place, position: Place): [boolean, Vector3];
 /**
- * Finds the nearest object of a model that a script or the game created. Those the map placed are not seen.
+ * Finds the nearest object of a model that a script or the game created. Most of those the map placed are not seen.
  * @param position The centre, in the world.
  * @param radius How far around it, in metres.
  * @param modelId Model name, or its hash (GetHashKey).
@@ -3459,12 +3459,12 @@ declare function GetClosestObjectOfType(position: Place, radius: number, modelId
  * Searches for the closest matching ped and writes its reference.
  * @param position World coordinates of the point, in metres.
  * @param radius Radius measured from the supplied centre, in metres.
- * @param searchOptionA Additional search a switch. The effect of each state is unresolved.
- * @param searchOptionB Additional search b switch. The effect of each state is unresolved.
- * @param searchOptionC Additional search c switch. The effect of each state is unresolved.
- * @param searchOptionD Additional search d switch. The effect of each state is unresolved.
- * @param searchOptionE Additional search e switch. The effect of each state is unresolved.
- * @param searchOptionF Additional search f switch. The effect of each state is unresolved.
+ * @param searchOptionA Additional search a switch. What each state does is not known yet.
+ * @param searchOptionB Additional search b switch. What each state does is not known yet.
+ * @param searchOptionC Additional search c switch. What each state does is not known yet.
+ * @param searchOptionD Additional search d switch. What each state does is not known yet.
+ * @param searchOptionE Additional search e switch. What each state does is not known yet.
+ * @param searchOptionF Additional search f switch. What each state does is not known yet.
  * @returns found (boolean) - True if the lookup succeeds. Read the separate output only for a successful lookup. ; outPed (Ped) - Nearest matching ped or zero.
  */
 declare function GetClosestPed(position: Place, radius: number, searchOptionA?: boolean, searchOptionB?: boolean, searchOptionC?: boolean, searchOptionD?: boolean, searchOptionE?: boolean, searchOptionF?: boolean): [boolean, Ped];
@@ -3473,7 +3473,7 @@ declare function GetClosestPed(position: Place, radius: number, searchOptionA?: 
  * @param point World-space location as x, y and z in metres.
  * @param lineStart Starting point in world coordinates.
  * @param lineEnd Endpoint in world coordinates.
- * @param clampToSegment True clamps to either endpoint outside the segment. False permits projection beyond the endpoints. Observed examples include true.
+ * @param clampToSegment True clamps to either endpoint outside the segment. False permits projection beyond the endpoints. Seen in the game: true.
  * @returns A three-component position in world coordinates.
  */
 declare function GetClosestPointOnLine(point: Place, lineStart: Place, lineEnd: Place, clampToSegment: boolean): Vector3;
@@ -3497,7 +3497,7 @@ declare function GetClosestRoad(position: Place, minLength?: number, minLanes?: 
  * @param position World position in x, y, z order.
  * @param radius Radius of the relevant area in metres.
  * @param modelId Model name, or its hash (GetHashKey).
- * @param searchFlags Option bits for this operation. The effect of each bit is unconfirmed.
+ * @param searchFlags Option bits for this operation. The effect of each bit is not confirmed yet.
  * @returns The vehicle found by the search, or an empty reference.
  */
 declare function GetClosestVehicle(position: Place, radius: number, modelId: Hash, searchFlags: number): Vehicle;
@@ -3541,7 +3541,7 @@ declare function GetClosestVehicleInSphere(position: Place, radius: number, mode
 /**
  * Finds a nearby vehicle node and writes its position and heading on success.
  * @param position World-space location as x, y and z in metres.
- * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
+ * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are not confirmed yet.
  * @returns found (boolean) - True for a successful query. Consume the output fields only on success. ; positionOut (vector3) - Resulting world position. ; headingOut (number) - Heading at the selected point.
  */
 declare function GetClosestVehicleNodeWithHeading(position: Place, nodeFlags?: number): [boolean, Vector3, number];
@@ -3590,8 +3590,8 @@ declare function GetCollectableCategoryFloatProperty(category: Hash, subcategory
 declare function GetCollectableCategoryIntProperty(category: number, subcategory: number, property: number): [boolean, number];
 /**
  * Reads an indexed property of a collectable record.
- * @param key Lookup key for the selected registry. Its accepted keys are unresolved.
- * @param group 32-bit integer. The valid domain is unresolved.
+ * @param key Lookup key for the selected registry. Its accepted keys are not known yet.
+ * @param group 32-bit integer. Which values are valid is not known yet.
  * @param selector Selects a variant or field for this operation.
  * @param index Index into the selected sequence. The upper bound depends on the sequence.
  * @returns found (boolean) - True when the game found it. ; value (uint32) - The property.
@@ -3652,7 +3652,7 @@ declare function GetCombatFloat(ped: Ped, combatIndex: number): number;
 declare function GetConstructedDiscoveredCharacterName(nameSource: number | string, modelSelector: number | null, outfitSelector: number): number;
 /**
  * Measures elapsed time since the input group's recorded activity.
- * @param controlGroup Input group index. Groups 0 and 1 have distinct routes. Group 2 uses the fallback route. Observed literals include 0, 1.
+ * @param controlGroup Input group index. Groups 0 and 1 have distinct routes. Group 2 uses the fallback route. Seen in the game: 0, 1.
  * @returns Elapsed time in milliseconds since the group's last recorded input activity.
  */
 declare function GetControlHowLongAgo(controlGroup: number): number;
@@ -3671,8 +3671,8 @@ declare function GetControlNormal(controlGroup: number, controlHash: Hash): numb
 declare function GetControlRequestOptions(controlHash: Hash): number;
 /**
  * Samples the action value before the normalized reader clamps it.
- * @param controlGroup Input group index. Groups 0 and 1 have distinct routes. Group 2 uses the fallback route. Observed literals include 2.
- * @param controlHash Input action name or its 32-bit hash, for example input_look_lr for the horizontal look axis. Observed literals include 0xA987235F (input_look_lr), 0xD2047988 (input_look_ud).
+ * @param controlGroup Input group index. Groups 0 and 1 have distinct routes. Group 2 uses the fallback route. Seen in the game: 2.
+ * @param controlHash Input action name or its 32-bit hash, for example input_look_lr for the horizontal look axis. Seen in the game: 0xA987235F (input_look_lr), 0xD2047988 (input_look_ud).
  * @returns Unitless action value before clamping. No fixed output interval has been established.
  */
 declare function GetControlUnboundNormal(controlGroup: number, controlHash: Hash): number;
@@ -3716,8 +3716,8 @@ declare function GetConvarInt(convarName: string, defaultValue?: number): number
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
  * @param projectileHash 32-bit key selecting the simulated projectile or weapon type.
  * @param radius Search or effect radius in metres, measured from the center.
- * @param filterA Independent filtering switch at this position. Its selection rule is unconfirmed.
- * @param filterB Independent filtering switch at this position. Its selection rule is unconfirmed.
+ * @param filterA Independent filtering switch at this position. Its selection rule is not confirmed yet.
+ * @param filterB Independent filtering switch at this position. Its selection rule is not confirmed yet.
  * @returns found (boolean) - True for a successful query. Consume the output fields only on success. ; positionOut (vector3) - Resulting world position.
  */
 declare function GetCoordsOfProjectileTypeWithinDistance(ped: Ped, projectileHash: Hash, radius: number, filterA: boolean, filterB: boolean): [boolean, Vector3];
@@ -3775,7 +3775,7 @@ declare function GetCurrentPedWeapon(ped: Ped, handSlot: number, alternate: bool
  * Looks up the ammunition type of a world weapon object in the character's equipment context.
  * @param ped Character whose equipment or state is being inspected or changed.
  * @param weaponObject World object representing this weapon. Obtain it from the character's equipped slot.
- * @returns Ammunition type hash, or 0 if either reference or its configuration is unavailable.
+ * @returns Ammunition type hash, or 0 when a reference, or its configuration, is not available.
  */
 declare function GetCurrentPedWeaponAmmoType(ped: Ped, weaponObject: Entity): number;
 /**
@@ -3847,7 +3847,7 @@ declare function GetDecalCountInRange(decalType: Hash, position: Place, radius: 
 /**
  * Finds the first slot the item fits and the parent provides.
  * @param itemHash Item definition key. Use the registered name or its 32-bit hash.
- * @param parentItemHash Catalogue key of the receiving parent item. Its category provides the candidate slots. Observed literals include 0xD74179C5.
+ * @param parentItemHash Catalogue key of the receiving parent item. Its category provides the candidate slots. Seen in the game: 0xD74179C5.
  * @param reserved Compatibility argument. Pass 0, the value used for this lookup.
  * @returns The matching slot key. A failed match returns the key for slotid_none (0xA1212100).
  */
@@ -3908,7 +3908,7 @@ declare function GetDriverOfVehicle(vehicle: Vehicle): Ped;
  * @param itemSet Destination item-set handle created by the caller. The query appends matches.
  * @param modelId Model name, or its hash (GetHashKey).
  * @param filterOptionA Selects a separate member-enumeration path. A model ID of zero omits the model filter.
- * @param filterOptionB Enables a temporary query mode only if filterOptionA is false. Its effect on membership is unconfirmed.
+ * @param filterOptionB Enables a temporary query mode only if filterOptionA is false. Its effect on membership is not confirmed yet.
  * @returns Number of matching members reported by the query.
  */
 declare function GetEntitiesFromPropSet(propSet: Entity, itemSet: number, modelId: Hash, filterOptionA?: boolean, filterOptionB?: boolean): number;
@@ -3916,7 +3916,7 @@ declare function GetEntitiesFromPropSet(propSet: Entity, itemSet: number, modelI
  * Adds matching entities inside a volume to the destination item set.
  * @param volume Handle of the search volume, created before the query.
  * @param itemSet Destination item-set handle created by the caller. The query appends matches.
- * @param entityClass Entity class filter. 1 selects peds and 2 vehicles. Code 3 selects a third class, probably objects, used in model-based lookups. Observed values (2, 3, 1).
+ * @param entityClass Entity class filter. 1 selects peds and 2 vehicles. Code 3 selects a third class, probably objects, used in model-based lookups. Seen in the game: 2, 3, 1.
  * @returns Number of matches added to the item set.
  */
 declare function GetEntitiesInVolume(volume: number, itemSet: number, entityClass: number): number;
@@ -3976,7 +3976,7 @@ declare function GetEntityBoneLocalRotation(entity: Entity, boneIndex: number, a
  * Returns the apparent bone offset in entity space. An invalid index gives a zero vector.
  * @param entity World entity reference.
  * @param boneIndex Zero-based index into the skeleton. It must be below the bone count.
- * @returns The logical result type is unresolved.
+ * @returns The real type of this result is not known yet.
  */
 declare function GetEntityBoneOffset(entity: Entity, boneIndex: number): Vector3;
 /**
@@ -3988,14 +3988,14 @@ declare function GetEntityCanBeDamaged(entity: Entity): boolean;
 /**
  * Tests whether all selected carrying flags are set on the entity.
  * @param entity Current handle of the world entity to inspect or change.
- * @param carryMask Bitmask of carrying flags. Bits 0 through 60 participate. Meanings of individual bits are unconfirmed. Observed values (8).
+ * @param carryMask Bitmask of carrying flags. Bits 0 through 60 participate. Meanings of individual bits are not confirmed yet. Seen in the game: 8.
  * @returns True if all selected carrying flags are set on the entity.
  */
 declare function GetEntityCarryingFlag(entity: Entity, carryMask: number | string): boolean;
 /**
  * Returns an entity that touches this one.
  * @param entity Dynamic entity whose contacts are scanned.
- * @returns found (boolean) - True when the game found it. ; contact (Entity) - The entity it touches. ; detail (int64) - A value whose meaning is unconfirmed.
+ * @returns found (boolean) - True when the game found it. ; contact (Entity) - The entity it touches. ; detail (int64) - A value whose meaning is not confirmed yet.
  */
 declare function GetEntityCollisionContact(entity: Entity): [boolean, Entity, number | string];
 /**
@@ -4008,7 +4008,7 @@ declare function GetEntityCollisionDisabled(entity: Entity): boolean;
  * Reads an entity's world position, optionally resolving an associated object.
  * @param entity World entity to inspect or modify.
  * @param useEntity true reads the requested entity, false can select an associated object. Default is true.
- * @returns World coordinates in x, y, z order. An unresolved reference gives a zero vector.
+ * @returns World coordinates in x, y, z order. A reference that does not exist gives a zero vector.
  */
 declare function GetEntityCoords(entity: Entity, useEntity?: boolean): Vector3;
 /**
@@ -4021,8 +4021,8 @@ declare function GetEntityDamageFromEntity(victim: Entity, source: Entity): numb
 /**
  * Builds a result from entries attached to the entity that match a type and optional key. Zero selects the unkeyed path.
  * @param entity World entity to resolve.
- * @param typeCode Identifies the requested record type. Signed 32-bit input. Its valid application range is unresolved.
- * @param filterKey Key that filters the selected records. Unsigned integer input. Its valid application range is unresolved.
+ * @param typeCode Identifies the requested record type. Signed 32-bit input. Which values are valid is not known yet.
+ * @param filterKey Key that filters the selected records. Unsigned integer input. Which values are valid is not known yet.
  * @returns 64-bit result.
  */
 declare function GetEntityEntriesByTypeAndKey(entity: Entity, typeCode: number, filterKey: number): number | string;
@@ -4039,9 +4039,9 @@ declare function GetEntityForwardVector(entity: Entity): Vector3;
  */
 declare function GetEntityForwardVectorYx(entity: Entity): Vector3;
 /**
- * Resolves an indexed script item to its world entity. An unresolved item gives a null reference.
+ * Resolves an indexed script item to its world entity. An item that does not exist gives a null reference.
  * @param item Script item index. Use an item obtained from an indexed item query.
- * @returns A world entity handle for the indexed item, or a null reference when unresolved.
+ * @returns A world entity handle for the indexed item, or a null reference when there is none.
  */
 declare function GetEntityFromItem(item: number): Entity;
 /**
@@ -4072,8 +4072,8 @@ declare function GetEntityHealth(entity: Entity): number;
  * Returns a height at the specified sample point, in metres.
  * @param entity Current handle of the world entity to inspect or change.
  * @param position World position in metres, ordered x, y, z.
- * @param atTop Selects a height sampling convention. Interpretation of each switch in isolation remains unconfirmed. Observed values (1).
- * @param worldSpace Selects a height sampling convention. Interpretation of each switch in isolation remains unconfirmed. Observed values (1).
+ * @param atTop Selects a height sampling convention. Interpretation of each switch in isolation is not confirmed yet. Seen in the game: 1.
+ * @param worldSpace Selects a height sampling convention. Interpretation of each switch in isolation is not confirmed yet. Seen in the game: 1.
  * @returns A height at the specified sample point, in metres.
  */
 declare function GetEntityHeight(entity: Entity, position: Place, atTop?: boolean, worldSpace?: boolean): number;
@@ -4141,7 +4141,7 @@ declare function GetEntityRadioGenreHash(entity: Entity): number;
 /**
  * Returns the entity's Euler angles in degrees, in the requested order.
  * @param entity World entity to inspect or modify.
- * @param rotationOrder Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index remains unconfirmed. Default is 2.
+ * @param rotationOrder Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index is not confirmed yet. Default is 2.
  * @returns The entity's Euler angles in degrees, in the requested order.
  */
 declare function GetEntityRotation(entity: Entity, rotationOrder?: number): Vector3;
@@ -4160,7 +4160,7 @@ declare function GetEntitySpeed(entity: Entity): number;
 /**
  * Returns the velocity components in metres per second in the selected frame.
  * @param entity Current handle of the world entity to inspect or change.
- * @param relative True expresses velocity along the entity's axes. False uses world axes. Observed values (0).
+ * @param relative True expresses velocity along the entity's axes. False uses world axes. Seen in the game: 0.
  * @returns The velocity components in metres per second in the selected frame.
  */
 declare function GetEntitySpeedVector(entity: Entity, relative: boolean): Vector3;
@@ -4171,9 +4171,9 @@ declare function GetEntitySpeedVector(entity: Entity, relative: boolean): Vector
  */
 declare function GetEntitySubmergedLevel(entity: Entity): number;
 /**
- * Returns the entity class code, with 0 for unresolved or unsupported, 1 for a ped and 2 for a vehicle.
+ * Returns the entity class code, with 0 when it does not exist or is of another kind, 1 for a ped and 2 for a vehicle.
  * @param entity World entity to inspect or modify.
- * @returns The entity class code, with 0 for unresolved or unsupported, 1 for a ped and 2 for a vehicle.
+ * @returns The entity class code, with 0 when it does not exist or is of another kind, 1 for a ped and 2 for a vehicle.
  */
 declare function GetEntityType(entity: Entity): number;
 /**
@@ -4185,7 +4185,7 @@ declare function GetEntityUprightValue(entity: Entity): number;
 /**
  * Returns the entity's velocity components in metres per second.
  * @param entity World entity to inspect or modify.
- * @param componentIndex -1 reads velocity at the entity reference point. Other component indices are unconfirmed. Default is -1.
+ * @param componentIndex -1 reads velocity at the entity reference point. Other component indices are not confirmed yet. Default is -1.
  * @returns The entity's velocity components in metres per second.
  */
 declare function GetEntityVelocity(entity: Entity, componentIndex?: number): Vector3;
@@ -4214,7 +4214,7 @@ declare function GetEventGroupEntryEntity(entryKey: number | string): Entity;
  */
 declare function GetEventGroupEntryKeyPair(recordId: number): number | string;
 /**
- * Returns the selected group entry point position, falling back to its stored position or a zero vector.
+ * Returns the position of the chosen point of a group entry, or else the position stored in that entry, or else a zero vector.
  * @param entryKey Key of the entry found in the group.
  * @param pointIndex Zero-based point index.
  * @returns A structured 16-byte result.
@@ -4261,7 +4261,7 @@ declare function GetFinalRenderedCamFov(): number;
 declare function GetFinalRenderedCamNearClip(): number;
 /**
  * Reads Euler angles for the final rendered camera.
- * @param rotationOrder Euler axis-order selector. Mode 2 is used for script cameras. Observed value 2.
+ * @param rotationOrder Euler axis-order selector. Mode 2 is used for script cameras. Seen in the game: 2.
  * @returns Euler angles of the rendered view in degrees, in the requested order.
  */
 declare function GetFinalRenderedCamRot(rotationOrder: number): Vector3;
@@ -4342,7 +4342,7 @@ declare function GetGameplayCamRelativeHeading(): number;
 declare function GetGameplayCamRelativePitch(): number;
 /**
  * Returns the gameplay camera's Euler angles in degrees.
- * @param rotationOrder Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index remains unconfirmed. Default is 2.
+ * @param rotationOrder Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index is not confirmed yet. Default is 2.
  * @returns The gameplay camera's Euler angles in degrees.
  */
 declare function GetGameplayCamRot(rotationOrder?: number): Vector3;
@@ -4401,7 +4401,7 @@ declare function GetGroupSize(group: Entity): [number, number];
 /**
  * Checks whether the player has discovered this character name.
  * @param player Local player index returned by GetPlayerIndex().
- * @param discoveryType Category of the name-discovery record. Observed values include 0, 3.
+ * @param discoveryType Category of the name-discovery record. Seen in the game: 0, 3.
  * @param discoveryHash Identifier of the discoverable character name.
  * @returns true if the player has discovered this character name, otherwise false.
  */
@@ -4434,8 +4434,8 @@ declare function GetHeadingFromVector2d(x: number, y: number): number;
  * Returns the bone's orientation as three Euler angles in the selected order.
  * @param entity Current handle of the world entity to inspect or change.
  * @param boneIndex Zero-based index in this skeleton. Obtain it for the same model and reject a negative lookup result.
- * @param alternatePose True first tries an alternate animated pose for the bone, with a skeleton fallback. Observed values (0).
- * @param rotationOrder Euler rotation order, 0-5. Use the order used to produce the angles. Order 2 occurs with entity rotations. Observed values (2).
+ * @param alternatePose True first tries an alternate animated pose for the bone, with a skeleton fallback. Seen in the game: 0.
+ * @param rotationOrder Euler rotation order, 0-5. Use the order used to produce the angles. Order 2 occurs with entity rotations. Seen in the game: 2.
  * @returns The bone's orientation as three Euler angles in the selected order.
  */
 declare function GetHeadingOfEntityBone(entity: Entity, boneIndex: number, alternatePose: boolean, rotationOrder: number): Vector3;
@@ -4469,7 +4469,7 @@ declare function GetIncidentRadius(incidentId: number): number;
 declare function GetIncidentSearchDistance(incidentId: number): number;
 /**
  * Looks up a member by its position in an item set.
- * @param memberIndex Zero-based member index, smaller than GetItemSetSize(itemSet). Observed literals include 0.
+ * @param memberIndex Zero-based member index, smaller than GetItemSetSize(itemSet). Seen in the game: 0.
  * @param itemSet Live set handle returned by CreateItemSet. Only destroy or clear a set you own.
  * @returns The member reference, or 0 for an invalid set, an out-of-range index or an empty entry.
  */
@@ -4560,7 +4560,7 @@ declare function GetInventoryIdFromKey(inventoryKey: Hash): number;
  * Looks up the instances of an item by its definition.
  * @param inventoryId Identifier of the inventory to search.
  * @param itemKey Definition key for the requested item.
- * @param selector 32-bit integer. Its domain is unconfirmed.
+ * @param selector 32-bit integer. Its domain is not confirmed yet.
  * @returns found (boolean) - True when the game found it. ; guids (int64) - The list of identifiers, as the game keeps it.
  */
 declare function GetInventoryItemGuidsByItemKey(inventoryId: number, itemKey: number, selector: number): [boolean, number | string];
@@ -4568,16 +4568,16 @@ declare function GetInventoryItemGuidsByItemKey(inventoryId: number, itemKey: nu
  * Looks up the instances of an item with a filter.
  * @param inventoryId Identifier of the inventory to search.
  * @param itemKey Definition key for the requested item.
- * @param selector 32-bit integer. Its domain is unconfirmed.
+ * @param selector 32-bit integer. Its domain is not confirmed yet.
  * @returns found (boolean) - True when the game found it. ; guids (int64) - The list of identifiers, as the game keeps it.
  */
 declare function GetInventoryItemGuidsByPath(inventoryId: number, itemKey: number, selector: number): [boolean, number | string];
 /**
  * Builds a structured managed output from four selectors. Item path lookups occur alongside this operation.
  * @param inventoryId Identifier of the inventory to search.
- * @param arg2 32-bit integer. Its domain is unconfirmed.
+ * @param arg2 32-bit integer. Its domain is not confirmed yet.
  * @param itemKey Item definition key.
- * @param arg4 32-bit integer. Its domain is unconfirmed.
+ * @param arg4 32-bit integer. Its domain is not confirmed yet.
  * @returns any (boolean) - True when the list is not empty. ; list (table) - The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
  */
 declare function GetInventoryItemPathData(inventoryId: number, arg2: number, itemKey: number, arg4: number): [boolean, any];
@@ -4682,7 +4682,7 @@ declare function GetItemInteractionCapacity(entity: Entity): number;
 /**
  * Returns the entity used in the ped's selected item interaction.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param slotIndex Interaction slot to query on the ped. Observed values include 0.
+ * @param slotIndex Interaction slot to query on the ped. Seen in the game: 0.
  * @returns The entity used in the ped's selected item interaction.
  */
 declare function GetItemInteractionEntityFromPed(ped: Ped, slotIndex: number): Entity;
@@ -4695,7 +4695,7 @@ declare function GetItemInteractionFillRatio(entity: Entity): number;
 /**
  * Returns the item identifier for the ped's interaction.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param taskOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param taskOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @returns The item identifier for the ped's interaction.
  */
 declare function GetItemInteractionItemId(ped: Ped, taskOption?: boolean): number;
@@ -4710,7 +4710,7 @@ declare function GetItemInteractionState(ped: Ped): number;
  * @param inventoryId Inventory identifier, obtainable from InventoryGetInventoryIdFromPed. An unavailable inventory can be reported as -1.
  * @param itemHash Item definition key. Use the registered name or its 32-bit hash.
  * @param roleKey Optional role level key. Zero lets the engine determine the rule from the item.
- * @returns Accumulated quantity under the selected rule, or zero for an unavailable inventory. A value of -1 can propagate through the count. Its gameplay meaning is unresolved.
+ * @returns Accumulated quantity under the selected rule, or zero for an unavailable inventory. A value of -1 can propagate through the count. What it means in the game is not known yet.
  */
 declare function GetItemRoleMaxLevelCount(inventoryId: number, itemHash: Hash, roleKey?: Hash): number | string;
 /**
@@ -4722,7 +4722,7 @@ declare function GetItemSetSize(itemSet: number): number;
 /**
  * Reads the maximum item count configured for a slot, falling back to the default entry.
  * @param itemHash Item definition key. Use the registered name or its 32-bit hash.
- * @param slotHash Slot definition key. It identifies a named position on an inventory item or its category. Observed literals include 0xE2F17C38.
+ * @param slotHash Slot definition key. It identifies a named position on an inventory item or its category. Seen in the game: 0xE2F17C38.
  * @param reserved Compatibility argument. Pass 0, the value used for this lookup.
  * @returns Capacity in item units. Zero is returned when no item definition or applicable capacity exists.
  */
@@ -4772,7 +4772,7 @@ declare function GetLastEntityToDamageEntity(victim: Entity): Entity;
 /**
  * Returns the ped that last occupied a seat.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param seatIndex Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model. Observed values include -1.
+ * @param seatIndex Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model. Seen in the game: -1.
  * @returns The ped that last occupied a seat.
  */
 declare function GetLastPedInVehicleSeat(vehicle: Vehicle, seatIndex: number): Ped;
@@ -4801,7 +4801,7 @@ declare function GetMaccaVersion(): string;
  * @param ped Ped whose reaction, profile or event history is used.
  * @param target Second ped in the test.
  * @param mask Candidate categories in the low 51 bits.
- * @param testOption Option passed to each category test. Its gameplay meaning is unresolved.
+ * @param testOption Option passed to each category test. What it means in the game is not known yet.
  * @returns matched (boolean) - True if at least one category matched. ; matchedMask (int64) - Matching bits from the mask, zero if none.
  */
 declare function GetMatchingPedTrackerCategories(ped: Ped, target: Entity, mask: number | string, testOption?: boolean): [boolean, number | string];
@@ -4921,7 +4921,7 @@ declare function GetNextWeatherTypeHashName(): number;
  * Gets a nearby node by rank and returns its ID, heading and lane count.
  * @param position World-space location as x, y and z in metres.
  * @param rank Rank of the candidate node in the proximity search.
- * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
+ * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are not confirmed yet.
  * @returns nodeId (integer) - A vehicle node ID, or -1 when the search fails. ; heading (number) - Heading at the selected point. ; laneCount (integer) - Lane count for the selected direction.
  */
 declare function GetNthClosestVehicleNodeIdWithHeading(position: Place, rank: number, nodeFlags?: number): [number, number, number];
@@ -4972,8 +4972,8 @@ declare function GetNumUnlockedRadioStations(): number;
 /**
  * Counts recorded bullet impacts on the entity using the selected filters.
  * @param entity Live world entity whose state is queried or changed.
- * @param playerOnly Candidate ownership filter restricting the query to the player.
- * @param filterB Independent filtering switch at this position. Its selection rule is unconfirmed.
+ * @param playerOnly Most likely: count only the bullets of the player. Not confirmed yet.
+ * @param filterB Independent filtering switch at this position. Its selection rule is not confirmed yet.
  * @returns Integer impact count under the selected filters.
  */
 declare function GetNumberOfBulletsImpactedEntity(entity: Entity, playerOnly: boolean, filterB: boolean): number;
@@ -5000,7 +5000,7 @@ declare function GetNumberOfVehicleDoors(vehicle: Vehicle): number;
  * Returns the fragment damage-health reading for the object.
  * @param object Handle of the world object. Fragment operations require a destructible object.
  * @param healthOptionA True divides a current whole-object measurement by its reference value. False calculates a fraction across fragment entries.
- * @param healthOptionB Selects which entries contribute to the per-fragment fraction when healthOptionA is false. The exact category is unconfirmed.
+ * @param healthOptionB Selects which entries contribute to the per-fragment fraction when healthOptionA is false. The exact category is not confirmed yet.
  * @returns The fragment damage-health reading for the object.
  */
 declare function GetObjectFragmentDamageHealth(object: Prop, healthOptionA?: boolean, healthOptionB?: boolean): number;
@@ -5019,7 +5019,7 @@ declare function GetObjectTintIndex(object: Entity): number;
 /**
  * Returns the world position obtained by rotating the local offset about the vertical axis and adding the origin.
  * @param origin World position in metres, ordered x, y, z.
- * @param heading Heading around the vertical axis, in degrees. Observed values (0).
+ * @param heading Heading around the vertical axis, in degrees. Seen in the game: 0.
  * @param offset Displacement from the reference origin along its axes, in metres.
  * @returns The world position obtained by rotating the local offset about the vertical axis and adding the origin.
  */
@@ -5063,7 +5063,7 @@ declare function GetPartnerCharacterPed(): Ped;
 /**
  * Interpolates a world position at the requested distance along the path. A second vector output is optional.
  * @param pathId Identifier used to resolve the path.
- * @param distance Distance measured along the path. The conversion to metres is unconfirmed.
+ * @param distance Distance measured along the path. The conversion to metres is not confirmed yet.
  * @returns found (boolean) - True if the path could be sampled. ; positionOut (vector3) - Resulting world position. ; optionalVector (vector3) - Second interpolated vector, likely the direction.
  */
 declare function GetPathPositionAtDistance(pathId: number, distance: number): [boolean, Vector3, Vector3];
@@ -5117,14 +5117,14 @@ declare function GetPedBlackboardAlternateHash(ped: Ped, key: Hash): number;
 /**
  * Reads the Boolean blackboard value associated with a key.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param key 32-bit blackboard key. Use the same key and value type for subsequent reads or removal. Observed values include 0x552A80ED.
+ * @param key 32-bit blackboard key. Use the same key and value type for subsequent reads or removal. Seen in the game: 0x552A80ED.
  * @returns The Boolean value associated with the supplied key.
  */
 declare function GetPedBlackboardBool(ped: Ped, key: Hash): boolean;
 /**
  * Reads a floating-point value from the ped's blackboard.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param key 32-bit blackboard key. Use the same key and value type for subsequent reads or removal. Observed values include 0xB65EC058, 0xA0F8FEEF.
+ * @param key 32-bit blackboard key. Use the same key and value type for subsequent reads or removal. Seen in the game: 0xB65EC058, 0xA0F8FEEF.
  * @returns Floating-point value from the ped's blackboard.
  */
 declare function GetPedBlackboardFloat(ped: Ped, key: Hash): number;
@@ -5173,7 +5173,7 @@ declare function GetPedBlackboardScriptInt(ped: Ped, key: Hash): number;
 /**
  * Returns the world position of an offset in the bone's frame.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param boneId Skeleton bone identifier. GetPedBoneIndex resolves this identifier for a given skeleton. Observed values include 21030.
+ * @param boneId Skeleton bone identifier. GetPedBoneIndex resolves this identifier for a given skeleton. Seen in the game: 21030.
  * @param offset Translation in the local frame, in metres.
  * @returns Bone position with the local offset applied, in world coordinates. The missing-bone path starts with a zero vector.
  */
@@ -5181,7 +5181,7 @@ declare function GetPedBoneCoords(ped: Ped, boneId: number, offset: Place): Vect
 /**
  * Maps a bone identifier to an index in the current skeleton. Returns -1 if the lookup fails.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param boneId Skeleton bone identifier. GetPedBoneIndex resolves this identifier for a given skeleton. Observed values include 11569, 21030, 56200.
+ * @param boneId Skeleton bone identifier. GetPedBoneIndex resolves this identifier for a given skeleton. Seen in the game: 11569, 21030, 56200.
  * @returns Skeleton bone index, or -1 on failure.
  */
 declare function GetPedBoneIndex(ped: Ped, boneId: number): number;
@@ -5256,14 +5256,14 @@ declare function GetPedDamageCleanliness(ped: Ped): number;
 /**
  * Returns a position associated with the defensive area.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param areaOption Additional area switch. The effect of each state is unresolved.
+ * @param areaOption Additional area switch. What each state does is not known yet.
  * @returns World position returned for the selected defensive area.
  */
 declare function GetPedDefensiveAreaPosition(ped: Ped, areaOption?: boolean): Vector3;
 /**
  * Reads the identifier of a defensive volume assigned to the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param areaOption Additional area switch. The effect of each state is unresolved.
+ * @param areaOption Additional area switch. What each state does is not known yet.
  * @returns Identifier of a defensive volume assigned to the ped.
  */
 declare function GetPedDefensiveVolume(ped: Ped, areaOption?: boolean): number;
@@ -5301,7 +5301,7 @@ declare function GetPedFallDamageScale(ped: Ped): number;
 /**
  * Returns the ped associated with the indexed item.
  * @param item Script item index. Use an item obtained from an indexed item query.
- * @returns A world entity handle for the indexed item, or a null reference when unresolved.
+ * @returns A world entity handle for the indexed item, or a null reference when there is none.
  */
 declare function GetPedFromIndexedItem(item: number): Entity;
 /**
@@ -5319,7 +5319,7 @@ declare function GetPedGrappleStyle(ped: Ped): number;
 /**
  * Returns the other ped in the grapple, whether this ped is holding or being held, or zero outside supported states.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @returns Handle of the grappling ped, or 0 if the ped is not held.
+ * @returns The other ped in the grapple, or 0 when there is none.
  */
 declare function GetPedGrappler(ped: Ped): Ped;
 /**
@@ -5332,8 +5332,8 @@ declare function GetPedGroupIndex(ped: Ped): Group;
  * Checks for a recorded interaction with this player more recent than the specified window.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param player Local player index returned by GetPlayerIndex().
- * @param interactionId Interaction category recorded for this player and ped. Names for the numeric categories remain unconfirmed. Observed examples include 4, 5, 7, 10, 11, 26, 31, 45, 48, 54, 59, 80, 82, 92, 94, 96, 99, 108.
- * @param windowMs Look-back interval in milliseconds. Observed values include 500, 600, 1000, 2000, 5000, 10000, 15000, 30000.
+ * @param interactionId Interaction category recorded for this player and ped. Names for the numeric categories are not confirmed yet. Seen in the game: 4, 5, 7, 10, 11, 26, 31, 45, 48, 54, 59, 80, 82, 92, 94, 96, 99, 108.
+ * @param windowMs Look-back interval in milliseconds. Seen in the game: 500, 600, 1000, 2000, 5000, 10000, 15000, 30000.
  * @returns true if this ped has a matching interaction with this player whose age is less than windowMs.
  */
 declare function GetPedHasInteractedWithPlayer(ped: Ped, player: number, interactionId: number, windowMs: number): boolean;
@@ -5361,7 +5361,7 @@ declare function GetPedInVehicleSeat(vehicle: Vehicle, seatIndex: number): Ped;
  * Returns the incident ID associated with the ped for the selected key and variant.
  * @param ped Live character reference.
  * @param entryCode Key used to select the incident for the character.
- * @param option Switch that selects a processing path. Its gameplay meaning is unresolved.
+ * @param option Switch that selects a processing path. What it means in the game is not known yet.
  * @returns integer value.
  */
 declare function GetPedIncidentId(ped: Ped, entryCode: number, option?: boolean): number;
@@ -5435,7 +5435,7 @@ declare function GetPedLastDroppedHat(ped: Ped): Entity;
  */
 declare function GetPedLookAtRequestStatus(ped: Ped): number;
 /**
- * Reads the ped's maximum health in whole health points. An unresolved ped yields zero.
+ * Reads the ped's maximum health in whole health points. A ped that does not exist yields zero.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @returns Maximum health rounded toward zero, in health points.
  */
@@ -5568,9 +5568,9 @@ declare function GetPedWaypointProgress(ped: Ped): number;
  * Computes a directional score from a ped, a target entity and a vector using normalized directions. Certain invalid states yield zero.
  * @param ped Ped whose component is accessed.
  * @param entity Entity to resolve.
- * @param position Three components. Their coordinate system and units are unconfirmed.
- * @param checkState Boolean switch. Its effect is unconfirmed.
- * @returns Single-precision number. Its unit is unconfirmed.
+ * @param position Three components. Their coordinate system and units are not confirmed yet.
+ * @param checkState Boolean switch. Its effect is not confirmed yet.
+ * @returns Single-precision number. Its unit is not confirmed yet.
  */
 declare function GetPedWeaponAimScore(ped: Ped, entity: Entity, position: Place, checkState: boolean): number;
 /**
@@ -5596,13 +5596,13 @@ declare function GetPedsJacker(ped: Ped): Ped;
 /**
  * Returns coordinates from the first available persistent character record, or a zero vector if neither record is present.
  * @param character Persistent character reference to resolve.
- * @returns The result representation is unresolved.
+ * @returns The result representation is not known yet.
  */
 declare function GetPerscharCoords(character: Entity): Vector3;
 /**
  * Builds a managed collection of keys associated with a persistent character. Their exact role is unknown.
  * @param characterHash Persistent character definition key.
- * @returns 64-bit result. Its meaning is unconfirmed.
+ * @returns 64-bit result. Its meaning is not confirmed yet.
  */
 declare function GetPerscharEntryKeys(characterHash: Hash): number | string;
 /**
@@ -5656,7 +5656,7 @@ declare function GetPerscharPositionBySelector(character: Entity, selector: numb
 /**
  * Reads the code apparently used to group a persistent character's requests before building a mask.
  * @param characterKey Key used to look up the persistent character. 32-bit identifier for the lookup.
- * @param entryKey Lookup key of the entry. Unsigned integer input. Its valid application range is unresolved.
+ * @param entryKey Lookup key of the entry. Unsigned integer input. Which values are valid is not known yet.
  * @returns Unsigned 32-bit result.
  */
 declare function GetPerscharRequestGroupCode(characterKey: Hash, entryKey: number): number;
@@ -5752,8 +5752,8 @@ declare function GetPlayerIndex(): number;
 /**
  * Returns what the player can interact with right now.
  * @param player Local player index returned by GetPlayerIndex().
- * @param targetOptionA Additional target a switch. The effect of each state is unresolved.
- * @param targetOptionB Additional target b switch. The effect of each state is unresolved.
+ * @param targetOptionA Additional target a switch. What each state does is not known yet.
+ * @param targetOptionB Additional target b switch. What each state does is not known yet.
  * @returns found (boolean) - True when the game found it. ; target (Entity) - The entity.
  */
 declare function GetPlayerInteractionTargetEntity(player: number, targetOptionA?: boolean, targetOptionB?: boolean): [boolean, Entity];
@@ -5777,7 +5777,7 @@ declare function GetPlayerName(player: number | string): string | null;
 declare function GetPlayerPed(player: number): Ped;
 /**
  * Looks up the ped controlled by the supplied player index.
- * @param player Only the low byte is read. 0 and 255 (also -1) resolve the local player. Other byte values yield an empty handle in this version. Observed values include 0, 255.
+ * @param player Only the low byte is read. 0 and 255 (also -1) resolve the local player. Other byte values yield an empty handle in this version. Seen in the game: 0, 255.
  * @returns Player ped handle, or 0 when the player cannot be found.
  */
 declare function GetPlayerPed(player: number): Ped;
@@ -5841,7 +5841,7 @@ declare function GetPopulationSetEntryCode(populationSet: Hash, index: number): 
  */
 declare function GetPositionBySideOfRoad(position: Place, side: number): [boolean, Vector3];
 /**
- * Writes six calendar and time components from the system clock. The time zone is unconfirmed.
+ * Writes six calendar and time components from the system clock. They are in universal time (UTC).
  * @returns year (integer) - System year. ; month (integer) - System month. ; day (integer) - Day of the month. ; hour (integer) - Hour component. ; minute (integer) - Minute component. ; second (integer) - Second component.
  */
 declare function GetPosixTime(): [number, number, number, number, number, number];
@@ -5871,7 +5871,7 @@ declare function GetRadioStationInfoByName(stationKey: Hash): string;
 declare function GetRadioStationName(stationIndex: number): number;
 /**
  * Reads the current rain level as a floating-point intensity.
- * @returns Current precipitation level as a real number. Absolute calibration is unconfirmed.
+ * @returns Current precipitation level as a real number. Absolute calibration is not confirmed yet.
  */
 declare function GetRainLevel(): number;
 /**
@@ -5886,8 +5886,8 @@ declare function GetRainLevel(): number;
 declare function GetRandomVehicleNode(position: Place, radius: number, optionA?: boolean, filter?: boolean, optionC?: boolean): [boolean, Vector3, number];
 /**
  * Looks for a random road node in the given radius, with a filter.
- * @param origin Origin supplied to the spatial operation. Three single-precision components. Units and coordinate frame are unresolved.
- * @param radius Spatial search radius. Single-precision input. Units and limits are unresolved.
+ * @param origin Origin supplied to the spatial operation. Three single-precision components. Units and coordinate frame are not known yet.
+ * @param radius Spatial search radius. Single-precision input. Units and limits are not known yet.
  * @param filter Filter passed to the node search.
  * @returns found (boolean) - True when the game found it. ; position (vector3) - Where the node is. ; nodeId (integer) - Its number.
  */
@@ -5992,7 +5992,7 @@ declare function GetRoomKeyFromEntity(entity: Entity): number;
  * Searches for a suitable pedestrian position and writes it on success.
  * @param position World-space location as x, y and z in metres.
  * @param pavementFilter Pedestrian placement filter. A pavement restriction is a candidate interpretation.
- * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
+ * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are not confirmed yet.
  * @returns found (boolean) - True for a successful query. Consume the output fields only on success. ; positionOut (vector3) - Resulting world position.
  */
 declare function GetSafeCoordForPed(position: Place, pavementFilter: boolean, nodeFlags: number): [boolean, Vector3];
@@ -6005,7 +6005,7 @@ declare function GetScenarioBlockingAreaVolume(blockingAreaId: number): number;
 /**
  * Returns the coordinates of a scenario point. A missing point gives the zero vector.
  * @param scenarioPoint Scenario point handle from a scenario search. Only the first 64-bit word is read.
- * @param positionOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param positionOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @returns The coordinates of a scenario point. A missing point gives the zero vector.
  */
 declare function GetScenarioPointCoords(scenarioPoint: Entity, positionOption?: boolean): Vector3;
@@ -6024,14 +6024,14 @@ declare function GetScenarioPointEntityLinkId(pointId: number | string): number;
 /**
  * Returns the heading of the scenario point.
  * @param scenarioPoint Scenario point handle from a scenario search. Only the first 64-bit word is read.
- * @param positionOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param positionOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @returns The heading of the scenario point.
  */
 declare function GetScenarioPointHeading(scenarioPoint: Entity, positionOption?: boolean): number;
 /**
  * Returns the scenario point currently used by the ped, or an empty reference.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param scenarioFilter Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param scenarioFilter Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @returns The scenario point currently used by the ped, or an empty reference.
  */
 declare function GetScenarioPointPedIsUsing(ped: Ped, scenarioFilter: boolean): ScenarioPoint;
@@ -6060,7 +6060,7 @@ declare function GetScreenCoordFromWorldCoord(position: Place): [boolean, number
 declare function GetScreenResolution(): [number, number];
 /**
  * Returns the owning script identifier for a binding. A missing binding yields zero. Lookup may remove stale bindings.
- * @param bindingId Identifier of the binding to resolve. Unsigned integer input. Its valid application range is unresolved.
+ * @param bindingId Identifier of the binding to resolve. Unsigned integer input. Which values are valid is not known yet.
  * @returns Returns the owning script identifier for a binding.
  */
 declare function GetScriptBindingOwner(bindingId: number): number;
@@ -6078,13 +6078,13 @@ declare function GetScriptEntityFromCode(lookupCode: number): Entity;
 declare function GetScriptEventValues(eventKey: Hash): any;
 /**
  * Returns a reference to a list of keys associated with the code in the current context.
- * @param key Lookup key for the selected registry. Its accepted keys are unresolved.
+ * @param key Lookup key for the selected registry. Its accepted keys are not known yet.
  * @returns A value of type int64.
  */
 declare function GetScriptKeyListFromCode(key: Hash): number | string;
 /**
  * Looks up the entity associated with an object key in the current context.
- * @param key Lookup key for the selected registry. Its accepted keys are unresolved.
+ * @param key Lookup key for the selected registry. Its accepted keys are not known yet.
  * @returns A structured 16-byte result.
  */
 declare function GetScriptObjectFromCode(key: Hash): Entity;
@@ -6122,7 +6122,7 @@ declare function GetScriptRecordIntBySelector(recordId: number, selector: number
 declare function GetScriptRecordPointCount(recordId: number): number;
 /**
  * Looks up a record by key and returns its values.
- * @param key Lookup key for the selected registry. Its accepted keys are unresolved.
+ * @param key Lookup key for the selected registry. Its accepted keys are not known yet.
  * @returns values (int64) - The values of the record.
  */
 declare function GetScriptRecordValues(key: number): number | string;
@@ -6243,7 +6243,7 @@ declare function GetShapeTestResult(testHandle: number, filterHit?: boolean): [n
 declare function GetShapeTestResultIncludingMaterial(testHandle: number): [number, number, Vector3, Vector3, number, Entity];
 /**
  * Reads the current snow level.
- * @returns Current precipitation level as a real number. Absolute calibration is unconfirmed.
+ * @returns Current precipitation level as a real number. Absolute calibration is not confirmed yet.
  */
 declare function GetSnowLevel(): number;
 /**
@@ -6280,12 +6280,12 @@ declare function GetStateBagKeys(stateName: string): string[];
 declare function GetStateBagValue(stateName: string, key: string): any;
 /**
  * Reads the status of the sorted photo-list operation.
- * @returns Operation status code. The value 1 occurs during the operation check. The full state enumeration is unconfirmed.
+ * @returns Operation status code. The value 1 occurs during the operation check. The full state enumeration is not confirmed yet.
  */
 declare function GetStatusOfSortedListOperation(): number;
 /**
  * Reads the status of a high-quality photo capture request.
- * @returns Operation status code. The value 1 occurs during the operation check. The full state enumeration is unconfirmed.
+ * @returns Operation status code. The value 1 occurs during the operation check. The full state enumeration is not confirmed yet.
  */
 declare function GetStatusOfTakeHighQualityPhoto(): number;
 /**
@@ -6318,7 +6318,7 @@ declare function GetSystemTimeStep(): number;
 declare function GetTalkingPlayers(): any[];
 /**
  * Returns the target frame rate in whole frames per second from the configured interval.
- * @returns Computes an integer interval by dividing a fixed timing scale by the current rate.
+ * @returns The target frame rate, in whole frames per second.
  */
 declare function GetTargetFrameRate(): number;
 /**
@@ -6362,12 +6362,12 @@ declare function GetTimeLimitSettings(): [boolean, string];
  * @param playerPed Current player character, normally PlayerPedId().
  * @param incidentKey Law incident lookup key for this player. Zero selects the current entry.
  * @param includeFiltered True also accepts an incident normally excluded by the status filter. False applies the filter.
- * @returns Elapsed time, or 0.0 if unavailable. Its unit is unconfirmed.
+ * @returns Elapsed time, or 0.0 if unavailable. Its unit is not confirmed yet.
  */
 declare function GetTimeSinceLastSeenByLaw(playerPed: Ped, incidentKey: number, includeFiltered?: boolean): number;
 /**
- * Returns the index of the active timecycle visual modifier.
- * @returns The index of the active timecycle visual modifier.
+ * Returns the index of the active screen filter (a "timecycle modifier").
+ * @returns The index of the active screen filter.
  */
 declare function GetTimecycleModifierIndex(): number;
 /**
@@ -6385,14 +6385,14 @@ declare function GetTrainCar(vehicle: Vehicle): Vehicle;
 /**
  * Returns the requested carriage of the train.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param carriageIndex Index of the car within the train or configuration. Observed values include 1.
+ * @param carriageIndex Index of the car within the train or configuration. Seen in the game: 1.
  * @returns The requested carriage of the train.
  */
 declare function GetTrainCarriage(vehicle: Vehicle, carriageIndex: number): Vehicle;
 /**
  * Returns the number of vehicles in the train, including the first one. Returns zero if no compatible train is found.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @returns The train carriage's trailer number.
+ * @returns The number of vehicles in the train, the first one included; 0 when there is no such train.
  */
 declare function GetTrainCarriageTrailerNumber(vehicle: Vehicle): number;
 /**
@@ -6489,7 +6489,7 @@ declare function GetVehicleDoorLockStatus(vehicle: Vehicle): number;
 /**
  * Returns the engine condition on a scale of 0 to 1, with 1 for a new engine.
  * @param vehicle Check that the vehicle exists before reading engine health.
- * @returns The health of the engine, from 0 to 1. Also 1 when the vehicle does not exist; 2 is possible when the engine has nothing to measure.
+ * @returns The health of the engine, from 0 to 1. Also 1 when the vehicle does not exist; 2 is possible when there is nothing to measure.
  */
 declare function GetVehicleEngineHealth(vehicle: Vehicle): number;
 /**
@@ -6513,7 +6513,7 @@ declare function GetVehicleExteriorDirtLevel(vehicle: Vehicle): number;
 /**
  * Resolves an indexed item to a vehicle reference.
  * @param item Script item index. Use an item obtained from an indexed item query.
- * @returns A world entity handle for the indexed item, or a null reference when unresolved.
+ * @returns A world entity handle for the indexed item, or a null reference when there is none.
  */
 declare function GetVehicleFromIndexedItem(item: number): Entity;
 /**
@@ -6580,7 +6580,7 @@ declare function GetVehicleModCodes(itemKey: Hash): any;
 declare function GetVehicleModColorComponents(modHash: Hash): [boolean, number, number, number];
 /**
  * Copies the vehicle modification entries for the given key and checks whether the collection contains any items.
- * @param recordKey Key used to look up the record. Unsigned integer input. Its valid application range is unresolved.
+ * @param recordKey Key used to look up the record. Unsigned integer input. Which values are valid is not known yet.
  * @returns any (boolean) - True when the list is not empty. ; list (table) - The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
  */
 declare function GetVehicleModEntriesByKey(recordKey: number): [boolean, any];
@@ -6642,9 +6642,9 @@ declare function GetVehicleMountOccupant(carrier: Entity, mountIndex: number): E
  */
 declare function GetVehicleMudLevel(vehicle: Vehicle): number;
 /**
- * Reads the class of a road node. The meaning of each class is unconfirmed.
+ * Reads the class of a road node. The meaning of each class is not confirmed yet.
  * @param nodeId Valid vehicle node ID.
- * @returns found (boolean) - True when the game found it. ; nodeClass (uint32) - The class of the node, whose meaning is unconfirmed.
+ * @returns found (boolean) - True when the game found it. ; nodeClass (uint32) - The class of the node, whose meaning is not confirmed yet.
  */
 declare function GetVehicleNodeClass(nodeId: number): [boolean, number];
 /**
@@ -6668,8 +6668,8 @@ declare function GetVehicleNumberPlateText(vehicle: Vehicle): string;
 /**
  * Returns damage for the named vehicle part group. A missing vehicle or component yields zero. For the engine group this is the complement of engine health.
  * @param vehicle Vehicle whose component is accessed.
- * @param partGroupHash 32-bit name hash. Observed: Windows (0xBF7DCC43), 1970334199.
- * @returns Single-precision number. Its unit is unconfirmed.
+ * @param partGroupHash 32-bit name hash. Seen in the game: Windows (0xBF7DCC43), 1970334199.
+ * @returns Single-precision number. Its unit is not confirmed yet.
  */
 declare function GetVehiclePartGroupDamage(vehicle: Vehicle, partGroupHash: Hash): number;
 /**
@@ -6682,7 +6682,7 @@ declare function GetVehiclePartGroupDamageEntries(vehicle: Vehicle, partGroupHas
 /**
  * Looks up the vehicle the ped is entering. Returns zero when there is no target.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param targetFilter Switch passed to the entering-vehicle lookup. Both states occur. Its exact target distinction is unconfirmed. Observed values include false, true.
+ * @param targetFilter Switch passed to the entering-vehicle lookup. Both states occur. Its exact target distinction is not confirmed yet. Seen in the game: false, true.
  * @returns Handle of the vehicle the ped is trying to enter, or 0 when unavailable.
  */
 declare function GetVehiclePedIsEntering(ped: Ped, targetFilter: boolean): Vehicle;
@@ -6736,7 +6736,7 @@ declare function GetVehicleScriptTaskStatus(vehicle: Vehicle, taskId: number): n
  * @param ped Ped whose component is accessed.
  * @param vehicle Vehicle containing the seat.
  * @param seatIndex Seat index, minus one for the driver.
- * @returns The return representation is unresolved.
+ * @returns The return representation is not known yet.
  */
 declare function GetVehicleSeatEntryPositionForPed(ped: Ped, vehicle: Vehicle, seatIndex: number): Vector3;
 /**
@@ -6837,7 +6837,7 @@ declare function GetVolumeScale(volume: number): Vector3;
 declare function GetVolumeTypeHash(volume: number): number;
 /**
  * Reads the threshold associated with a wanted level.
- * @param wantedLevel Wanted-level value or threshold in the game's wanted-level scale. Observed values include 2, 6.
+ * @param wantedLevel Wanted-level value or threshold in the game's wanted-level scale. Seen in the game: 2, 6.
  * @returns Threshold associated with a wanted level.
  */
 declare function GetWantedLevelThreshold(wantedLevel: number): number;
@@ -6923,7 +6923,7 @@ declare function GetWeatherBlendAndTemperaturesAtTime(sampleTime: number, useDis
 declare function GetWeatherBlendValue(weatherType: Hash, alternate: boolean): number;
 /**
  * Returns the magnitude of the sampled wind vector.
- * @returns Nonnegative wind-vector magnitude. Physical speed units are unconfirmed.
+ * @returns Nonnegative wind-vector magnitude. Physical speed units are not confirmed yet.
  */
 declare function GetWindSpeed(): number;
 /**
@@ -6943,7 +6943,7 @@ declare function GetWorldEventGroupCodeAtIndex(groupId: number, index: number): 
 /**
  * Reads a world-event instance's status.
  * @param worldEvent World-event instance handle including its generation.
- * @returns Instance status code. The enumeration is unresolved.
+ * @returns Instance status code. The enumeration is not known yet.
  */
 declare function GetWorldEventInstanceStatus(worldEvent: number): number;
 /**
@@ -7020,8 +7020,8 @@ declare function HasAnyScriptedConversation(currentScriptOnly: boolean): boolean
  * Checks for bullet impacts in a region around the supplied point.
  * @param center World-space location as x, y and z in metres.
  * @param radius Search or effect radius in metres, measured from the center.
- * @param filterA Independent filtering switch at this position. Its selection rule is unconfirmed.
- * @param filterB Independent filtering switch at this position. Its selection rule is unconfirmed.
+ * @param filterA Independent filtering switch at this position. Its selection rule is not confirmed yet.
+ * @param filterB Independent filtering switch at this position. Its selection rule is not confirmed yet.
  * @returns Checks for bullet impacts in a region around the supplied point.
  */
 declare function HasBulletImpactedInArea(center: Place, radius: number, filterA: boolean, filterB: boolean): boolean;
@@ -7065,8 +7065,8 @@ declare function HasEntityBeenDamagedByAnyVehicle(entity: Entity): boolean;
  * Tests whether the damage history attributes damage to the specified source.
  * @param entity Current handle of the world entity to inspect or change.
  * @param damager Handle of the candidate damage source.
- * @param includeVehicle Includes an additional damage-source check for a ped and its vehicle. Exact attribution depends on the source. Observed values (1).
- * @param damageOption Second attribution switch. Its independent effect is unconfirmed. Observed values (1).
+ * @param includeVehicle Includes an additional damage-source check for a ped and its vehicle. Exact attribution depends on the source. Seen in the game: 1.
+ * @param damageOption Second attribution switch. Its independent effect is not confirmed yet. Seen in the game: 1.
  * @returns True if the damage history attributes damage to the specified source.
  */
 declare function HasEntityBeenDamagedByEntity(entity: Entity, damager: Entity, includeVehicle?: boolean, damageOption?: boolean): boolean;
@@ -7075,7 +7075,7 @@ declare function HasEntityBeenDamagedByEntity(entity: Entity, damager: Entity, i
  * @param entity Entity that took the damage.
  * @param damager Damage source to look up.
  * @param causeCode Comparison code derived from the damage cause.
- * @param maxAge Inclusive age limit, zero skips the limit for the direct source. Unit unconfirmed.
+ * @param maxAge Inclusive age limit, zero skips the limit for the direct source. Unit not confirmed yet.
  * @param includeVehicle Also check the vehicle driven by the source.
  * @param includeRelated Also check another linked entity when eligible.
  * @returns True when the documented test succeeds, otherwise false.
@@ -7093,8 +7093,8 @@ declare function HasEntityBeenDamagedBySourceType(entity: Entity, sourceFlags: n
  * Tests whether there is a clear line of sight from the entity to the world point.
  * @param source Handle of the entity at the start of the sight line.
  * @param position World position in metres, ordered x, y, z.
- * @param losOptionA False adds filter bit 24 to the sight query. The affected obstruction class is unconfirmed. Observed values (1).
- * @param losOptionB True adds filter bit 29 to the sight query. The affected obstruction class is unconfirmed. Observed values (1).
+ * @param losOptionA False adds filter bit 24 to the sight query. The affected obstruction class is not confirmed yet. Seen in the game: 1.
+ * @param losOptionB True adds filter bit 29 to the sight query. The affected obstruction class is not confirmed yet. Seen in the game: 1.
  * @returns True if there is a clear line of sight from the entity to the world point.
  */
 declare function HasEntityClearLosToCoord(source: Entity, position: Place, losOptionA?: boolean, losOptionB?: boolean): boolean;
@@ -7102,8 +7102,8 @@ declare function HasEntityClearLosToCoord(source: Entity, position: Place, losOp
  * Tests whether there is a clear line of sight from source to target under the selected filters.
  * @param source Handle of the entity at the start of the sight line.
  * @param target Handle of the target entity.
- * @param losOptionA False adds filter bit 24 to the sight query. The affected obstruction class is unconfirmed. Observed values (1, 0).
- * @param losOptionB True adds filter bit 29 to the sight query. The affected obstruction class is unconfirmed. Observed values (1, 0).
+ * @param losOptionA False adds filter bit 24 to the sight query. The affected obstruction class is not confirmed yet. Seen in the game: 1, 0.
+ * @param losOptionB True adds filter bit 29 to the sight query. The affected obstruction class is not confirmed yet. Seen in the game: 1, 0.
  * @returns True if there is a clear line of sight from source to target under the selected filters.
  */
 declare function HasEntityClearLosToEntity(source: Entity, target: Entity, losOptionA?: boolean, losOptionB?: boolean): boolean;
@@ -7181,7 +7181,7 @@ declare function HasNitrous(vehicle: Vehicle): boolean;
 /**
  * Tests whether the object is broken under the selected test.
  * @param object Handle of the world object. Fragment operations require a destructible object.
- * @param extendedCheck True includes an additional object state in the broken test. False checks the primary broken flag. Observed values (1, 0).
+ * @param extendedCheck True includes an additional object state in the broken test. False checks the primary broken flag. Seen in the game: 1, 0.
  * @returns True if the object is broken under the selected test.
  */
 declare function HasObjectBeenBroken(object: Prop, extendedCheck: boolean): boolean;
@@ -7246,7 +7246,7 @@ declare function HasPropSetLoaded2(propSetKey: Hash): boolean;
  * @param ped Ped whose reaction, profile or event history is used.
  * @param historyType Event index within the history bank.
  * @param timeWindow Positive duration in the event clock's units.
- * @param historyBank Index of the event-history bank inside the tracker. Accepted range is unresolved.
+ * @param historyBank Index of the event-history bank inside the tracker. Which values are valid is not known yet.
  * @returns True while the event timestamp plus the window is later than the current clock.
  */
 declare function HasRecentPedTrackerEvent(ped: Ped, historyType: number, timeWindow: number, historyBank: number): boolean;
@@ -7259,7 +7259,7 @@ declare function HasRecentPedTrackerEvent(ped: Ped, historyType: number, timeWin
 declare function HasRequestedCarriableConfigLoaded(configHash: Hash, entity: Entity): boolean;
 /**
  * Checks whether the selected GPS slot contains a route.
- * @param slot GPS route slot. Slots 1 through 3 are used.
+ * @param slot GPS route slot, from 0 to 3. The game uses 1 to 3.
  * @returns true if the selected GPS slot contains a route, otherwise false.
  */
 declare function HasRouteInGpsSlot(slot: number): boolean;
@@ -7440,7 +7440,7 @@ declare function InventoryReleaseItemCollection(inventoryCollection: number): bo
 /**
  * Checks if the selected inverse-kinematics channel is active on a ped. Unsupported selectors return false.
  * @param ped Character whose state or task is being inspected or changed.
- * @param queryChannel IK group selector, 0-6. Each selects one or two internal solvers. Limb names are unconfirmed.
+ * @param queryChannel IK group selector, 0-6. Each selects one or two internal solvers. Limb names are not confirmed yet.
  * @returns True if any solver associated with the selector is active.
  */
 declare function InverseKinematicsIsActive(ped: Ped, queryChannel: number): boolean;
@@ -7476,7 +7476,7 @@ declare function IsAmbientSpeechPlaying(ped: Ped): boolean;
 declare function IsAnimalSkinned(ped: Ped): boolean;
 /**
  * Tests for a playing conversation, optionally restricted to the current script.
- * @param currentScriptOnly True supplies the current script identifier to the conversation search. False searches with a zero script filter. Observed examples include false, true.
+ * @param currentScriptOnly True supplies the current script identifier to the conversation search. False searches with a zero script filter. Seen in the game: false, true.
  * @returns Tests for a playing conversation, optionally restricted to the current script.
  */
 declare function IsAnyConversationPlaying(currentScriptOnly: boolean): boolean;
@@ -7506,7 +7506,7 @@ declare function IsAnyTrackedPointInVolume(volumeId: number, restrictToPlayer: b
  * Checks whether a box contains an entity matching the filters. One entity can be excluded.
  * @param lowerCorner Lower corner of the box on each axis.
  * @param upperCorner Upper corner of the box on each axis.
- * @param filterA First occupancy filter, meaning unconfirmed.
+ * @param filterA First occupancy filter, meaning not confirmed yet.
  * @param checkVehicles Likely includes vehicles. Test separately.
  * @param checkPeds Likely includes peds. Test separately.
  * @param filterD Fourth search filter, meaning unknown.
@@ -7554,8 +7554,8 @@ declare function IsBoatAnchored(boat: Entity): boolean;
 /**
  * Checks whether the boat is grounded.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param probeTuning Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 0.
- * @param depthTuning Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include -1, 3.
+ * @param probeTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet. Seen in the game: 0.
+ * @param depthTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet. Seen in the game: -1, 3.
  * @returns true if the boat is grounded, otherwise false.
  */
 declare function IsBoatGrounded(vehicle: Vehicle, probeTuning: number, depthTuning: number): boolean;
@@ -7626,8 +7626,8 @@ declare function IsClockPaused(): boolean;
 declare function IsCollisionMarkedOutside(position: Place): boolean;
 /**
  * Checks for the up-to-down transition of an input action on the current frame.
- * @param controlGroup Input group identifier. Groups 0 and 2 occur in input queries. Observed values 0, 2.
- * @param actionHash 32-bit identifier of the input action to query or bind. Observed values 0x1C698089, INPUT_GAME_MENU_DOWN (0x4403F97F), INPUT_GAME_MENU_RIGHT (0x65F9EC5B), INPUT_GAME_MENU_UP (0x911CB09E), 0xA8F6DE66, INPUT_GAME_MENU_LEFT (0xAD7FCC5B), 0xD04E9FE2.
+ * @param controlGroup Input group identifier. Groups 0 and 2 occur in input queries. Seen in the game: 0, 2.
+ * @param actionHash 32-bit identifier of the input action to query or bind. Seen in the game: 0x1C698089, INPUT_GAME_MENU_DOWN (0x4403F97F), INPUT_GAME_MENU_RIGHT (0x65F9EC5B), INPUT_GAME_MENU_UP (0x911CB09E), 0xA8F6DE66, INPUT_GAME_MENU_LEFT (0xAD7FCC5B), 0xD04E9FE2.
  * @returns True on the frame the input becomes pressed.
  */
 declare function IsControlJustPressed(controlGroup: number, actionHash: Hash): boolean;
@@ -7640,8 +7640,8 @@ declare function IsControlJustPressed(controlGroup: number, actionHash: Hash): b
 declare function IsControlJustReleased(controlGroup: number, controlHash: Hash): boolean;
 /**
  * Checks whether an input action is held in a control group.
- * @param controlGroup Input group identifier. Groups 0 and 2 occur in input queries. Observed values 0, 2.
- * @param actionHash 32-bit identifier of the input action to query or bind. Observed values include 0xB7BF12D, INPUT_GAME_MENU_CANCEL (0x308588E6), INPUT_GAME_MENU_DOWN (0x4403F97F), 0x53296B75, 0x5B9FD4E2, 0x65D24C98, 0x6E1F639B, 0x771D6E13, INPUT_FRONTEND_NAV_DOWN (0x78114AB3), 0x8A81C00C, INPUT_GAME_MENU_TAB_RIGHT_SECONDARY (0x8CC9CD42), INPUT_FRONTEND_NAV_UP (0x8CFFE0A1).
+ * @param controlGroup Input group identifier. Groups 0 and 2 occur in input queries. Seen in the game: 0, 2.
+ * @param actionHash 32-bit identifier of the input action to query or bind. Seen in the game: 0xB7BF12D, INPUT_GAME_MENU_CANCEL (0x308588E6), INPUT_GAME_MENU_DOWN (0x4403F97F), 0x53296B75, 0x5B9FD4E2, 0x65D24C98, 0x6E1F639B, 0x771D6E13, INPUT_FRONTEND_NAV_DOWN (0x78114AB3), 0x8A81C00C, INPUT_GAME_MENU_TAB_RIGHT_SECONDARY (0x8CC9CD42), INPUT_FRONTEND_NAV_UP (0x8CFFE0A1).
  * @returns True if an input action is held in a control group.
  */
 declare function IsControlPressed(controlGroup: number, actionHash: Hash): boolean;
@@ -7701,7 +7701,7 @@ declare function IsDoorClosed(doorId: number | string): boolean;
 /**
  * Checks whether absolute door travel reaches at least one minus the tolerance.
  * @param doorId Identifies the door being tested.
- * @param tolerance Dimensionless margin subtracted from 1. Its accepted range is unresolved.
+ * @param tolerance Dimensionless margin subtracted from 1. Which values are valid is not known yet.
  * @returns True when the absolute travel is at least 1 minus tolerance. A missing door returns false.
  */
 declare function IsDoorFullyOpenWithinTolerance(doorId: number | string, tolerance: number): boolean;
@@ -7749,7 +7749,7 @@ declare function IsEntityAnObject(entity: Entity): boolean;
 /**
  * Tests a relation between two entities using a component of the first and an identifier from the second.
  * @param entity Entity to resolve.
- * @param otherEntity Live entity reference. Its subtype is unconfirmed.
+ * @param otherEntity Live entity reference. Its subtype is not confirmed yet.
  * @returns True when the documented test succeeds, otherwise false.
  */
 declare function IsEntityAssociatedWithEntity(entity: Entity, otherEntity: Entity): boolean;
@@ -7908,14 +7908,14 @@ declare function IsEntityOnTrainTrack(entity: Entity): boolean;
  * @param entity Current handle of the world entity to inspect or change.
  * @param animDict 32-bit identifier of the animation dictionary or its clip, respectively. Use a matching pair.
  * @param clip 32-bit identifier of the animation dictionary or its clip, respectively. Use a matching pair.
- * @param animFlags Playback search mask. Bit 0 enables checking the two supported task branches. Observed values (1).
+ * @param animFlags Playback search mask. Bit 0 enables checking the two supported task branches. Seen in the game: 1.
  * @returns True if the entity is playing the specified animation clip.
  */
 declare function IsEntityPlayingAnim(entity: Entity, animDict: Hash, clip: Hash, animFlags: number): boolean;
 /**
  * Tests whether the entity is playing an animation scene matching the supplied filter.
  * @param entity World entity being inspected or acted on. Use a current entity handle.
- * @param sceneFlags For a ped, combine the checks selected by 1, 2, 4, 8 and 16. Use 31 to select all five. Individual check names are unconfirmed. Examples include 31, 1.
+ * @param sceneFlags For a ped, combine the checks selected by 1, 2, 4, 8 and 16. Use 31 to select all five. Individual check names are not confirmed yet. Examples include 31, 1.
  * @param sceneRef Optional scene filter. An empty reference accepts any assigned scene. A supplied reference can match the scene or an ancestor. The reference type is provisional.
  * @returns True when the scene test matches.
  */
@@ -7943,7 +7943,7 @@ declare function IsEntityTouchingModel(entity: Entity, modelId: Hash): boolean;
 /**
  * Tests whether the entity's up axis lies within the requested tilt from vertical.
  * @param entity Current handle of the world entity to inspect or change.
- * @param maxTilt Tilt tolerance in degrees. The vertical component is compared with the greater of zero and the cosine of this angle. Observed values (90).
+ * @param maxTilt Tilt tolerance in degrees. The vertical component is compared with the greater of zero and the cosine of this angle. Seen in the game: 90.
  * @returns True if the entity's up axis lies within the requested tilt from vertical.
  */
 declare function IsEntityUpright(entity: Entity, maxTilt: number): boolean;
@@ -7982,8 +7982,8 @@ declare function IsEntityWaitingForWorldCollision(entity: Entity): boolean;
  * Checks whether the ped's entry point for a vehicle seat is clear.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param seatIndex Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model. Observed values include -1.
- * @param checkSide Side check option. Its exact effect is unconfirmed.
+ * @param seatIndex Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model. Seen in the game: -1.
+ * @param checkSide Side check option. Its exact effect is not confirmed yet.
  * @param onEnter Likely selects the entry check.
  * @returns true if the ped's entry point for a vehicle seat is clear, otherwise false.
  */
@@ -8014,7 +8014,7 @@ declare function IsExplosionInArea(filterType: number, cornerA: Place, cornerB: 
 declare function IsExplosionInSphere(filterType: number, position: Place, radius: number): boolean;
 /**
  * Checks for an explosion inside an existing scripted volume.
- * @param volumeType Explosion type to match, or -1 for any type. The supported named types are unconfirmed.
+ * @param volumeType Explosion type to match, or -1 for any type. The supported named types are not confirmed yet.
  * @param volume Existing scripted volume handle whose shape defines the search region.
  * @returns true when a matching explosion is contained in the volume.
  */
@@ -8088,7 +8088,7 @@ declare function IsInGameplayCamViewMode(mode: number): boolean;
 /**
  * Tests whether the incident exists. An additional state check applies when the switch is false.
  * @param incident Identifier of an existing game incident.
- * @param skipStateCheck True skips the secondary incident-state rejection. False applies that check. Observed examples include false, true.
+ * @param skipStateCheck True skips the secondary incident-state rejection. False applies that check. Seen in the game: false, true.
  * @returns True if the incident resolves and passes the selected state check.
  */
 declare function IsIncidentValid(incident: number, skipStateCheck: boolean): boolean;
@@ -8314,7 +8314,7 @@ declare function IsPedActive(ped: Ped, activityFlags: number): boolean;
 /**
  * Checks whether the ped is active in a scenario.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param scenarioFilter Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param scenarioFilter Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @returns true if the ped is active in a scenario, otherwise false.
  */
 declare function IsPedActiveInScenario(ped: Ped, scenarioFilter: boolean): boolean;
@@ -8326,7 +8326,7 @@ declare function IsPedAimingFromCover(): boolean;
 /**
  * Checks whether the ped is armed in one of the selected weapon classes.
  * @param ped Ped to act on or inspect. Use a current world ped handle.
- * @param weaponFlags Weapon class bitmask. 7 selects all three tested classes. Individual bits are unconfirmed.
+ * @param weaponFlags Weapon class bitmask. 7 selects all three tested classes. Individual bits are not confirmed yet.
  * @returns true if the ped is armed in one of the selected weapon classes, otherwise false.
  */
 declare function IsPedArmed(ped: Ped, weaponFlags: number): boolean;
@@ -8351,7 +8351,7 @@ declare function IsPedBeingStealthKilled(ped: Ped): boolean;
 /**
  * Checks whether the ped is being stunned, optionally filtering by weapon.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param weaponHash Weapon identifier. For a stun query, zero is used without a specific weapon. Observed values include 0x00000000.
+ * @param weaponHash Weapon identifier. For a stun query, zero is used without a specific weapon. Seen in the game: 0x00000000.
  * @returns true if the ped is being stunned, optionally filtering by weapon, otherwise false.
  */
 declare function IsPedBeingStunned(ped: Ped, weaponHash: Hash): boolean;
@@ -8399,7 +8399,7 @@ declare function IsPedCuffed(ped: Ped): boolean;
  */
 declare function IsPedCurrentWeaponHolstered(ped: Ped): boolean;
 /**
- * Checks death or the dying state. An unresolved ped counts as dead.
+ * Checks death or the dying state. A ped that does not exist counts as dead.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @returns true if the ped is dead, dying or no longer resolves to a ped.
  */
@@ -8407,7 +8407,7 @@ declare function IsPedDeadOrDying(ped: Ped): boolean;
 /**
  * Checks whether a defensive area is active for the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param areaOption Additional area switch. The effect of each state is unresolved.
+ * @param areaOption Additional area switch. What each state does is not known yet.
  * @returns true if a defensive area is active for the ped, otherwise false.
  */
 declare function IsPedDefensiveAreaActive(ped: Ped, areaOption?: boolean): boolean;
@@ -8446,13 +8446,13 @@ declare function IsPedEnteringTransport(ped: Ped, transport: Entity, requireEntr
 /**
  * Checks for an evasive dive and writes the entity being evaded.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @returns active (boolean) - True if an evasive dive and writes the entity being evaded is detected, otherwise false. ; outEntity (Entity) - Entity being avoided if known, otherwise zero.
+ * @returns active (boolean) - True while the ped dives out of the way of something, otherwise false. ; outEntity (Entity) - Entity being avoided if known, otherwise zero.
  */
 declare function IsPedEvasiveDiving(ped: Ped): [boolean, Entity];
 /**
  * Checks whether the ped is leaving a scenario.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param scenarioFilter Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param scenarioFilter Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @returns true if the ped is leaving a scenario, otherwise false.
  */
 declare function IsPedExitingScenario(ped: Ped, scenarioFilter: boolean): boolean;
@@ -8467,7 +8467,7 @@ declare function IsPedExitingTransport(ped: Ped, transport: Entity): boolean;
  * Checks whether the horizontal bearing to the other ped lies within the angular tolerance.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param targetPed Other ped involved in the operation.
- * @param angle Horizontal angular tolerance in degrees. 180 covers a half-turn. Observed values include 30, 45, 60, 90, 180.
+ * @param angle Horizontal angular tolerance in degrees. 180 covers a half-turn. Seen in the game: 30, 45, 60, 90, 180.
  * @returns true if the horizontal bearing to the other ped lies within the angular tolerance, otherwise false.
  */
 declare function IsPedFacingPed(ped: Ped, targetPed: Ped, angle: number): boolean;
@@ -8545,16 +8545,16 @@ declare function IsPedHuman(ped: Ped): boolean;
 /**
  * Tests whether the ped participates in a conversation under the selected filter.
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
- * @param conversationFilter False checks the participant list. True also requires the participant's activity flag. The exact gameplay meaning of that flag is unresolved.
+ * @param conversationFilter False checks the participant list. True also requires the participant's activity flag. The exact gameplay meaning of that flag is not known yet.
  * @returns True when the ped passes the selected membership test.
  */
 declare function IsPedInAnyConversation(ped: Ped, conversationFilter: boolean): boolean;
 /**
  * Checks whether the ped occupies a vehicle, optionally including target vehicles.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param includeTargetA If no vehicle is occupied, also check the primary transport target. This branch takes precedence over the secondary lookup. Observed values include false, true. Default is false.
- * @param includeTargetB If no vehicle is occupied and the first switch is off, check a secondary transport target. The corresponding task states are unresolved. Observed values include false, true. Default is false.
- * @param invertFilter Reverses the filter applied by the target lookup. Its effect during entry or exit remains unconfirmed. Observed values include false, true. Default is false.
+ * @param includeTargetA If no vehicle is occupied, also check the primary transport target. This branch takes precedence over the secondary lookup. Seen in the game: false, true. Default is false.
+ * @param includeTargetB If no vehicle is occupied and the first switch is off, check a secondary transport target. The corresponding task states are not known yet. Seen in the game: false, true. Default is false.
+ * @param invertFilter Reverses the filter applied by the target lookup. Its effect during entry or exit is not confirmed yet. Seen in the game: false, true. Default is false.
  * @returns true if the ped occupies a vehicle or matches one of the selected transport targets, otherwise false.
  */
 declare function IsPedInAnyVehicle(ped: Ped, includeTargetA?: boolean, includeTargetB?: boolean, invertFilter?: boolean): boolean;
@@ -8569,14 +8569,14 @@ declare function IsPedInCombat(ped: Ped, targetPed: Ped): boolean;
  * Checks whether the ped participates in the specified conversation.
  * @param conversation The conversation, by its name or its number in the game data.
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
- * @param conversationFilter Conversation membership filter. Both states occur. Which participants it includes remains unconfirmed. Observed examples include false.
+ * @param conversationFilter Conversation membership filter. Both states occur. Which participants it includes is not confirmed yet. Seen in the game: false.
  * @returns True if the ped participates in the specified conversation, otherwise false.
  */
 declare function IsPedInCurrentConversation(conversation: Hash, ped: Ped, conversationFilter?: boolean): boolean;
 /**
  * Checks whether the ped belongs to a group.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param groupOption true includes an alternative membership lookup when the primary group lookup fails. Observed values include false.
+ * @param groupOption true includes an alternative membership lookup when the primary group lookup fails. Seen in the game: false.
  * @returns true if the ped belongs to a group, otherwise false.
  */
 declare function IsPedInGroup(ped: Ped, groupOption?: boolean): boolean;
@@ -8599,11 +8599,11 @@ declare function IsPedInNavigableWater(ped: Ped): boolean;
  */
 declare function IsPedInParachuteFreeFall(ped: Ped): boolean;
 /**
- * Searches for another living ped around a point and tests its relationship to the supplied ped. The exact relationship remains unconfirmed.
+ * Searches for another living ped around a point and tests its relationship to the supplied ped. The exact relationship is not confirmed yet.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param position World coordinates of the point, in metres.
- * @param radius Radius measured from the supplied centre, in metres. Observed values include 4.
- * @param areaOption Switch forwarded to the relationship check between each candidate and the reference ped. The category selected by true is unresolved. Observed values include false.
+ * @param radius Radius measured from the supplied centre, in metres. Seen in the game: 4.
+ * @param areaOption Switch forwarded to the relationship check between each candidate and the reference ped. The category selected by true is not known yet. Seen in the game: false.
  * @returns true if a living candidate near the point passes the relationship test against the supplied ped.
  */
 declare function IsPedInPoint(ped: Ped, position: Place, radius: number, areaOption?: boolean): boolean;
@@ -8611,9 +8611,9 @@ declare function IsPedInPoint(ped: Ped, position: Place, radius: number, areaOpt
  * Checks occupancy of a specific vehicle. If the ped has no current vehicle, the switches can extend the lookup to a target vehicle.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param vehicle Vehicle being tested or entered. Use a current vehicle handle.
- * @param includeTargetA If no vehicle is occupied, also check the primary transport target. This branch takes precedence over the secondary lookup. Observed values include false, true.
- * @param includeTargetB If no vehicle is occupied and the first switch is off, check a secondary transport target. The corresponding task states are unresolved. Observed values include false, true.
- * @param invertFilter Reverses the filter applied by the target lookup. Its effect during entry or exit remains unconfirmed. Observed values include false, true.
+ * @param includeTargetA If no vehicle is occupied, also check the primary transport target. This branch takes precedence over the secondary lookup. Seen in the game: false, true.
+ * @param includeTargetB If no vehicle is occupied and the first switch is off, check a secondary transport target. The corresponding task states are not known yet. Seen in the game: false, true.
+ * @param invertFilter Reverses the filter applied by the target lookup. Its effect during entry or exit is not confirmed yet. Seen in the game: false, true.
  * @returns true if the occupied vehicle or one of the selected fallback targets matches vehicle.
  */
 declare function IsPedInVehicle(ped: Ped, vehicle: Vehicle, includeTargetA: boolean, includeTargetB: boolean, invertFilter: boolean): boolean;
@@ -8656,7 +8656,7 @@ declare function IsPedJumpingOutOfVehicle(ped: Ped): boolean;
 /**
  * Checks whether the ped leads a group.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param groupOption Additional group switch. The effect of each state is unresolved.
+ * @param groupOption Additional group switch. What each state does is not known yet.
  * @returns true if the ped leads a group, otherwise false.
  */
 declare function IsPedLeadingAnyGroup(ped: Ped, groupOption?: boolean): boolean;
@@ -8664,7 +8664,7 @@ declare function IsPedLeadingAnyGroup(ped: Ped, groupOption?: boolean): boolean;
  * Checks whether the ped is looking towards a position.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param position World position in x, y, z order.
- * @param tolerance Tolerance used in the direction test. The angular scale is unconfirmed. Observed values include 0.1, 1.0.
+ * @param tolerance Tolerance used in the direction test. The angular scale is not confirmed yet. Seen in the game: 0.1, 1.0.
  * @returns true if the ped is looking towards a position, otherwise false.
  */
 declare function IsPedLookingAtCoord(ped: Ped, position: Place, tolerance: number): boolean;
@@ -8704,15 +8704,15 @@ declare function IsPedOnTransportEntity(ped: Ped, transport: Entity): boolean;
 /**
  * Checks whether the ped is on a vehicle.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param vehicleFilter Additional vehicle filter switch. The effect of each state is unresolved. Observed values include false, true.
+ * @param vehicleFilter Additional vehicle filter switch. What each state does is not known yet. Seen in the game: false, true.
  * @returns true if the ped is on a vehicle, otherwise false.
  */
 declare function IsPedOnVehicle(ped: Ped, vehicleFilter: boolean): boolean;
 /**
  * Checks the current melee action by hash, or by matching any requested action bit when the hash is zero.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param actionMask Melee-action bit mask used when actionHash is zero. Recognised tests include bits 0, 2, 3, 4, 5, 9, 10, 12 and 13. Bit 15 accepts any active action. Observed values include 1, 8.
- * @param actionHash Exact melee-action identifier. A nonzero value takes priority over the mask. Observed values include 0x00000000.
+ * @param actionMask Melee-action bit mask used when actionHash is zero. Recognised tests include bits 0, 2, 3, 4, 5, 9, 10, 12 and 13. Bit 15 accepts any active action. Seen in the game: 1, 8.
+ * @param actionHash Exact melee-action identifier. A nonzero value takes priority over the mask. Seen in the game: 0x00000000.
  * @returns true if the current melee action matches the hash or one of the requested action bits.
  */
 declare function IsPedPerformingMeleeAction(ped: Ped, actionMask: number, actionHash?: Hash): boolean;
@@ -8756,14 +8756,14 @@ declare function IsPedRunning(ped: Ped): boolean;
 /**
  * Checks for a mobile phone task on the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param phoneFilter Additional task filter. false is observed. The distinction made by true remains unconfirmed. Observed values include false.
+ * @param phoneFilter Additional task filter. false is observed. The distinction made by true is not confirmed yet. Seen in the game: false.
  * @returns true when the phone task matches the supplied filter.
  */
 declare function IsPedRunningMobilePhoneTask(ped: Ped, phoneFilter?: boolean): boolean;
 /**
  * Checks whether the ped is performing an item interaction.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param taskOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param taskOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @returns true if the ped is performing an item interaction, otherwise false.
  */
 declare function IsPedRunningTaskItemInteraction(ped: Ped, taskOption?: boolean): boolean;
@@ -8843,7 +8843,7 @@ declare function IsPedUsingActionMode2(ped: Ped): boolean;
 /**
  * Checks for an active scenario. The switch admits a second scenario-state bit.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param includeSecondary true also accepts the secondary scenario state. false requires the primary state. Observed values include false, true.
+ * @param includeSecondary true also accepts the secondary scenario state. false requires the primary state. Seen in the game: false, true.
  * @returns true if an active scenario is detected, otherwise false.
  */
 declare function IsPedUsingAnyScenario(ped: Ped, includeSecondary: boolean): boolean;
@@ -8904,7 +8904,7 @@ declare function IsPersistentCharacterDead(perschar: Perschar): boolean;
 declare function IsPersistentCharacterValid(perschar: Perschar): boolean;
 /**
  * Tests whether an action appears available. Strict mode requires activation. Both modes require an associated context.
- * @param actionId Identifier of the action being processed. Unsigned integer input. Its valid application range is unresolved.
+ * @param actionId Identifier of the action being processed. Unsigned integer input. Which values are valid is not known yet.
  * @param requireActive Also requires an active action and additional context checks.
  * @returns Boolean result of the test.
  */
@@ -8918,7 +8918,7 @@ declare function IsPlayerActionCodeRegistered(actionId: number): boolean;
 /**
  * Checks the player ped's arrest state, optionally including the arrest task.
  * @param playerPed World ped controlled by the player. Use PlayerPedId().
- * @param includeArrestTask true also checks for the ongoing arrest task. false reads the base arrest state. Observed values include true.
+ * @param includeArrestTask true also checks for the ongoing arrest task. false reads the base arrest state. Seen in the game: true.
  * @returns true for an arrest state matched by the selected test.
  */
 declare function IsPlayerBeingArrested(playerPed: Ped, includeArrestTask: boolean): boolean;
@@ -8948,7 +8948,7 @@ declare function IsPlayerFreeAimingAtEntity(player: number, entity: Entity): boo
  */
 declare function IsPlayerFreeFocusing(player: number): boolean;
 /**
- * Checks whether the player is near a recent point in the current crime dispatch. The game supplies the time and distance limits.
+ * Checks whether the player is near a recent point of the current response of the police. The game sets how recent and how near.
  * @param playerPed Player character to check or change.
  * @returns Checks whether the player is near a recent point in the current crime dispatch. The game supplies the time and distance limits.
  */
@@ -8966,8 +8966,8 @@ declare function IsPlayerPedLawFlagSet(playerPed: Ped): boolean;
  */
 declare function IsPlayerPlaying(player: number): boolean;
 /**
- * Checks whether a player switch transition is under way.
- * @returns true if a player switch transition is under way, otherwise false.
+ * Checks whether the player is changing from one character to another (a "player switch").
+ * @returns true while the player is changing character, otherwise false.
  */
 declare function IsPlayerSwitchInProgress(): boolean;
 /**
@@ -8986,7 +8986,7 @@ declare function IsPlayerTargettingAnything(player: number): boolean;
  * Checks whether the player is targeting the specified entity.
  * @param player Local player index returned by GetPlayerIndex().
  * @param entity World entity used as the target or attachment reference.
- * @param targetOption Additional target switch. The effect of each state is unresolved.
+ * @param targetOption Additional target switch. What each state does is not known yet.
  * @returns true if the player is targeting the specified entity, otherwise false.
  */
 declare function IsPlayerTargettingEntity(player: number, entity: Entity, targetOption?: boolean): boolean;
@@ -8998,7 +8998,7 @@ declare function IsPlayerTeleportActive(): boolean;
 /**
  * Tests whether the player ped's wanted level strictly exceeds the threshold.
  * @param playerPed World ped controlled by the player. Use PlayerPedId().
- * @param wantedLevel Wanted-level value or threshold in the game's wanted-level scale. Observed values include 0, 1, 4.
+ * @param wantedLevel Wanted-level value or threshold in the game's wanted-level scale. Seen in the game: 0, 1, 4.
  * @returns true if the player ped's current wanted level is strictly greater than wantedLevel.
  */
 declare function IsPlayerWantedLevelGreater(playerPed: Ped, wantedLevel: number): boolean;
@@ -9008,8 +9008,8 @@ declare function IsPlayerWantedLevelGreater(playerPed: Ped, wantedLevel: number)
  * @param startPoint World coordinates of the start of the segment, in metres.
  * @param endPoint World coordinates of the end of the segment, in metres.
  * @param width Nonnegative distance in metres.
- * @param areaOption Additional area-test switch. The debug display effect is unverified. Observed values (0).
- * @param includeZ True includes height in the area check. False selects the planar variant. Observed values (1).
+ * @param areaOption Additional area-test switch. The debug display effect is unverified. Seen in the game: 0.
+ * @param includeZ True includes height in the area check. False selects the planar variant. Seen in the game: 1.
  * @returns True if the point lies inside the angled area.
  */
 declare function IsPointInAngledArea(position: Place, startPoint: Place, endPoint: Place, width: number, areaOption: boolean | null, includeZ: boolean): boolean;
@@ -9046,10 +9046,10 @@ declare function IsPointOnRoad(position: Place): boolean;
  * Tells whether a vehicle or a ped already stands at a place.
  * @param position Center of the query volume in world coordinates.
  * @param radius Use a positive radius in world units. It applies to all three axes.
- * @param filterA Enables the first search category. Its contents are unconfirmed.
+ * @param filterA Enables the first search category. Its contents are not confirmed yet.
  * @param checkVehicles Includes vehicles in the search.
  * @param checkPeds Includes peds in the search.
- * @param filterD Enables a fourth category whose contents are unconfirmed.
+ * @param filterD Enables a fourth category whose contents are not confirmed yet.
  * @param filterE True searches additional groups without changing categories. It adds nothing when filterA is true.
  * @param ignoreEntity Excludes this entity if found. Zero excludes no valid entity.
  * @param filterF true leaves out two kinds of characters, still without a name.
@@ -9129,7 +9129,7 @@ declare function IsScenarioPointActive(scenarioPoint: number | string): boolean;
 /**
  * Tests one numbered flag on a scenario point.
  * @param scenarioPoint Scenario point handle from a scenario search. Only the first 64-bit word is read.
- * @param flagIndex Index of the individual behaviour flag to read or change. Observed values include 84, 88, 24, 27, 65, 78.
+ * @param flagIndex Index of the individual behaviour flag to read or change. Seen in the game: 84, 88, 24, 27, 65, 78.
  * @returns true when the operation reports success, otherwise false.
  */
 declare function IsScenarioPointFlagSet(scenarioPoint: Entity, flagIndex: number): boolean;
@@ -9155,7 +9155,7 @@ declare function IsScreenFadingIn(): boolean;
 declare function IsScreenFadingOut(): boolean;
 /**
  * Returns true if the binding exists and its signed reference count is strictly positive.
- * @param bindingId Identifier of the binding to resolve. Unsigned integer input. Its valid application range is unresolved.
+ * @param bindingId Identifier of the binding to resolve. Unsigned integer input. Which values are valid is not known yet.
  * @returns Returns true if the binding exists and its signed reference count is strictly positive.
  */
 declare function IsScriptBindingCountPositive(bindingId: number): boolean;
@@ -9252,7 +9252,7 @@ declare function IsSoundPrepared(soundId: number): boolean;
 /**
  * Checks whether the selected special ability is active.
  * @param playerPed World ped controlled by the player. Use PlayerPedId().
- * @param abilitySlot Index of a special-ability slot on the player ped. Only use a known slot. Observed values include 0, 1.
+ * @param abilitySlot Index of a special-ability slot on the player ped. Only use a known slot. Seen in the game: 0, 1.
  * @returns true if the selected special ability is active, otherwise false.
  */
 declare function IsSpecialAbilityActive(playerPed: Ped, abilitySlot: number): boolean;
@@ -9278,14 +9278,14 @@ declare function IsSpecialInventoryRegistered(inventoryId: number): boolean;
 /**
  * Tests a world-space sphere against the camera view.
  * @param position World position in metres, in x, y, z order.
- * @param radius Sphere or interaction radius in world metres. Use a nonnegative distance. Observed values 0.5, 5, 10, 20.
+ * @param radius Sphere or interaction radius in world metres. Use a nonnegative distance. Seen in the game: 0.5, 5, 10, 20.
  * @returns True if the sphere is visible to the camera.
  */
 declare function IsSphereVisible(position: Place, radius: number): boolean;
 /**
  * Tests a streamed texture dictionary record. A positive result from the initial check returns false. Otherwise the secondary lookup must succeed and the record must be in state 3.
  * @param recordValue Long value used to locate the texture record.
- * @param selector Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
+ * @param selector Selects a member or operation within the current context. Signed 32-bit input. Which values are valid is not known yet.
  * @returns Boolean result of the test.
  */
 declare function IsTextureDictionaryEntryReady(recordValue: number | string, selector: number): boolean;
@@ -9341,7 +9341,7 @@ declare function IsThreadActive(threadId: number, includeExiting?: boolean): boo
 declare function IsTrackedEntityVisible(entity: Entity): boolean;
 /**
  * Checks that a tracked point exists and passes a state check. Visibility is tested separately.
- * @param trackingId Identifier of the tracked record. Signed 32-bit input. Its valid application range is unresolved.
+ * @param trackingId Identifier of the tracked record. Signed 32-bit input. Which values are valid is not known yet.
  * @returns Boolean result of the test.
  */
 declare function IsTrackedPointValid(trackingId: number): boolean;
@@ -9378,21 +9378,21 @@ declare function IsVehicleBroughtToHalt(vehicle: Vehicle): boolean;
 /**
  * Checks whether a particular vehicle door is broken.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param doorIndex Index of a door fitted to this model. Available doors depend on the vehicle. Observed values include 1, 3, 2, 0, 5.
+ * @param doorIndex Index of a door fitted to this model. Available doors depend on the vehicle. Seen in the game: 1, 3, 2, 0, 5.
  * @returns true if a particular vehicle door is broken, otherwise false.
  */
 declare function IsVehicleDoorBroken(vehicle: Vehicle, doorIndex: number): boolean;
 /**
  * Checks whether the selected vehicle door is fully open.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param doorIndex Index of a door fitted to this model. Available doors depend on the vehicle. Observed values include 1, 2, 3, 0, 5.
+ * @param doorIndex Index of a door fitted to this model. Available doors depend on the vehicle. Seen in the game: 1, 2, 3, 0, 5.
  * @returns true if the selected vehicle door is fully open, otherwise false.
  */
 declare function IsVehicleDoorFullyOpen(vehicle: Vehicle, doorIndex: number): boolean;
 /**
  * Checks whether the vehicle can still be driven.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param checkDamage Enables the first additional vehicle-state test. Its exact damage criterion is unconfirmed. Accepts true or false.
+ * @param checkDamage Enables the first additional vehicle-state test. Its exact damage criterion is not confirmed yet. Accepts true or false.
  * @param checkCondition Enables a second rejection test after the first check succeeds. Accepts true or false.
  * @returns true if the vehicle can still be driven, otherwise false.
  */
@@ -9424,7 +9424,7 @@ declare function IsVehicleInCarrierSlot(load: Entity): boolean;
 /**
  * Checks whether the selected turn signal group is active.
  * @param vehicle Vehicle to inspect or change.
- * @param side Same side as the turn signal control. Side order is unconfirmed.
+ * @param side Same side as the turn signal control. Side order is not confirmed yet.
  * @returns Checks whether the selected turn signal group is active.
  */
 declare function IsVehicleIndicatorLightOn(vehicle: Vehicle, side: boolean): boolean;
@@ -9438,7 +9438,7 @@ declare function IsVehicleLightGroupOn(vehicle: Vehicle, group: Hash): boolean;
 /**
  * Checks whether the vehicle associated with the second reference is the supplied vehicle.
  * @param vehicle Vehicle whose component is accessed.
- * @param otherEntity Live entity reference. Its subtype is unconfirmed.
+ * @param otherEntity Live entity reference. Its subtype is not confirmed yet.
  * @returns True when the documented test succeeds, otherwise false.
  */
 declare function IsVehicleLinkedToEntity(vehicle: Vehicle, otherEntity: Entity): boolean;
@@ -9471,7 +9471,7 @@ declare function IsVehicleModel(vehicle: Vehicle, modelId: Hash): boolean;
 declare function IsVehicleNodeFlagSet(nodeId: number, nodeFlag: number): boolean;
 /**
  * Tests the node identifier's low 16 bits. The value with all 16 bits set is invalid.
- * @param nodeId Vehicle navigation node identifier returned by a node lookup. Observed examples include 0, 1.
+ * @param nodeId Vehicle navigation node identifier returned by a node lookup. Seen in the game: 0, 1.
  * @returns Tests the node identifier's low 16 bits. The value with all 16 bits set is invalid.
  */
 declare function IsVehicleNodeIdValid(nodeId: number): boolean;
@@ -9503,7 +9503,7 @@ declare function IsVehicleScriptTaskActive(vehicle: Vehicle, vehicleTask: number
 /**
  * Checks whether the requested seat is available.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param seatIndex Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model. Observed values include -2, 4, 0.
+ * @param seatIndex Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model. Seen in the game: -2, 4, 0.
  * @returns true if the requested seat is available, otherwise false.
  */
 declare function IsVehicleSeatFree(vehicle: Vehicle, seatIndex: number): boolean;
@@ -9522,8 +9522,8 @@ declare function IsVehicleStopped(vehicle: Vehicle): boolean;
 /**
  * Checks whether the selected stuck timer has reached the specified time.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param timerIndex Selector for the vehicle's stuck timer. Observed values include 0, 1, 2, 3.
- * @param durationMs Elapsed-time threshold in milliseconds, capped at 65535. Observed values include 5000, 15000, 1000.
+ * @param timerIndex Selector for the vehicle's stuck timer. Seen in the game: 0, 1, 2, 3.
+ * @param durationMs Elapsed-time threshold in milliseconds, capped at 65535. Seen in the game: 5000, 15000, 1000.
  * @returns true if the selected stuck timer has reached the specified time, otherwise false.
  */
 declare function IsVehicleStuckTimerUp(vehicle: Vehicle, timerIndex: number, durationMs: number): boolean;
@@ -9716,7 +9716,7 @@ declare function ItemDatabaseCreateItemCollection(catalogueFilter: Uint8Array | 
 /**
  * Tests membership in the tag list of an item.
  * @param itemHash Item definition key. Use the registered name or its 32-bit hash.
- * @param tagHash Tag to look for. Zero and 0xFFFFFFFF always fail. Observed literals include 0x3D627EF9, 0x207EC4AF, 0x3AA8CD12, 0x3BC4AC93, 0xE266A00F.
+ * @param tagHash Tag to look for. Zero and 0xFFFFFFFF always fail. Seen in the game: 0x3D627EF9, 0x207EC4AF, 0x3AA8CD12, 0x3BC4AC93, 0xE266A00F.
  * @param reserved Compatibility argument. Pass 0, the value used for this lookup.
  * @returns True if the item has the requested tag. A missing item or tag returns false.
  */
@@ -9732,7 +9732,7 @@ declare function ItemDatabaseFillOutAwardItemInfo(awardHash: Hash, awardItemInde
 /**
  * Reads one unlock-flag record attached to an award.
  * @param awardHash Catalogue key of the award being queried.
- * @param flagIndex Zero-based index below the award's unlock-flag count. Observed literals include 0.
+ * @param flagIndex Zero-based index below the award's unlock-flag count. Seen in the game: 0.
  * @param reserved Compatibility argument. Pass 0, the value used for this lookup.
  * @returns success (boolean) - True on successful lookup. Read the output only after success. ; outFlag (bytes[16]) - Award flag record. Use the contained key to identify the unlock.
  */
@@ -9781,7 +9781,7 @@ declare function ItemDatabaseFillOutItemEffectIds(itemHash: Hash, reserved?: num
 declare function ItemDatabaseFillOutItemInfo(itemHash: Hash, reserved?: number): [boolean, string];
 /**
  * Fills the item display record, using empty display data when the lookup fails.
- * @param itemHash Item definition key. Use the registered name or its 32-bit hash. Observed literals include 0xC3A087DC.
+ * @param itemHash Item definition key. Use the registered name or its 32-bit hash. Seen in the game: 0xC3A087DC.
  * @param reserved Compatibility argument. Pass 0, the value used for this lookup.
  * @returns completed (boolean) - Always true, even for an empty record. ; outUiData (bytes[24]) - Display data or an empty record.
  */
@@ -9790,14 +9790,14 @@ declare function ItemDatabaseFillOutUiData(itemHash: Hash, reserved?: number): [
  * Reads one entry from an item's list of acquisition costs.
  * @param itemHash Item definition key. Use the registered name or its 32-bit hash.
  * @param costIndex Zero-based index below the acquisition-cost count for this key.
- * @param costOption Compatibility selector for the cost context. This read uses the basic cost path and does not consult the selector. Pass 0. Observed literals include 0.
- * @param costContext Additional evaluation context. Pass 0. This basic cost lookup bypasses contextual evaluation. Observed literals include 0.
+ * @param costOption Compatibility selector for the cost context. This read uses the basic cost path and does not consult the selector. Pass 0. Seen in the game: 0.
+ * @param costContext Additional evaluation context. Pass 0. This basic cost lookup bypasses contextual evaluation. Seen in the game: 0.
  * @returns success (boolean) - True on successful lookup. ; outCost (bytes[32]) - The cost record: its first 32-bit word is the kind of cost (0xC96FEC6B: the usual purchase price). ; parts (table) - What the cost asks, one row per part: { currency, amount }. The currency is an item key (0x7C407083 for the money of the game, its category 0xCE91D59E in ItemDatabaseFillOutItemInfo). Empty when the cost asks nothing.
  */
 declare function ItemDatabaseGetAcquireCost(itemHash: Hash, costIndex: number, costOption?: number, costContext?: number): [boolean, string, any];
 /**
  * Counts the acquisition-cost entries for an item key.
- * @param itemHash Item definition key. Use the registered name or its 32-bit hash. Observed literals include 0xC791951B, 0x7CE0F1C9, 0xEC791F72.
+ * @param itemHash Item definition key. Use the registered name or its 32-bit hash. Seen in the game: 0xC791951B, 0x7CE0F1C9, 0xEC791F72.
  * @param reserved Compatibility argument. Pass 0, the value used for this lookup.
  * @returns Number of acquisition-cost entries, from 0 through 65535. Zero also covers a missing definition.
  */
@@ -9891,7 +9891,7 @@ declare function ItemDatabaseGetHasSlotCount(categoryKey: Hash, reserved?: numbe
 declare function ItemDatabaseGetHasSlotInfo(categoryKey: Hash, slotIndexDef: number, reserved?: number): [boolean, string];
 /**
  * Looks up the path-set key paired with an item and a path selector.
- * @param itemHash Item definition key. Use the registered name or its 32-bit hash. Observed literals include 0x7C407083 (currency_cash).
+ * @param itemHash Item definition key. Use the registered name or its 32-bit hash. Seen in the game: 0x7C407083 (currency_cash).
  * @param pathKey Selector matched against the item's path entries. The name default hashes to 0xE4DF46D5.
  * @param reserved Compatibility argument. Pass 0, the value used for this lookup.
  * @returns The associated path-set key, or 0 when no entry matches.
@@ -9934,7 +9934,7 @@ declare function ItemDatabaseIsBuyableAwardValid(awardHash: Hash, reserved?: num
 declare function ItemDatabaseIsIntrinsicItem(itemHash: Hash, reserved?: number): boolean;
 /**
  * Checks for an item key in the item catalogue.
- * @param itemHash Item definition key. Use the registered name or its 32-bit hash. Observed literals include 0xD74179C5, 0x38AA25DF, 0xC3A087DC.
+ * @param itemHash Item definition key. Use the registered name or its 32-bit hash. Seen in the game: 0xD74179C5, 0x38AA25DF, 0xC3A087DC.
  * @param reserved Compatibility argument. Pass 0, the value used for this lookup.
  * @returns True if the key resolves to a definition in this catalogue.
  */
@@ -9976,7 +9976,7 @@ declare function ItemDatabaseLocalizationGetType(itemHash: Hash, labelIndex: num
  * Gives one text of an item of the game: its name, its maker, its description.
  * @param itemHash Item definition key. Use the registered name or its 32-bit hash.
  * @param labelType Label type key returned for the item by ItemDatabaseLocalizationGetType. It selects the list to read.
- * @param valueIndex Zero-based index below the value count for this item and label type. Observed literals include 0.
+ * @param valueIndex Zero-based index below the value count for this item and label type. Seen in the game: 0.
  * @param reserved Compatibility argument. Pass 0, the value used for this lookup.
  * @returns The label of the text, for GetLabelText; 0 when the item has no text of this kind.
  */
@@ -9990,9 +9990,9 @@ declare function ItemDatabaseReleaseItemCollection(databaseCollection: number): 
 /**
  * Requests removal of a worn prop from the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param propOptionA Additional prop a switch. The effect of each state is unresolved. Observed values include false, true.
- * @param propOptionB Additional prop b switch. The effect of each state is unresolved. Observed values include false, true.
- * @param propOptionC Additional prop c switch. The effect of each state is unresolved. Observed values include false.
+ * @param propOptionA Additional prop a switch. What each state does is not known yet. Seen in the game: false, true.
+ * @param propOptionB Additional prop b switch. What each state does is not known yet. Seen in the game: false, true.
+ * @param propOptionC Additional prop c switch. What each state does is not known yet. Seen in the game: false.
  */
 declare function KnockOffPedProp(ped: Ped, propOptionA?: boolean, propOptionB?: boolean, propOptionC?: boolean): void;
 /**
@@ -10023,17 +10023,17 @@ declare function LoadResourceFile(resourceName: string, fileName: string): strin
 /**
  * Starts a directional scene streaming request and reports acceptance.
  * @param position World-space location as x, y and z in metres.
- * @param direction Second spatial vector controlling the direction of scene streaming. Its normalization is unconfirmed.
+ * @param direction Second spatial vector controlling the direction of scene streaming. Its normalization is not confirmed yet.
  * @param radius Search or effect radius in metres, measured from the center.
- * @param loadFlags Scene streaming options. The complete set of supported flag bits is unconfirmed.
+ * @param loadFlags Scene streaming options. The complete set of supported flag bits is not confirmed yet.
  * @returns True if the request was accepted, otherwise false.
  */
 declare function LoadSceneStart(position: Place, direction: Place, radius: number, loadFlags: number): boolean;
 /**
  * Starts streaming a spherical scene and reports whether the request was accepted.
  * @param center World-space location as x, y and z in metres.
- * @param radius Search or effect radius in metres, measured from the center. Observed examples include 20.
- * @param loadFlags Scene streaming options. The complete set of supported flag bits is unconfirmed. Observed examples include 1.
+ * @param radius Search or effect radius in metres, measured from the center. Seen in the game: 20.
+ * @param loadFlags Scene streaming options. The complete set of supported flag bits is not confirmed yet. Seen in the game: 1.
  * @returns True if the request was accepted, otherwise false.
  */
 declare function LoadSceneStartSphere(center: Place, radius: number, loadFlags: number): boolean;
@@ -10063,7 +10063,7 @@ declare function MakeObjectNotCarriable(entity: Entity): void;
  * @param dropOption Keep true: with false, the ped keeps an empty place where the weapon was.
  * @param attachPoint Where the weapon is, 0 through 17: 0 in hand, 2 at the belt, 9 on the back.
  * @param updatePrimary Requests an additional equipment update after a successful drop from slot 0. false is observed.
- * @param processObject Applies additional processing to the created world object. false is observed. The visible difference is unconfirmed.
+ * @param processObject Applies additional processing to the created world object. false is observed. The visible difference is not confirmed yet.
  * @returns The weapon, now an object on the ground, or 0 when this place is empty.
  */
 declare function MakePedDropWeapon(ped: Ped, dropOption?: boolean, attachPoint?: number, updatePrimary?: boolean, processObject?: boolean): Entity;
@@ -10076,8 +10076,8 @@ declare function MakePedReload(ped: Ped): boolean;
 /**
  * Changes infinite trail vision for the specified player ability.
  * @param playerPed World ped controlled by the player. Use PlayerPedId().
- * @param abilitySlot Index of a special-ability slot on the player ped. Only use a known slot. Observed values include 0, 1.
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include false, true.
+ * @param abilitySlot Index of a special-ability slot on the player ped. Only use a known slot. Seen in the game: 0, 1.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: false, true.
  */
 declare function ModifyInfiniteTrailVision(playerPed: Ped, abilitySlot: number, enabled: boolean): void;
 /**
@@ -10100,7 +10100,7 @@ declare function ModifyPlayerUiPromptForPed(player: number, ped: Ped, promptType
 /**
  * Adjusts the vehicle's top speed.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param speedAdjustment Signed top-speed adjustment, clamped to [-99, 100]. Observed values include 0, -95, 60.
+ * @param speedAdjustment Signed top-speed adjustment, clamped to [-99, 100]. Seen in the game: 0, -95, 60.
  */
 declare function ModifyVehicleTopSpeed(vehicle: Vehicle, speedAdjustment: number): void;
 /**
@@ -10313,7 +10313,7 @@ declare function OpenSequenceTask(): number;
  * Finds a field in the parsed data of a record and returns its index.
  * @param recordId Loaded data ID.
  * @param fieldCode Code of the field whose index is needed.
- * @param selector Additional lookup selector, scope unconfirmed.
+ * @param selector Additional lookup selector, scope not confirmed yet.
  * @returns found (boolean) - True when the game found it. ; fieldIndex (integer) - The index of the field.
  */
 declare function ParsedDataFindFieldIndex(recordId: number, fieldCode: number, selector: number): [boolean, number];
@@ -10354,16 +10354,16 @@ declare function PauseScriptTimer(timerId: number): void;
 /**
  * Pauses the specified scripted conversation using four playback switches.
  * @param conversation The conversation, by its name or its number in the game data.
- * @param pauseOption1 Independent pause switch at this position. Its playback effect remains unresolved. Observed examples include false.
- * @param pauseOption2 Independent pause switch at this position. Its playback effect remains unresolved. Observed examples include true.
- * @param pauseOption3 Independent pause switch at this position. Its playback effect remains unresolved. Observed examples include false.
- * @param pauseOption4 Independent pause switch at this position. Its playback effect remains unresolved. Observed examples include true.
+ * @param pauseOption1 Independent pause switch at this position. Its playback effect is not known yet. Seen in the game: false.
+ * @param pauseOption2 Independent pause switch at this position. Its playback effect is not known yet. Seen in the game: true.
+ * @param pauseOption3 Independent pause switch at this position. Its playback effect is not known yet. Seen in the game: false.
+ * @param pauseOption4 Independent pause switch at this position. Its playback effect is not known yet. Seen in the game: true.
  */
 declare function PauseScriptedConversation(conversation: Hash, pauseOption1?: boolean, pauseOption2?: boolean, pauseOption3?: boolean, pauseOption4?: boolean): void;
 /**
  * Applies a speech relationship to the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param relationshipHash Identifier of a speech relationship definition. Observed values include partnerfreeroam (0x08B0B06A).
+ * @param relationshipHash Identifier of a speech relationship definition. Seen in the game: partnerfreeroam (0x08B0B06A).
  * @returns Whether the requested change was accepted.
  */
 declare function PedApplySpeechRelationship(ped: Ped, relationshipHash: Hash): boolean;
@@ -10377,8 +10377,8 @@ declare function PedClearLocoMotion(ped: Ped): void;
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param presetHash The mood, by its name or its hash: values.md has the 62 of them, for example "default_scared" or "default_angry". Load it first with RequestPedEmotionalPreset.
  * @param targetPed Other ped involved in the operation.
- * @param durationMs Duration in milliseconds. -1 leaves the timed-expiry fields unset. Observed values include 10000, -1.
- * @param flags Bit mask for this operation. The accepted combinations are only partially known. Observed values include 4.
+ * @param durationMs Duration in milliseconds. -1 leaves the timed-expiry fields unset. Seen in the game: 10000, -1.
+ * @param flags Bit mask for this operation. The accepted combinations are only partially known. Seen in the game: 4.
  */
 declare function PedEmotionalPresetLocoMotion(ped: Ped, presetHash: Hash, targetPed: Ped, durationMs: number, flags?: number): void;
 /**
@@ -10396,7 +10396,7 @@ declare function PedIsInScenarioBase(ped: Ped): boolean;
 /**
  * Removes a speech relationship from the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param relationshipHash Identifier of a speech relationship definition. Observed values include partnerfreeroam (0x08B0B06A).
+ * @param relationshipHash Identifier of a speech relationship definition. Seen in the game: partnerfreeroam (0x08B0B06A).
  */
 declare function PedRemoveSpeechRelationship(ped: Ped, relationshipHash: Hash): void;
 /**
@@ -10419,7 +10419,7 @@ declare function PhotoModeThisFrame(): void;
  * Returns a pin for the nearest matching map entity, or 0 if unavailable.
  * @param modelId Model name, or its hash (GetHashKey).
  * @param position Search center in world coordinates. The spatial role of this block is inferred.
- * @param pinFlags Search flags for the nearest matching map instance. Individual bits are unconfirmed. Observed values (11, 13, 15, 5, 9).
+ * @param pinFlags Search flags for the nearest matching map instance. Individual bits are not confirmed yet. Seen in the game: 11, 13, 15, 5, 9.
  * @returns A pin for the nearest matching map entity, or 0 if unavailable.
  */
 declare function PinClosestMapEntity(modelId: Hash, position: Place, pinFlags: number): number;
@@ -10432,15 +10432,15 @@ declare function PinMapEntity(entity: Entity): number;
 /**
  * Attempts to place the entity on the ground beneath it.
  * @param entity Current handle of the world entity to inspect or change.
- * @param groundOption Ground placement switch. The independent effect is unconfirmed. Observed values (0).
+ * @param groundOption Ground placement switch. The independent effect is not confirmed yet. Seen in the game: 0.
  * @returns True if the placement succeeds.
  */
 declare function PlaceEntityOnGroundProperly(entity: Entity, groundOption?: boolean): boolean;
 /**
  * Attempts to place an object on the ground.
  * @param object Handle of the world object. Fragment operations require a destructible object.
- * @param groundOption Ground placement switch. The independent effect is unconfirmed.
- * @param secondGroundOption Ground placement switch. The independent effect is unconfirmed.
+ * @param groundOption Ground placement switch. The independent effect is not confirmed yet.
+ * @param secondGroundOption Ground placement switch. The independent effect is not confirmed yet.
  * @returns True if the placement succeeds.
  */
 declare function PlaceObjectOnGroundProperly(object: Prop, groundOption?: boolean, secondGroundOption?: boolean): boolean;
@@ -10479,9 +10479,9 @@ declare function PlayFacialAnim(ped: Ped, animationHash: Hash, dictionaryHash: H
 /**
  * Plays a pain sound for a ped. The reason selector accepts codes 0 through 13.
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
- * @param reason Pain reason selector, 0 through 13 inclusive. The names of the fourteen reasons are unresolved.
- * @param intensity Floating-point strength of the specified effect. Clamping and absolute units are unconfirmed.
- * @param painOption Additional pain playback switch. Its effect is unconfirmed.
+ * @param reason Pain reason selector, 0 through 13 inclusive. The names of the fourteen reasons are not known yet.
+ * @param intensity Floating-point strength of the specified effect. Clamping and absolute units are not confirmed yet.
+ * @param painOption Additional pain playback switch. Its effect is not confirmed yet.
  */
 declare function PlayPain(ped: Ped, reason: number, intensity: number, painOption?: boolean): void;
 /**
@@ -10572,13 +10572,13 @@ declare function PreventCollectionOfPortablePickup(pickup: Entity, blocked: bool
  */
 declare function QueryPerscharIndexFromHash(characterHash: Hash): Perschar;
 /**
- * Queues a move to world coordinates. When the queue drains, it applies the same position update as SetEntityCoordsNoOffset. The meanings of the three switches and the final scalar are unresolved.
+ * Queues a move to world coordinates. When the queue drains, it applies the same position update as SetEntityCoordsNoOffset. The meanings of the three switches and the final scalar are not known yet.
  * @param entity Handle of the target entity.
  * @param position Destination in world coordinates (x, y, z).
- * @param optionA First switch. Its gameplay effect is unresolved.
- * @param optionB Second switch. Its gameplay effect is unresolved.
- * @param optionC Third switch. Its gameplay effect is unresolved.
- * @param placementValue Single-precision placement argument. Its unit and valid range are unresolved.
+ * @param optionA First switch. What it changes in the game is not known yet.
+ * @param optionB Second switch. What it changes in the game is not known yet.
+ * @param optionC Third switch. What it changes in the game is not known yet.
+ * @param placementValue Single-precision placement argument. Its unit and valid range are not known yet.
  */
 declare function QueueEntityCoordsNoOffset(entity: Entity, position: Place, optionA: boolean, optionB: boolean, optionC: boolean, placementValue: number): void;
 /**
@@ -10607,7 +10607,7 @@ declare function QueuePlayerActionCodeAlternate(actionId: number, actionCode: nu
 /**
  * Passes a nonzero key to the action group manager with the alternate option.
  * @param groupId Existing action group.
- * @param key Lookup key for the selected registry. Its accepted keys are unresolved.
+ * @param key Lookup key for the selected registry. Its accepted keys are not known yet.
  */
 declare function QueuePlayerActionGroupCodeAlternate(groupId: number, key: Hash): void;
 /**
@@ -10647,7 +10647,7 @@ declare function RegisterFilteredTargetsInArea(ped: Ped, position: Place, radius
  * Registers hostile targets near the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param radius Radius measured from the supplied centre, in metres.
- * @param targetOption Additional target switch. The effect of each state is unresolved.
+ * @param targetOption Additional target switch. What each state does is not known yet.
  */
 declare function RegisterHatedTargetsAroundPed(ped: Ped, radius: number, targetOption?: boolean): void;
 /**
@@ -10655,7 +10655,7 @@ declare function RegisterHatedTargetsAroundPed(ped: Ped, radius: number, targetO
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param position World coordinates of the point, in metres.
  * @param radius Radius measured from the supplied centre, in metres.
- * @param targetOption Additional target switch. The effect of each state is unresolved.
+ * @param targetOption Additional target switch. What each state does is not known yet.
  */
 declare function RegisterHatedTargetsInArea(ped: Ped, position: Place, radius: number, targetOption?: boolean): void;
 /**
@@ -10685,7 +10685,7 @@ declare function RegisterPlayerActionKey(actionKey: number | string): void;
  * Registers another ped as a target.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param targetPed Other ped involved in the operation.
- * @param targetOption Additional target switch. The effect of each state is unresolved. Observed values include false.
+ * @param targetOption Additional target switch. What each state does is not known yet. Seen in the game: false.
  */
 declare function RegisterTarget(ped: Ped, targetPed: Ped, targetOption?: boolean): void;
 /**
@@ -10709,7 +10709,7 @@ declare function ReleaseAudioDepotSet(audioSet: number): void;
  */
 declare function ReleaseBinkMovie(movie: number): void;
 /**
- * Cancels visibility tracking on a dynamic entity. An unresolved entity is ignored.
+ * Cancels visibility tracking on a dynamic entity. An entity that does not exist is ignored.
  * @param entity Handle of the target entity.
  */
 declare function ReleaseEntityVisibilityTracking(entity: Entity): void;
@@ -10732,7 +10732,7 @@ declare function ReleaseInventoryRequestSlot(slot: number): void;
 /**
  * Releases a volume lock request with the specified release mode.
  * @param lockRequest Identifier returned for a request to lock a volume.
- * @param releaseMode Release mode word. The meanings of the individual mode values remain unconfirmed. Observed examples include 0, 1.
+ * @param releaseMode Release mode word. The meanings of the individual mode values are not confirmed yet. Seen in the game: 0, 1.
  */
 declare function ReleaseLockVolume(lockRequest: number, releaseMode: number): void;
 /**
@@ -10863,14 +10863,14 @@ declare function RemoveDecalsInRange(position: Place, radius: number): void;
 declare function RemoveDispatchSpawnBlockingArea(blockingArea: number): void;
 /**
  * Removes a matching entry from a shared association list and processes the entity reference.
- * @param packedId Identifier passed in packed form. The full field layout is unresolved.
+ * @param packedId Identifier passed in packed form. The full field layout is not known yet.
  * @param entity World entity reference.
  */
 declare function RemoveEntityFromAssociation(packedId: number | string, entity: Entity): void;
 /**
  * Removes the entity from its audio mixing group with the specified fade.
  * @param entity Live world entity whose state is queried or changed.
- * @param fadeOut Fade duration for the mixing change. Zero requests an immediate transition. Time unit is unconfirmed. Observed examples include 0.
+ * @param fadeOut Fade duration for the mixing change. Zero requests an immediate transition. Time unit is not confirmed yet. Seen in the game: 0.
  */
 declare function RemoveEntityFromAudioMixGroup(entity: Entity, fadeOut: number): void;
 /**
@@ -10921,7 +10921,7 @@ declare function RemoveModelFromEventMonitor(modelId: Hash): void;
  * @param position World position in metres, ordered x, y, z.
  * @param radius Nonnegative distance in metres.
  * @param modelId Model name, or its hash (GetHashKey).
- * @param removeOption Model-region option. Its effect across streaming or reload is unconfirmed.
+ * @param removeOption Model-region option. Its effect across streaming or reload is not confirmed yet.
  */
 declare function RemoveModelHide(position: Place, radius: number, modelId: Hash, removeOption?: boolean): void;
 /**
@@ -10930,7 +10930,7 @@ declare function RemoveModelHide(position: Place, radius: number, modelId: Hash,
  * @param radius Nonnegative distance in metres.
  * @param originalModel Full ID of the original model.
  * @param replacementModel Full ID of the replacement model.
- * @param removeOption Model-region option. Its effect across streaming or reload is unconfirmed.
+ * @param removeOption Model-region option. Its effect across streaming or reload is not confirmed yet.
  */
 declare function RemoveModelSwap(position: Place, radius: number, originalModel: number | string, replacementModel: number | string, removeOption?: boolean): void;
 /**
@@ -10968,7 +10968,7 @@ declare function RemoveParticleFx(effect: number): void;
 /**
  * Removes particle effects within a sphere in world space.
  * @param position World position in metres, in x, y, z order.
- * @param radius Sphere or interaction radius in world metres. Use a nonnegative distance. Observed value 10.
+ * @param radius Sphere or interaction radius in world metres. Use a nonnegative distance. Seen in the game: 10.
  */
 declare function RemoveParticleFxInRange(position: Place, radius: number): void;
 /**
@@ -11017,7 +11017,7 @@ declare function RemovePedDamagePack(ped: Ped, damagePackKey: Hash, fadePack: bo
 /**
  * Removes the defensive area assigned to the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param areaOption Additional area switch. The effect of each state is unresolved.
+ * @param areaOption Additional area switch. What each state does is not known yet.
  */
 declare function RemovePedDefensiveArea(ped: Ped, areaOption?: boolean): void;
 /**
@@ -11044,8 +11044,8 @@ declare function RemovePedFromHeadshotExecuteSlowcam(ped: Ped): void;
 /**
  * Requests removal of a ped from its mount.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param mountOptionA Additional mount a switch. The effect of each state is unresolved.
- * @param mountOptionB Additional mount b switch. The effect of each state is unresolved.
+ * @param mountOptionA Additional mount a switch. What each state does is not known yet.
+ * @param mountOptionB Additional mount b switch. What each state does is not known yet.
  */
 declare function RemovePedFromMount(ped: Ped, mountOptionA?: boolean, mountOptionB?: boolean): void;
 /**
@@ -11148,7 +11148,7 @@ declare function RemoveVehicleStuckCheck(vehicle: Vehicle): void;
 /**
  * Removes the selected vehicle window.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param windowIndex Index of a window fitted to the vehicle. Observed values include 2, 3.
+ * @param windowIndex Index of a window fitted to the vehicle. Seen in the game: 2, 3.
  */
 declare function RemoveVehicleWindow(vehicle: Vehicle, windowIndex: number): void;
 /**
@@ -11189,7 +11189,7 @@ declare function RemoveWeaponFromPedByGuid(ped: Ped, guid: Uint8Array | string, 
  * Removes a group code by moving the last entry if needed. The order may change.
  * @param groupId World event group to update.
  * @param code Nonzero code to remove.
- * @returns Boolean. Passes a record identifier and a copied 32-bit value to a registry operation and returns its condition.
+ * @returns What this boolean says is not known yet.
  */
 declare function RemoveWorldEventGroupCode(groupId: number, code: number): boolean;
 /**
@@ -11197,7 +11197,7 @@ declare function RemoveWorldEventGroupCode(groupId: number, code: number): boole
  * @param render True requests the active script camera. False returns the view to gameplay.
  * @param ease true moves from one view to the other in durationMs
  * @param durationMs Blend duration in milliseconds when enabled. Negative values become zero.
- * @param easePosition Controls whether position should blend. The curve is unconfirmed.
+ * @param easePosition Controls whether position should blend. The curve is not confirmed yet.
  * @param option Only when going back to the game's view: true forgets the current request and goes straight back.
  */
 declare function RenderScriptCams(render: boolean, ease?: boolean, durationMs?: number, easePosition?: boolean, option?: boolean): void;
@@ -11209,13 +11209,13 @@ declare function RepairVehicle(vehicle: Vehicle): void;
 /**
  * Builds an incident record linking an entity, a ped, a key and several reporting options.
  * @param entity Entity whose component or state is accessed.
- * @param incidentKey 32-bit integer. The valid domain is unresolved.
+ * @param incidentKey 32-bit integer. Which values are valid is not known yet.
  * @param relatedPed Current world entity handle.
- * @param category 32-bit integer. The valid domain is unresolved.
- * @param optionA Switch accepting false or true. Its individual effect is unresolved.
- * @param optionB Switch accepting false or true. Its individual effect is unresolved.
- * @param weight Single-precision value. Units and limits are unresolved.
- * @param optionC Switch accepting false or true. Its individual effect is unresolved.
+ * @param category 32-bit integer. Which values are valid is not known yet.
+ * @param optionA Switch accepting false or true. What it does on its own is not known yet.
+ * @param optionB Switch accepting false or true. What it does on its own is not known yet.
+ * @param weight Single-precision value. Units and limits are not known yet.
+ * @param optionC Switch accepting false or true. What it does on its own is not known yet.
  */
 declare function ReportEntityIncidentWithOptions(entity: Entity, incidentKey: number, relatedPed: Entity, category: number, optionA: boolean, optionB: boolean, weight: number, optionC?: boolean): void;
 /**
@@ -11232,9 +11232,9 @@ declare function RequestAdditionalCollisionAtCoord(position: Place): void;
 /**
  * Builds an ambient-population request using the same subsystem as avoidance restrictions. The low 13 bits of the last input supply flags.
  * @param volumeId Identifier of the volume the population request will affect.
- * @param firstMask Mask narrowed to the low 29 bits. The individual bit meanings are unresolved.
- * @param secondMask Mask narrowed to the low 29 bits. The individual bit meanings are unresolved.
- * @param recordId Identifier used to select the record. Signed 32-bit input. Its valid application range is unresolved.
+ * @param firstMask Mask narrowed to the low 29 bits. The individual bit meanings are not known yet.
+ * @param secondMask Mask narrowed to the low 29 bits. The individual bit meanings are not known yet.
+ * @param recordId Identifier used to select the record. Signed 32-bit input. Which values are valid is not known yet.
  * @param firstFilter First population filter, observed as zero.
  * @param secondFilter Second population filter, observed as zero.
  * @param flags Request flags in the low 13 bits. The operation also sets its own internal flag.
@@ -11348,7 +11348,7 @@ declare function RequestPedHelmetRemoval(ped: Ped): boolean;
  */
 declare function RequestPlayerActionGroupRelease(groupId: number): void;
 /**
- * Requests release of a player action through a callback. The exact time at which the ID becomes invalid is unconfirmed.
+ * Requests release of a player action through a callback. The exact time at which the ID becomes invalid is not confirmed yet.
  * @param actionId ID of the action being released.
  */
 declare function RequestPlayerActionRelease(actionId: number): void;
@@ -11393,7 +11393,7 @@ declare function RequestThreadExit(threadId: number): void;
 /**
  * Requests loading of a vehicle asset.
  * @param modelId Model name, or its hash (GetHashKey).
- * @param requestFlags Option bits for this operation. The effect of each bit is unconfirmed.
+ * @param requestFlags Option bits for this operation. The effect of each bit is not confirmed yet.
  */
 declare function RequestVehicleAsset(modelId: Hash, requestFlags: number): void;
 /**
@@ -11410,7 +11410,7 @@ declare function RequestVehicleHighDetailModel(vehicle: Vehicle): void;
  */
 declare function RequestVolumeChannel(volumeId: number, channel: number, enabled: boolean): number;
 /**
- * Registers a volume-related request for a channel from 0 to 24 and returns its identifier.
+ * Registers a request for a volume, on a channel from 0 to 24, and returns the identifier of the request.
  * @param volumeId Existing volume for the request.
  * @param channel Channel from 0 through 24.
  * @param enabled Option sent with the channel mask.
@@ -11439,12 +11439,12 @@ declare function RequestVolumeChannelFromShape(volumeId: number, channel: number
 declare function RequestWorldState(owner: Hash, zone: Hash, state: Hash, priority: number, immediate: boolean, arg6: boolean, duration: number, hours: number): void;
 /**
  * Raises the current script's ambient-ped reservation to the requested total.
- * @param count Requested total, measured in peds. A request below the current reservation leaves the reservation unchanged. The stored count is one byte. Observed values include 1.
+ * @param count Requested total, measured in peds. A request below the current reservation leaves the reservation unchanged. The stored count is one byte. Seen in the game: 1.
  */
 declare function ReserveAmbientPeds(count: number): void;
 /**
  * Adds a positive count to the script's current ambient-ped reservation.
- * @param count Positive number of peds to add to the current reservation. Keep the new total within its byte-sized count. Observed values include 1, 2.
+ * @param count Positive number of peds to add to the current reservation. Keep the new total within its byte-sized count. Seen in the game: 1, 2.
  */
 declare function ReserveAmbientPedsTotal(count: number): void;
 /**
@@ -11496,7 +11496,7 @@ declare function ResetGameplayCamPitch(): void;
 declare function ResetMillisecondsPerGameMinute(): void;
 /**
  * Resets the exploration mask for the specified minimap layer.
- * @param layerHash Name key selecting a minimap exploration layer. Observed examples include 0x36548962.
+ * @param layerHash Name key selecting a minimap exploration layer. Seen in the game: 0x36548962.
  */
 declare function ResetMinimapFow(layerHash: Hash): void;
 /**
@@ -11610,7 +11610,7 @@ declare function ResetVehicleLightGroup(vehicle: Vehicle, group: Hash): void;
 /**
  * Resets the selected vehicle stuck timer.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param timerIndex Selector for the vehicle's stuck timer. Observed values include 4.
+ * @param timerIndex Selector for the vehicle's stuck timer. Seen in the game: 4.
  */
 declare function ResetVehicleStuckTimer(vehicle: Vehicle, timerIndex: number): void;
 /**
@@ -11665,7 +11665,7 @@ declare function RevivePerschar(perschar: Perschar): boolean;
 /**
  * Applies a persistent loot-table override to the entity.
  * @param entity Current handle of the world entity to inspect or change.
- * @param lootTable 32-bit identifier of a loot-table definition. Observed values (1215821373, 1584302644, 1877649644, 168707295, 398909520, 932716534, 937107356, 1163639677, 1856376337, 2123083228).
+ * @param lootTable 32-bit identifier of a loot-table definition. Seen in the game: 1215821373, 1584302644, 1877649644, 168707295, 398909520, 932716534, 937107356, 1163639677, 1856376337, 2123083228.
  * @returns True when the override is accepted.
  */
 declare function ScriptOverrideEntityLootTablePermanent(entity: Entity, lootTable: Hash): boolean;
@@ -11692,7 +11692,7 @@ declare function SendNuiMessage(jsonText: string): void;
 /**
  * Sets the ped's accuracy modifier against the local player.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param multiplier Accuracy scaling factor. A negative value takes a separate reset path. Observed values include 1, 10.
+ * @param multiplier Accuracy scaling factor. A negative value takes a separate reset path. Seen in the game: 1, 10.
  */
 declare function SetAccuracyAgainstLocalPlayerModifier(ped: Ped, multiplier: number): void;
 /**
@@ -11812,14 +11812,14 @@ declare function SetAnimalIsWild(animal: Ped, wildState: number): void;
 /**
  * Sets a Boolean tuning parameter on the animal.
  * @param animal Existing animal ped with the relevant behaviour component.
- * @param boolTuning Boolean tuning index, 0-119. Index 57 occurs. The setting names are unconfirmed.
+ * @param boolTuning Boolean tuning index, 0-119. Index 57 occurs. The setting names are not confirmed yet.
  * @param enabled True enables the named setting and false clears it.
  */
 declare function SetAnimalTuningBoolParam(animal: Ped, boolTuning: number, enabled: boolean): void;
 /**
  * Sets a floating-point tuning parameter on the animal.
  * @param animal Existing animal ped with the relevant behaviour component.
- * @param floatTuning Floating-point tuning index, 0-94. The setting names and units are unconfirmed.
+ * @param floatTuning Floating-point tuning index, 0-94. The setting names and units are not confirmed yet.
  * @param tuningValue Value to store. Units and range depend on the selected setting.
  */
 declare function SetAnimalTuningFloatParam(animal: Ped, floatTuning: number, tuningValue: number): void;
@@ -12004,7 +12004,7 @@ declare function SetBoatLowLodAnchorDistance(vehicle: Vehicle, distance: number)
  * Controls whether a boat remains anchored while the player is driving.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param anchored Holds the boat at anchor. Accepts true or false.
- * @param anchorOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param anchorOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function SetBoatRemainsAnchoredWhilePlayerIsDriver(vehicle: Vehicle, anchored: boolean, anchorOption?: boolean): void;
 /**
@@ -12016,7 +12016,7 @@ declare function SetBoatSinksWhenWrecked(vehicle: Vehicle, enabled: boolean): vo
 /**
  * Applies a breakout archetype to an eligible scene entity and returns the operation's result code. Zero is returned for an ineligible entity.
  * @param entity World entity being inspected or acted on. Use a current entity handle.
- * @param archetypeKey Identifier selecting the breakout archetype. Accepted keys are unconfirmed.
+ * @param archetypeKey Identifier selecting the breakout archetype. Accepted keys are not confirmed yet.
  * @returns Operation result code, or zero when unavailable.
  */
 declare function SetBreakoutArchetype(entity: Entity, archetypeKey: number): number;
@@ -12030,9 +12030,9 @@ declare function SetCamActive(cam: Cam, active: boolean): void;
  * Activates the destination camera and interpolates from a second camera.
  * @param toCamera Destination scripted camera, activated by this call.
  * @param fromCamera Source scripted camera, distinct from the destination.
- * @param durationMs Duration in milliseconds. Observed values 500, 2000, 8000.
- * @param positionCurve Interpolation curve selector applied to the position channel. Accepted selectors are 0-41. Observed values 4, 5, 21.
- * @param rotationCurve Interpolation curve selector for orientation and related channels. Accepted selectors are 0-41. Observed value 21.
+ * @param durationMs Duration in milliseconds. Seen in the game: 500, 2000, 8000.
+ * @param positionCurve Interpolation curve selector applied to the position channel. Accepted selectors are 0-41. Seen in the game: 4, 5, 21.
+ * @param rotationCurve Interpolation curve selector for orientation and related channels. Accepted selectors are 0-41. Seen in the game: 21.
  */
 declare function SetCamActiveWithInterp(toCamera: Cam, fromCamera: Cam, durationMs: number, positionCurve: number, rotationCurve: number): void;
 /**
@@ -12056,25 +12056,25 @@ declare function SetCamFarClip(camera: Cam, distance: number): void;
 /**
  * Sets the camera's depth-of-field focus distance.
  * @param camera Live scripted camera handle obtained from camera creation.
- * @param distance Distance in world metres. Observed values 0.5, 1.
+ * @param distance Distance in world metres. Seen in the game: 0.5, 1.
  */
 declare function SetCamFocusDistance(camera: Cam, distance: number): void;
 /**
  * Sets the field of view of a scripted camera in degrees.
  * @param camera Live scripted camera handle obtained from camera creation.
- * @param fov Field of view in degrees, clamped to 1-130 inclusive. Observed values 30, 32.5, 68.
+ * @param fov Field of view in degrees, clamped to 1-130 inclusive. Seen in the game: 30, 32.5, 68.
  */
 declare function SetCamFov(camera: Cam, fov: number): void;
 /**
  * Sets motion blur strength for a scripted camera.
  * @param camera Live scripted camera handle obtained from camera creation.
- * @param blurStrength Motion blur strength, clamped to the interval 0-100. Observed value 0.
+ * @param blurStrength Motion blur strength, clamped to the interval 0-100. Seen in the game: 0.
  */
 declare function SetCamMotionBlurStrength(camera: Cam, blurStrength: number): void;
 /**
  * Sets the near clipping distance of a scripted camera.
  * @param camera Live scripted camera handle obtained from camera creation.
- * @param distance Near clipping distance in metres, with a minimum of 0.01. Observed value 0.05.
+ * @param distance Near clipping distance in metres, with a minimum of 0.01. Seen in the game: 0.05.
  */
 declare function SetCamNearClip(camera: Cam, distance: number): void;
 /**
@@ -12083,19 +12083,19 @@ declare function SetCamNearClip(camera: Cam, distance: number): void;
  * @param position World position in metres, in x, y, z order.
  * @param rotation Euler rotation in degrees about x, y and z.
  * @param fov Camera field of view in degrees.
- * @param durationMs Duration in milliseconds. Observed value 0.
- * @param positionCurve Interpolation curve selector applied to the position channel. Accepted selectors are 0-41. Observed values 21, 30.
- * @param rotationCurve Interpolation curve selector for orientation and related channels. Accepted selectors are 0-41. Observed value 21.
+ * @param durationMs Duration in milliseconds. Seen in the game: 0.
+ * @param positionCurve Interpolation curve selector applied to the position channel. Accepted selectors are 0-41. Seen in the game: 21, 30.
+ * @param rotationCurve Interpolation curve selector for orientation and related channels. Accepted selectors are 0-41. Seen in the game: 21.
  * @param rotationOrder Euler axis order. A value of 2 has been observed.
  * @param updateWhenInstant Marks position and orientation for an immediate update when the transition duration is zero. All observed calls set it to true.
- * @param interpolationOption Option passed when setting up the interpolating camera. All observed calls use false. The visual difference is unconfirmed.
+ * @param interpolationOption Option passed when setting up the interpolating camera. All observed calls use false. The visual difference is not confirmed yet.
  */
 declare function SetCamParams(camera: Cam, position: Place, rotation: Place, fov: number, durationMs: number, positionCurve: number, rotationCurve: number, rotationOrder: number, updateWhenInstant?: boolean, interpolationOption?: boolean): void;
 /**
  * Sets the Euler orientation of a script camera.
  * @param cam Integer camera handle returned by CreateCamera.
  * @param rotation Euler angles in degrees. The z component is heading at rotation order 2.
- * @param rotationOrder Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index remains unconfirmed. Default is 2.
+ * @param rotationOrder Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index is not confirmed yet. Default is 2.
  */
 declare function SetCamRot(cam: Cam, rotation: Place, rotationOrder?: number): void;
 /**
@@ -12121,13 +12121,13 @@ declare function SetCanClimbOnEntity(entity: Entity, enabled: boolean): void;
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param open Requests the open state. Accepts true or false.
  * @param immediate Requests an immediate transition. Accepts true or false.
- * @param compartmentIndex Selector for the cargo compartment. Observed values include -1.
+ * @param compartmentIndex Selector for the cargo compartment. Seen in the game: -1.
  */
 declare function SetCargoCompartmentOpen(vehicle: Vehicle, open: boolean, immediate: boolean, compartmentIndex: number): void;
 /**
  * Changes the pickup light on a carriable entity.
  * @param carriable Handle of an entity that supports carrying.
- * @param enabled True enables the behaviour described here. False clears it. Observed values (0, 1).
+ * @param enabled True enables the behaviour described here. False clears it. Seen in the game: 0, 1.
  */
 declare function SetCarriablePickupLight(carriable: Entity, enabled: boolean): void;
 /**
@@ -12152,7 +12152,7 @@ declare function SetClockDate(day: number, month: number, year: number): void;
 declare function SetClockTime(hours: number, minutes: number, seconds: number, prepare: boolean): void;
 /**
  * Sets the clock from a day phase, either directly or by advancing time.
- * @param dayPhase Day phase to convert, unit unconfirmed.
+ * @param dayPhase Day phase to convert, unit not confirmed yet.
  * @param advance True to advance, false to set directly.
  */
 declare function SetClockTimeFromDayPhase(dayPhase: number, advance: boolean): void;
@@ -12160,7 +12160,7 @@ declare function SetClockTimeFromDayPhase(dayPhase: number, advance: boolean): v
  * Writes one floating-point combat parameter on the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param combatIndex What to set, by its number: numbers.md says what 55 of them are.
- * @param combatValue New value for this parameter. The unit depends on combatIndex. Observed values include 0.1, -1, 40, 30.
+ * @param combatValue New value for this parameter. The unit depends on combatIndex. Seen in the game: 0.1, -1, 40, 30.
  */
 declare function SetCombatFloat(ped: Ped, combatIndex: number, combatValue: number): void;
 /**
@@ -12181,11 +12181,11 @@ declare function SetControlValueNextFrame(controlGroup: number, controlHash: Has
 /**
  * Sets ragdoll friction for a dead ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param friction Friction coefficient for the body. Its accepted range is unconfirmed.
+ * @param friction Friction coefficient for the body. Its accepted range is not confirmed yet.
  */
 declare function SetCorpseRagdollFriction(ped: Ped, friction: number): void;
 /**
- * Controls spawning of ambient police and their population points.
+ * Allows or stops the police officers that the game creates by itself, and the points where it puts them.
  * @param enabled true lets police officers appear in the streets, false does not.
  */
 declare function SetCreateRandomCops(enabled: boolean): void;
@@ -12243,13 +12243,13 @@ declare function SetDirectionalVehicleDensityMultiplierThisFrame(multiplier: num
 /**
  * Disables or restores breaking on a destructible object.
  * @param object Handle of the world object. Fragment operations require a destructible object.
- * @param disabled True suppresses the behaviour. False lifts the restriction. Observed values (1).
+ * @param disabled True suppresses the behaviour. False lifts the restriction. Seen in the game: 1.
  */
 declare function SetDisableBreaking(object: Prop, disabled: boolean): void;
 /**
  * Disables or restores damage to an object's destructible fragments.
  * @param object Handle of the world object. Fragment operations require a destructible object.
- * @param disabled True suppresses the behaviour. False lifts the restriction. Observed values (1).
+ * @param disabled True suppresses the behaviour. False lifts the restriction. Seen in the game: 1.
  */
 declare function SetDisableFragDamage(object: Prop, disabled: boolean): void;
 /**
@@ -12289,10 +12289,10 @@ declare function SetDisableVehiclePetrolTankFires(vehicle: Vehicle, disabled: bo
  */
 declare function SetDontAllowPlayerToEnterVehicleIfLockedForPlayer(vehicle: Vehicle, enabled: boolean): void;
 /**
- * Sends an option mask and a switch to a door. The effect of each option is unconfirmed.
+ * Sends an option mask and a switch to a door. The effect of each option is not confirmed yet.
  * @param doorId Door identifier.
  * @param flags Mask of actions to change.
- * @param enabled Requested state for the selection, polarity unconfirmed.
+ * @param enabled Requested state for the selection, polarity not confirmed yet.
  */
 declare function SetDoorActionFlags(doorId: number | string, flags: number | string, enabled: boolean): void;
 /**
@@ -12335,7 +12335,7 @@ declare function SetDrawTargetEntityOffset(targetIndex: number, entity: Entity, 
 /**
  * Changes the cruise speed for the driver's current task.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command. Observed values include 100.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command. Seen in the game: 100.
  */
 declare function SetDriveTaskCruiseSpeed(ped: Ped, speed: number): void;
 /**
@@ -12353,7 +12353,7 @@ declare function SetDriverAbility(ped: Ped, ability: number): void;
 /**
  * Sets driving aggressiveness for the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param aggressiveness Driving aggressiveness from 0 to 1 inclusive. Values outside this range are ignored. Observed values include 1, 0.9, 0.95.
+ * @param aggressiveness Driving aggressiveness from 0 to 1 inclusive. Values outside this range are ignored. Seen in the game: 1, 0.9, 0.95.
  */
 declare function SetDriverAggressiveness(ped: Ped, aggressiveness: number): void;
 /**
@@ -12390,13 +12390,13 @@ declare function SetEntityAlpha(entity: Entity, alpha: number, alphaOption?: boo
 /**
  * Sets the angular velocity of a dynamic entity.
  * @param entity Entity to resolve.
- * @param angularVelocity Angular velocity vector, unit unconfirmed.
+ * @param angularVelocity Angular velocity vector, unit not confirmed yet.
  */
 declare function SetEntityAngularVelocity(entity: Entity, angularVelocity: Place): void;
 /**
  * Gives the caller control of the entity for the mission.
  * @param entity Current handle of the world entity to inspect or change.
- * @param hostOption Mission ownership option forwarded when an existing claim is reassigned. Its effect on each host type is unconfirmed. Observed values (1, 0).
+ * @param hostOption Mission ownership option forwarded when an existing claim is reassigned. Its effect on each host type is not confirmed yet. Seen in the game: 1, 0.
  * @param takeOwnership Allows control to be transferred from a previous owner.
  */
 declare function SetEntityAsMissionEntity(entity: Entity, hostOption: boolean, takeOwnership: boolean): void;
@@ -12430,8 +12430,8 @@ declare function SetEntityCanBeTargetedWithoutLos(entity: Entity, enabled: boole
 /**
  * Sets or clears each selected carrying flag on the entity.
  * @param entity Current handle of the world entity to inspect or change.
- * @param carryMask Bitmask of carrying flags. Bits 0 through 60 participate. Meanings of individual bits are unconfirmed. Observed values (8, 131072, 0x8008159E, 0x80081596).
- * @param enabled True enables the behaviour described here. False clears it. Observed values (1, 0).
+ * @param carryMask Bitmask of carrying flags. Bits 0 through 60 participate. Meanings of individual bits are not confirmed yet. Seen in the game: 8, 131072, 0x8008159E, 0x80081596.
+ * @param enabled True enables the behaviour described here. False clears it. Seen in the game: 1, 0.
  */
 declare function SetEntityCarryingFlag(entity: Entity, carryMask: number | string, enabled: boolean): void;
 /**
@@ -12443,16 +12443,16 @@ declare function SetEntityCarryingMask(entity: Entity, carryMask: number | strin
 /**
  * Changes collision handling for the entity.
  * @param entity Current handle of the world entity to inspect or change.
- * @param collisionEnabled True enables collision handling. False disables it. Observed values (0, 1).
- * @param keepPhysics When disabling collision on an object, true preserves the active physics component. False allows it to be deactivated. Observed values (0).
- * @param completeDisable Chooses the stronger disabling path when collisionEnabled is false. The effect depends on entity class. Observed values (0).
+ * @param collisionEnabled True enables collision handling. False disables it. Seen in the game: 0, 1.
+ * @param keepPhysics When disabling collision on an object, true preserves the active physics component. False allows it to be deactivated. Seen in the game: 0.
+ * @param completeDisable Chooses the stronger disabling path when collisionEnabled is false. The effect depends on entity class. Seen in the game: 0.
  */
 declare function SetEntityCollision(entity: Entity, collisionEnabled: boolean, keepPhysics: boolean, completeDisable: boolean): void;
 /**
  * Changes the collision state using the complete-suppression path.
  * @param entity Current handle of the world entity to inspect or change.
- * @param collisionEnabled True enables collision handling. False disables it. Observed values (0, 1).
- * @param keepPhysics When disabling collision on an object, true preserves the active physics component. False allows it to be deactivated. Observed values (0).
+ * @param collisionEnabled True enables collision handling. False disables it. Seen in the game: 0, 1.
+ * @param keepPhysics When disabling collision on an object, true preserves the active physics component. False allows it to be deactivated. Seen in the game: 0.
  */
 declare function SetEntityCompletelyDisableCollision(entity: Entity, collisionEnabled: boolean, keepPhysics: boolean): void;
 /**
@@ -12460,10 +12460,10 @@ declare function SetEntityCompletelyDisableCollision(entity: Entity, collisionEn
  * @param entity Current handle of the world entity to inspect or change.
  * @param position World position in metres. z is where the bottom of the model goes, not its pivot: see the notes.
  * @param keepTasks true: a ped keeps its gesture, its walk and its order through the move. false, the default, ends them: moved at each frame, it never starts a gesture
- * @param moveOptionB Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1, 0).
- * @param moveOptionC Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1).
- * @param moveOptionD Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1, 0).
- * @param placementValue Additional placement scalar. -1 is used in calls. Its unit and other useful values are unconfirmed. Observed values (-1).
+ * @param moveOptionB Placement switch forwarded with the move. Its independent effect has not been isolated. Seen in the game: 1, 0.
+ * @param moveOptionC Placement switch forwarded with the move. Its independent effect has not been isolated. Seen in the game: 1.
+ * @param moveOptionD Placement switch forwarded with the move. Its independent effect has not been isolated. Seen in the game: 1, 0.
+ * @param placementValue Additional placement scalar. -1 is used in calls. Its unit and other useful values are not confirmed yet. Seen in the game: -1.
  */
 declare function SetEntityCoords(entity: Entity, position: Place, keepTasks?: boolean, moveOptionB?: boolean, moveOptionC?: boolean, moveOptionD?: boolean, placementValue?: number): void;
 /**
@@ -12471,9 +12471,9 @@ declare function SetEntityCoords(entity: Entity, position: Place, keepTasks?: bo
  * @param entity Current handle of the world entity to inspect or change.
  * @param position World position in metres, ordered x, y, z.
  * @param heading Heading around the vertical axis, in degrees.
- * @param moveOptionA Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (0).
- * @param moveOptionB Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1).
- * @param placementValue Additional placement scalar. -1 is used in calls. Its unit and other useful values are unconfirmed. Observed values (-1).
+ * @param moveOptionA Placement switch forwarded with the move. Its independent effect has not been isolated. Seen in the game: 0.
+ * @param moveOptionB Placement switch forwarded with the move. Its independent effect has not been isolated. Seen in the game: 1.
+ * @param placementValue Additional placement scalar. -1 is used in calls. Its unit and other useful values are not confirmed yet. Seen in the game: -1.
  */
 declare function SetEntityCoordsAndHeading(entity: Entity, position: Place, heading: number, moveOptionA?: boolean, moveOptionB?: boolean, placementValue?: number): void;
 /**
@@ -12482,8 +12482,8 @@ declare function SetEntityCoordsAndHeading(entity: Entity, position: Place, head
  * @param position World position in metres, ordered x, y, z.
  * @param heading Heading around the vertical axis, in degrees.
  * @param keepTasks true: a ped keeps its gesture, its walk and its order through the move. false, the default, ends them: moved at each frame, it never starts a gesture
- * @param moveOptionB Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1).
- * @param placementValue Additional placement scalar. -1 is used in calls. Its unit and other useful values are unconfirmed. Observed values (-1).
+ * @param moveOptionB Placement switch forwarded with the move. Its independent effect has not been isolated. Seen in the game: 1.
+ * @param placementValue Additional placement scalar. -1 is used in calls. Its unit and other useful values are not confirmed yet. Seen in the game: -1.
  */
 declare function SetEntityCoordsAndHeadingNoOffset(entity: Entity, position: Place, heading: number, keepTasks?: boolean, moveOptionB?: boolean, placementValue?: number): void;
 /**
@@ -12505,15 +12505,15 @@ declare function SetEntityDisableFire(entity: Entity, disabled: boolean): void;
 /**
  * Changes whether the entity participates in dynamic simulation.
  * @param entity Current handle of the world entity to inspect or change.
- * @param dynamic True requests dynamic behaviour. False clears it. Observed values (1, 0).
+ * @param dynamic True requests dynamic behaviour. False clears it. Seen in the game: 1, 0.
  */
 declare function SetEntityDynamic(entity: Entity, dynamic: boolean): void;
 /**
  * Applies a switch to matching entity entries, filtered by type and an optional key.
  * @param entity World entity to resolve.
- * @param typeCode Identifies the requested record type. Signed 32-bit input. Its valid application range is unresolved.
+ * @param typeCode Identifies the requested record type. Signed 32-bit input. Which values are valid is not known yet.
  * @param enabled Switch passed to the operation.
- * @param filterKey Key that filters the selected records. Unsigned integer input. Its valid application range is unresolved.
+ * @param filterKey Key that filters the selected records. Unsigned integer input. Which values are valid is not known yet.
  */
 declare function SetEntityEntriesEnabledByTypeAndKey(entity: Entity, typeCode: number, enabled: boolean, filterKey: number): void;
 /**
@@ -12546,7 +12546,7 @@ declare function SetEntityFadeIn(entity: Entity): void;
 /**
  * Iterates the low 60 bits of a mask and applies the switch to the selected indices of a dynamic entity.
  * @param entity World entity reference.
- * @param mask Bit mask supplied to the operation. Individual flag meanings are unresolved.
+ * @param mask Bit mask supplied to the operation. Individual flag meanings are not known yet.
  * @param enabled Switch passed to the operation.
  */
 declare function SetEntityFlagsFromMask(entity: Entity, mask: number | string, enabled: boolean): void;
@@ -12594,7 +12594,7 @@ declare function SetEntityIncidentPed(entity: Entity, incidentKey: number, ped: 
 /**
  * Enables or clears invincibility for the entity.
  * @param entity Current handle of the world entity to inspect or change.
- * @param invincible True requests invincibility. False clears the request. Observed values (0, 1).
+ * @param invincible True requests invincibility. False clears the request. Seen in the game: 0, 1.
  */
 declare function SetEntityInvincible(entity: Entity, invincible: boolean): void;
 /**
@@ -12606,13 +12606,13 @@ declare function SetEntityIsTargetPriority(entity: Entity, enabled: boolean): vo
 /**
  * Turns the entity's lights on or off.
  * @param entity Current handle of the world entity to inspect or change.
- * @param enabled True enables the behaviour described here. False clears it. Observed values (1, 0).
+ * @param enabled True enables the behaviour described here. False clears it. Seen in the game: 1, 0.
  */
 declare function SetEntityLightsEnabled(entity: Entity, enabled: boolean): void;
 /**
  * Changes the entity's request for collision data.
  * @param entity Current handle of the world entity to inspect or change.
- * @param loadCollision True requests collision loading for this entity, false clears the flag. Observed values (1, 0).
+ * @param loadCollision True requests collision loading for this entity, false clears the flag. Seen in the game: 1, 0.
  */
 declare function SetEntityLoadCollisionFlag(entity: Entity, loadCollision: boolean): void;
 /**
@@ -12637,7 +12637,7 @@ declare function SetEntityMaxHealth(entity: Entity, maxHealth: number): void;
  * Disables collisions between a specific pair of entities.
  * @param entity Current handle of the world entity to inspect or change.
  * @param otherEntity Handle of the second entity in the pair.
- * @param pairOption Selects how the pair restriction is registered. Its lifetime is unconfirmed. Observed values (0, 1).
+ * @param pairOption Selects how the pair restriction is registered. Its lifetime is not confirmed yet. Seen in the game: 0, 1.
  */
 declare function SetEntityNoCollisionEntity(entity: Entity, otherEntity: Entity, pairOption?: boolean): void;
 /**
@@ -12649,7 +12649,7 @@ declare function SetEntityNoWeaponDecals(entity: Entity, disabled: boolean): voi
 /**
  * Restricts damage to the player as a source when enabled.
  * @param entity Current handle of the world entity to inspect or change.
- * @param enabled True enables the behaviour described here. False clears it. Observed values (0).
+ * @param enabled True enables the behaviour described here. False clears it. Seen in the game: 0.
  */
 declare function SetEntityOnlyDamagedByPlayer(entity: Entity, enabled: boolean): void;
 /**
@@ -12663,15 +12663,15 @@ declare function SetEntityOnlyDamagedByRelationshipGroup(entity: Entity, enabled
  * Replaces the entity's damage protection flags.
  * @param entity Current handle of the world entity to inspect or change.
  * @param proofMask 32-bit combination of damage protections. Use a known mask or read the current mask before editing. 2 is fire
- * @param extraProof Controls one additional protection independently of the packed mask. Observed values (0, 1).
+ * @param extraProof Controls one additional protection independently of the packed mask. Seen in the game: 0, 1.
  */
 declare function SetEntityProofs(entity: Entity, proofMask: number, extraProof: boolean): void;
 /**
  * Sets the entity's Euler rotation using the requested rotation order.
  * @param entity World entity to inspect or modify.
  * @param rotation Euler angles in degrees. The z component is heading at rotation order 2.
- * @param rotationOrder Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index remains unconfirmed. Default is 2.
- * @param checkDead Life-state check flag. true is the observed setting. Its exact effect is unconfirmed. Default is true.
+ * @param rotationOrder Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index is not confirmed yet. Default is 2.
+ * @param checkDead Life-state check flag. true is the observed setting. Its exact effect is not confirmed yet. Default is true.
  */
 declare function SetEntityRotation(entity: Entity, rotation: Place, rotationOrder?: number, checkDead?: boolean): void;
 /**
@@ -12679,7 +12679,7 @@ declare function SetEntityRotation(entity: Entity, rotation: Place, rotationOrde
  * @param entity Current handle of the world entity to inspect or change.
  * @param startPoint World coordinates of the start of the segment, in metres.
  * @param endPoint World coordinates of the end of the segment, in metres.
- * @param alignmentOption Additional orientation switch. The effect of changing it is unconfirmed. Observed values (0).
+ * @param alignmentOption Additional orientation switch. The effect of changing it is not confirmed yet. Seen in the game: 0.
  */
 declare function SetEntityRotationParallelToLine(entity: Entity, startPoint: Place, endPoint: Place, alignmentOption?: boolean): void;
 /**
@@ -12691,21 +12691,21 @@ declare function SetEntityScreenOn(entity: Entity, on: boolean): void;
 /**
  * Controls whether the entity waits motionless for collision data.
  * @param entity Current handle of the world entity to inspect or change.
- * @param freezeWhileLoading True requests a freeze while collision data is pending. Observed values (1).
+ * @param freezeWhileLoading True requests a freeze while collision data is pending. Seen in the game: 1.
  */
 declare function SetEntityShouldFreezeWaitingOnCollision(entity: Entity, freezeWhileLoading: boolean): void;
 /**
  * Applies a switch and a mask to an entity. Bits 2 through 5 select additional processing paths.
  * @param entity Entity to resolve.
- * @param enabled Switch passed to the operation, exact effect unconfirmed.
+ * @param enabled Switch passed to the operation, exact effect not confirmed yet.
  * @param flags Targeting mask, bits two through five select additional processing.
  */
 declare function SetEntityTargetingOptions(entity: Entity, enabled: boolean, flags: number): void;
 /**
  * Assigns a threat tier to this entity.
  * @param entity Current handle of the world entity to inspect or change.
- * @param tier Threat tier, 0 through 3. The meaning of each tier remains unconfirmed. Observed values (2).
- * @param threatOption Additional switch applied with the selected tier. Its effect is unconfirmed. Observed values (0).
+ * @param tier Threat tier, 0 through 3. The meaning of each tier is not confirmed yet. Seen in the game: 2.
+ * @param threatOption Additional switch applied with the selected tier. Its effect is not confirmed yet. Seen in the game: 0.
  */
 declare function SetEntityThreatTier(entity: Entity, tier?: number, threatOption?: boolean): void;
 /**
@@ -12767,7 +12767,7 @@ declare function SetFireAmmo(playerIndex: number, enabled: boolean): void;
  * Sets the bait used in a fishing interaction.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param baitSlot Bait slot selector. Slots 0 and 1 follow distinct update paths.
- * @param baitId64 Opaque 64-bit bait value preserved by the task. Its source and full format remain unconfirmed.
+ * @param baitId64 Opaque 64-bit bait value preserved by the task. Its source and full format are not confirmed yet.
  * @returns true when the operation reports success, otherwise false.
  */
 declare function SetFishingBait(ped: Ped, baitSlot: number, baitId64: number | string): boolean;
@@ -12779,13 +12779,13 @@ declare function SetFocusEntity(entity: Entity): void;
 /**
  * Moves the streaming focus to a position with an expected velocity.
  * @param position World-space location as x, y and z in metres.
- * @param velocity Velocity vector used to anticipate streaming around the focus. The time base is unconfirmed.
+ * @param velocity Velocity vector used to anticipate streaming around the focus. The time base is not confirmed yet.
  */
 declare function SetFocusPosAndVel(position: Place, velocity: Place): void;
 /**
  * Submits a position and strength for the object system for the current frame.
  * @param position World position in metres, ordered x, y, z.
- * @param influence Scalar combined with the frame's world position. Unit is unconfirmed.
+ * @param influence Scalar combined with the frame's world position. Unit is not confirmed yet.
  */
 declare function SetForceObjectThisFrame(position: Place, influence: number): void;
 /**
@@ -12797,7 +12797,7 @@ declare function SetForceVehicleEngineDamageByBullet(vehicle: Vehicle, enabled: 
 /**
  * Controls automatic assignment of formation positions in the group.
  * @param group Script group handle from CreateGroup or GetPedGroupIndex.
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include true.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: true.
  */
 declare function SetFormationAutoAssignPosition(group: Group, enabled: boolean): void;
 /**
@@ -12809,7 +12809,7 @@ declare function SetFormationAutoAssignPosition(group: Group, enabled: boolean):
 declare function SetGameScriptEnabled(program: Hash, enabled: boolean): boolean;
 /**
  * Stores a transition code. Zero, one and two occur before resuming play, death and arrest respectively. The effect of other codes is unknown.
- * @param stateCode Code selecting a state. The full mapping is unresolved.
+ * @param stateCode Code selecting a state. The full mapping is not known yet.
  */
 declare function SetGameStateTransitionCode(stateCode: number): void;
 /**
@@ -12874,7 +12874,7 @@ declare function SetGameplayCamRelativeHeading(heading: number, pitch?: number):
 declare function SetGameplayCamRelativeHeadingAndPitch(heading: number, pitch: number, adjustment: number): void;
 /**
  * Changes the amplitude of the current gameplay-camera shake.
- * @param amplitude Relative shake amplitude, without a distance unit. A maximum is unconfirmed.
+ * @param amplitude Relative shake amplitude, without a distance unit. A maximum is not confirmed yet.
  */
 declare function SetGameplayCamShakeAmplitude(amplitude: number): void;
 /**
@@ -12904,16 +12904,16 @@ declare function SetGroupFormation(group: Group, formationId: number): void;
 /**
  * Sets three spacing parameters for the group formation.
  * @param group Handle of the group whose formation should change.
- * @param spacingA Additional spacing a parameter. Its interpretation and accepted range remain unconfirmed.
- * @param spacingB Additional spacing b parameter. Its interpretation and accepted range remain unconfirmed.
- * @param spacingC Additional spacing c parameter. Its interpretation and accepted range remain unconfirmed.
+ * @param spacingA Additional spacing a parameter. Its interpretation and accepted range are not confirmed yet.
+ * @param spacingB Additional spacing b parameter. Its interpretation and accepted range are not confirmed yet.
+ * @param spacingC Additional spacing c parameter. Its interpretation and accepted range are not confirmed yet.
  */
 declare function SetGroupFormationSpacing(group: Entity, spacingA: number, spacingB: number, spacingC: number): void;
 /**
  * Stores a keyed 32-bit integer in a group's parameter table.
  * @param groupId Identifier used to select the group.
  * @param parameterKey Key identifying the parameter within its group.
- * @param value Signed 32-bit integer in position 3. Its exact role is unresolved.
+ * @param value Signed 32-bit integer in position 3. What exactly it is for is not known yet.
  */
 declare function SetGroupIntParameter(groupId: number, parameterKey: number, value: number): void;
 /**
@@ -12925,13 +12925,13 @@ declare function SetGroupSeparationRange(group: Group, separationRange: number):
 /**
  * Specifies a region to receive high-detail streaming.
  * @param center World-space location as x, y and z in metres.
- * @param radius Search or effect radius in metres, measured from the center. Observed examples include 0.5.
+ * @param radius Search or effect radius in metres, measured from the center. Seen in the game: 0.5.
  */
 declare function SetHdArea(center: Place, radius: number): void;
 /**
  * Sets the ped's health recovery multiplier.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param multiplier Scaling factor for the quantity named by this function. 1 represents unit scale. Observed values include 1.
+ * @param multiplier Scaling factor for the quantity named by this function. 1 represents unit scale. Seen in the game: 1.
  */
 declare function SetHealthRechargeMultiplier(ped: Ped, multiplier: number): void;
 /**
@@ -12967,7 +12967,7 @@ declare function SetImmediateLawResponseBlocked(lawBlock: boolean): void;
  * Overrides a floating-point law-response setting for a selected record in state 1. The flag controls an additional eligibility check.
  * @param incidentId ID of an active incident.
  * @param value Response setting in unknown units.
- * @param override Extra check option, exact effect unconfirmed.
+ * @param override Extra check option, exact effect not confirmed yet.
  */
 declare function SetIncidentResponseValue(incidentId: number, value: number, override: boolean): void;
 /**
@@ -12985,7 +12985,7 @@ declare function SetInteriorDirtLevel(vehicle: Vehicle, dirtFraction: number): v
 /**
  * Switches scripted speech suppression for the ped.
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
- * @param disabled True applies the named audio suppression. False lifts it. Observed examples include false, true.
+ * @param disabled True applies the named audio suppression. False lifts it. Seen in the game: false, true.
  */
 declare function SetIsScriptedSpeechDisabled(ped: Ped, disabled: boolean): void;
 /**
@@ -13006,7 +13006,7 @@ declare function SetLightsColorForEntity(entity: Entity, red: number, green: num
 /**
  * Sets the intensity of lights associated with an entity.
  * @param entity Current world entity handle.
- * @param intensity Brightness or contribution multiplier for the selected effect. An upper limit is unconfirmed.
+ * @param intensity Brightness or contribution multiplier for the selected effect. An upper limit is not confirmed yet.
  */
 declare function SetLightsIntensityForEntity(entity: Entity, intensity: number): void;
 /**
@@ -13017,7 +13017,7 @@ declare function SetLoadingScreenDone(): void;
  * Enables or disables looting flags selected by a 23-bit mask. A value of 3 selects the first two flags.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param lootFlags The flags, added together (bits 0 to 22).
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include false, true.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: false, true.
  */
 declare function SetLootingFlag(ped: Ped, lootFlags: number, enabled: boolean): void;
 /**
@@ -13038,8 +13038,8 @@ declare function SetMillisecondsPerGameMinute(milliseconds: number): void;
 declare function SetMinimapFowRevealCoordinate(position: Place, layerHash: Hash): void;
 /**
  * Toggles updates to the minimap exploration mask for a map layer.
- * @param enabled True enables the named behavior. False disables it. Observed examples include false, true.
- * @param layerHash Name key selecting a minimap exploration layer. Observed examples include 0x36548962, 0x00000000.
+ * @param enabled True enables the named behavior. False disables it. Seen in the game: false, true.
+ * @param layerHash Name key selecting a minimap exploration layer. Seen in the game: 0x36548962, 0x00000000.
  */
 declare function SetMinimapFowShouldUpdate(enabled: boolean, layerHash: Hash): void;
 /**
@@ -13236,14 +13236,14 @@ declare function SetObjectBreakScale(object: Prop, breakScale: number): void;
 /**
  * Changes the burn state of the object's drawable.
  * @param object Handle of the world object. Fragment operations require a destructible object.
- * @param burnLevel Level to apply. Its scale and accepted range are unconfirmed.
+ * @param burnLevel Level to apply. Its scale and accepted range are not confirmed yet.
  * @param burnOption Chooses between applying the level and an alternate burn-state path.
  */
 declare function SetObjectBurnLevel(object: Prop, burnLevel: number, burnOption?: boolean): void;
 /**
  * Selects an interaction preset for the object.
  * @param object Handle of the world object. Fragment operations require a destructible object.
- * @param presetId Interaction preset selector for this object. The preset list depends on the object. Observed values (0).
+ * @param presetId Interaction preset selector for this object. The preset list depends on the object. Seen in the game: 0.
  */
 declare function SetObjectInteractionPreset(object: Prop, presetId?: number): void;
 /**
@@ -13261,7 +13261,7 @@ declare function SetObjectTakesDamageFromCollidingWithBuildings(object: Prop, en
 /**
  * Controls whether the object can be targeted.
  * @param object Handle of the world object. Fragment operations require a destructible object.
- * @param targetable True allows targeting. False clears that targetable state. Observed values (1).
+ * @param targetable True allows targeting. False clears that targetable state. Seen in the game: 1.
  */
 declare function SetObjectTargettable(object: Prop, targetable: boolean): void;
 /**
@@ -13336,7 +13336,7 @@ declare function SetParticleFxLoopedOffsets(effect: number, offset: Place, rotat
 /**
  * Changes the size multiplier of a looped particle effect.
  * @param effect Handle of a particle effect created by the script.
- * @param particleScale Size multiplier clamped to 0-50. Observed value 0.
+ * @param particleScale Size multiplier clamped to 0-50. Seen in the game: 0.
  */
 declare function SetParticleFxLoopedScale(effect: number, particleScale: number): void;
 /**
@@ -13365,8 +13365,8 @@ declare function SetPauseMenuDisabled(disabled: boolean): void;
 /**
  * Centers the pause map on a world position at the requested radius.
  * @param center World-space location as x, y and z in metres.
- * @param radius Search or effect radius in metres, measured from the center. Observed examples include 1500.
- * @param mapOption Switch forwarded to the marker or map operation. Its visual effect remains unconfirmed. Observed examples include true.
+ * @param radius Search or effect radius in metres, measured from the center. Seen in the game: 1500.
+ * @param mapOption Switch forwarded to the marker or map operation. Its visual effect is not confirmed yet. Seen in the game: true.
  */
 declare function SetPausemapCoordsWithRadius(center: Place, radius: number, mapOption?: boolean): void;
 /**
@@ -13380,8 +13380,8 @@ declare function SetPedAccuracy(ped: Ped, accuracy: number): void;
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param woundType Selector for the wound effect.
  * @param boneId Skeleton bone identifier. GetPedBoneIndex resolves this identifier for a given skeleton.
- * @param woundVectorA Additional wound vector a parameter. Its interpretation and accepted range remain unconfirmed.
- * @param woundVectorB Additional wound vector b parameter. Its interpretation and accepted range remain unconfirmed.
+ * @param woundVectorA Additional wound vector a parameter. Its interpretation and accepted range are not confirmed yet.
+ * @param woundVectorB Additional wound vector b parameter. Its interpretation and accepted range are not confirmed yet.
  * @param intensity Wound-effect strength from 0 to 1 inclusive.
  */
 declare function SetPedActivateWoundEffect(ped: Ped, woundType: number, boneId: number, woundVectorA: Place, woundVectorB: Place, intensity: number): void;
@@ -13421,8 +13421,8 @@ declare function SetPedAsNoLongerNeeded(pedRef: Ped): void;
  * Writes a Boolean to the ped's blackboard until its expiry.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param key 32-bit blackboard key. Use the same key and value type for subsequent reads or removal.
- * @param value Value to store under the specified key. Observed values include false, true.
- * @param lifetimeMs Lifetime in milliseconds. Examples include 1, 60000 and -1. The low 16 bits are stored. -1 is used without a finite expiry. Observed values include -1.
+ * @param value Value to store under the specified key. Seen in the game: false, true.
+ * @param lifetimeMs Lifetime in milliseconds. Examples include 1, 60000 and -1. The low 16 bits are stored. -1 is used without a finite expiry. Seen in the game: -1.
  */
 declare function SetPedBlackboardBool(ped: Ped, key: Hash, value: boolean, lifetimeMs: number): void;
 /**
@@ -13446,7 +13446,7 @@ declare function SetPedBlackboardHash(ped: Ped, key: Hash, valueHash: Hash, life
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param key 32-bit blackboard key. Use the same key and value type for subsequent reads or removal.
  * @param value Value to store under the specified key.
- * @param lifetimeMs Entry lifetime in milliseconds. -1 is used for entries without a finite timer. The stored timer field is 16 bits. Observed values include -1.
+ * @param lifetimeMs Entry lifetime in milliseconds. -1 is used for entries without a finite timer. The stored timer field is 16 bits. Seen in the game: -1.
  */
 declare function SetPedBlackboardInt(ped: Ped, key: Hash, value: number, lifetimeMs: number): void;
 /**
@@ -13458,7 +13458,7 @@ declare function SetPedBrawlingStyle(ped: Ped, styleHash: Hash): void;
 /**
  * Controls arm inverse kinematics for the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include true.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: true.
  */
 declare function SetPedCanArmIk(ped: Ped, enabled: boolean): void;
 /**
@@ -13470,7 +13470,7 @@ declare function SetPedCanBeKnockedOffVehicle(ped: Ped, knockOffMode: number): v
 /**
  * Controls whether the ped can be lassoed.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include false, true.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: false, true.
  */
 declare function SetPedCanBeLassoed(ped: Ped, enabled: boolean): void;
 /**
@@ -13482,13 +13482,13 @@ declare function SetPedCanBeTargetedWhenInjured(ped: Ped, enabled: boolean): voi
 /**
  * Controls head inverse kinematics for the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include true.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: true.
  */
 declare function SetPedCanHeadIk(ped: Ped, enabled: boolean): void;
 /**
  * Controls whether the ped can play ambient animations.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include false, true.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: false, true.
  */
 declare function SetPedCanPlayAmbientAnims(ped: Ped, enabled: boolean): void;
 /**
@@ -13500,14 +13500,14 @@ declare function SetPedCanPlayAmbientBaseAnims(ped: Ped, enabled: boolean): void
 /**
  * Controls gesture animations on the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include false, true.
- * @param gestureSlot Gesture animation slot, 1 through 6 inclusive. The effect associated with each slot remains unconfirmed. Observed values include 1, 2.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: false, true.
+ * @param gestureSlot Gesture animation slot, 1 through 6 inclusive. The effect associated with each slot is not confirmed yet. Seen in the game: 1, 2.
  */
 declare function SetPedCanPlayGestureAnims(ped: Ped, enabled: boolean, gestureSlot: number): void;
 /**
  * Controls whether the ped can enter ragdoll physics.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include false, true.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: false, true.
  */
 declare function SetPedCanRagdoll(ped: Ped, enabled: boolean): void;
 /**
@@ -13526,14 +13526,14 @@ declare function SetPedCanTeleportToGroupLeader(ped: Ped, group: Group, enabled:
 /**
  * Controls whether the ped can turn to look during automatic conversations.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include false, true.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: false, true.
  */
 declare function SetPedCanUseAutoConversationLookat(ped: Ped, enabled: boolean): void;
 /**
  * Changes the ped's collision capsule.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param capsuleSize Size parameter for the collision capsule. The geometric interpretation remains unconfirmed.
- * @param capsuleOption Additional capsule switch. The effect of each state is unresolved.
+ * @param capsuleSize Size parameter for the collision capsule. The geometric interpretation is not confirmed yet.
+ * @param capsuleOption Additional capsule switch. What each state does is not known yet.
  */
 declare function SetPedCapsule(ped: Ped, capsuleSize: number, capsuleOption?: boolean): void;
 /**
@@ -13550,7 +13550,7 @@ declare function SetPedCapsuleDefensiveArea(ped: Ped, position: Place, radius: n
 /**
  * Selects the ped's combat ability level.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param abilityLevel Combat ability category. Observed values include 2.
+ * @param abilityLevel Combat ability category. Seen in the game: 2.
  */
 declare function SetPedCombatAbility(ped: Ped, abilityLevel: number): void;
 /**
@@ -13587,35 +13587,35 @@ declare function SetPedCombatInfo(ped: Ped, combatProfile: Hash): void;
 /**
  * Selects the ped's combat movement mode.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param movementMode Combat movement policy identifier. Observed values include 1, 2.
+ * @param movementMode Combat movement policy identifier. Seen in the game: 1, 2.
  */
 declare function SetPedCombatMovement(ped: Ped, movementMode: number): void;
 /**
  * Selects the ped's combat range preference.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param rangeMode Preferred combat range category. Observed values include 0, 3.
+ * @param rangeMode Preferred combat range category. Seen in the game: 0, 3.
  */
 declare function SetPedCombatRange(ped: Ped, rangeMode: number): void;
 /**
  * Applies a combat style with a slot and duration.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param styleHash One of the three of the game, by its number: 0x33938905, 0x51EBA42F or 0x93E7E443. None has a known name.
- * @param styleSlot Selector for the combat style. The slot meanings remain unconfirmed. Observed values include 1.
- * @param duration Duration in seconds, converted to milliseconds. Nonpositive values give a zero timer. Observed values include -1.
+ * @param styleSlot Selector for the combat style. The slot meanings are not confirmed yet. Seen in the game: 1.
+ * @param duration Duration in seconds, converted to milliseconds. Nonpositive values give a zero timer. Seen in the game: -1.
  */
 declare function SetPedCombatStyle(ped: Ped, styleHash: Hash, styleSlot?: number, duration?: number): void;
 /**
  * Applies a timed modifier to the ped's combat style.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param styleModHash Identifier of a combat-style modifier. Observed values include 0x64F125F6, 0x8DF59D30, 0xFC4480F2, 0xCD4C37E0.
- * @param duration Duration in seconds, converted to milliseconds. Nonpositive values give a zero timer. Observed values include -1.
+ * @param styleModHash Identifier of a combat-style modifier. Seen in the game: 0x64F125F6, 0x8DF59D30, 0xFC4480F2, 0xCD4C37E0.
+ * @param duration Duration in seconds, converted to milliseconds. Nonpositive values give a zero timer. Seen in the game: -1.
  */
 declare function SetPedCombatStyleMod(ped: Ped, styleModHash: Hash, duration?: number): void;
 /**
  * Sets a ped configuration bit.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param flagIndex The setting, by its number: numbers.md says what 282 of them do, for example 527 (no jumping) or 6 (does not go through the windscreen).
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include false, true.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: false, true.
  */
 declare function SetPedConfigFlag(ped: Ped, flagIndex: number, enabled: boolean): void;
 /**
@@ -13629,7 +13629,7 @@ declare function SetPedCurrentWeaponVisible(ped: Ped, visible: boolean, forceHid
 /**
  * Sets the cleanliness rating associated with damage on the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param cleanliness Damage cleanliness classification from 0 to 3 inclusive. The class labels remain unresolved.
+ * @param cleanliness Damage cleanliness classification from 0 to 3 inclusive. The class labels are not known yet.
  */
 declare function SetPedDamageCleanliness(ped: Ped, cleanliness: number): void;
 /**
@@ -13643,16 +13643,16 @@ declare function SetPedDefenseTypeModifier(ped: Ped, defenseType: number, multip
  * Sets a direction for the ped's defensive area.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param direction Direction of the defensive area in three dimensions.
- * @param areaOption Additional area switch. The effect of each state is unresolved.
+ * @param areaOption Additional area switch. What each state does is not known yet.
  */
 declare function SetPedDefensiveAreaDirection(ped: Ped, direction: Place, areaOption?: boolean): void;
 /**
  * Assigns a defensive volume to the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param volumeId Handle of an existing spatial volume.
- * @param areaOptionA Additional area a switch. The effect of each state is unresolved.
- * @param areaOptionB Additional area b switch. The effect of each state is unresolved.
- * @param areaOptionC Additional area c switch. The effect of each state is unresolved.
+ * @param areaOptionA Additional area a switch. What each state does is not known yet.
+ * @param areaOptionB Additional area b switch. What each state does is not known yet.
+ * @param areaOptionC Additional area c switch. What each state does is not known yet.
  */
 declare function SetPedDefensiveAreaVolume(ped: Ped, volumeId: number, areaOptionA?: boolean, areaOptionB?: boolean, areaOptionC?: boolean): void;
 /**
@@ -13661,8 +13661,8 @@ declare function SetPedDefensiveAreaVolume(ped: Ped, volumeId: number, areaOptio
  * @param entity World entity used as the target or attachment reference.
  * @param offset Translation in the local frame, in metres.
  * @param radius Radius measured from the supplied centre, in metres.
- * @param areaOptionA Additional area a switch. The effect of each state is unresolved.
- * @param areaOptionB Additional area b switch. The effect of each state is unresolved.
+ * @param areaOptionA Additional area a switch. What each state does is not known yet.
+ * @param areaOptionB Additional area b switch. What each state does is not known yet.
  */
 declare function SetPedDefensiveSphereAttachedToEntity(ped: Ped, entity: Entity, offset: Place, radius: number, areaOptionA?: boolean, areaOptionB?: boolean): void;
 /**
@@ -13685,13 +13685,13 @@ declare function SetPedDesiredLocoMotionType(ped: Ped, motionHash: Hash): void;
 /**
  * Changes the ped's desired movement blend ratio.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait. Observed values include 3, 1.0.
+ * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait. Seen in the game: 3, 1.0.
  */
 declare function SetPedDesiredMoveBlendRatio(ped: Ped, moveBlendRatio: number): void;
 /**
  * Changes the ped's preference for belonging to a group.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include true.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: true.
  */
 declare function SetPedDesiresGroup(ped: Ped, enabled: boolean): void;
 /**
@@ -13703,21 +13703,21 @@ declare function SetPedDropsInventoryWeapon(ped: Ped, weaponHash: Hash): void;
 /**
  * Adds or clears the chosen bits in the character's weapon-drop policy on death.
  * @param ped Character whose equipment or state is being inspected or changed.
- * @param dropMask Bit mask controlling drops on death. Only the low eight bits are stored. Use 0-255. The meaning of individual bits is unconfirmed.
+ * @param dropMask Bit mask controlling drops on death. Only the low eight bits are stored. Use 0-255. The meaning of individual bits is not confirmed yet.
  * @param enabled true enables this policy for the character. false disables it.
  */
 declare function SetPedDropsWeaponsWhenDead(ped: Ped, dropMask: number, enabled: boolean): void;
 /**
  * Sets the ped's drunken movement state and level.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include true.
- * @param drunkness Strength of the drunken movement effect. Scale limits are unconfirmed. Observed values include 1.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: true.
+ * @param drunkness Strength of the drunken movement effect. Scale limits are not confirmed yet. Seen in the game: 1.
  */
 declare function SetPedDrunkness(ped: Ped, enabled: boolean | null, drunkness: number): void;
 /**
  * Sets the ped's fall-damage scale. Values outside the inclusive range -1 to 50 are ignored.
  * @param ped Character whose state or task is being inspected or changed.
- * @param damageScale Unitless damage multiplier. Accepted range -1 to 50 inclusive. The meaning of -1 is unconfirmed. Examples: -1, 15.
+ * @param damageScale Unitless damage multiplier. Accepted range -1 to 50 inclusive. The meaning of -1 is not confirmed yet. Examples: -1, 15.
  */
 declare function SetPedFallDamageScale(ped: Ped, damageScale: number): void;
 /**
@@ -13729,8 +13729,8 @@ declare function SetPedFiringPattern(ped: Ped, patternHash: Hash): void;
 /**
  * Sets or clears selected flee attributes on the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param fleeMask Flee attributes to change. Only bits 0-10 are used, so the effective mask is 0-2047. Observed values include 1, 2, 4, 8, 160, 506.
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include false, true.
+ * @param fleeMask Flee attributes to change. Only bits 0-10 are used, so the effective mask is 0-2047. Seen in the game: 1, 2, 4, 8, 160, 506.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: false, true.
  */
 declare function SetPedFleeAttributes(ped: Ped, fleeMask: number, enabled: boolean): void;
 /**
@@ -13742,7 +13742,7 @@ declare function SetPedGravity(ped: Ped, enabled: boolean): void;
 /**
  * Stores a passenger seat preference in five bits. Use a valid seat index for the vehicle. An oversized value can select a different seat.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param seatIndex Passenger-seat index to associate with the member. Its slot mapping is unconfirmed.
+ * @param seatIndex Passenger-seat index to associate with the member. Its slot mapping is not confirmed yet.
  */
 declare function SetPedGroupMemberPassengerIndex(ped: Ped, seatIndex: number): void;
 /**
@@ -13793,7 +13793,7 @@ declare function SetPedInteractionPersonality(ped: Ped, personalityHash: Hash): 
  * Places a ped into a vehicle seat at once, without the getting-in animation.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param vehicle Vehicle being tested or entered. Use a current vehicle handle.
- * @param seatIndex -1 selects the driver. Passenger slots start at 0. -2 also occurs, but its selection rule is unresolved. Observed values include 0, 1, 2, 3, -1, -2.
+ * @param seatIndex -1 selects the driver. Passenger slots start at 0. -2 also occurs, but its selection rule is not known yet. Seen in the game: 0, 1, 2, 3, -1, -2.
  */
 declare function SetPedIntoVehicle(ped: Ped, vehicle: Vehicle, seatIndex: number): void;
 /**
@@ -13811,20 +13811,20 @@ declare function SetPedKeepTask(ped: Ped, enabled: boolean): void;
 /**
  * Changes a lasso restraint flag on the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param flagIndex Index of a lasso restraint bit. A valid index range has not been established for this flag bank.
+ * @param flagIndex Index of a lasso restraint bit, from 0 to 31.
  * @param enabled true enables the named behaviour or flag. false clears it.
  */
 declare function SetPedLassoHogtieFlag(ped: Ped, flagIndex: number, enabled: boolean): void;
 /**
  * Updates a ped's law behaviour and requests a refresh of the associated state.
  * @param ped Character whose state or task is being inspected or changed.
- * @param behaviourKey Law behaviour selector for this ped. Values and labels are unconfirmed.
+ * @param behaviourKey Law behaviour selector for this ped. Values and labels are not confirmed yet.
  */
 declare function SetPedLawBehaviour(ped: Ped, behaviourKey: number): void;
 /**
  * Selects a leg inverse-kinematics mode.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param ikMode Leg IK mode, 0 through 3 inclusive. Individual mode names are unresolved.
+ * @param ikMode Leg IK mode, 0 through 3 inclusive. Individual mode names are not known yet.
  */
 declare function SetPedLegIkMode(ped: Ped, ikMode: number): void;
 /**
@@ -13848,7 +13848,7 @@ declare function SetPedMaxTimeInWater(ped: Ped, timeLimitSeconds: number): void;
 /**
  * Sets the maximum time the ped can spend underwater.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param timeLimit Time limit. Its unit and upper bound remain unconfirmed.
+ * @param timeLimit Time limit. Its unit and upper bound are not confirmed yet.
  */
 declare function SetPedMaxTimeUnderwater(ped: Ped, timeLimit: number): void;
 /**
@@ -13891,7 +13891,7 @@ declare function SetPedMoveRateOverride(ped: Ped, moveRate: number): void;
 /**
  * Removes the ped from its transport seat with the supplied detachment option.
  * @param ped Character whose state or task is being inspected or changed.
- * @param detachMode Seat removal option passed to the movement system. The domain is unconfirmed.
+ * @param detachMode Seat removal option passed to the movement system. The domain is not confirmed yet.
  */
 declare function SetPedOffTransportSeat(ped: Ped, detachMode: number): void;
 /**
@@ -13951,7 +13951,7 @@ declare function SetPedShootRateForDuration(ped: Ped, rate: number, interval: nu
 /**
  * Sets how the ped responds to avoidance volumes. Out-of-range modes are ignored.
  * @param ped Character whose state or task is being inspected or changed.
- * @param avoidanceMode Mode 0, 1 or 2. The effect of each mode is unconfirmed.
+ * @param avoidanceMode Mode 0, 1 or 2. The effect of each mode is not confirmed yet.
  */
 declare function SetPedShouldIgnoreAvoidanceVolumes(ped: Ped, avoidanceMode: number): void;
 /**
@@ -13959,21 +13959,21 @@ declare function SetPedShouldIgnoreAvoidanceVolumes(ped: Ped, avoidanceMode: num
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param position World coordinates of the point, in metres.
  * @param radius Radius measured from the supplied centre, in metres.
- * @param areaOptionA Additional area a switch. The effect of each state is unresolved.
- * @param areaOptionB Additional area b switch. The effect of each state is unresolved.
- * @param areaOptionC Additional area c switch. The effect of each state is unresolved.
+ * @param areaOptionA Additional area a switch. What each state does is not known yet.
+ * @param areaOptionB Additional area b switch. What each state does is not known yet.
+ * @param areaOptionC Additional area c switch. What each state does is not known yet.
  */
 declare function SetPedSphereDefensiveArea(ped: Ped, position: Place, radius: number, areaOptionA?: boolean, areaOptionB?: boolean, areaOptionC?: boolean): void;
 /**
  * Overrides visible sweat on the ped. A negative value clears the override.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param sweat Sweat override level. Negative releases the override. The maximum visible level is unconfirmed. Observed values include -1.
+ * @param sweat Sweat override level. Negative releases the override. The maximum visible level is not confirmed yet. Seen in the game: -1.
  */
 declare function SetPedSweat(ped: Ped, sweat: number): void;
 /**
  * Selects how the ped responds to losing its target.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param responseType Response category to use after losing a target. Observed values include 0.
+ * @param responseType Response category to use after losing a target. Seen in the game: 0.
  */
 declare function SetPedTargetLossResponse(ped: Ped, responseType: number): void;
 /**
@@ -13994,7 +13994,7 @@ declare function SetPedToRagdollWithRequest(ped: Ped, request?: { /** The kind o
  * @param ped Character whose state or task is being inspected or changed.
  * @param transport Live transport entity whose seats or configuration are being used.
  * @param preferenceSlot Preference storage slot. Only 0, 1 and 2 are accepted. Examples: 0.
- * @param preferenceFlags Seat preference bit mask. Bit 2 interacts with bits 3 and 4 when a transport is missing. Individual behaviours are unconfirmed.
+ * @param preferenceFlags Seat preference bit mask. Bit 2 interacts with bits 3 and 4 when a transport is missing. Individual behaviours are not confirmed yet.
  * @param preferredSeat Requested seat selector. -2, -1 and 0 occur. The code adds one before storing it. Examples: 0xFFFFFFFE, 0xFFFFFFFF, 0.
  */
 declare function SetPedUseTransportSeatPreference(ped: Ped, transport: Entity, preferenceSlot: number, preferenceFlags: number, preferredSeat: number): void;
@@ -14008,7 +14008,7 @@ declare function SetPedUsingActionMode(ped: Ped, enabled: boolean, durationMs: n
 /**
  * Sets the ped's voice volume.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param volume Voice volume level. The unit and maximum remain unconfirmed. Observed values include 10, 1.
+ * @param volume Voice volume level. The unit and maximum are not confirmed yet. Seen in the game: 10, 1.
  */
 declare function SetPedVoiceVolume(ped: Ped, volume: number): void;
 /**
@@ -14021,13 +14021,13 @@ declare function SetPedWeaponAttachPointVisibility(ped: Ped, attachPoint: number
 /**
  * Sets the amount of visible wetness on the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param wetness Strength of the wetness effect. Observed values include 0.
+ * @param wetness Strength of the wetness effect. Seen in the game: 0.
  */
 declare function SetPedWetnessAmount(ped: Ped, wetness: number): void;
 /**
  * Sets the height reached by wetness on the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param height Height of the wetness boundary. The origin of this measurement is unconfirmed. Observed values include 1.
+ * @param height Height of the wetness boundary. The origin of this measurement is not confirmed yet. Seen in the game: 1.
  */
 declare function SetPedWetnessHeight(ped: Ped, height: number): void;
 /**
@@ -14055,23 +14055,23 @@ declare function SetPerscharOutfit(characterHash: Hash, outfitHash: Hash): void;
  */
 declare function SetPerscharPosition(character: Entity, position: Place): void;
 /**
- * Stores the value used to choose a bit for a persistent character request. The purpose of the mask is unconfirmed.
+ * Stores the value used to choose a bit for a persistent character request. The purpose of the mask is not confirmed yet.
  * @param characterKey Key used to look up the persistent character. 32-bit identifier for the lookup.
- * @param entryKey Lookup key of the entry. Unsigned integer input. Its valid application range is unresolved.
+ * @param entryKey Lookup key of the entry. Unsigned integer input. Which values are valid is not known yet.
  * @param bitIndex Likely index, only the low five bits are used to form the mask.
  */
 declare function SetPerscharRequestBitIndex(characterKey: Hash, entryKey: number, bitIndex: number): void;
 /**
  * Updates the code used to group a persistent character's requests. Both keys must identify an existing entry.
  * @param characterKey Key used to look up the persistent character. 32-bit identifier for the lookup.
- * @param entryKey Lookup key of the entry. Unsigned integer input. Its valid application range is unresolved.
+ * @param entryKey Lookup key of the entry. Unsigned integer input. Which values are valid is not known yet.
  * @param groupCode Likely request grouping code.
  */
 declare function SetPerscharRequestGroupCode(characterKey: Hash, entryKey: number, groupCode: number): void;
 /**
  * Assigns a schedule to a persistent-character definition.
  * @param characterHash Identity of a persistent-character definition. GetPerscharInfoHash reads it from a record.
- * @param scheduleHash Identifier of the schedule to assign. Observed values include 0x00000000.
+ * @param scheduleHash Identifier of the schedule to assign. Seen in the game: 0x00000000.
  */
 declare function SetPerscharSchedule(characterHash: Hash, scheduleHash: Hash): void;
 /**
@@ -14100,8 +14100,8 @@ declare function SetPlayerCharacterSelectionValue(value: number): void;
 /**
  * Sets the player's defense modifier for a damage category.
  * @param player Local player index returned by GetPlayerIndex().
- * @param defenseType Identifier of the defense category to modify. Observed values include 10.
- * @param multiplier Scaling factor for the quantity named by this function. 1 represents unit scale. Observed values include 0, 1.
+ * @param defenseType Identifier of the defense category to modify. Seen in the game: 10.
+ * @param multiplier Scaling factor for the quantity named by this function. 1 represents unit scale. Seen in the game: 0, 1.
  */
 declare function SetPlayerDefenseTypeModifier(player: number, defenseType: number | null, multiplier: number): void;
 /**
@@ -14120,8 +14120,8 @@ declare function SetPlayerFlightTaskVehicleTarget(player: number, flightVehicle:
  * @param enabled true enables the named behaviour or flag. false clears it.
  * @param entity World entity used as the target or attachment reference.
  * @param aimMode Forced-aim mode selector.
- * @param aimOptionA Additional aim a switch. The effect of each state is unresolved.
- * @param aimOptionB Additional aim b switch. The effect of each state is unresolved.
+ * @param aimOptionA Additional aim a switch. What each state does is not known yet.
+ * @param aimOptionB Additional aim b switch. What each state does is not known yet.
  */
 declare function SetPlayerForcedAim(player: number, enabled: boolean, entity: Entity, aimMode: number, aimOptionA?: boolean, aimOptionB?: boolean): void;
 /**
@@ -14136,16 +14136,16 @@ declare function SetPlayerForcedAimAtPosition(player: number, aimPoint: Place, a
  * Disables the player's greeting interaction with the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param player Local player index returned by GetPlayerIndex().
- * @param durationMs Duration in milliseconds. Observed values include 0.
+ * @param durationMs Duration in milliseconds. Seen in the game: 0.
  */
 declare function SetPlayerGreetDisabledForPed(ped: Ped, player: number, durationMs: number): void;
 /**
  * Records discovery of a character name and optionally triggers a notification.
  * @param player Local player index returned by GetPlayerIndex().
- * @param discoveryType Category of the name-discovery record. Observed values include 0, 3.
+ * @param discoveryType Category of the name-discovery record. Seen in the game: 0, 3.
  * @param discoveryHash Identifier of the discoverable character name.
- * @param notifyOnDiscovery Request a notification the first time this name is recorded. Observed values include false.
- * @param forceNotify Request a notification even when the name is already recorded. Observed values include false.
+ * @param notifyOnDiscovery Request a notification the first time this name is recorded. Seen in the game: false.
+ * @param forceNotify Request a notification even when the name is already recorded. Seen in the game: false.
  */
 declare function SetPlayerHasDiscoveredCharacterNameSp(player: number, discoveryType: number, discoveryHash: Hash, notifyOnDiscovery?: boolean, forceNotify?: boolean): void;
 /**
@@ -14188,7 +14188,7 @@ declare function SetPlayerSimulateAiming(player: number, enabled: boolean): void
 /**
  * Selects a player targeting mode.
  * @param targetMode Targeting mode identifier.
- * @param targetOption Additional target switch. The effect of each state is unresolved.
+ * @param targetOption Additional target switch. What each state does is not known yet.
  */
 declare function SetPlayerTargetingMode(targetMode: number, targetOption?: boolean): void;
 /**
@@ -14226,7 +14226,7 @@ declare function SetRadioStationPlaybackTime(stationKey: Hash, targetTime: numbe
 declare function SetRagdollBlockingFlags(ped: Ped, flags: number): void;
 /**
  * Sets the rain intensity override.
- * @param intensity Floating-point strength of the specified effect. Clamping and absolute units are unconfirmed. Observed examples include 0.
+ * @param intensity Floating-point strength of the specified effect. Clamping and absolute units are not confirmed yet. Seen in the game: 0.
  */
 declare function SetRain(intensity: number): void;
 /**
@@ -14333,7 +14333,7 @@ declare function SetScenarioPointActive(scenarioPoint: number | string, enabled:
 /**
  * Changes one numbered flag on a scenario point.
  * @param scenarioPoint Scenario point handle from a scenario search. Only the first 64-bit word is read.
- * @param flagIndex Index of the individual behaviour flag to read or change. Observed values include 24, 8, 78, 92.
+ * @param flagIndex Index of the individual behaviour flag to read or change. Seen in the game: 24, 8, 78, 92.
  * @param enabled Enables the behaviour described here. Accepts true or false.
  */
 declare function SetScenarioPointFlag(scenarioPoint: Entity, flagIndex: number, enabled: boolean): void;
@@ -14363,7 +14363,7 @@ declare function SetScenarioPointFlag27Inverted(scenarioPoint: number | string, 
 declare function SetScenarioPointFloatProperty(scenarioPoint: number | string, value: number): void;
 /**
  * Submits a count and a switch for a keyed reservation during ambient-ped setup.
- * @param key Lookup key for the selected registry. Its accepted keys are unresolved.
+ * @param key Lookup key for the selected registry. Its accepted keys are not known yet.
  * @param count Number of ambient ped slots requested.
  * @param enabled True requests the enabled state and false the disabled state.
  */
@@ -14411,13 +14411,13 @@ declare function SetSequenceToRepeat(sequenceId: number, repeatMode: number): vo
 /**
  * Sets whether the player's information card is shown.
  * @param player Local player index returned by GetPlayerIndex().
- * @param enabled true enables the named behaviour or flag. false clears it. Observed values include false, true.
+ * @param enabled true enables the named behaviour or flag. false clears it. Seen in the game: false, true.
  */
 declare function SetShowInfoCard(player: number, enabled: boolean): void;
 /**
  * Controls whether a vehicle can use its siren without a driver.
  * @param vehicle Handle of the vehicle whose audio behavior is affected.
- * @param enabled True enables the named behavior. False disables it. Observed examples include false, true.
+ * @param enabled True enables the named behavior. False disables it. Seen in the game: false, true.
  */
 declare function SetSirenWithNoDriver(vehicle: Vehicle, enabled: boolean): void;
 /**
@@ -14430,8 +14430,8 @@ declare function SetSpecialAbilityMeter(playerPed: Ped, abilitySlot: number, met
 /**
  * Selects a special-ability type for the player ped.
  * @param playerPed World ped controlled by the player. Use PlayerPedId().
- * @param abilityType Identifier of a special-ability type. Observed values include 2, 9.
- * @param abilitySlot Index of a special-ability slot on the player ped. Only use a known slot. Observed values include 0, 1.
+ * @param abilityType Identifier of a special-ability type. Seen in the game: 2, 9.
+ * @param abilitySlot Index of a special-ability slot on the player ped. Only use a known slot. Seen in the game: 0, 1.
  */
 declare function SetSpecialAbilityType(playerPed: Ped, abilityType: number, abilitySlot: number): void;
 /**
@@ -14449,7 +14449,7 @@ declare function SetStagedPedFlag(ped: Ped): void;
 /**
  * Sets the rate at which the ped spends stamina.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param multiplier Nonnegative stamina scaling factor. A negative input is ignored. Observed values include 1.
+ * @param multiplier Nonnegative stamina scaling factor. A negative input is ignored. Seen in the game: 1.
  */
 declare function SetStaminaDepletionMultiplier(ped: Ped, multiplier: number): void;
 /**
@@ -14481,7 +14481,7 @@ declare function SetTaskVehicleChaseBehaviorFlag(ped: Ped, flags: number, enable
 /**
  * Changes the driver's desired pursuit distance.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param distance Distance requested by the operation, in metres. Observed values include 25.
+ * @param distance Distance requested by the operation, in metres. Seen in the game: 25.
  */
 declare function SetTaskVehicleChaseIdealPursuitDistance(ped: Ped, distance: number): void;
 /**
@@ -14493,7 +14493,7 @@ declare function SetTemperCondition(characterHash: Hash, temperCondition: number
 /**
  * Writes the protagonist's raw temper score. GetTemperLevel reflects the score's band.
  * @param characterHash Protagonist name or hash. Use "jason" (0x257E5BAC) or "lucia" (0x2FE5AF54).
- * @param temperScore Unitless temper score, including negative values. A complete valid interval is unconfirmed.
+ * @param temperScore Unitless temper score, including negative values. A complete valid interval is not confirmed yet.
  */
 declare function SetTemperValue(characterHash: Hash, temperScore: number): void;
 /**
@@ -14569,12 +14569,12 @@ declare function SetTextScale(scale: number, size: number): void;
 declare function SetTextWrap(left: number, right: number): void;
 /**
  * Sets whether the current script may be paused.
- * @param enabled True enables the named behavior. False disables it. Observed examples include false.
+ * @param enabled True enables the named behavior. False disables it. Seen in the game: false.
  */
 declare function SetThisScriptCanBePaused(enabled: boolean): void;
 /**
  * Sets the simulation time multiplier. A value of 1 selects normal speed.
- * @param timeScale Unitless speed multiplier. Values 0.1 and 0.5 slow time. A value of 1 selects normal speed. Observed examples include 1.0, 0.1, 0.5.
+ * @param timeScale Unitless speed multiplier. Values 0.1 and 0.5 slow time. A value of 1 selects normal speed. Seen in the game: 1.0, 0.1, 0.5.
  */
 declare function SetTimeScale(timeScale: number): void;
 /**
@@ -14583,27 +14583,27 @@ declare function SetTimeScale(timeScale: number): void;
  */
 declare function SetTimecycleModifier(modifier: Hash): void;
 /**
- * Sets the blend strength of the active timecycle modifier.
- * @param strength Blend weight. Zero removes the contribution and 1 denotes full strength. The accepted interval is unconfirmed. Observed value 1.
+ * Sets the blend strength of the active screen filter (a "timecycle modifier").
+ * @param strength Blend weight. Zero removes the contribution and 1 denotes full strength. The accepted interval is not confirmed yet. Seen in the game: 1.
  */
 declare function SetTimecycleModifierStrength(strength: number): void;
 /**
  * Sets the ped's total damage value attributed to AI.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param damage Damage amount associated with this operation. The scale is unconfirmed. Observed values include 1.
+ * @param damage Damage amount associated with this operation. The scale is not confirmed yet. Seen in the game: 1.
  */
 declare function SetTotalPedDamageFromAi(ped: Ped, damage: number): void;
 /**
  * Sets the world position and radius of a visibility tracking point.
  * @param point Tracking handle returned by CreateTrackedPoint.
  * @param position World position in metres, in x, y, z order.
- * @param radius Sphere or interaction radius in world metres. Use a nonnegative distance. Observed values 5, 7.5, 10.
+ * @param radius Sphere or interaction radius in world metres. Use a nonnegative distance. Seen in the game: 5, 7.5, 10.
  */
 declare function SetTrackedPointInfo(point: number, position: Place, radius: number): void;
 /**
  * Sets the train's requested cruise speed.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
  */
 declare function SetTrainCruiseSpeed(vehicle: Vehicle, speed: number): void;
 /**
@@ -14614,7 +14614,7 @@ declare function SetTrainLeaveStation(vehicle: Vehicle): void;
 /**
  * Sets the train's running speed.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
  */
 declare function SetTrainSpeed(vehicle: Vehicle, speed: number): void;
 /**
@@ -14624,14 +14624,14 @@ declare function SetTrainSpeed(vehicle: Vehicle, speed: number): void;
  */
 declare function SetTrainStopsForStations(vehicle: Vehicle, enabled: boolean): void;
 /**
- * Fades out the current timecycle modifier over the supplied interval.
- * @param transitionTime Positive blend interval. The game divides its strength by this value. The time unit is unconfirmed. Observed value 3.
+ * Fades out the current screen filter (a "timecycle modifier") over the supplied interval.
+ * @param transitionTime Positive blend interval. The game divides its strength by this value. The time unit is not confirmed yet. Seen in the game: 3.
  */
 declare function SetTransitionOutOfTimecycleModifier(transitionTime: number): void;
 /**
- * Starts a transition to a named timecycle modifier.
- * @param modifierHash 32-bit name hash of the target timecycle modifier.
- * @param transitionTime Positive blend interval. The game divides its strength by this value. The time unit is unconfirmed.
+ * Starts a transition to a screen filter (a "timecycle modifier"), by its name.
+ * @param modifierHash 32-bit name hash of the filter.
+ * @param transitionTime Positive blend interval. The game divides its strength by this value. The time unit is not confirmed yet.
  */
 declare function SetTransitionTimecycleModifier(modifierHash: Hash, transitionTime: number): void;
 /**
@@ -14662,7 +14662,7 @@ declare function SetVehicleAsNoLongerNeeded(vehicleRef: Vehicle): void;
  * Changes automatic vehicle attachment behaviour.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param enabled Enables the behaviour described here. Accepts true or false.
- * @param attachOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param attachOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function SetVehicleAutomaticallyAttaches(vehicle: Vehicle, enabled: boolean, attachOption?: boolean): void;
 /**
@@ -14698,9 +14698,9 @@ declare function SetVehicleCanBreak(vehicle: Vehicle, canBreak: boolean): void;
 declare function SetVehicleComponentDamageThreshold(vehicle: Vehicle, componentKey: Hash, threshold: number): void;
 /**
  * Sets persistence options for conversations in vehicles.
- * @param persist Switch for preserving a vehicle conversation. The circumstances covered are unconfirmed.
- * @param filterA Independent filtering switch at this position. Its selection rule is unconfirmed.
- * @param filterB Independent filtering switch at this position. Its selection rule is unconfirmed.
+ * @param persist Switch for preserving a vehicle conversation. The circumstances covered are not confirmed yet.
+ * @param filterA Independent filtering switch at this position. Its selection rule is not confirmed yet.
+ * @param filterB Independent filtering switch at this position. Its selection rule is not confirmed yet.
  */
 declare function SetVehicleConversationsPersist(persist: boolean, filterA: boolean, filterB: boolean): void;
 /**
@@ -14747,7 +14747,7 @@ declare function SetVehicleDoorLatched(vehicle: Vehicle, doorIndex: number, clos
  * Opens one of the vehicle's doors.
  * @param vehicle Vehicle to inspect or modify. Use an existing vehicle handle.
  * @param doorIndex The door, by its number: numbers.md has them all. 0 is the front left one
- * @param loose Loose-door option. false is used for normal opening. The effect of true remains unconfirmed.
+ * @param loose Loose-door option. false is used for normal opening. The effect of true is not confirmed yet.
  * @param instantly true requests an immediate change, false allows the normal transition.
  */
 declare function SetVehicleDoorOpen(vehicle: Vehicle, doorIndex: number, loose: boolean, instantly: boolean): void;
@@ -14777,7 +14777,7 @@ declare function SetVehicleDoorsShut(vehicle: Vehicle, instantly: boolean): void
  */
 declare function SetVehicleDriveTaskDestination(vehicle: Vehicle, destination: Place): void;
 /**
- * Updates the destination vector for the vehicle's current driving task and marks it active.
+ * Updates the destination vector for the vehicle's current driving task and marks that destination as active.
  * @param vehicle Handle of the target vehicle.
  * @param destination Destination in world coordinates in x, y, z order.
  */
@@ -14827,7 +14827,7 @@ declare function SetVehicleFixed(vehicle: Vehicle): void;
  */
 declare function SetVehicleForwardSpeed(vehicle: Vehicle, speed: number): void;
 /**
- * Changes a vehicle lighting setting. Its effect on the high beams is unconfirmed.
+ * Changes a vehicle lighting setting. Its effect on the high beams is not confirmed yet.
  * @param vehicle Vehicle to inspect or modify. Use an existing vehicle handle.
  * @param enabled true enables the stated behaviour, false disables it.
  */
@@ -14872,15 +14872,15 @@ declare function SetVehicleHasUnbreakableLights(vehicle: Vehicle, unbreakable: b
 /**
  * Changes one of a vehicle's two turn indicators.
  * @param vehicle Live vehicle whose component or surface the operation accesses.
- * @param side Side selector. False and true address the two indicators separately. Their left/right order is unconfirmed.
+ * @param side Side selector. False and true address the two indicators separately. Their left/right order is not confirmed yet.
  * @param enabled True enables the named setting and false clears it.
  */
 declare function SetVehicleIndicatorLights(vehicle: Vehicle, side: boolean, enabled: boolean): void;
 /**
  * Applies a lock state to one door on the vehicle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param doorIndex Index of a door fitted to this model. Available doors depend on the vehicle. Observed values include 5, 1, 3, 0, 2.
- * @param lockState Door lock state code. The set of usable states can depend on the door. Observed values include 2, 1, 7, 5.
+ * @param doorIndex Index of a door fitted to this model. Available doors depend on the vehicle. Seen in the game: 5, 1, 3, 0, 2.
+ * @param lockState Door lock state code. The set of usable states can depend on the door. Seen in the game: 2, 1, 7, 5.
  */
 declare function SetVehicleIndividualDoorsLocked(vehicle: Vehicle, doorIndex: number, lockState: number): void;
 /**
@@ -14898,7 +14898,7 @@ declare function SetVehicleInteriorlight(vehicle: Vehicle, enabled: boolean): vo
 /**
  * Controls whether the player can consider the vehicle as a candidate.
  * @param vehicle Vehicle to inspect or modify. Use an existing vehicle handle.
- * @param considered true marks the vehicle as eligible for consideration by the player. The affected interactions remain unconfirmed.
+ * @param considered true marks the vehicle as eligible for consideration by the player. The affected interactions are not confirmed yet.
  */
 declare function SetVehicleIsConsideredByPlayer(vehicle: Vehicle, considered: boolean): void;
 /**
@@ -14918,7 +14918,7 @@ declare function SetVehicleKeepEngineOnWhenAbandoned(vehicle: Vehicle, enabled: 
  * @param vehicle Vehicle affected by the command.
  * @param groupIndex Group from 0 through 3.
  * @param itemIndex Selection from 0 through 2, replaced by zero above that range.
- * @param value 32-bit integer. Its domain is unconfirmed.
+ * @param value 32-bit integer. Its domain is not confirmed yet.
  */
 declare function SetVehicleLightGroupMode(vehicle: Vehicle, groupIndex: number, itemIndex: number, value: number): void;
 /**
@@ -14955,7 +14955,7 @@ declare function SetVehicleMod(vehicle: Vehicle, mod: Hash): void;
 /**
  * Sets the amount of mud on the vehicle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param level Fraction from 0 (none) to 1 (maximum). Observed values include 0.
+ * @param level Fraction from 0 (none) to 1 (maximum). Seen in the game: 0.
  */
 declare function SetVehicleMudLevel(vehicle: Vehicle, level: number): void;
 /**
@@ -14987,7 +14987,7 @@ declare function SetVehiclePetrolTankHealth(vehicle: Vehicle, health: number): v
  * Controls use of the vehicle as cover.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param enabled Enables the behaviour described here. Accepts true or false.
- * @param coverOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param coverOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function SetVehicleProvidesCover(vehicle: Vehicle, enabled: boolean, coverOption?: boolean): void;
 /**
@@ -15002,8 +15002,8 @@ declare function SetVehicleRoadLinkForced(vehicle: Vehicle, startPosition: Place
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetEntity Entity used as the target or reference for the action.
  * @param aimPosition World position used for aiming.
- * @param modeSwitch Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param firingOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param modeSwitch Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param firingOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function SetVehicleShootAtTarget(ped: Ped, targetEntity: Entity, aimPosition: Place, modeSwitch: boolean, firingOption?: boolean): void;
 /**
@@ -15023,7 +15023,7 @@ declare function SetVehicleStaysFrozenWhenCleanedUp(vehicle: Vehicle, enabled: b
 /**
  * Sets the vehicle's steering bias.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param steeringBias Signed steering correction. Its full range is unconfirmed.
+ * @param steeringBias Signed steering correction. Its full range is not confirmed yet.
  */
 declare function SetVehicleSteerBias(vehicle: Vehicle, steeringBias: number): void;
 /**
@@ -15039,7 +15039,7 @@ declare function SetVehicleStopInstantlyWhenPlayerInactive(vehicle: Vehicle, ena
  */
 declare function SetVehicleStrong(vehicle: Vehicle, enabled: boolean): void;
 /**
- * Applies a three-channel tint to the vehicle. The affected surface is unconfirmed.
+ * Applies a three-channel tint to the vehicle. The affected surface is not confirmed yet.
  * @param vehicle Live vehicle whose component or surface the operation accesses.
  * @param red Colour channel intensity, 0-255.
  * @param green Colour channel intensity, 0-255.
@@ -15057,7 +15057,7 @@ declare function SetVehicleTyreBurst(vehicle: Vehicle, wheelIndex: number, onRim
 /**
  * Selects a vehicle component through a lookup table and clears state on that component. Only the low byte selects the entry. This may repair a tyre.
  * @param vehicle Vehicle whose component is accessed.
- * @param componentIndex Selects the component. Unsigned integer input. Its valid application range is unresolved.
+ * @param componentIndex Selects the component. Unsigned integer input. Which values are valid is not known yet.
  */
 declare function SetVehicleTyreFixed(vehicle: Vehicle, componentIndex: number): void;
 /**
@@ -15075,13 +15075,13 @@ declare function SetVehicleUndriveable(vehicle: Vehicle, disabled: boolean): voi
 /**
  * Offsets the path used during vehicle waypoint playback.
  * @param vehicle Vehicle to inspect or change.
- * @param offset Signed route offset. Unit unconfirmed.
+ * @param offset Signed route offset. Unit not confirmed yet.
  */
 declare function SetVehicleWaypointPlaybackOffset(vehicle: Vehicle, offset: number): void;
 /**
  * Sets the vehicle's wetness level.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param level Fraction from 0 (none) to 1 (maximum). Observed values include 0.
+ * @param level Fraction from 0 (none) to 1 (maximum). Seen in the game: 0.
  */
 declare function SetVehicleWetLevel(vehicle: Vehicle, level: number): void;
 /**
@@ -15120,7 +15120,7 @@ declare function SetVolumeEntryValue(volumeId: number, entryKey: Hash, value: nu
 /**
  * Sets the volume orientation and reports whether the change was accepted.
  * @param volume Handle of a world volume, as returned by a volume creation call.
- * @param rotation Rotation about the three local axes, in degrees. The axis order is unconfirmed.
+ * @param rotation Rotation about the three local axes, in degrees. The axis order is not confirmed yet.
  * @returns True when the engine accepts the operation, otherwise false.
  */
 declare function SetVolumeRotation(volume: number, rotation: Place): boolean;
@@ -15172,7 +15172,7 @@ declare function SetWeatherTypeFrozen(frozen: boolean): void;
 declare function SetWhistleConfigForPed(ped: Ped, configHash: Hash, value: number): void;
 /**
  * Sets wind speed. A negative value clears the override.
- * @param windSpeed Wind speed override. A negative value releases it. Physical speed units are unconfirmed.
+ * @param windSpeed Wind speed override. A negative value releases it. Physical speed units are not confirmed yet.
  */
 declare function SetWindSpeed(windSpeed: number): void;
 /**
@@ -15236,12 +15236,12 @@ declare function ShakeScriptGlobal(shakeHash: Hash, amplitude: number): void;
  * @param start Starting point in world coordinates.
  * @param destination Endpoint in world coordinates.
  * @param damage Simulated damage magnitude associated with the shot.
- * @param shotOption Additional simulated shot switch. Its effect is unresolved.
+ * @param shotOption Additional simulated shot switch. What it does is not known yet.
  * @param weaponHash 32-bit key selecting the simulated projectile or weapon type.
  * @param owner Ped credited with the shot. The lookup expects a valid ped.
  * @param audible Candidate switch for audible projectile effects.
- * @param speed Simulated projectile speed. Its physical unit and accepted bounds are unconfirmed.
- * @param shotFlag Additional simulated shot switch. Its effect is unresolved.
+ * @param speed Simulated projectile speed. Its physical unit and accepted bounds are not confirmed yet.
+ * @param shotFlag Additional simulated shot switch. What it does is not known yet.
  */
 declare function ShootSingleBulletBetweenCoords(start: Place, destination: Place, damage: number, shotOption: boolean, weaponHash: Hash, owner: Entity, audible: boolean, speed: number, shotFlag: boolean): void;
 /**
@@ -15249,12 +15249,12 @@ declare function ShootSingleBulletBetweenCoords(start: Place, destination: Place
  * @param start Starting point in world coordinates.
  * @param destination Endpoint in world coordinates.
  * @param damage Simulated damage magnitude associated with the shot.
- * @param shotOption Additional simulated shot switch. Its effect is unresolved.
+ * @param shotOption Additional simulated shot switch. What it does is not known yet.
  * @param weaponHash 32-bit key selecting the simulated projectile or weapon type.
  * @param owner Ped credited with the shot. The lookup expects a valid ped.
  * @param audible Candidate switch for audible projectile effects.
- * @param speed Simulated projectile speed. Its physical unit and accepted bounds are unconfirmed.
- * @param shotFlag Additional simulated shot switch. Its effect is unresolved.
+ * @param speed Simulated projectile speed. Its physical unit and accepted bounds are not confirmed yet.
+ * @param shotFlag Additional simulated shot switch. What it does is not known yet.
  * @param ignoreEntity Entity reference to exclude from the query or simulation, subject to confirmation for this variant.
  * @param secondaryEntity Second entity resolved while processing the shot. It likely provides an extra filter.
  */
@@ -15264,15 +15264,15 @@ declare function ShootSingleBulletBetweenCoordsIgnoreEntity(start: Place, destin
  * @param start Starting point in world coordinates.
  * @param destination Endpoint in world coordinates.
  * @param damage Simulated damage magnitude associated with the shot.
- * @param shotOption Additional simulated shot switch. Its effect is unresolved.
+ * @param shotOption Additional simulated shot switch. What it does is not known yet.
  * @param weaponHash 32-bit key selecting the simulated projectile or weapon type.
  * @param owner Ped credited with the shot. The lookup expects a valid ped.
  * @param audible Candidate switch for audible projectile effects.
- * @param speed Simulated projectile speed. Its physical unit and accepted bounds are unconfirmed.
+ * @param speed Simulated projectile speed. Its physical unit and accepted bounds are not confirmed yet.
  * @param ignoreEntity Entity reference to exclude from the query or simulation, subject to confirmation for this variant.
- * @param filterA Independent filtering switch at this position. Its selection rule is unconfirmed.
- * @param filterB Independent filtering switch at this position. Its selection rule is unconfirmed.
- * @param filterC Independent filtering switch at this position. Its selection rule is unconfirmed.
+ * @param filterA Independent filtering switch at this position. Its selection rule is not confirmed yet.
+ * @param filterB Independent filtering switch at this position. Its selection rule is not confirmed yet.
+ * @param filterC Independent filtering switch at this position. Its selection rule is not confirmed yet.
  * @param secondaryEntity Second entity resolved while processing the shot. It likely provides an extra filter.
  */
 declare function ShootSingleBulletBetweenCoordsIgnoreEntityNew(start: Place, destination: Place, damage: number, shotOption: boolean, weaponHash: Hash, owner: Entity, audible: boolean, speed: number, ignoreEntity: Entity, filterA: boolean, filterB: boolean, filterC: boolean, secondaryEntity: Entity): void;
@@ -15280,10 +15280,10 @@ declare function ShootSingleBulletBetweenCoordsIgnoreEntityNew(start: Place, des
  * Requests a shot toward the specified point and returns the associated object reference when available, or zero.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param position World coordinates of the point, in metres.
- * @param triggerOption Additional trigger switch. The effect of each state is unresolved.
- * @param triggerValue Additional trigger value parameter. Its interpretation and accepted range remain unconfirmed.
- * @param triggerMode Additional trigger mode parameter. Its interpretation and accepted range remain unconfirmed.
- * @param triggerScale Additional trigger scale parameter. Its interpretation and accepted range remain unconfirmed.
+ * @param triggerOption Additional trigger switch. What each state does is not known yet.
+ * @param triggerValue Additional trigger value parameter. Its interpretation and accepted range are not confirmed yet.
+ * @param triggerMode Additional trigger mode parameter. Its interpretation and accepted range are not confirmed yet.
+ * @param triggerScale Additional trigger scale parameter. Its interpretation and accepted range are not confirmed yet.
  * @returns The entity, or 0.
  */
 declare function ShootTriggerAtCoords(ped: Ped, position: Place, triggerOption: boolean, triggerValue: number, triggerMode: number, triggerScale: number): Entity;
@@ -15318,11 +15318,11 @@ declare function ShutdownLoadingScreenNui(): void;
 /**
  * Simulates movement input at a specified speed and heading.
  * @param player Local player index returned by GetPlayerIndex().
- * @param speed Movement speed used by this calculation or simulated input. The unit is unconfirmed.
+ * @param speed Movement speed used by this calculation or simulated input. The unit is not confirmed yet.
  * @param durationMs Duration in milliseconds.
  * @param heading Desired heading. Units depend on the movement operation.
- * @param gaitOptionA Additional gait a switch. The effect of each state is unresolved.
- * @param gaitOptionB Additional gait b switch. The effect of each state is unresolved. Observed values include false.
+ * @param gaitOptionA Additional gait a switch. What each state does is not known yet.
+ * @param gaitOptionB Additional gait b switch. What each state does is not known yet. Seen in the game: false.
  */
 declare function SimulatePlayerInputGait(player: number, speed: number, durationMs: number, heading: number, gaitOptionA?: boolean, gaitOptionB?: boolean): void;
 /**
@@ -15398,12 +15398,12 @@ declare function SpawnpointsIsSearchFailed(): boolean;
  * Starts a spawn-point search around a position.
  * @param position World coordinates of the point, in metres.
  * @param width Width of the search area, in metres.
- * @param searchExtent Additional search extent parameter. Its interpretation and accepted range remain unconfirmed.
- * @param searchFlags Additional search flags parameter. Its interpretation and accepted range remain unconfirmed.
- * @param searchScale Additional search scale parameter. Its interpretation and accepted range remain unconfirmed.
+ * @param searchExtent Additional search extent parameter. Its interpretation and accepted range are not confirmed yet.
+ * @param searchFlags Additional search flags parameter. Its interpretation and accepted range are not confirmed yet.
+ * @param searchScale Additional search scale parameter. Its interpretation and accepted range are not confirmed yet.
  * @param durationMs Duration in milliseconds.
- * @param searchValueA Additional search value a parameter. Its interpretation and accepted range remain unconfirmed. Observed values include 0.
- * @param searchValueB Additional search value b parameter. Its interpretation and accepted range remain unconfirmed. Observed values include 0.
+ * @param searchValueA Additional search value a parameter. Its interpretation and accepted range are not confirmed yet. Seen in the game: 0.
+ * @param searchValueB Additional search value b parameter. Its interpretation and accepted range are not confirmed yet. Seen in the game: 0.
  */
 declare function SpawnpointsStartSearch(position: Place, width: number, searchExtent: number, searchFlags: number, searchScale: number, durationMs: number, searchValueA: number, searchValueB: number): void;
 /**
@@ -15415,8 +15415,8 @@ declare function SpecialAbilitySetActivate(playerPed: Ped, abilitySlot: number):
 /**
  * Sets the disabled state of a special-ability slot on the player ped.
  * @param playerPed World ped controlled by the player. Use PlayerPedId().
- * @param abilitySlot Special-ability slot on the player ped. Slots 0 and 1 occur. Other slots require validation. Observed values include 0, 1.
- * @param disabled true disables the selected feature. false releases that disable state. Observed values include true.
+ * @param abilitySlot Special-ability slot on the player ped. Slots 0 and 1 occur. Other slots require validation. Seen in the game: 0, 1.
+ * @param disabled true disables the selected feature. false releases that disable state. Seen in the game: true.
  */
 declare function SpecialAbilitySetDisabled(playerPed: Ped, abilitySlot: number, disabled?: boolean): void;
 /**
@@ -15434,8 +15434,8 @@ declare function StartAudioSceneWithEntity(sceneIndex: number, entity: Entity): 
  * Starts a fire attached to a world entity.
  * @param entity Existing world entity whose fire state is being inspected or changed.
  * @param fireScale Not a duration: 1.0 and 3.0 give the same fire. Its role is not known.
- * @param boneIndex Likely bone index. Only zero has been observed and the role is unconfirmed.
- * @param fireFlags Fire behaviour mask. Zero sets no optional bits. The individual gameplay effects are unconfirmed.
+ * @param boneIndex Likely bone index. Only zero has been observed and the role is not confirmed yet.
+ * @param fireFlags Fire behaviour mask. Zero sets no optional bits. The individual gameplay effects are not confirmed yet.
  */
 declare function StartEntityFire(entity: Entity, fireScale: number, boneIndex: number, fireFlags: number): void;
 /**
@@ -15490,12 +15490,12 @@ declare function StartParticleFxLoopedAtCoord(effectHash: Hash, position: Place,
  * @param entity Entity whose component or state is accessed.
  * @param boneIndex Attachment bone index on the entity.
  * @param offset Displacement in the attachment frame.
- * @param rotation Rotation components. Angular convention unresolved.
+ * @param rotation Rotation components. Angular convention not known yet.
  * @param scale Scale factor.
- * @param axisX First axis option. Its precise transform is unresolved.
- * @param axisY Second axis option. Its precise transform is unresolved.
- * @param axisZ Third axis option. Its precise transform is unresolved.
- * @param option 32-bit integer. The valid domain is unresolved.
+ * @param axisX First axis option. Its precise transform is not known yet.
+ * @param axisY Second axis option. Its precise transform is not known yet.
+ * @param axisZ Third axis option. Its precise transform is not known yet.
+ * @param option 32-bit integer. Which values are valid is not known yet.
  * @returns A value of type integer.
  */
 declare function StartParticleFxLoopedOnEntityBoneWithOptions(effectKey: Hash, entity: Entity, boneIndex: number, offset: Place, rotation: Place, scale: number, axisX: boolean, axisY: boolean, axisZ: boolean, option?: number): number;
@@ -15504,12 +15504,12 @@ declare function StartParticleFxLoopedOnEntityBoneWithOptions(effectKey: Hash, e
  * @param effectKey Key identifying the particle effect definition.
  * @param entity Entity whose component or state is accessed.
  * @param offset Displacement in the attachment frame.
- * @param rotation Rotation components. Angular convention unresolved.
+ * @param rotation Rotation components. Angular convention not known yet.
  * @param scale Scale factor.
- * @param axisX First axis option. Its precise transform is unresolved.
- * @param axisY Second axis option. Its precise transform is unresolved.
- * @param axisZ Third axis option. Its precise transform is unresolved.
- * @param option 32-bit integer. The valid domain is unresolved.
+ * @param axisX First axis option. Its precise transform is not known yet.
+ * @param axisY Second axis option. Its precise transform is not known yet.
+ * @param axisZ Third axis option. Its precise transform is not known yet.
+ * @param option 32-bit integer. Which values are valid is not known yet.
  * @returns A value of type integer.
  */
 declare function StartParticleFxLoopedOnEntityWithOptions(effectKey: Hash, entity: Entity, offset: Place, rotation: Place, scale: number, axisX: boolean, axisY: boolean, axisZ: boolean, option?: number): number;
@@ -15566,15 +15566,15 @@ declare function StartPetrolTrailDecals(trailType: Hash, width: number): void;
  * @param player Local player index returned by GetPlayerIndex().
  * @param position World coordinates of the point, in metres.
  * @param heading Destination heading in degrees, normalised over one full turn (360).
- * @param teleportOptionA Additional teleport a switch. The effect of each state is unresolved.
- * @param teleportOptionB Additional teleport b switch. The effect of each state is unresolved.
- * @param teleportOptionC Additional teleport c switch. The effect of each state is unresolved.
- * @param teleportOptionD Additional teleport d switch. The effect of each state is unresolved.
- * @param teleportOptionE Additional teleport e switch. The effect of each state is unresolved.
+ * @param teleportOptionA Additional teleport a switch. What each state does is not known yet.
+ * @param teleportOptionB Additional teleport b switch. What each state does is not known yet.
+ * @param teleportOptionC Additional teleport c switch. What each state does is not known yet.
+ * @param teleportOptionD Additional teleport d switch. What each state does is not known yet.
+ * @param teleportOptionE Additional teleport e switch. What each state does is not known yet.
  */
 declare function StartPlayerTeleport(player: number, position: Place, heading: number, teleportOptionA?: boolean, teleportOptionB?: boolean, teleportOptionC?: boolean, teleportOptionD?: boolean, teleportOptionE?: boolean): void;
 /**
- * Starts a decal trail with a fixed preset. Its material is unconfirmed.
+ * Starts a decal trail with a fixed preset. Its material is not confirmed yet.
  * @param trailValue Float passed to trail creation, unit unknown.
  */
 declare function StartPresetTrailDecals(trailValue: number): void;
@@ -15589,10 +15589,10 @@ declare function StartScriptConversation(conversation: Hash): number;
  * @param position World position in metres, ordered x, y, z.
  * @param dimensions Full size along the three box axes in metres. Use nonnegative lengths.
  * @param rotation Euler angles around the three axes, in degrees.
- * @param rotationOrder Euler rotation order, 0-5. Use the order used to produce the angles. Order 2 occurs with entity rotations. Observed values (2, 0).
+ * @param rotationOrder Euler rotation order, 0-5. Use the order used to produce the angles. Order 2 occurs with entity rotations. Seen in the game: 2, 0.
  * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants
  * @param ignoreEntity Entity excluded from the query, or 0 for no exclusion.
- * @param optionFlags Additional collision query options. The low two bits select the mode (0-3). Higher bits are discarded. Observed values (4).
+ * @param optionFlags Additional collision query options. The low two bits select the mode (0-3). Higher bits are discarded. Seen in the game: 4.
  * @returns A handle for an oriented box collision test.
  */
 declare function StartShapeTestBox(position: Place, dimensions: Place, rotation: Place, rotationOrder: number, traceFlags: number, ignoreEntity: Entity, optionFlags?: number): number;
@@ -15621,7 +15621,7 @@ declare function StartShapeTestLosProbe(startPoint: Place, endPoint: Place, trac
  * Returns a handle for a sphere swept between the supplied points.
  * @param startPoint World coordinates of the start of the segment, in metres.
  * @param endPoint World coordinates of the end of the segment, in metres.
- * @param radius Nonnegative distance in metres. Observed values (0.1).
+ * @param radius Nonnegative distance in metres. Seen in the game: 0.1.
  * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants
  * @param ignoreEntity Entity excluded from the query, or 0 for no exclusion.
  * @param optionFlags What it goes through, by the values of StartExpensiveSynchronousShapeTestLosProbe: 4, nothing
@@ -15637,15 +15637,15 @@ declare function StartShapeTestSweptSphere(startPoint: Place, endPoint: Place, r
 declare function StateBagHasKey(stateName: string, key: string): boolean;
 /**
  * Stops scripted conversations using three stop switches.
- * @param finishLine Candidate switch for waiting until the current line ends. Timing requires confirmation. Observed examples include true, false.
- * @param stopOption2 Playback stop switch. Its individual effect is unresolved. Observed examples include false.
- * @param stopOption3 Playback stop switch. Its individual effect is unresolved. Observed examples include false.
+ * @param finishLine Candidate switch for waiting until the current line ends. Timing requires confirmation. Seen in the game: true, false.
+ * @param stopOption2 Playback stop switch. What it does on its own is not known yet. Seen in the game: false.
+ * @param stopOption3 Playback stop switch. What it does on its own is not known yet. Seen in the game: false.
  */
 declare function StopAllScriptedConversations(finishLine: boolean, stopOption2?: boolean, stopOption3?: boolean): void;
 /**
  * Stops animation playback on the ped.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param stopOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param stopOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function StopAnimPlayback(ped: Ped, stopOption?: boolean): void;
 /**
@@ -15653,7 +15653,7 @@ declare function StopAnimPlayback(ped: Ped, stopOption?: boolean): void;
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param dictionaryHash 32-bit identifier of the animation dictionary.
  * @param animationHash 32-bit identifier of the animation clip.
- * @param blendOutSpeed Blend-out setting for stopping the clip. Its units are unconfirmed. Observed values include 0.125.
+ * @param blendOutSpeed Blend-out setting for stopping the clip. Its units are not confirmed yet. Seen in the game: 0.125.
  */
 declare function StopAnimTask(ped: Ped, dictionaryHash: Hash, animationHash: Hash, blendOutSpeed: number): void;
 /**
@@ -15689,19 +15689,19 @@ declare function StopCamShaking(camera: Cam, immediate: boolean): void;
 declare function StopCinematicCamShaking(immediate: boolean): void;
 /**
  * Stops controller vibration for the selected input group.
- * @param controlGroup Input group index. Groups 0 and 1 have distinct routes. Group 2 uses the fallback route. Observed literals include 2.
+ * @param controlGroup Input group index. Groups 0 and 1 have distinct routes. Group 2 uses the fallback route. Seen in the game: 2.
  */
 declare function StopControlShake(controlGroup: number): void;
 /**
  * Interrupts the ped's current ambient speech.
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
- * @param stopMode Speech interruption mode. The effect of other modes is unconfirmed. Observed examples include 0.
+ * @param stopMode Speech interruption mode. The effect of other modes is not confirmed yet. Seen in the game: 0.
  */
 declare function StopCurrentPlayingAmbientSpeech(ped: Ped, stopMode: number): void;
 /**
  * Interrupts the speech currently playing on the specified ped.
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
- * @param stopMode Speech interruption mode. The effect of other modes is unconfirmed. Observed examples include 0.
+ * @param stopMode Speech interruption mode. The effect of other modes is not confirmed yet. Seen in the game: 0.
  */
 declare function StopCurrentPlayingSpeech(ped: Ped, stopMode: number): void;
 /**
@@ -15709,13 +15709,13 @@ declare function StopCurrentPlayingSpeech(ped: Ped, stopMode: number): void;
  * @param entity Current handle of the world entity to inspect or change.
  * @param animDict First animation key, likely the dictionary.
  * @param clip Second animation key, likely the clip.
- * @param blendValue Nonnegative values request a blend setting before stopping. The time scale is unconfirmed.
+ * @param blendValue Nonnegative values request a blend setting before stopping. The time scale is not confirmed yet.
  */
 declare function StopEntityAnim(entity: Entity, animDict: Hash, clip: Hash, blendValue: number): void;
 /**
  * Puts out the fire on an entity. On a ped, it kills it.
  * @param entity Existing world entity whose fire state is being inspected or changed.
- * @param extinguishOption Changes the flags applied when extinguishing the entity. false is observed. The visible effect of true is unconfirmed.
+ * @param extinguishOption Changes the flags applied when extinguishing the entity. false is observed. The visible effect of true is not confirmed yet.
  * @param otherEntityOption Secondary extinguishing mode for non-character entities. Both values occur. Characters use their own extinguishing path.
  */
 declare function StopEntityFire(entity: Entity, extinguishOption?: boolean, otherEntityOption?: boolean): void;
@@ -15742,7 +15742,7 @@ declare function StopParticleFxLooped(effect: number): void;
 /**
  * Switches the ped's speech suppression on or off.
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
- * @param disabled True applies the named audio suppression. False lifts it. Observed examples include false, true.
+ * @param disabled True applies the named audio suppression. False lifts it. Seen in the game: false, true.
  */
 declare function StopPedSpeaking(ped: Ped, disabled: boolean): void;
 /**
@@ -15762,8 +15762,8 @@ declare function StopRenderingScriptCamsUsingCatchUp(catchUpOption: boolean, cat
  * @param enabled Switch passed to the operation.
  * @param amount Camera catch-up value, unit unknown.
  * @param blendMode Blend mode, observed value of thirty-one.
- * @param flags Option bits passed to the operation. Their complete mapping is unresolved.
- * @param option Selects an option of the operation. Signed 32-bit input. Its valid application range is unresolved.
+ * @param flags Option bits passed to the operation. Their complete mapping is not known yet.
+ * @param option Selects an option of the operation. Signed 32-bit input. Which values are valid is not known yet.
  */
 declare function StopRenderingScriptCamsWithCatchUpOptions(enabled: boolean, amount: number, blendMode: number, flags: number, option?: number): void;
 /**
@@ -15806,7 +15806,7 @@ declare function SubtractFromGameTimestamp(timestamp: number, seconds: number, m
  * Configures crime suppression for the player in the current frame.
  * @param playerPed Current player character, normally PlayerPedId().
  * @param crimeKey The crime, by its name or its hash: values.md has the 120 of them, for example "CRIME_DANGEROUS_DRIVING" or "CRIME_THEFT_VEHICLE". Many have a second name in _LAW: the same thing, done to the police.
- * @param maxCount Suppression record capacity. The upper test is 8 and the value must be at least minCount. Zero is attested.
+ * @param maxCount Capacity of the suppression record: 8 at most, and at least minCount. The game also gives 0.
  * @param minCount Secondary suppression threshold at or below maxCount. Zero is attested.
  * @param suppressionOption Additional suppression setting stored with the record. -1 is attested. Examples include 0xFFFFFFFF.
  */
@@ -15819,23 +15819,23 @@ declare function SuppressShockingEventsNextFrame(): void;
  * Tells the ped to turn to a specified heading.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param heading Target heading in the game's angular convention, in degrees.
- * @param timeoutMs Time allowed to complete the action, in milliseconds. Observed values include 0.
+ * @param timeoutMs Time allowed to complete the action, in milliseconds. Seen in the game: 0.
  */
 declare function TaskAchieveHeading(ped: Ped, heading: number, timeoutMs: number): void;
 /**
  * Assigns an alerted behaviour to an animal ped.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetEntity Entity used as the target or reference for the action.
- * @param durationMs Duration of the requested state or action, in milliseconds. Observed values include -1.
+ * @param durationMs Duration of the requested state or action, in milliseconds. Seen in the game: -1.
  */
 declare function TaskAnimalAlerted(ped: Ped, targetEntity: Entity, durationMs: number): void;
 /**
  * Assigns an unalerted behaviour to an animal ped.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param durationMs Duration of the requested state or action, in milliseconds. Observed values include -1.
+ * @param durationMs Duration of the requested state or action, in milliseconds. Seen in the game: -1.
  * @param behaviourId Code selecting an animal behaviour.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionB Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionB Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskAnimalUnalerted(ped: Ped, durationMs: number | null, behaviourId: number, optionA?: boolean, optionB?: boolean): void;
 /**
@@ -15848,7 +15848,7 @@ declare function TaskArrestPed(ped: Ped, targetPed: Ped): void;
  * Directs an animal ped to bark at a target.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetEntity Entity used as the target or reference for the action.
- * @param modeSwitch Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param modeSwitch Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskBark(ped: Ped, targetEntity: Entity, modeSwitch: boolean): void;
 /**
@@ -15858,7 +15858,7 @@ declare function TaskBark(ped: Ped, targetEntity: Entity, modeSwitch: boolean): 
  * @param timeoutMs Time allowed to complete the action, in milliseconds.
  * @param entryId The identifier of one of the entries of the vehicle
  * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait.
- * @param enterFlags Option bits for this operation. The effect of each bit is unconfirmed.
+ * @param enterFlags Option bits for this operation. The effect of each bit is not confirmed yet.
  */
 declare function TaskBoardVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: number, entryId: number, moveBlendRatio: number, enterFlags: number): void;
 /**
@@ -15868,11 +15868,11 @@ declare function TaskBoardVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: number,
  * @param targetVehicle Other vehicle serving as the target.
  * @param targetPed Other character serving as the target.
  * @param destination World position to reach, in x, y, z order.
- * @param missionType Numeric selector for the vehicle mission. Observed values include 8, 26.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
- * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Observed values include 1064983.
- * @param radius Radius of the relevant area in metres. Observed values include 5, 15.
- * @param missionFlags Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 7.
+ * @param missionType Numeric selector for the vehicle mission. Seen in the game: 8, 26.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
+ * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Seen in the game: 1064983.
+ * @param radius Radius of the relevant area in metres. Seen in the game: 5, 15.
+ * @param missionFlags Option bits for this operation. The effect of each bit is not confirmed yet. Seen in the game: 7.
  */
 declare function TaskBoatMission(ped: Ped, vehicle: Vehicle, targetVehicle: Vehicle, targetPed: Ped, destination: Place, missionType: number, speed: number, drivingStyle: number, radius: number, missionFlags: number): void;
 /**
@@ -15900,7 +15900,7 @@ declare function TaskClearLookAt(ped: Ped): void;
  */
 declare function TaskClimb(ped: Ped): void;
 /**
- * Makes an animal charge another ped and stay on it.
+ * Makes an animal charge another ped, and not leave it alone afterwards.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetPed Other character serving as the target.
  */
@@ -15909,7 +15909,7 @@ declare function TaskCombatAnimalChargePed(ped: Ped, targetPed: Ped): void;
  * Directs an animal to warn another ped.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetPed Other character serving as the target.
- * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @param mode Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
  */
 declare function TaskCombatAnimalWarn(ped: Ped, targetPed: Ped, mode: number): void;
 /**
@@ -15923,9 +15923,9 @@ declare function TaskCombatPed(ped: Ped, targetPed: Ped, combatFlags?: number, s
 /**
  * Tells the ped to cower.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param durationMs Duration of the requested state or action, in milliseconds. Observed values include -1.
+ * @param durationMs Duration of the requested state or action, in milliseconds. Seen in the game: -1.
  * @param targetEntity Entity used as the target or reference for the action.
- * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @param mode Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
  */
 declare function TaskCower(ped: Ped, durationMs: number, targetEntity: Entity, mode: number): void;
 /**
@@ -15935,7 +15935,7 @@ declare function TaskCower(ped: Ped, durationMs: number, targetEntity: Entity, m
  * @param timeoutMs Time allowed to complete the action, in milliseconds.
  * @param entryId The identifier of one of the entries of the vehicle
  * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait.
- * @param exitFlags Option bits for this operation. The effect of each bit is unconfirmed.
+ * @param exitFlags Option bits for this operation. The effect of each bit is not confirmed yet.
  */
 declare function TaskDisembarkVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: number, entryId: number, moveBlendRatio: number, exitFlags: number): void;
 /**
@@ -15945,8 +15945,8 @@ declare function TaskDisembarkVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: num
  * @param targetVehicle Other vehicle serving as the target.
  * @param aimPosition World position used for aiming.
  * @param distance Distance requested by the operation, in metres.
- * @param accuracy Shooting accuracy setting. Its numeric scale is unconfirmed.
- * @param firingOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param accuracy Shooting accuracy setting. Its numeric scale is not confirmed yet.
+ * @param firingOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @param firingPattern 32-bit firing pattern identifier.
  */
 declare function TaskDriveBy(ped: Ped, targetPed: Ped, targetVehicle: Vehicle, aimPosition: Place, distance: number, accuracy: number, firingOption: boolean, firingPattern: Hash): void;
@@ -15960,9 +15960,9 @@ declare function TaskDuck(ped: Ped, durationMs: number): void;
  * Tells the ped to enter the vehicle at the requested seat.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param timeoutMs Time allowed to complete the action, in milliseconds. Observed values include -1, 20000.
+ * @param timeoutMs Time allowed to complete the action, in milliseconds. Seen in the game: -1, 20000.
  * @param seatIndex Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model.
- * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait. Observed values include 1.5.
+ * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait. Seen in the game: 1.5.
  * @param enterFlags How to get in: add the numbers of numbers.md together. 1 resumes an interrupted entry. 4 pulls the occupant out whatever their relationship to the ped (seen in game: without it, the ped waits at the door).
  */
 declare function TaskEnterVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: number, seatIndex: number, moveBlendRatio: number, enterFlags: number): void;
@@ -15970,21 +15970,21 @@ declare function TaskEnterVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: number,
  * Assigns an evasive animation relative to an entity.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetEntity Entity used as the target or reference for the action.
- * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @param mode Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
  */
 declare function TaskEvasiveAnim(ped: Ped, targetEntity: Entity, mode: number): void;
 /**
  * Tells all occupants to leave the vehicle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param exitOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param exitOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskEveryoneLeaveVehicle(vehicle: Vehicle, exitOption?: boolean): void;
 /**
  * Makes the ped flee from a world position.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param position World position in x, y, z order.
- * @param fleeMode Selector for the flee behaviour. Mode meanings are unconfirmed. Observed values include 7, 1, 5, 8.
- * @param fleeFlags 64-bit mask defining options for the flee task. Zero leaves all these bits clear. Observed values include 0, 65792.
+ * @param fleeMode Selector for the flee behaviour. Mode meanings are not confirmed yet. Seen in the game: 7, 1, 5, 8.
+ * @param fleeFlags 64-bit mask defining options for the flee task. Zero leaves all these bits clear. Seen in the game: 0, 65792.
  */
 declare function TaskFleeCoord(ped: Ped, position: Place, fleeMode: number, fleeFlags: number | string): void;
 /**
@@ -15992,16 +15992,16 @@ declare function TaskFleeCoord(ped: Ped, position: Place, fleeMode: number, flee
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param position World position in x, y, z order.
  * @param viaPosition Intermediate world position on the escape route.
- * @param fleeMode Selector for the flee behaviour. Mode meanings are unconfirmed. Observed values include 0, 17.
- * @param fleeFlags 64-bit mask defining options for the flee task. Zero leaves all these bits clear. Observed values include 0.
+ * @param fleeMode Selector for the flee behaviour. Mode meanings are not confirmed yet. Seen in the game: 0, 17.
+ * @param fleeFlags 64-bit mask defining options for the flee task. Zero leaves all these bits clear. Seen in the game: 0.
  */
 declare function TaskFleeCoordVia(ped: Ped, position: Place, viaPosition: Place, fleeMode: number, fleeFlags?: number | string): void;
 /**
  * Makes the ped flee from another ped.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetPed Other character serving as the target.
- * @param fleeMode Selector for the flee behaviour. Mode meanings are unconfirmed. Common observed values include 8, 5, 0, 1, 17, 2, 4, 13.
- * @param fleeFlags 64-bit mask defining options for the flee task. Zero leaves all these bits clear. Observed values include 0, 1114640, 8448, 16640, 2097408.
+ * @param fleeMode Selector for the flee behaviour. Mode meanings are not confirmed yet. Common observed values include 8, 5, 0, 1, 17, 2, 4, 13.
+ * @param fleeFlags 64-bit mask defining options for the flee task. Zero leaves all these bits clear. Seen in the game: 0, 1114640, 8448, 16640, 2097408.
  */
 declare function TaskFleePed(ped: Ped, targetPed: Ped, fleeMode: number, fleeFlags: number | string): void;
 /**
@@ -16009,7 +16009,7 @@ declare function TaskFleePed(ped: Ped, targetPed: Ped, fleeMode: number, fleeFla
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetPed Other character serving as the target.
  * @param viaPosition Intermediate world position on the escape route.
- * @param fleeMode Selector for the flee behaviour. Mode meanings are unconfirmed.
+ * @param fleeMode Selector for the flee behaviour. Mode meanings are not confirmed yet.
  * @param fleeFlags 64-bit mask defining options for the flee task. Zero leaves all these bits clear.
  */
 declare function TaskFleePedVia(ped: Ped, targetPed: Ped, viaPosition: Place, fleeMode: number, fleeFlags: number | string): void;
@@ -16022,19 +16022,19 @@ declare function TaskFlyAway(ped: Ped, targetEntity: Entity): void;
 /**
  * Directs a flying ped towards a position.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
  * @param destination World position to reach, in x, y, z order.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param modeSwitch Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param modeSwitch Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskFlyToCoord(ped: Ped, speed: number, destination: Place, optionA: boolean, modeSwitch: boolean): void;
 /**
  * Assigns a circling flight task.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command. Observed values include 0.5, 0.25.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command. Seen in the game: 0.5, 0.25.
  * @param center Likely center of the circle. The three coordinates are checked separately.
- * @param orbitSetting Orbit setting. Zero and -1 were observed. Its role as a radius is unconfirmed.
- * @param flightTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
+ * @param orbitSetting Orbit setting. Zero and -1 were observed. Its role as a radius is not confirmed yet.
+ * @param flightTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
  */
 declare function TaskFlyingCircle(ped: Ped, speed: number, center: Place, orbitSetting: number, flightTuning: number): void;
 /**
@@ -16043,7 +16043,7 @@ declare function TaskFlyingCircle(ped: Ped, speed: number, center: Place, orbitS
  * @param follow Entity to follow.
  * @param aimAt Entity to aim at.
  * @param shoot Likely allows firing while aiming. Check with a dummy.
- * @param duration Positive duration or -1 for special handling. Unit unconfirmed.
+ * @param duration Positive duration or -1 for special handling. Unit not confirmed yet.
  * @param targetRadius Requested distance from the target.
  * @param moveBlendRatio Requested movement blend ratio.
  * @param flags Movement flags. Start with zero.
@@ -16057,8 +16057,8 @@ declare function TaskFollowEntityWhileAimingAtEntity(ped: Ped, follow: Entity, a
  * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait.
  * @param timeoutMs Time allowed to complete the action, in milliseconds.
  * @param stopDistance Distance from the destination at which to stop.
- * @param modeSwitch Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param followOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param modeSwitch Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param followOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskFollowToOffsetOfEntity(ped: Ped, targetEntity: Entity, offset: Place, moveBlendRatio: number, timeoutMs: number, stopDistance: number, modeSwitch: boolean, followOption?: boolean): void;
 /**
@@ -16067,7 +16067,7 @@ declare function TaskFollowToOffsetOfEntity(ped: Ped, targetEntity: Entity, offs
  * @param targetEntity Entity used as the target or reference for the action.
  * @param durationMs Duration in milliseconds
  * @param firingPattern The hash of a firing pattern
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskForceFireAtEntityWhileAiming(ped: Ped, targetEntity: Entity, durationMs: number, firingPattern: Hash, optionA?: boolean): void;
 /**
@@ -16088,7 +16088,7 @@ declare function TaskGoStraightToCoord(ped: Ped, movementData: { /** Where to go
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetEntity Entity used as the target or reference for the action.
  * @param offset Offset relative to the reference entity along its axes.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
  * @param timeoutMs Time allowed to complete the action, in milliseconds.
  * @param optionBit Only its first bit counts.
  */
@@ -16100,9 +16100,9 @@ declare function TaskGoStraightToCoordRelativeToEntity(ped: Ped, targetEntity: E
  * @param aimPosition World position used for aiming.
  * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait.
  * @param radius Radius of the relevant area in metres.
- * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
- * @param aimFlags Option bits for this operation. The effect of each bit is unconfirmed.
- * @param optionA Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @param mode Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
+ * @param aimFlags Option bits for this operation. The effect of each bit is not confirmed yet.
+ * @param optionA Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
  */
 declare function TaskGoToCoordAndAimAtHatedEntitiesNearCoord(ped: Ped, destination: Place, aimPosition: Place, moveBlendRatio: number, radius: number, mode: number, aimFlags: number, optionA?: number): void;
 /**
@@ -16111,8 +16111,8 @@ declare function TaskGoToCoordAndAimAtHatedEntitiesNearCoord(ped: Ped, destinati
  * @param destination World position to reach, in x, y, z order.
  * @param moveBlendRatio How fast on foot: 1.0 walks, 3.0 runs.
  * @param vehicle The car to take. 0: the ped picks one itself, if it finds any.
- * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Observed values include 1065091.
- * @param range Range setting for this task. Special negative values may be task-specific. Observed values include -1.
+ * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Seen in the game: 1065091.
+ * @param range Range setting for this task. Special negative values may be task-specific. Seen in the game: -1.
  */
 declare function TaskGoToCoordAnyMeans(ped: Ped, destination: Place, moveBlendRatio: number, vehicle: Vehicle, drivingStyle?: number, range?: number): void;
 /**
@@ -16123,10 +16123,10 @@ declare function TaskGoToCoordAnyMeans(ped: Ped, destination: Place, moveBlendRa
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
  * @param range Range setting for this task. Special negative values may be task-specific.
- * @param approachDistance Distance setting for the final approach. Its switching condition is unconfirmed.
- * @param routeTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
- * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
- * @param extraTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
+ * @param approachDistance Distance setting for the final approach. Its switching condition is not confirmed yet.
+ * @param routeTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
+ * @param mode Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
+ * @param extraTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
  */
 declare function TaskGoToCoordAnyMeansExtraParams(ped: Ped, destination: Place, moveBlendRatio: number, vehicle: Vehicle, drivingStyle: number, range: number, approachDistance: number, routeTuning: number, mode: number, extraTuning: number): void;
 /**
@@ -16136,9 +16136,9 @@ declare function TaskGoToCoordAnyMeansExtraParams(ped: Ped, destination: Place, 
  * @param aimPosition World position used for aiming.
  * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait.
  * @param stopDistance Distance from the destination at which to stop.
- * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
- * @param aimFlags Option bits for this operation. The effect of each bit is unconfirmed.
- * @param optionA Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @param mode Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
+ * @param aimFlags Option bits for this operation. The effect of each bit is not confirmed yet.
+ * @param optionA Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
  * @param destinationEntity Reference for a relative destination. Zero keeps the destination in world coordinates.
  */
 declare function TaskGoToCoordWhileAimingAtCoord(ped: Ped, destination: Place, aimPosition: Place, moveBlendRatio: number, stopDistance: number, mode: number, aimFlags: number, optionA: number, destinationEntity: Entity): void;
@@ -16159,9 +16159,9 @@ declare function TaskGoToCoordWhileAimingAtEntity(ped: Ped, destination: Place, 
  * Moves the ped towards an entity until it reaches the stopping distance or the time runs out.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetEntity Entity used as the target or reference for the action.
- * @param durationMs Duration of the requested state or action, in milliseconds. Observed values include 20000, -1, 8000, 4000.
- * @param stopDistance Distance from the destination at which to stop. Observed values include 0.5, 3, 0, 4, 0.2, 1.0.
- * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait. Observed values include 0.25, 1.0, 1.5, 1.02.
+ * @param durationMs Duration of the requested state or action, in milliseconds. Seen in the game: 20000, -1, 8000, 4000.
+ * @param stopDistance Distance from the destination at which to stop. Seen in the game: 0.5, 3, 0, 4, 0.2, 1.0.
+ * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait. Seen in the game: 0.25, 1.0, 1.5, 1.02.
  */
 declare function TaskGoToEntity(ped: Ped, targetEntity: Entity, durationMs: number, stopDistance: number, moveBlendRatio: number): void;
 /**
@@ -16171,9 +16171,9 @@ declare function TaskGoToEntity(ped: Ped, targetEntity: Entity, durationMs: numb
  * @param aimPosition World position used for aiming.
  * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait.
  * @param stopDistance Distance from the destination at which to stop.
- * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
- * @param aimFlags Option bits for this operation. The effect of each bit is unconfirmed.
- * @param optionA Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @param mode Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
+ * @param aimFlags Option bits for this operation. The effect of each bit is not confirmed yet.
+ * @param optionA Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
  */
 declare function TaskGoToEntityWhileAimingAtCoord(ped: Ped, targetEntity: Entity, aimPosition: Place, moveBlendRatio: number, stopDistance: number, mode: number, aimFlags: number, optionA?: number): void;
 /**
@@ -16192,7 +16192,7 @@ declare function TaskGoToEntityWhileAimingAtEntity(ped: Ped, target: Entity, aim
  * Moves to a position defined by a distance and angle around an entity.
  * @param ped Current ped handle.
  * @param target Live target entity.
- * @param duration Positive duration or -1 for special handling. Unit unconfirmed.
+ * @param duration Positive duration or -1 for special handling. Unit not confirmed yet.
  * @param targetRadius Requested distance from the target.
  * @param angle Angle in degrees from -180 to 180.
  * @param moveBlendRatio Requested movement blend ratio.
@@ -16208,7 +16208,7 @@ declare function TaskGotoEntityOffset(ped: Ped, target: Entity, duration: number
  * @param offsetX Offset on the first horizontal axis.
  * @param offsetY Offset on the second horizontal axis.
  * @param moveBlendRatio Movement blend ratio. A value of 1 was observed.
- * @param flags Relative movement options. The individual bits are unconfirmed.
+ * @param flags Relative movement options. The individual bits are not confirmed yet.
  */
 declare function TaskGotoEntityOffsetXy(ped: Ped, targetEntity: Entity, durationMs: number, targetRadius: number, offsetX: number, offsetY: number, moveBlendRatio: number | null, flags: number): void;
 /**
@@ -16216,7 +16216,7 @@ declare function TaskGotoEntityOffsetXy(ped: Ped, targetEntity: Entity, duration
  * @param ped Current ped handle.
  * @param target Live target entity.
  * @param shoot Likely allows firing while aiming. Check with a dummy.
- * @param duration Positive duration or -1 for special handling. Unit unconfirmed.
+ * @param duration Positive duration or -1 for special handling. Unit not confirmed yet.
  * @param targetRadius Requested distance from the target.
  * @param offsetX Local X offset.
  * @param offsetY Local Y offset.
@@ -16234,17 +16234,17 @@ declare function TaskGrapple(grappleData: { /** The ped who grabs. */ ped: Entit
  * Assigns the ped to guard a designated defensive area.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param position World position in x, y, z order.
- * @param radius Radius of the relevant area in metres. Observed values include 0.
- * @param guardTuning Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 0, 5.
- * @param durationMs Duration of the requested state or action, in milliseconds. Observed values include -1.
+ * @param radius Radius of the relevant area in metres. Seen in the game: 0.
+ * @param guardTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet. Seen in the game: 0, 5.
+ * @param durationMs Duration of the requested state or action, in milliseconds. Seen in the game: -1.
  */
 declare function TaskGuardAssignedDefensiveArea(ped: Ped, position: Place, radius: number, guardTuning: number, durationMs?: number): void;
 /**
  * Assigns the ped to guard its current position.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param radius Radius of the relevant area in metres. Observed values include 0.
- * @param guardTuning Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 3.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param radius Radius of the relevant area in metres. Seen in the game: 0.
+ * @param guardTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet. Seen in the game: 3.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskGuardCurrentPosition(ped: Ped, radius?: number, guardTuning?: number, optionA?: boolean): void;
 /**
@@ -16262,8 +16262,8 @@ declare function TaskGuardDefensiveArea(ped: Ped, volumeId: number, position: Pl
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param durationMs Duration of the requested state or action, in milliseconds.
  * @param targetPed Other character serving as the target.
- * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
- * @param optionA Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @param mode Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
+ * @param optionA Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
  */
 declare function TaskHandsUp(ped: Ped, durationMs: number, targetPed: Ped, mode: number, optionA?: number): void;
 /**
@@ -16277,12 +16277,12 @@ declare function TaskHeliChase(ped: Ped, targetEntity: Entity, offset: Place): v
  * Requests an intimidation response involving another ped.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetPed Other character serving as the target.
- * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionB Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionC Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionD Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionE Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param mode Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionB Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionC Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionD Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionE Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @returns true when the operation reports success, otherwise false.
  */
 declare function TaskIntimidated2(ped: Ped, targetPed: Ped, mode: number, optionA?: boolean, optionB?: boolean, optionC?: boolean, optionD?: boolean, optionE?: boolean): boolean;
@@ -16290,7 +16290,7 @@ declare function TaskIntimidated2(ped: Ped, targetPed: Ped, mode: number, option
  * Directs the ped to investigate the specified target.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param position World position in x, y, z order.
- * @param investigationFlags Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 72.
+ * @param investigationFlags Option bits for this operation. The effect of each bit is not confirmed yet. Seen in the game: 72.
  */
 declare function TaskInvestigate(ped: Ped, position: Place, investigationFlags: number): void;
 /**
@@ -16328,14 +16328,14 @@ declare function TaskKnockedOutSetDuration(ped: Ped, durationMs: number): void;
 /**
  * Adjusts a tuning value on the knocked-out task.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param tuning Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 0.
+ * @param tuning Numeric tuning value for this action. Its unit and limits are not confirmed yet. Seen in the game: 0.
  */
 declare function TaskKnockedOutSetTuning(ped: Ped, tuning: number): void;
 /**
  * Tells the ped to leave its current vehicle.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param delayMs Delay associated with the exit request, in milliseconds. Observed values include 0.
- * @param exitFlags Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 0, 80, 1, 528, 8257, 33024, 67108929.
+ * @param delayMs Delay associated with the exit request, in milliseconds. Seen in the game: 0.
+ * @param exitFlags Option bits for this operation. The effect of each bit is not confirmed yet. Seen in the game: 0, 80, 1, 528, 8257, 33024, 67108929.
  */
 declare function TaskLeaveAnyVehicle(ped: Ped, delayMs: number, exitFlags: number): void;
 /**
@@ -16368,8 +16368,8 @@ declare function TaskPerformSequence(ped: Ped, sequenceId: number): void;
  * Requests playback of a selected portion of a recorded sequence.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param sequenceId ID of a sequence recorded by the script. Use its returned ID.
- * @param startFraction First fractional playback setting. The exact mapping to sequence time is unconfirmed. Observed values include 0.1, 0.2, 0.7, 0.8.
- * @param endFraction Second fractional playback setting. The exact mapping to sequence time is unconfirmed. Observed values include 0.11, 0.21, 0.71, 0.81.
+ * @param startFraction First fractional playback setting. The exact mapping to sequence time is not confirmed yet. Seen in the game: 0.1, 0.2, 0.7, 0.8.
+ * @param endFraction Second fractional playback setting. The exact mapping to sequence time is not confirmed yet. Seen in the game: 0.11, 0.21, 0.71, 0.81.
  */
 declare function TaskPerformSequence2(ped: Ped, sequenceId: number, startFraction: number, endFraction: number): void;
 /**
@@ -16390,9 +16390,9 @@ declare function TaskPersistentCharacter(ped: Ped): void;
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param coverPosition World position at which cover is sought.
  * @param timeoutMs Time allowed to complete the action, in milliseconds.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @param coverId The identifier of a cover point
- * @param coverOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param coverOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskPutPedDirectlyIntoCover(ped: Ped, coverPosition: Place, timeoutMs: number, optionA: boolean, coverId: number, coverOption?: boolean): void;
 /**
@@ -16403,15 +16403,15 @@ declare function TaskPutPedDirectlyIntoCover(ped: Ped, coverPosition: Place, tim
  * @param sourcePosition The position they take cover from, without a ped or a vehicle.
  * @param coverPosition World position at which cover is sought.
  * @param timeoutMs Time allowed to complete the action, in milliseconds.
- * @param modeSwitch Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param modeSwitch Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @param coverId The identifier of a cover point
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskPutPedDirectlyIntoCoverFromCoords(ped: Ped, sourcePed: Ped, sourceVehicle: Vehicle, sourcePosition: Place, coverPosition: Place, timeoutMs: number, modeSwitch: boolean, coverId: number, optionA?: boolean): void;
 /**
  * Tells the ped to rappel from a helicopter.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param tuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
+ * @param tuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
  */
 declare function TaskRappelFromHeli(ped: Ped, tuning: number): void;
 /**
@@ -16420,9 +16420,9 @@ declare function TaskRappelFromHeli(ped: Ped, tuning: number): void;
  * @param targetEntity Entity used as the target or reference for the action.
  * @param position World position in x, y, z order.
  * @param reactionId Numeric identifier of the reaction to request.
- * @param radius Radius of the relevant area in metres. Observed values include 5.
- * @param reactionTuning Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 0.
- * @param reactionFlags Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 4.
+ * @param radius Radius of the relevant area in metres. Seen in the game: 5.
+ * @param reactionTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet. Seen in the game: 0.
+ * @param reactionFlags Option bits for this operation. The effect of each bit is not confirmed yet. Seen in the game: 4.
  */
 declare function TaskReact(ped: Ped, targetEntity: Entity, position: Place, reactionId: number, radius: number, reactionTuning: number, reactionFlags: number): void;
 /**
@@ -16436,7 +16436,7 @@ declare function TaskReloadWeapon(ped: Ped): void;
  * @param targetEntity Entity used as the target or reference for the action.
  * @param distance Distance requested by the operation, in metres.
  * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait.
- * @param searchTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
+ * @param searchTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
  */
 declare function TaskSeekClearLosToEntity(ped: Ped, targetEntity: Entity, distance: number, moveBlendRatio: number, searchTuning: number): void;
 /**
@@ -16468,7 +16468,7 @@ declare function TaskShootWithWeapon(ped: Ped, shootingData: { /** 1 shoots, 0 o
  * Tells the ped to move to the next seat inside the vehicle.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param seatOption Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @param seatOption Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
  */
 declare function TaskShuffleToNextVehicleSeat(ped: Ped, vehicle: Vehicle, seatOption?: number): void;
 /**
@@ -16479,21 +16479,21 @@ declare function TaskSkyDive(ped: Ped): void;
 /**
  * Keeps the ped standing still for the requested time.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param durationMs Positive duration in milliseconds, or -1 to stand indefinitely. Observed values include -1, 10, 1000, 2000, 5000, 5500.
+ * @param durationMs Positive duration in milliseconds, or -1 to stand indefinitely. Seen in the game: -1, 10, 1000, 2000, 5000, 5500.
  */
 declare function TaskStandStill(ped: Ped, durationMs: number): void;
 /**
  * Starts a scenario at a specified position and heading.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param scenarioHash 32-bit identifier of a scenario type. Observed values include 0xAD5C9085, 878747052, 0xC439A401, 0xA98783F1, 1143020318.
+ * @param scenarioHash 32-bit identifier of a scenario type. Seen in the game: 0xAD5C9085, 878747052, 0xC439A401, 0xA98783F1, 1143020318.
  * @param position World position in x, y, z order.
  * @param heading Target heading in the game's angular convention, in degrees.
- * @param durationMs Duration of the requested state or action, in milliseconds. Observed values include 0, 30.
+ * @param durationMs Duration of the requested state or action, in milliseconds. Seen in the game: 0, 30.
  * @param playIntro Requests the entry animation. Accepts true or false.
  * @param warp Requests immediate placement. Accepts true or false.
- * @param optionA Selector for this operation. The mapping from codes to behaviours is unconfirmed.
- * @param blend Blend setting for the transition. The scale depends on the task. Observed values include 0, 0.5.
- * @param optionB Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param optionA Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
+ * @param blend Blend setting for the transition. The scale depends on the task. Seen in the game: 0, 0.5.
+ * @param optionB Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskStartScenarioAtPosition(ped: Ped, scenarioHash: Hash, position: Place, heading: number, durationMs: number, playIntro: boolean, warp: boolean, optionA: number, blend: number, optionB?: boolean): void;
 /**
@@ -16502,23 +16502,23 @@ declare function TaskStartScenarioAtPosition(ped: Ped, scenarioHash: Hash, posit
  * @param scenarioHash 32-bit identifier of a scenario type.
  * @param durationMs Duration of the requested state or action, in milliseconds.
  * @param playIntro Requests the entry animation. Accepts true or false.
- * @param scenarioFlags Option bits for this operation. The effect of each bit is unconfirmed.
- * @param blend Blend setting for the transition. The scale depends on the task. Observed values include -1, 1.0.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param scenarioFlags Option bits for this operation. The effect of each bit is not confirmed yet.
+ * @param blend Blend setting for the transition. The scale depends on the task. Seen in the game: -1, 1.0.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskStartScenarioInPlaceHash(ped: Ped, scenarioHash: Hash, durationMs: number, playIntro: boolean, scenarioFlags: number, blend: number, optionA?: boolean): void;
 /**
  * Tells the ped to switch fishing bait.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param baitSlot Bait slot selector. Slots 0 and 1 follow distinct update paths.
- * @param baitId64 Opaque 64-bit bait value preserved by the task. Its source and full format remain unconfirmed.
+ * @param baitId64 Opaque 64-bit bait value preserved by the task. Its source and full format are not confirmed yet.
  */
 declare function TaskSwapFishingBait(ped: Ped, baitSlot: number, baitId64: number | string): void;
 /**
  * Turns the ped to face a world position.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param position World position in x, y, z order.
- * @param durationMs Duration of the requested state or action, in milliseconds. Observed values include 0, 3000.
+ * @param durationMs Duration of the requested state or action, in milliseconds. Seen in the game: 0, 3000.
  */
 declare function TaskTurnPedToFaceCoord(ped: Ped, position: Place, durationMs: number): void;
 /**
@@ -16526,7 +16526,7 @@ declare function TaskTurnPedToFaceCoord(ped: Ped, position: Place, durationMs: n
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetEntity Entity used as the target or reference for the action.
  * @param durationMs Duration of the requested state or action, in milliseconds.
- * @param turnTuning Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include -1.
+ * @param turnTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet. Seen in the game: -1.
  */
 declare function TaskTurnPedToFaceEntity(ped: Ped, targetEntity: Entity, durationMs: number, turnTuning: number): void;
 /**
@@ -16543,9 +16543,9 @@ declare function TaskTurnToFaceClosestPed(ped: Ped, searchRadius: number, curren
  * @param position World position in x, y, z order.
  * @param radius Radius of the relevant area in metres.
  * @param durationMs Duration of the requested state or action, in milliseconds.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionB Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionC Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionB Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionC Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskUseNearestScenarioChainToCoord(ped: Ped, position: Place, radius: number, durationMs: number, optionA?: boolean, optionB?: boolean, optionC?: boolean): void;
 /**
@@ -16554,10 +16554,10 @@ declare function TaskUseNearestScenarioChainToCoord(ped: Ped, position: Place, r
  * @param position World position in x, y, z order.
  * @param radius Radius of the relevant area in metres.
  * @param durationMs Duration of the requested state or action, in milliseconds.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionB Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionC Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionD Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionB Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionC Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionD Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskUseNearestScenarioToCoord(ped: Ped, position: Place, radius: number, durationMs: number, optionA?: boolean, optionB?: boolean, optionC?: boolean, optionD?: boolean): void;
 /**
@@ -16566,25 +16566,25 @@ declare function TaskUseNearestScenarioToCoord(ped: Ped, position: Place, radius
  * @param position World position in x, y, z order.
  * @param radius Radius of the relevant area in metres.
  * @param durationMs Duration of the requested state or action, in milliseconds.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionB Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionC Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionD Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionB Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionC Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionD Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskUseNearestScenarioToCoordWarp(ped: Ped, position: Place, radius: number, durationMs: number, optionA?: boolean, optionB?: boolean, optionC?: boolean, optionD?: boolean): void;
 /**
  * Directs the ped to use a particular scenario point.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param scenarioPoint Scenario point handle from a scenario search. Only the first 64-bit word is read.
- * @param scenarioMode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
- * @param durationMs Duration of the requested state or action, in milliseconds. Observed values include 0.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionB Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionC Selector for this operation. The mapping from codes to behaviours is unconfirmed. Observed values include 0.
- * @param optionD Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param blend Blend setting for the transition. The scale depends on the task. Observed values include 0, -1.
- * @param optionE Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionF Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param scenarioMode Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
+ * @param durationMs Duration of the requested state or action, in milliseconds. Seen in the game: 0.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionB Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionC Selector for this operation. The mapping from codes to behaviours is not confirmed yet. Seen in the game: 0.
+ * @param optionD Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param blend Blend setting for the transition. The scale depends on the task. Seen in the game: 0, -1.
+ * @param optionE Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionF Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskUseScenarioPoint(ped: Ped, scenarioPoint: Entity, scenarioMode: number, durationMs: number, optionA: boolean, optionB: boolean, optionC: number, optionD: boolean, blend: number, optionE?: boolean, optionF?: boolean): void;
 /**
@@ -16609,7 +16609,7 @@ declare function TaskVehicleAimAtPed(ped: Ped, targetPed: Ped): void;
  * Tells a driver to pursue an entity.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetEntity Entity used as the target or reference for the action.
- * @param chaseFlags Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 2600, 6929, 334715.
+ * @param chaseFlags Option bits for this operation. The effect of each bit is not confirmed yet. Seen in the game: 2600, 6929, 334715.
  */
 declare function TaskVehicleChase(ped: Ped, targetEntity: Entity, chaseFlags: number): void;
 /**
@@ -16617,10 +16617,10 @@ declare function TaskVehicleChase(ped: Ped, targetEntity: Entity, chaseFlags: nu
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param destination World position to reach, in x, y, z order.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
- * @param stopDistance Distance from the destination at which to stop. Observed values include 0.1.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
+ * @param stopDistance Distance from the destination at which to stop. Seen in the game: 0.1.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskVehicleDriveStraightToPoint(ped: Ped, vehicle: Vehicle, destination: Place, speed: number, stopDistance: number, drivingStyle: number, optionA?: boolean): void;
 /**
@@ -16628,22 +16628,22 @@ declare function TaskVehicleDriveStraightToPoint(ped: Ped, vehicle: Vehicle, des
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param destination World position to reach, in x, y, z order.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
- * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
+ * @param mode Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
  * @param stopDistance Distance from the destination at which to stop.
- * @param approachDistance Distance setting for the final approach. Its switching condition is unconfirmed.
+ * @param approachDistance Distance setting for the final approach. Its switching condition is not confirmed yet.
  */
 declare function TaskVehicleDriveToCoord(ped: Ped, vehicle: Vehicle, destination: Place, speed: number, mode: number, drivingStyle: number, stopDistance: number, approachDistance: number): void;
 /**
  * Directs the driver towards coordinates using an alternative driving task.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param destination World position to reach, in x, y, z order.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
- * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @param mode Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
  * @param stopDistance Distance from the destination at which to stop.
- * @param approachDistance Distance setting for the final approach. Its switching condition is unconfirmed. Observed values include 10.
+ * @param approachDistance Distance setting for the final approach. Its switching condition is not confirmed yet. Seen in the game: 10.
  */
 declare function TaskVehicleDriveToCoord2(vehicle: Vehicle, destination: Place, speed: number, drivingStyle: number, mode: number, stopDistance: number, approachDistance: number): void;
 /**
@@ -16651,7 +16651,7 @@ declare function TaskVehicleDriveToCoord2(vehicle: Vehicle, destination: Place, 
  * @param driver Driver assigned to the task.
  * @param vehicle Current vehicle handle.
  * @param destination Destination in world coordinates in x, y, z order.
- * @param speed Requested travel speed, unit unconfirmed.
+ * @param speed Requested travel speed, unit not confirmed yet.
  * @param drivingFlags Combined driving options for the trip.
  * @param distance Distance passed to the task, likely the stopping tolerance.
  */
@@ -16661,24 +16661,24 @@ declare function TaskVehicleDriveToCoordLongrange(driver: Ped, vehicle: Vehicle,
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param destination World position to reach, in x, y, z order.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command. Observed values include 35, 40, 100.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command. Seen in the game: 35, 40, 100.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
- * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @param mode Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
  * @param stopDistance Distance from the destination at which to stop.
- * @param approachDistance Distance setting for the final approach. Its switching condition is unconfirmed. Observed values include 5, 1.0.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionB Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param approachDistance Distance setting for the final approach. Its switching condition is not confirmed yet. Seen in the game: 5, 1.0.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionB Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskVehicleDriveToDestination(ped: Ped, vehicle: Vehicle, destination: Place, speed: number, drivingStyle: number, mode: number, stopDistance: number, approachDistance: number, optionA?: boolean, optionB?: boolean): void;
 /**
  * Sets a driving destination using the shorter destination-task form.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param destination World position to reach, in x, y, z order.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
- * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @param mode Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
  * @param stopDistance Distance from the destination at which to stop.
- * @param approachDistance Distance setting for the final approach. Its switching condition is unconfirmed. Observed values include 1.0.
+ * @param approachDistance Distance setting for the final approach. Its switching condition is not confirmed yet. Seen in the game: 1.0.
  */
 declare function TaskVehicleDriveToDestination2(vehicle: Vehicle, destination: Place, speed: number, drivingStyle: number, mode: number, stopDistance: number, approachDistance?: number): void;
 /**
@@ -16696,11 +16696,11 @@ declare function TaskVehicleDriveToPoint2(vehicle: Vehicle, destination: Place, 
  * @param vehicle Current vehicle handle.
  * @param target Target of the operation supplied as an entity handle.
  * @param position Position used by the operation in x, y, z order.
- * @param speed Single-precision value. Units and limits are unresolved.
- * @param drivingFlags 32-bit integer. The valid domain is unresolved.
- * @param mode Selects the execution mode. The complete enumeration is unresolved.
- * @param optionA Switch accepting false or true. Its individual effect is unresolved.
- * @param optionB Switch accepting false or true. Its individual effect is unresolved.
+ * @param speed Single-precision value. Units and limits are not known yet.
+ * @param drivingFlags 32-bit integer. Which values are valid is not known yet.
+ * @param mode Selects the execution mode. The complete list is not known yet.
+ * @param optionA Switch accepting false or true. What it does on its own is not known yet.
+ * @param optionB Switch accepting false or true. What it does on its own is not known yet.
  * @param direction Three components in x, y, z order.
  */
 declare function TaskVehicleDriveToTargetWithDirection(driver: Ped, vehicle: Vehicle, target: Entity, position: Place, speed: number, drivingFlags: number, mode: number, optionA: boolean, optionB: boolean, direction: Place): void;
@@ -16708,9 +16708,9 @@ declare function TaskVehicleDriveToTargetWithDirection(driver: Ped, vehicle: Veh
  * Assigns the driver a free-roaming driving task.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command. Common observed values include 16, 50, 90, 60, 100, 3.5, 10, 35.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command. Common observed values include 16, 50, 90, 60, 100, 3.5, 10, 35.
  * @param drivingStyle How to drive: add the numbers of numbers.md together, for example 1 (stops for cars) + 128 (stops at the lights).
- * @param driveOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param driveOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskVehicleDriveWander(ped: Ped, vehicle: Vehicle, speed: number, drivingStyle: number, driveOption?: boolean): void;
 /**
@@ -16718,10 +16718,10 @@ declare function TaskVehicleDriveWander(ped: Ped, vehicle: Vehicle, speed: numbe
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param targetVehicle Other vehicle serving as the target.
- * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed. Observed values include 3.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+ * @param mode Selector for this operation. The mapping from codes to behaviours is not confirmed yet. Seen in the game: 3.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
- * @param followDistance Requested separation from the target. Observed values include -1.
+ * @param followDistance Requested separation from the target. Seen in the game: -1.
  */
 declare function TaskVehicleEscort(ped: Ped, vehicle: Vehicle, targetVehicle: Vehicle, mode: number, speed: number, drivingStyle: number, followDistance: number): void;
 /**
@@ -16729,10 +16729,10 @@ declare function TaskVehicleEscort(ped: Ped, vehicle: Vehicle, targetVehicle: Ve
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param targetEntity Entity used as the target or reference for the action.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
  * @param followDistance Requested separation from the target.
- * @param followOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param followOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskVehicleFollow(ped: Ped, vehicle: Vehicle, targetEntity: Entity, speed: number, drivingStyle: number, followDistance: number, followOption?: boolean): void;
 /**
@@ -16740,7 +16740,7 @@ declare function TaskVehicleFollow(ped: Ped, vehicle: Vehicle, targetEntity: Ent
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param destination World position to reach, in x, y, z order.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
  * @param stopDistance Distance from the destination at which to stop.
  */
@@ -16751,11 +16751,11 @@ declare function TaskVehicleGotoNavmesh(ped: Ped, vehicle: Vehicle, destination:
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param targetEntity The entity aimed at.
  * @param missionType Numeric selector for the vehicle mission.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
  * @param radius Radius of the relevant area in metres.
- * @param approachDistance Distance setting for the final approach. Its switching condition is unconfirmed.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param approachDistance Distance setting for the final approach. Its switching condition is not confirmed yet.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskVehicleMission(ped: Ped, vehicle: Vehicle, targetEntity: Entity, missionType: number, speed: number, drivingStyle: number, radius: number, approachDistance: number, optionA?: boolean): void;
 /**
@@ -16763,12 +16763,12 @@ declare function TaskVehicleMission(ped: Ped, vehicle: Vehicle, targetEntity: En
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param destination World position to reach, in x, y, z order.
- * @param missionType Numeric selector for the vehicle mission. Observed values include 4, 33.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+ * @param missionType Numeric selector for the vehicle mission. Seen in the game: 4, 33.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
- * @param radius Radius of the relevant area in metres. Observed values include 5.
- * @param approachDistance Distance setting for the final approach. Its switching condition is unconfirmed. Observed values include 15, 20.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param radius Radius of the relevant area in metres. Seen in the game: 5.
+ * @param approachDistance Distance setting for the final approach. Its switching condition is not confirmed yet. Seen in the game: 15, 20.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskVehicleMissionCoorsTarget(ped: Ped, vehicle: Vehicle, destination: Place, missionType: number, speed: number, drivingStyle: number, radius: number, approachDistance: number, optionA?: boolean): void;
 /**
@@ -16777,20 +16777,20 @@ declare function TaskVehicleMissionCoorsTarget(ped: Ped, vehicle: Vehicle, desti
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param targetPed Other character serving as the target.
  * @param missionType Numeric selector for the vehicle mission.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
  * @param radius Radius of the relevant area in metres.
- * @param approachDistance Distance setting for the final approach. Its switching condition is unconfirmed.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param approachDistance Distance setting for the final approach. Its switching condition is not confirmed yet.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskVehicleMissionPedTarget(ped: Ped, vehicle: Vehicle, targetPed: Ped, missionType: number, speed: number, drivingStyle: number, radius: number, approachDistance: number, optionA?: boolean): void;
 /**
- * Requests parking at the given position. Heading is in degrees. The second angle is in degrees. Its exact purpose is unconfirmed.
+ * Requests parking at the given position. Heading is in degrees. The second angle is in degrees. Its exact purpose is not confirmed yet.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param position World position in x, y, z order.
  * @param heading Target heading in the game's angular convention, in degrees.
- * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @param mode Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
  * @param angleDegrees An angle, in degrees
  * @param keepEngineOn Requests keeping the engine running. Accepts true or false.
  */
@@ -16799,22 +16799,22 @@ declare function TaskVehiclePark(ped: Ped, vehicle: Vehicle, position: Place, he
  * Tells a vehicle occupant to shoot towards a position.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param aimPosition World position used for aiming.
- * @param firingTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
+ * @param firingTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
  */
 declare function TaskVehicleShootAtCoord(ped: Ped, aimPosition: Place, firingTuning: number): void;
 /**
  * Tells a vehicle occupant to shoot at a ped.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetPed Other character serving as the target.
- * @param firingTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
+ * @param firingTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
  */
 declare function TaskVehicleShootAtPed(ped: Ped, targetPed: Ped, firingTuning: number): void;
 /**
  * Makes the driver perform a temporary driving action.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param actionId Numeric code selecting a driving manoeuvre. Observed values include 3, 33, 22, 34, 38.
- * @param durationMs Duration of the requested state or action, in milliseconds. Observed values include 1000, 4000, 2000, 3000, 1200, 5500, 9500.
+ * @param actionId Numeric code selecting a driving manoeuvre. Seen in the game: 3, 33, 22, 34, 38.
+ * @param durationMs Duration of the requested state or action, in milliseconds. Seen in the game: 1000, 4000, 2000, 3000, 1200, 5500, 9500.
  */
 declare function TaskVehicleTempAction(ped: Ped, vehicle: Vehicle, actionId: number, durationMs: number): void;
 /**
@@ -16823,8 +16823,8 @@ declare function TaskVehicleTempAction(ped: Ped, vehicle: Vehicle, actionId: num
  * @param taskVehicle Valid vehicle to receive the task.
  * @param tempAction Temporary maneuver code supported by this vehicle.
  * @param tempDuration Strictly positive duration or -1 for special handling.
- * @param taskOptionA First command option. Effect unconfirmed.
- * @param taskOptionB Second command option. Effect unconfirmed.
+ * @param taskOptionA First command option. Effect not confirmed yet.
+ * @param taskOptionB Second command option. Effect not confirmed yet.
  */
 declare function TaskVehicleTempActionWithOptions(ped: Ped, taskVehicle: Vehicle, tempAction: number, tempDuration: number, taskOptionA?: boolean, taskOptionB?: boolean): void;
 /**
@@ -16851,18 +16851,18 @@ declare function TaskWanderAndConverseWithPed(ped: Ped, targetPed: Ped): void;
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param position World position in x, y, z order.
  * @param radius Radius of the relevant area in metres.
- * @param wanderTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
- * @param pauseTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
- * @param wanderOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param wanderTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
+ * @param pauseTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
+ * @param wanderOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskWanderInArea(ped: Ped, position: Place, radius: number, wanderTuning: number, pauseTuning: number, wanderOption?: boolean): void;
 /**
  * Lets the ped wander within a specified volume.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param volumeId Identifier of the volume to wander inside.
- * @param wanderTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
- * @param pauseTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param wanderTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
+ * @param pauseTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TaskWanderInVolume(ped: Ped, volumeId: number, wanderTuning: number, pauseTuning: number, optionA?: boolean): void;
 /**
@@ -16870,21 +16870,21 @@ declare function TaskWanderInVolume(ped: Ped, volumeId: number, wanderTuning: nu
  * @param ped Current ped handle.
  * @param shapeId Shape ID accepted by the closest point query.
  * @param wanderTuning First wander setting, unit unknown.
- * @param pauseTuning Second wander setting, effect on pauses unconfirmed.
+ * @param pauseTuning Second wander setting, effect on pauses not confirmed yet.
  * @param useScenarioWrapper True to include the shared scenario handling.
  */
 declare function TaskWanderInVolumeShape(ped: Ped, shapeId: number, wanderTuning: number, pauseTuning: number, useScenarioWrapper: boolean): void;
 /**
  * Lets the ped wander using its standard wander task.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param wanderTuning Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 40000.
- * @param wanderFlags Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 0, 1.
+ * @param wanderTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet. Seen in the game: 40000.
+ * @param wanderFlags Option bits for this operation. The effect of each bit is not confirmed yet. Seen in the game: 0, 1.
  */
 declare function TaskWanderStandard(ped: Ped, wanderTuning: number, wanderFlags: number): void;
 /**
  * Lets the ped wander while swimming.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param swimTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
+ * @param swimTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
  */
 declare function TaskWanderSwim(ped: Ped, swimTuning: number): void;
 /**
@@ -16903,7 +16903,7 @@ declare function TerminateThread(threadId: number): void;
  * Probes vertically for water and writes the elevation. The unsigned result is a probe code.
  * @param position World-space location as x, y and z in metres.
  * @param waterFlags Bit mask controlling the water probe. Accepted combinations extend beyond the examples.
- * @returns status (uint32) - 0 on failure. Codes 1 and 2 both supply a height. The distinction between those two hit classes is unconfirmed. ; height (number) - Water surface elevation.
+ * @returns status (uint32) - 0 on failure. Codes 1 and 2 both supply a height. The distinction between those two hit classes is not confirmed yet. ; height (number) - Water surface elevation.
  */
 declare function TestVerticalProbeAgainstAllWater(position: Place, waterFlags: number): [number, number];
 /**
@@ -16953,7 +16953,7 @@ declare function TriggerMusicEventWithHash(eventHash: Hash): boolean;
  */
 declare function TriggerSonarBlip(): void;
 /**
- * Requests a sonar marker for an entity. A visible effect remains unconfirmed.
+ * Requests a sonar marker for an entity. A visible effect is not confirmed yet.
  * @param entity Live world entity whose state is queried or changed.
  */
 declare function TriggerSonarBlipOnEntity(entity: Entity): void;
@@ -16961,8 +16961,8 @@ declare function TriggerSonarBlipOnEntity(entity: Entity): void;
  * Requests a train whistle signal.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param whistleId Selector for the train whistle sound or pattern.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionB Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionB Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function TriggerTrainWhistle(vehicle: Vehicle, whistleId: number, optionA?: boolean, optionB?: boolean): void;
 /**
@@ -16977,14 +16977,14 @@ declare function TryClaimPerscharOwnership(character: Entity, contextId: number,
  * Looks up spatial data by bone key. The exact meaning of the bounds remains uncertain.
  * @param entity World entity to resolve.
  * @param boneKey Key used for the bone transform.
- * @returns found (boolean) - True when the game found it. ; first (bytes[16]) - The first bound. ; second (bytes[16]) - The second one. ; flag (boolean) - A flag whose meaning is unconfirmed.
+ * @returns found (boolean) - True when the game found it. ; first (bytes[16]) - The first bound. ; second (bytes[16]) - The second one. ; flag (boolean) - A flag whose meaning is not confirmed yet.
  */
 declare function TryGetEntityBoneBounds(entity: Entity, boneKey: number): [boolean, string, string, boolean];
 /**
  * Reads where a bone of the entity is, and how it is turned.
  * @param entity Handle of the target entity.
  * @param boneKey 32-bit key for the spatial entry to look up.
- * @param mode Processing mode. The full mapping is unconfirmed.
+ * @param mode Processing mode. The full mapping is not confirmed yet.
  * @returns found (boolean) - True when the game found it. ; position (vector3) - Where the bone is. ; rotation (vector3) - Its rotation.
  */
 declare function TryGetEntityBoneTransform(entity: Entity, boneKey: number, mode: boolean): [boolean, Vector3, Vector3];
@@ -16996,13 +16996,13 @@ declare function TryGetEntityBoneTransform(entity: Entity, boneKey: number, mode
 declare function TryGetGroupDisplayCode(entryId: number): [boolean, number];
 /**
  * Looks up a group record and its entries.
- * @param key Lookup key for the selected registry. Its accepted keys are unresolved.
+ * @param key Lookup key for the selected registry. Its accepted keys are not known yet.
  * @returns found (boolean) - True when the game found it. ; entries (bytes[16]) - The entries.
  */
 declare function TryGetGroupDisplayEntries(key: number): [boolean, string];
 /**
  * Looks up a record variant in the group registry. Zero selects the base record.
- * @param key Lookup key for the selected registry. Its accepted keys are unresolved.
+ * @param key Lookup key for the selected registry. Its accepted keys are not known yet.
  * @param variant One-byte variant code or zero for the base record.
  * @returns found (boolean) - True when the game found it. ; data (bytes[24]) - The variant.
  */
@@ -17016,7 +17016,7 @@ declare function TryGetGroupDisplayVariantData(key: number, variant: number): [b
 declare function TryGetGroupParameterInt(groupKey: number, entryKey: number): [boolean, number];
 /**
  * Looks up a managed value by key.
- * @param recordKey Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
+ * @param recordKey Key used to look up the record. Signed 32-bit input. Which values are valid is not known yet.
  * @returns value (int64) - The value. ; found (boolean) - True when the game found it.
  */
 declare function TryGetManagedValueByKey(recordKey: number): [number | string, boolean];
@@ -17024,7 +17024,7 @@ declare function TryGetManagedValueByKey(recordKey: number): [number | string, b
  * Reads a boolean field from a record.
  * @param recordKey Key of the record to read.
  * @param fieldKey Key of the requested field.
- * @param selector Lookup selector, range unconfirmed.
+ * @param selector Lookup selector, range not confirmed yet.
  * @returns found (boolean) - True if the field could be read as the requested type. ; output (boolean) - Boolean field value.
  */
 declare function TryGetRecordBool(recordKey: number, fieldKey: number, selector: number): [boolean, boolean];
@@ -17032,7 +17032,7 @@ declare function TryGetRecordBool(recordKey: number, fieldKey: number, selector:
  * Reads a whole number in a record.
  * @param recordId Key of the record to read.
  * @param fieldKey Key of the requested field.
- * @param selector Lookup selector, range unconfirmed.
+ * @param selector Lookup selector, range not confirmed yet.
  * @returns found (boolean) - True when the game found it. ; value (integer) - The number; a decimal one loses its decimals.
  */
 declare function TryGetRecordInt(recordId: number, fieldKey: number, selector: number): [boolean, number];
@@ -17040,13 +17040,13 @@ declare function TryGetRecordInt(recordId: number, fieldKey: number, selector: n
  * Reads three float components from a record field.
  * @param recordKey Key of the record to read.
  * @param fieldKey Key of the requested field.
- * @param selector Lookup selector, range unconfirmed.
+ * @param selector Lookup selector, range not confirmed yet.
  * @returns found (boolean) - True if the field could be read as the requested type. ; output (bytes[16]) - Three consecutive floats.
  */
 declare function TryGetRecordTriple(recordKey: number, fieldKey: number, selector: number): [boolean, string];
 /**
  * Looks up an eight-byte value by key in the current registry.
- * @param recordKey Key used to look up the record. Unsigned integer input. Its valid application range is unresolved.
+ * @param recordKey Key used to look up the record. Unsigned integer input. Which values are valid is not known yet.
  * @returns found (boolean) - True when the game found it. ; value (int64) - The value.
  */
 declare function TryGetScriptRegistryValue(recordKey: number): [boolean, number | string];
@@ -17245,7 +17245,7 @@ declare function UiPromptSetHoldIndefinitelyMode(prompt: number): void;
 /**
  * Configures a prompt to complete after a timed hold.
  * @param prompt Registered prompt ID.
- * @param holdTime Positive hold value, unit unconfirmed.
+ * @param holdTime Positive hold value, unit not confirmed yet.
  */
 declare function UiPromptSetHoldMode(prompt: number, holdTime: number): void;
 /**
@@ -17272,14 +17272,14 @@ declare function UiPromptSetMashIndefinitelyMode(prompt: number): void;
  * @param prompt Prompt handle returned by UiPromptRegisterBegin.
  * @param increasePerPress Manual progress setting stored as the per-press gain coefficient.
  * @param decaySpeed Manual progress decay coefficient. Its sign is inverted internally.
- * @param growthSpeed Progress growth speed while pressed in manual mode. The time base is unconfirmed.
- * @param initialProgress Initial progress setting copied to the current and initial progress fields. Its range is unconfirmed.
+ * @param growthSpeed Progress growth speed while pressed in manual mode. The time base is not confirmed yet.
+ * @param initialProgress Initial progress setting copied to the current and initial progress fields. Its range is not confirmed yet.
  */
 declare function UiPromptSetMashManualMode(prompt: number, increasePerPress: number, decaySpeed: number, growthSpeed: number, initialProgress: number): void;
 /**
  * Sets how quickly progress decays in manual repeated-press mode.
  * @param prompt Prompt handle returned by UiPromptRegisterBegin.
- * @param decaySpeed Rate of progress loss. The time base is unconfirmed.
+ * @param decaySpeed Rate of progress loss. The time base is not confirmed yet.
  */
 declare function UiPromptSetMashManualModeDecaySpeed(prompt: number, decaySpeed: number): void;
 /**
@@ -17291,7 +17291,7 @@ declare function UiPromptSetMashManualModeIncreasePerPress(prompt: number, incre
 /**
  * Sets the speed of progress growth while the input is pressed in manual mode.
  * @param prompt Prompt handle returned by UiPromptRegisterBegin.
- * @param growthSpeed Rate of progress growth during a press. The time base is unconfirmed.
+ * @param growthSpeed Rate of progress growth during a press. The time base is not confirmed yet.
  */
 declare function UiPromptSetMashManualModePressedGrowthSpeed(prompt: number, growthSpeed: number): void;
 /**
@@ -17328,8 +17328,8 @@ declare function UiPromptSetRegisterHorizontalOrientation(): number;
 /**
  * Configures a prompt for rotational input.
  * @param prompt Prompt handle returned by UiPromptRegisterBegin.
- * @param rotationAmount Rotational progress setting. Its angular unit is unconfirmed.
- * @param rotationMode Rotation mode or direction selector. Both its symbolic values and direction convention are unconfirmed.
+ * @param rotationAmount Rotational progress setting. Its angular unit is not confirmed yet.
+ * @param rotationMode Rotation mode or direction selector. Both its symbolic values and direction convention are not confirmed yet.
  */
 declare function UiPromptSetRotateMode(prompt: number, rotationAmount: number, rotationMode: number): void;
 /**
@@ -17353,7 +17353,7 @@ declare function UiPromptSetText(prompt: number, labelHash: Hash): void;
 /**
  * Selects the transport context used by an interaction prompt.
  * @param prompt Prompt handle returned by UiPromptRegisterBegin.
- * @param transportMode Transport context index from 0 through 2. The physical transport categories are unconfirmed.
+ * @param transportMode Transport context index from 0 through 2. The physical transport categories are not confirmed yet.
  */
 declare function UiPromptSetTransportMode(prompt: number, transportMode: number): void;
 /**
@@ -17413,21 +17413,21 @@ declare function UnloadCameraDataDict(dictHash: Hash): void;
 declare function UnlockIsLootable(unlockHash: Hash, reserved?: number): boolean;
 /**
  * Reads the new-entry flag for an unlock.
- * @param unlockHash Key identifying the unlock whose state is read. Observed literals include 0xFA6B2080.
+ * @param unlockHash Key identifying the unlock whose state is read. Seen in the game: 0xFA6B2080.
  * @param reserved Compatibility argument. Pass 0, the value used for this lookup.
  * @returns True if the unlock exists and is marked new.
  */
 declare function UnlockIsNew(unlockHash: Hash, reserved?: number): boolean;
 /**
  * Reads the unlocked state of a named unlock.
- * @param unlockHash Key identifying the unlock whose state is read. Observed literals include 0x35FBEA7B, 0x4746FC61, 0x01BAD7D5, 0xB8B5876A, 0x53FFAFBE.
+ * @param unlockHash Key identifying the unlock whose state is read. Seen in the game: 0x35FBEA7B, 0x4746FC61, 0x01BAD7D5, 0xB8B5876A, 0x53FFAFBE.
  * @param reserved Compatibility argument. Pass 0, the value used for this lookup.
  * @returns True if the unlock exists and its unlocked flag is set.
  */
 declare function UnlockIsUnlocked(unlockHash: Hash, reserved?: number): boolean;
 /**
  * Reads the visibility flag of an unlock.
- * @param unlockHash Key identifying the unlock whose state is read. Observed literals include 0x9DEA54FB, 0x74113C00, vehiclepreset_dominatorbuggy_pv_preset1 (0xFBC312FD), vehiclepreset_elegy_pv_preset1 (0xFDC63D86), 0x58AA0CBE.
+ * @param unlockHash Key identifying the unlock whose state is read. Seen in the game: 0x9DEA54FB, 0x74113C00, vehiclepreset_dominatorbuggy_pv_preset1 (0xFBC312FD), vehiclepreset_elegy_pv_preset1 (0xFDC63D86), 0x58AA0CBE.
  * @param reserved Compatibility argument. Pass 0, the value used for this lookup.
  * @returns True if the unlock exists and its visibility flag is set.
  */
@@ -17460,7 +17460,7 @@ declare function UnpinInterior(interior: number): void;
 declare function UnpinMapEntity(pin: number): void;
 /**
  * Releases part of the current script's ambient-ped reservation.
- * @param count Positive number to release, at most the number currently reserved by the same game script. Observed values include 1, 2.
+ * @param count Positive number to release, at most the number currently reserved by the same game script. Seen in the game: 1, 2.
  */
 declare function UnreserveAmbientPeds(count: number): void;
 /**
@@ -17476,8 +17476,8 @@ declare function UpdateInventoryEntryFromDescriptor(inventoryId: number, entryId
  * @param obstacle Handle returned for a navigation blocking object.
  * @param position World-space location as x, y and z in metres.
  * @param dimensions Size on the three local axes of the navigation obstruction.
- * @param heading Orientation angle. The angular unit and positive direction are unconfirmed.
- * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
+ * @param heading Orientation angle. The angular unit and positive direction are not confirmed yet.
+ * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are not confirmed yet.
  */
 declare function UpdateNavmeshBlockingObject(obstacle: number, position: Place, dimensions: Place, heading: number, nodeFlags: number): void;
 /**
@@ -17494,7 +17494,7 @@ declare function UpdatePedWoundEffect(ped: Ped, intensity: number): void;
 /**
  * Updates an ongoing player teleport and returns its Boolean status.
  * @param player Local player index returned by GetPlayerIndex().
- * @returns Teleport update status. The exact transition indicated by true remains unconfirmed.
+ * @returns Teleport update status. The exact transition indicated by true is not confirmed yet.
  */
 declare function UpdatePlayerTeleport(player: number): boolean;
 /**
@@ -17530,7 +17530,7 @@ declare function VehicleWaypointPlaybackGetIsPaused(vehicle: Vehicle): boolean;
 /**
  * Overrides the speed of vehicle waypoint playback.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
  */
 declare function VehicleWaypointPlaybackOverrideSpeed(vehicle: Vehicle, speed: number): void;
 /**
@@ -17591,61 +17591,61 @@ declare function WaypointPlaybackGetIsPaused(ped: Ped): boolean;
 /**
  * Overrides the ped's speed during waypoint playback.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param blend Blend setting for the transition. The scale depends on the task. Observed values include -1.
- * @param optionB Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param speed Requested movement or cruise speed. The conversion to physical speed is not confirmed yet for this command.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param blend Blend setting for the transition. The scale depends on the task. Seen in the game: -1.
+ * @param optionB Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function WaypointPlaybackOverrideSpeed(ped: Ped, speed: number, optionA: boolean, blend: number, optionB?: boolean): void;
 /**
  * Pauses waypoint playback on the ped.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionB Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param optionC Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionB Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param optionC Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  */
 declare function WaypointPlaybackPause(ped: Ped, optionA?: boolean, optionB?: boolean, optionC?: boolean): void;
 /**
  * Resumes playback. An index of -1 keeps the current point. Other indices are clamped to the available points, starting at zero.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param optionA Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @param waypointIndex The point to resume from, starting at 0
- * @param optionC Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @param optionC Selector for this operation. The mapping from codes to behaviours is not confirmed yet.
  */
 declare function WaypointPlaybackResume(ped: Ped, optionA: boolean, waypointIndex: number, optionC?: number): void;
 /**
  * Starts aiming at a ped during waypoint playback.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetPed Other character serving as the target.
- * @param aimOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
- * @param aimTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
+ * @param aimOption Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
+ * @param aimTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
  */
 declare function WaypointPlaybackStartAimingAtPed(ped: Ped, targetPed: Ped, aimOption: boolean, aimTuning: number): void;
 /**
  * Starts shooting at a point during playback. The fourth argument identifies a firing pattern. Zero uses the ped's pattern or the default burst.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param aimPosition World position used for aiming.
- * @param modeSwitch Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param modeSwitch Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @param firingPattern The hash of a firing pattern
- * @param firingTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
+ * @param firingTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
  */
 declare function WaypointPlaybackStartShootingAtCoord(ped: Ped, aimPosition: Place, modeSwitch: boolean, firingPattern: Hash, firingTuning: number): void;
 /**
  * Starts shooting at an entity during playback. Pass a firing pattern or zero for the ped's pattern or the default burst.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetEntity Entity used as the target or reference for the action.
- * @param modeSwitch Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param modeSwitch Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @param firingPattern The hash of a firing pattern
- * @param firingTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
+ * @param firingTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
  */
 declare function WaypointPlaybackStartShootingAtEntity(ped: Ped, targetEntity: Entity, modeSwitch: boolean, firingPattern: Hash, firingTuning: number): void;
 /**
  * Starts shooting at a ped during playback. Use zero for the shooter's firing pattern or the default burst.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetPed Other character serving as the target.
- * @param modeSwitch Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @param modeSwitch Switch for this operation. Its precise behavioural effect is not confirmed yet. Accepts true or false.
  * @param firingPattern The hash of a firing pattern
- * @param firingTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
+ * @param firingTuning Numeric tuning value for this action. Its unit and limits are not confirmed yet.
  */
 declare function WaypointPlaybackStartShootingAtPed(ped: Ped, targetPed: Ped, modeSwitch: boolean, firingPattern: Hash, firingTuning: number): void;
 /**
@@ -17674,8 +17674,8 @@ declare function WouldEntityBeOccluded(modelId: Hash, position: Place): boolean;
 /**
  * Writes an eight-byte value to a type-3 field of an existing script record. The field must belong to that record's schema.
  * @param recordId Live script record identifier.
- * @param fieldIndex Zero-based field index in the record schema. The field type must match the writer. Observed values (4).
- * @param value Eight-byte input. Its encoding is unresolved.
+ * @param fieldIndex Zero-based field index in the record schema. The field type must match the writer. Seen in the game: 4.
+ * @param value Eight-byte input. Its encoding is not known yet.
  */
 declare function WriteScriptRecordValue64(recordId: number, fieldIndex: number, value: number | string): void;
 /**

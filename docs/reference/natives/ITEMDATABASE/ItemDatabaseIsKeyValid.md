@@ -16,7 +16,7 @@ ItemDatabaseIsKeyValid(itemHash: Hash, reserved: integer = 0): boolean
 
 ## Parameters
 
-- `itemHash` (Hash): Item definition key. Use the registered name or its 32-bit hash. Observed literals include 0xD74179C5, 0x38AA25DF, 0xC3A087DC.
+- `itemHash` (Hash): Item definition key. Use the registered name or its 32-bit hash. Seen in the game: 0xD74179C5, 0x38AA25DF, 0xC3A087DC.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns

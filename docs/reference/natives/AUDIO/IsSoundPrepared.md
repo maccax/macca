@@ -24,7 +24,7 @@ True once the sound is prepared.
 
 ## Notes
 
-Client only. Opened with the menu sounds on 18/12/2026; not tried on its own.
+Client only. It can be called since 18/12/2026, with the menu sounds; not tried on its own.
 
 ## Example
 

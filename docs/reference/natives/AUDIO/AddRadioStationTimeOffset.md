@@ -17,7 +17,7 @@ AddRadioStationTimeOffset(stationKey: integer, timeOffset: number): boolean
 ## Parameters
 
 - `stationKey` (integer): ID of the radio station to adjust.
-- `timeOffset` (number): Positive or negative offset added to the station time. The unit is unconfirmed.
+- `timeOffset` (number): Positive or negative offset added to the station time. The unit is not confirmed yet.
 
 ## Returns
 

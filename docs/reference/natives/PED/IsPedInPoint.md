@@ -8,7 +8,7 @@ confidence: verified
 
 # IsPedInPoint
 
-Searches for another living ped around a point and tests its relationship to the supplied ped. The exact relationship remains unconfirmed.
+Searches for another living ped around a point and tests its relationship to the supplied ped. The exact relationship is not confirmed yet.
 
 ```lua
 IsPedInPoint(ped: Ped, position: vector3, radius: number, areaOption: boolean = false): boolean
@@ -18,8 +18,8 @@ IsPedInPoint(ped: Ped, position: vector3, radius: number, areaOption: boolean = 
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `position` (vector3): World coordinates of the point, in metres.
-- `radius` (number): Radius measured from the supplied centre, in metres. Observed values include 4.
-- `areaOption` (boolean): Switch forwarded to the relationship check between each candidate and the reference ped. The category selected by true is unresolved. Observed values include false.
+- `radius` (number): Radius measured from the supplied centre, in metres. Seen in the game: 4.
+- `areaOption` (boolean): Switch forwarded to the relationship check between each candidate and the reference ped. The category selected by true is not known yet. Seen in the game: false.
 
 ## Returns
 

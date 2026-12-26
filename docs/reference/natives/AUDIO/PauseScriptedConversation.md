@@ -17,10 +17,10 @@ PauseScriptedConversation(conversation: Hash, pauseOption1: boolean = false, pau
 ## Parameters
 
 - `conversation` (Hash): The conversation, by its name or its number in the game data.
-- `pauseOption1` (boolean): Independent pause switch at this position. Its playback effect remains unresolved. Observed examples include false.
-- `pauseOption2` (boolean): Independent pause switch at this position. Its playback effect remains unresolved. Observed examples include true.
-- `pauseOption3` (boolean): Independent pause switch at this position. Its playback effect remains unresolved. Observed examples include false.
-- `pauseOption4` (boolean): Independent pause switch at this position. Its playback effect remains unresolved. Observed examples include true.
+- `pauseOption1` (boolean): Independent pause switch at this position. Its playback effect is not known yet. Seen in the game: false.
+- `pauseOption2` (boolean): Independent pause switch at this position. Its playback effect is not known yet. Seen in the game: true.
+- `pauseOption3` (boolean): Independent pause switch at this position. Its playback effect is not known yet. Seen in the game: false.
+- `pauseOption4` (boolean): Independent pause switch at this position. Its playback effect is not known yet. Seen in the game: true.
 
 ## Returns
 

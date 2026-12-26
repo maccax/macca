@@ -16,7 +16,7 @@ GetControlHowLongAgo(controlGroup: integer): integer
 
 ## Parameters
 
-- `controlGroup` (integer): Input group index. Groups 0 and 1 have distinct routes. Group 2 uses the fallback route. Observed literals include 0, 1.
+- `controlGroup` (integer): Input group index. Groups 0 and 1 have distinct routes. Group 2 uses the fallback route. Seen in the game: 0, 1.
 
 ## Returns
 

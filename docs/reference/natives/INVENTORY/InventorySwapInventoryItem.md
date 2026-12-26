@@ -21,7 +21,7 @@ InventorySwapInventoryItem(inventoryId: integer, swapRequest: bytes[8]): integer
 
 ## Returns
 
-Inventory transaction result code. The full set of codes is unresolved.
+Inventory transaction result code. The complete list of codes is not known yet.
 
 ## Notes
 

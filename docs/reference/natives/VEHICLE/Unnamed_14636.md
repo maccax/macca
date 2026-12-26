@@ -17,7 +17,7 @@ Unnamed_14636(vehicle: Vehicle, enabled: boolean): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle whose component is accessed.
-- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+- `enabled` (boolean): Switch passed to the operation. Seen in the game: 1, 0.
 
 ## Returns
 

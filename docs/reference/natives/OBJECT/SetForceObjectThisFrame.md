@@ -17,7 +17,7 @@ SetForceObjectThisFrame(position: vector3, influence: number): void
 ## Parameters
 
 - `position` (vector3): World position in metres, ordered x, y, z.
-- `influence` (number): Scalar combined with the frame's world position. Unit is unconfirmed.
+- `influence` (number): Scalar combined with the frame's world position. Unit is not confirmed yet.
 
 ## Returns
 

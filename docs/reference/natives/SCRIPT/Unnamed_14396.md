@@ -17,7 +17,7 @@ Unnamed_14396(entryId: integer, selector: integer, result: output pointer): bool
 ## Parameters
 
 - `entryId` (integer): Identifier of the entry to release.
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed.
+- `selector` (integer): 32-bit integer. Its domain is not confirmed yet.
 - `result` (output pointer): Writable caller-owned storage. Its layout must match the operation.
 
 ## Returns

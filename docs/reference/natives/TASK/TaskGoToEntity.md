@@ -18,9 +18,9 @@ TaskGoToEntity(ped: Ped, targetEntity: Entity, durationMs: integer, stopDistance
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `targetEntity` (Entity): Entity used as the target or reference for the action.
-- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Observed values include 20000, -1, 8000, 4000.
-- `stopDistance` (number): Distance from the destination at which to stop. Observed values include 0.5, 3, 0, 4, 0.2, 1.0.
-- `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait. Observed values include 0.25, 1.0, 1.5, 1.02.
+- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Seen in the game: 20000, -1, 8000, 4000.
+- `stopDistance` (number): Distance from the destination at which to stop. Seen in the game: 0.5, 3, 0, 4, 0.2, 1.0.
+- `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait. Seen in the game: 0.25, 1.0, 1.5, 1.02.
 
 ## Returns
 

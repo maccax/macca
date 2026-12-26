@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14330
 
-Runs a ped-related spatial query with a descriptor, a floating-point value and options. The buffer contract remains unresolved.
+Runs a ped-related spatial query with a descriptor, a floating-point value and options. The buffer contract is not known yet.
 
 ```lua
 Unnamed_14330(arg1: unknown, ped: Ped, data3: bytes[16], value4: number, value5: integer, enabled6: boolean, enabled7: boolean, value8: int64): boolean
@@ -16,14 +16,14 @@ Unnamed_14330(arg1: unknown, ped: Ped, data3: bytes[16], value4: number, value5:
 
 ## Parameters
 
-- `arg1` (unknown): Argument layout unresolved.
+- `arg1` (unknown): Argument layout not known yet.
 - `ped` (Ped): Ped receiving the operation.
-- `data3` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
-- `value4` (number): Single-precision input. Units and limits are unresolved. Observed values (0).
-- `value5` (integer): Signed 32-bit input. Its valid application range is unresolved. Observed values (7, 16).
-- `enabled6` (boolean): Switch accepting true or false. Observed values (0).
-- `enabled7` (boolean): Switch accepting true or false. Observed values (1, 0).
-- `value8` (int64): Eight-byte input. Its encoding is unresolved. Observed values (0).
+- `data3` (bytes[16]): Inline 16-byte record. How it is laid out inside is not known yet.
+- `value4` (number): Single-precision input. Units and limits are not known yet. Seen in the game: 0.
+- `value5` (integer): Signed 32-bit input. Which values are valid is not known yet. Seen in the game: 7, 16.
+- `enabled6` (boolean): Switch accepting true or false. Seen in the game: 0.
+- `enabled7` (boolean): Switch accepting true or false. Seen in the game: 1, 0.
+- `value8` (int64): Eight-byte input. Its encoding is not known yet. Seen in the game: 0.
 
 ## Returns
 

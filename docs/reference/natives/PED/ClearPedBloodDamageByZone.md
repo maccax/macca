@@ -17,7 +17,7 @@ ClearPedBloodDamageByZone(ped: Ped, zoneId: integer): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `zoneId` (integer): Body zone selector for the damage or blood decals. Zone names are unconfirmed.
+- `zoneId` (integer): Body zone selector for the damage or blood decals. Zone names are not confirmed yet.
 
 ## Returns
 

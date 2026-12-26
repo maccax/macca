@@ -16,9 +16,9 @@ Unnamed_14336(arg1: int64, arg2: int64, arg3: integer): int64
 
 ## Parameters
 
-- `arg1` (int64): 64-bit value in position 1. Its exact role is unresolved.
-- `arg2` (int64): 64-bit value in position 2. Its exact role is unresolved.
-- `arg3` (integer): Signed 32-bit integer in position 3. Its exact role is unresolved. Observed values (32805, 3497).
+- `arg1` (int64): 64-bit value in position 1. What exactly it is for is not known yet.
+- `arg2` (int64): 64-bit value in position 2. What exactly it is for is not known yet.
+- `arg3` (integer): Signed 32-bit integer in position 3. What exactly it is for is not known yet. Seen in the game: 32805, 3497.
 
 ## Returns
 

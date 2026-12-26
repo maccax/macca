@@ -17,13 +17,13 @@ SetObjectPhysicsParams(object: Object, mass: number, gravityFactor: number, line
 ## Parameters
 
 - `object` (Object): Handle of the world object. Fragment operations require a destructible object.
-- `mass` (number): Proposed mass or gravity scaling setting. Exact units and sentinel handling are unconfirmed.
-- `gravityFactor` (number): Proposed mass or gravity scaling setting. Exact units and sentinel handling are unconfirmed.
-- `linearCoefficients` (vector3): Three proposed linear or angular physics coefficients. The per-component units remain unconfirmed.
-- `angularCoefficients` (vector3): Three proposed linear or angular physics coefficients. The per-component units remain unconfirmed.
-- `physicalValue` (number): Additional scalar for the physics body. Its unit and useful range are unconfirmed.
-- `maxAngularSpeed` (number): Additional scalar for the physics body. Its unit and useful range are unconfirmed.
-- `buoyancy` (number): Additional scalar for the physics body. Its unit and useful range are unconfirmed.
+- `mass` (number): Proposed mass or gravity scaling setting. Exact units and sentinel handling are not confirmed yet.
+- `gravityFactor` (number): Proposed mass or gravity scaling setting. Exact units and sentinel handling are not confirmed yet.
+- `linearCoefficients` (vector3): Three proposed linear or angular physics coefficients. The per-component units are not confirmed yet.
+- `angularCoefficients` (vector3): Three proposed linear or angular physics coefficients. The per-component units are not confirmed yet.
+- `physicalValue` (number): Additional scalar for the physics body. Its unit and useful range are not confirmed yet.
+- `maxAngularSpeed` (number): Additional scalar for the physics body. Its unit and useful range are not confirmed yet.
+- `buoyancy` (number): Additional scalar for the physics body. Its unit and useful range are not confirmed yet.
 
 ## Returns
 
