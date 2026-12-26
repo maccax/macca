@@ -449,19 +449,21 @@ fn datagram_flood_fills_nothing() {
     let mut datagram = vec![crate::fast_lane::KIND_BATCH];
     datagram.resize(1 + 1_000, 0);
     let start = Instant::now();
-    for _ in 0..3_000 {
-        let _ = c.send_datagram(datagram.clone().into());
-    }
-    std::thread::sleep(Duration::from_millis(500));
-    let consumed = std::iter::from_fn(|| lane.receive()).count();
+    until("joueur", || s.monitor().players().contains(&player).then_some(()));
     let stats_of = |s: &ServerEndpoint| s.monitor().measures().into_iter().find(|m| m.player == player).unwrap().fast_lane;
+    // Sur un PC plein, presque toute l'inondation se perd avant le serveur : on la renouvelle.
+    while stats_of(&s).dropped_flood <= 500 {
+        assert!(start.elapsed() < Duration::from_secs(10), "{:?}", stats_of(&s));
+        (0..3_000).for_each(|_| drop(c.send_datagram(datagram.clone().into())));
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    let consumed = std::iter::from_fn(|| lane.receive()).count();
     let m = stats_of(&s);
-    println!("inondation de 3 000 lots en {:?} : {consumed} rendus au relais ; {m:?}", start.elapsed());
+    println!("inondation en {:?} : {consumed} rendus au relais ; {m:?}", start.elapsed());
     assert!(consumed <= crate::fast_lane::SERVER_QUEUE, "{consumed}");
     // Sur un PC chargé, l'inondation s'étale : le budget suit le temps passé.
     let budget = f64::from(Settings::default().bytes_per_second) * (0.5 + start.elapsed().as_secs_f64());
     assert!(m.bytes_received as f64 <= budget, "au plus une demi-seconde de budget, puis le débit : {budget} octets, {m:?}");
-    assert!(m.dropped_flood > 500, "{m:?}");
     // Un datagramme a le droit de se perdre, surtout derrière une inondation : on en renvoie jusqu'à ce qu'un arrive.
     let late = Instant::now() + Duration::from_secs(10);
     while stats_of(&s).dropped_malformed == 0 {
@@ -690,6 +692,64 @@ fn a_proof_gives_the_verified_identifier() {
         }
         other => panic!("{other:?}"),
     }
+}
+
+/// Il charge : ses fichiers ont la ligne. Dans le monde, une ressource qui redémarre n'en prend plus que la part du jeu, même après une coupure. Le joueur, lui, n'envoie jamais de fichiers.
+#[test]
+fn the_files_have_the_line_until_the_player_is_in() {
+    use crate::simulator::{Profile, Relay};
+    use crate::steady::loads;
+    let d = tempfile::tempdir().unwrap();
+    content_folder(d.path());
+    let file = d.path().join("resources/sp-a/prix.json");
+    std::fs::write(&file, noise(2_000_000)).unwrap();
+    let settings = Settings {
+        files_per_second: 0,
+        files_total_per_second: 0,
+        inactivity_delay: Duration::from_secs(1),
+        heartbeat: Duration::from_millis(200),
+        resume_delay: Duration::from_secs(20),
+        ..Settings::default()
+    };
+    let most = u64::from(settings.window);
+    let (mut s, content) = content_server_with(d.path(), settings.clone());
+    // Une longue ligne : la fenêtre y est large même sur un PC chargé, qui livre peu. Rien n'y change de place : un relais qui mélange une rafale fait croire à QUIC que la moitié s'est perdue.
+    let way = Profile { min_delay: Duration::from_millis(100), max_delay: Duration::from_millis(100), ..Profile::PERFECT };
+    let relay = Relay::launch_limited(s.address(), way, way, 7, 40_000_000, 4 << 20).unwrap();
+    let (to, key) = (relay.address(), s.public_key().pinned());
+    let reserve = macca_content::Reserve::open(&d.path().join("reserve"), macca_content::Limits::default());
+    let player = std::thread::spawn(move || ClientEndpoint::connect_with_reserve(to, key, settings, reserve).unwrap());
+    // La plus large fenêtre vue vers lui.
+    let mut widest = 0;
+    until("les premiers fichiers ne viennent pas", || {
+        let id = s.monitor().players().first().copied();
+        widest = widest.max(id.map_or(0, |id| s.connection_of(id).stats().path.cwnd));
+        player.is_finished().then_some(())
+    });
+    assert!(widest > most, "il charge : {widest} octets en vol au plus");
+    let (mut c, _) = player.join().unwrap();
+    let id = c.monitor().player();
+    assert!(loads(&s.connection_of(id)) && !loads(&c.connection_now()));
+    c.send(Target::Server, Message::Arrival { name: "J".to_owned(), identifiers: Vec::new() }).unwrap();
+    until("arrivée", || matches!(s.receive(), Some((_, Message::Arrival { .. }))).then_some(()));
+    assert!(!loads(&s.connection_of(id)), "il est dans le monde");
+    s.send(Target::Player(id), Message::Welcome { id }).unwrap();
+    let before = c.monitor().measures().objects_bytes;
+    std::fs::write(&file, noise(1_000_000)).unwrap();
+    content.started("sp-a");
+    s.send(Target::Player(id), Message::Resource { name: "sp-a".into(), start: true }).unwrap();
+    let mut widest = 0;
+    until("le nouveau fichier ne vient pas", || {
+        widest = widest.max(s.connection_of(id).stats().path.cwnd);
+        c.receive();
+        c.catalog();
+        (c.monitor().measures().objects_bytes > before + 1_000_000).then_some(())
+    });
+    assert!(widest > most / 2 && widest <= most, "il joue : {widest} octets en vol au plus");
+    outage(&relay, &s, &c);
+    relay.cut(false);
+    until("session non reprise", || (c.monitor().resumes() > 0 && s.monitor().measures().iter().all(|p| p.in_resume.is_none())).then_some(()));
+    assert!(!loads(&s.connection_of(id)), "une coupure ne rend pas la ligne à ses fichiers");
 }
 
 /// Un message d'arrivée répété reprend les identifiants du premier, sans revérifier sa preuve.

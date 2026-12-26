@@ -17,8 +17,10 @@ use crate::client::ClientShared;
 use crate::stream::{self, StreamReadError};
 use crate::identity::PublicKey;
 
-/// Les demandes de fichiers en vol à la fois : de quoi ne pas attendre un aller-retour entre deux objets.
-const IN_FLIGHT: usize = 16;
+/// Les demandes de fichiers en vol à la fois : un serveur a des milliers de petits fichiers, et seize par aller-retour, à cent millisecondes, c'étaient cent cinquante par seconde au plus.
+const IN_FLIGHT: usize = 256;
+/// Au-delà de tant d'octets demandés, une seule demande d'avance : quand un manifeste plus récent arrive, ce qui est demandé se lit jusqu'au bout.
+const IN_FLIGHT_BYTES: u64 = 4 << 20;
 
 /// Un objet que le serveur ne peut pas lire en ce moment (il le refait) se redemande, au plus tant de fois.
 const MAX_TESTS: u32 = 5;
@@ -253,6 +255,11 @@ async fn apply(
     Ok(Some((Ready { number, catalog: Arc::new(catalog), source }, kept)))
 }
 
+/// Peut-on demander un objet de plus ? Celui qui se lit n'est plus dans la file : il en faut deux pour ne jamais attendre le suivant.
+fn more(in_flight: &VecDeque<(Hash, u64)>) -> bool {
+    in_flight.len() < 2 || in_flight.len() < IN_FLIGHT && in_flight.iter().map(|e| e.1).sum::<u64>() < IN_FLIGHT_BYTES
+}
+
 /// Demande les objets manquants et garde chacun, vérifié. Faux : un manifeste plus récent est arrivé (le serveur a
 /// refusé un objet de celui-ci) ; les réponses déjà en route sont lues jusqu'au bout, pour garder le flux en ordre.
 async fn download(
@@ -265,17 +272,18 @@ async fn download(
     received_watch: &watch::Receiver<Option<Arc<ReceivedContent>>>,
 ) -> Result<bool, String> {
     let mut to_request: VecDeque<Hash> = missing.into();
-    let mut in_flight: VecDeque<Hash> = VecDeque::new();
+    // Chaque objet demandé et sa taille, dans l'ordre où ils arriveront.
+    let mut in_flight: VecDeque<(Hash, u64)> = VecDeque::new();
     let mut tests: HashMap<Hash, u32> = HashMap::new();
     let mut exceeds = false;
     let cut = |e: &dyn std::fmt::Display| format!("the file transfer was cut ({e})");
     loop {
-        while !exceeds && in_flight.len() < IN_FLIGHT {
+        while !exceeds && more(&in_flight) {
             let Some(e) = to_request.pop_front() else { break };
             requests.write_all(&e.0).await.map_err(|e| cut(&e))?;
-            in_flight.push_back(e);
+            in_flight.push_back((e, m.input(&e).map_or(0, |(_, i)| i.object_size)));
         }
-        let Some(expected) = in_flight.pop_front() else { return Ok(!exceeds) };
+        let Some((expected, _)) = in_flight.pop_front() else { return Ok(!exceeds) };
         let mut header = [0u8; stream::OBJECT_HEADER];
         responses.read_exact(&mut header).await.map_err(|e| cut(&e))?;
         let (status, hash, size) = stream::read_header_object(&header);

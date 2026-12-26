@@ -49,6 +49,23 @@ pub fn client_lua(version: u32) -> String {
 /// Le dossier d'un serveur d'essai du contenu : `test-lib` (un script partagé, un script serveur) et `test-content`
 /// (le script de la lib par `@test-lib/…`, un client, un serveur, `big` octets de données incompressibles).
 pub fn content_folder(data: &Path, big: usize) {
+    content_files(data, 1, big);
+}
+
+/// Un fichier qui ne se compresse pas (un tirage à graine fixe) : ce qui se mesure en débit.
+fn noise(seed: u64, bytes: usize) -> Vec<u8> {
+    let mut x = 0x9e37_79b9_7f4a_7c15u64.wrapping_mul(seed | 1);
+    let next = |_| {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        x as u8
+    };
+    (0..bytes).map(next).collect()
+}
+
+/// Le même, avec autant de fichiers de cette taille, tous différents.
+pub fn content_files(data: &Path, count: usize, size: usize) {
     write(data, "server.cfg", b"setr networkTest_color bleu\nensure essai-lib\nensure essai-contenu\n");
     write(
         data,
@@ -70,17 +87,10 @@ pub fn content_folder(data: &Path, big: usize) {
         b"local secret = 'SECRET-SERVEUR'\nprint('serveur', 'essai-contenu')\n\
           RegisterNetEvent('essai-contenu:ping', function(v) print('ping de', source, v) TriggerClientEvent('essai-contenu:pong', source, v) end)\n",
     );
-    // Un fichier qui ne se compresse pas (un tirage à graine fixe) : ce qui se mesure en débit.
-    let mut x = 0x9e37_79b9_7f4a_7c15u64;
-    let bytes: Vec<u8> = (0..big)
-        .map(|_| {
-            x ^= x << 13;
-            x ^= x >> 7;
-            x ^= x << 17;
-            x as u8
-        })
-        .collect();
-    write(data, "resources/[essais]/essai-contenu/donnees/gros.bin", &bytes);
+    write(data, "resources/[essais]/essai-contenu/donnees/gros.bin", &noise(1, size));
+    for n in 1..count {
+        write(data, &format!("resources/[essais]/essai-contenu/donnees/petit-{n}.bin"), &noise(2 * n as u64 + 1, size));
+    }
 }
 
 /// Un serveur d'essai qui sert le code des ressources : la couche côté serveur sur son fil (comme `macca-server`), le

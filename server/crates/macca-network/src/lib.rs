@@ -5,12 +5,14 @@
 mod attempts;
 mod broadcast;
 mod client;
+mod clock;
 mod console;
 mod content;
 mod credit;
 mod queues;
 mod stream;
 mod identity;
+mod line;
 pub mod player_identity;
 mod fast_lane;
 #[cfg(debug_assertions)]
@@ -89,6 +91,8 @@ pub struct Settings {
     pub handle_delay: Duration,
     /// Ce que l'autre côté peut envoyer d'avance sur un flux (le contrôle de flux de QUIC), en octets.
     pub window: u32,
+    /// De même pour les fichiers d'un serveur, que le joueur reçoit tous par un seul flux.
+    pub files_window: u32,
     /// Les fils du réseau (côté serveur ; un seul côté joueur).
     pub threads: usize,
     /// Le contrôle de congestion de QUIC, pour ce qui part de ce bout.
@@ -128,7 +132,7 @@ pub struct Settings {
 /// Le contrôle de congestion de QUIC : il règle le débit sur ce que le chemin laisse passer.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Congestion {
-    /// Celui de quinn par défaut, éprouvé ; il ralentit à chaque perte, jamais sous ce qu'il faut au jeu (`steady.rs`).
+    /// Ce que le serveur envoie suit la ligne de chacun (`line.rs`) ; dans l'autre sens, celui de quinn, qui ralentit à chaque perte, jamais sous ce qu'il faut au jeu (`steady.rs`).
     #[default]
     Cubic,
     /// BBR (expérimental chez quinn) : il mesure le chemin au lieu de réagir aux pertes.
@@ -152,6 +156,7 @@ impl Default for Settings {
             heartbeat: Duration::from_secs(1),
             handle_delay: Duration::from_secs(10),
             window: 256 << 10,
+            files_window: 2 << 20,
             threads: 2,
             congestion: Congestion::Cubic,
             server_datagram_bytes: fast_lane::SEND_BUFFER,

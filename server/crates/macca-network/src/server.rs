@@ -769,7 +769,7 @@ impl ServerEndpoint {
             .map_err(|e| format!("TLS: {e}"))?;
         let mut config = quinn::ServerConfig::with_crypto(Arc::new(quic));
         // Le contrôle, les scripts et, pour un joueur qui prend ses ressources au serveur, les fichiers.
-        config.transport_config(Arc::new(transport(&settings, 3)?));
+        config.transport_config(Arc::new(transport(&settings, PLAYER_STREAMS)?));
         let socket = std::net::UdpSocket::bind(address).map_err(|e| format!("cannot listen on {address}: {e}"))?;
         let point = {
             let _in = runtime.enter();
@@ -1356,14 +1356,20 @@ impl FastLane for ServerLane {
     }
 }
 
+/// Les flux qu'un joueur ouvre vers son serveur : le contrôle, les scripts, les fichiers.
+const PLAYER_STREAMS: u32 = 3;
+
 /// La configuration de QUIC d'un bout ; `allowed_stream` : les flux que l'autre côté peut ouvrir.
 pub(crate) fn transport(r: &Settings, allowed_stream: u32) -> Result<quinn::TransportConfig, String> {
     let mut t = quinn::TransportConfig::default();
     t.max_concurrent_bidi_streams(VarInt::from_u32(allowed_stream));
     t.max_concurrent_uni_streams(VarInt::from_u32(0));
-    t.stream_receive_window(VarInt::from_u32(r.window));
-    t.receive_window(VarInt::from_u32(r.window.saturating_mul(2)));
-    t.send_window(u64::from(r.window) * 2);
+    let (at_player, to_player) = (allowed_stream == 0, allowed_stream == PLAYER_STREAMS);
+    // Chez le joueur, tous les fichiers du serveur arrivent par un seul flux : 256 Kio en vol, à cent millisecondes, c'était deux mébioctets et demi par seconde au plus.
+    let window = if at_player { r.window.max(r.files_window) } else { r.window };
+    t.stream_receive_window(VarInt::from_u32(window));
+    t.receive_window(VarInt::from_u32(window.saturating_mul(2)));
+    t.send_window(u64::from(r.window.saturating_mul(2).max(if to_player { r.files_window } else { 0 })));
     let inactivity = quinn::IdleTimeout::try_from(r.inactivity_delay).map_err(|e| format!("idle timeout: {e}"))?;
     t.max_idle_timeout(Some(inactivity));
     t.keep_alive_interval(Some(r.heartbeat));
@@ -1382,7 +1388,10 @@ pub(crate) fn transport(r: &Settings, allowed_stream: u32) -> Result<quinn::Tran
         crate::convoy::configure(&mut t);
     }
     match r.congestion {
-        crate::Congestion::Cubic => t.congestion_controller_factory(Arc::new(crate::steady::SteadyConfig(Arc::new(quinn::congestion::CubicConfig::default())))),
+        crate::Congestion::Cubic => {
+            let inner = Arc::new(quinn::congestion::CubicConfig::default());
+            t.congestion_controller_factory(Arc::new(crate::steady::SteadyConfig { inner, playing: to_player.then(|| u64::from(r.window)) }))
+        }
         crate::Congestion::Bbr => t.congestion_controller_factory(Arc::new(quinn::congestion::BbrConfig::default())),
     };
     Ok(t)
@@ -1615,7 +1624,10 @@ async fn resume(
     };
     // La nouvelle connexion prend la place de l'autre ; l'autre se ferme, et ses tâches finissent (ce qui est arrivé
     // par elle est alors compté pour de bon).
-    let presented = player.arrival_identifiers.lock().unwrap_or_else(|e| e.into_inner()).is_some();
+    let presented = player.introduced();
+    if presented {
+        crate::steady::entered(&connection);
+    }
     let old = {
         let mut past = shared.past();
         let mut link = player.link();
@@ -2170,15 +2182,26 @@ async fn write_content(player: &Player, preparation: &Preparation, control: &mut
     Ok(())
 }
 
+/// La demande suivante. Une seconde sans rien : le PC retrouve son horloge.
+async fn next_request(requests: &mut RecvStream, request: &mut [u8], clock: &mut Option<crate::clock::Fine>) -> Result<(), ReadExactError> {
+    let next = requests.read_exact(request);
+    tokio::pin!(next);
+    if let Ok(asked) = tokio::time::timeout(Duration::from_secs(1), &mut next).await {
+        return asked;
+    }
+    *clock = None;
+    next.await
+}
+
 /// Le flux des fichiers d'un joueur : chaque demande (une empreinte) reçoit sa réponse, dans l'ordre. Seules les
 /// empreintes du dernier manifeste remis à ce joueur sont servies : aucun fichier du serveur n'y est jamais.
 async fn serve_files(player: Arc<Player>, shared: Arc<Shared>, (mut send, mut reception): Stream) {
     let _ = send.set_priority(FILES_PRIORITY);
     let r = &shared.settings;
     let mut bucket = Bucket::new(r.files_per_second, r.burst_files);
-    let mut request = [0u8; stream::REQUEST];
+    let (mut request, mut clock) = ([0u8; stream::REQUEST], None);
     loop {
-        match reception.read_exact(&mut request).await {
+        match next_request(&mut reception, &mut request, &mut clock).await {
             Ok(()) => {}
             // Le joueur a fini ses demandes, ou la connexion est perdue : celui qui la veille s'en occupe.
             Err(ReadExactError::FinishedEarly(0) | ReadExactError::ReadError(_)) => return,
@@ -2188,6 +2211,7 @@ async fn serve_files(player: Arc<Player>, shared: Arc<Shared>, (mut send, mut re
                 return;
             }
         }
+        clock.get_or_insert_with(crate::clock::Fine::hold);
         let hash = Hash(request);
         let restored = player.restored().clone();
         let open = match restored {
@@ -2354,6 +2378,8 @@ async fn read(player: Arc<Player>, shared: Arc<Shared>, number: u64, mut scripts
                     }
                     (first.get_or_insert_with(|| player.verified_identifiers(&shared, &declared)).clone(), again)
                 };
+                // Il est dans le monde : ce qui reste de ses fichiers passe après le jeu.
+                crate::steady::entered(&player.connection());
                 // Ses autres places se regardent une fois, à la première présentation.
                 let left = match if again { Ok(Vec::new()) } else { shared.one_place(&player) } {
                     Ok(left) => left,

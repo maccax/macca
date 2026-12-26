@@ -20,7 +20,7 @@ const MIRROR_LINES: usize = 8;
 const GIVE_UP: usize = 3;
 /// Une réponse d'un hébergeur se coupe là, et la suite se redemande : muette, elle ne retient jamais un fil plus longtemps.
 const PART: Duration = Duration::from_secs(20);
-/// Plus petit, un objet vient par la connexion du jeu, qui en demande seize d'avance : un par un, des milliers de petits fichiers prendraient plus de temps qu'un gros.
+/// Plus petit, un objet vient par la connexion du jeu, qui en demande des centaines d'avance : un par un, des milliers de petits fichiers prendraient plus de temps qu'un gros.
 const LIGHT: u64 = 64 << 10;
 /// Ce que répond un serveur qui démarre (`server/src/web.rs`).
 const STARTS: &[u8] = br#"{"error":"starting"}"#;

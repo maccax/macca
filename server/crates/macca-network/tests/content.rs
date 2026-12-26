@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use shared::wait_until;
 use shared::content::{
-    ContentClient, SEED, SERVER_SECRETS, ContentServer, client_lua, rate, content_folder, write, files_of,
+    ContentClient, SEED, SERVER_SECRETS, ContentServer, client_lua, rate, content_files, content_folder, write, files_of,
 };
 use macca_content::{ServerKey, Hash, public_hash};
 use macca_network::Settings;
@@ -391,6 +391,65 @@ fn freeze(files_per_second: u32) {
     );
     end.store(true, Relaxed);
     echo.join().unwrap();
+}
+
+#[cfg(windows)]
+fn fine_clock() {
+    #[link(name = "winmm")]
+    unsafe extern "system" {
+        fn timeBeginPeriod(ms: u32) -> u32;
+    }
+    // SAFETY: sans pointeur ; elle vaut jusqu'à la fin de la mesure.
+    unsafe { timeBeginPeriod(1) };
+}
+
+#[cfg(not(windows))]
+fn fine_clock() {}
+
+/// Le temps que met un joueur lointain, ou en Wi-Fi, à recevoir les fichiers d'un serveur, selon le contrôle de congestion. LIGNES : celles à jouer, par leur rang.
+#[test]
+#[ignore = "une mesure, sur un PC calme"]
+fn what_a_far_player_waits() {
+    let ms = Duration::from_millis;
+    // Le nom, l'aller-retour, les pertes, le débit de la ligne et sa file en octets, combien de fichiers et leur taille en Kio.
+    let lines = [
+        ("fibre, proche", ms(20), 0.0, 12_000_000, 600_000, (1, 24 << 10)),
+        ("fibre, 1 perdu sur 1000", ms(40), 0.001, 12_000_000, 600_000, (1, 24 << 10)),
+        ("Wi-Fi, 1 perdu sur 200", ms(40), 0.005, 12_000_000, 600_000, (1, 24 << 10)),
+        ("loin, 1 perdu sur 1000", ms(110), 0.001, 12_000_000, 1_300_000, (1, 24 << 10)),
+        ("loin, 1 perdu sur 100", ms(140), 0.01, 12_000_000, 1_600_000, (1, 4 << 10)),
+        ("ADSL, sans perte", ms(40), 0.0, 1_200_000, 120_000, (1, 8 << 10)),
+        ("fibre, petits fichiers", ms(40), 0.0, 12_000_000, 600_000, (2000, 6)),
+        ("loin, petits fichiers", ms(110), 0.0, 12_000_000, 1_300_000, (2000, 6)),
+    ];
+    // AVEC : « cubic;bbr », les façons à jouer. HORLOGE=fine : celle d'un serveur Linux, tout du long ; sinon celle de Windows, que le relais de l'essai subit aussi.
+    if std::env::var("HORLOGE").is_ok_and(|h| h == "fine") {
+        fine_clock();
+    }
+    let wanted = std::env::var("LIGNES").unwrap_or_else(|_| "0 1 2 3 4 5 6 7".to_owned());
+    let d = tempfile::tempdir().unwrap();
+    for (count, size) in [(1, 4 << 10), (1, 8 << 10), (1, 24 << 10), (2000, 6)] {
+        content_files(&d.path().join(format!("data-{count}-{size}")), count, size << 10);
+    }
+    for n in wanted.split_whitespace().filter_map(|n| n.parse::<usize>().ok()) {
+        let (name, trip, losses, rate_of_line, queue, (count, size)) = lines[n];
+        // Le 26/12/2026, avec Cubic seul et 256 Kio en vol : 2,8, 1,0, 0,36, 0,91, 0,11 et 0,97 Mio par seconde.
+        for (control, congestion) in [("cubic", macca_network::Congestion::Cubic), ("bbr", macca_network::Congestion::Bbr)] {
+            if std::env::var("AVEC").is_ok_and(|with| !with.split(';').any(|w| w == control)) {
+                continue;
+            }
+            let network = Settings { files_per_second: 0, files_total_per_second: 0, congestion, ..Settings::default() };
+            let s = ContentServer::launch(&d.path().join(format!("data-{count}-{size}")), network.clone());
+            wait_until("la préparation", Duration::from_secs(120), || s.content.last().is_some_and(|p| p.report.resources == 2));
+            let way = Profile { min_delay: trip / 2, max_delay: trip / 2, losses, ..Profile::PERFECT };
+            let relay = Relay::launch_limited(s.address, Profile { losses: 0.0, ..way }, way, 7, rate_of_line, queue).unwrap();
+            let a = ContentClient::launch("Alice", relay.address(), s.key, network, &d.path().join(format!("reserve-{n}-{control}")));
+            let m = a.monitor.measures();
+            assert!(m.objects_bytes > ((count * size) << 10) as u64, "les fichiers ne sont pas venus : {m:?}");
+            let (took, mib) = (a.connection.as_secs_f64(), rate(m.objects_bytes, a.connection) / 1024.0);
+            println!("{name:26} {control:5} : {count} de {size} Kio en {took:6.1} s, {mib:5.2} Mio/s ; aller-retour {:3.0} ms à la fin", m.rtt.as_secs_f64() * 1000.0);
+        }
+    }
 }
 
 /// Le temps de la première connexion et le débit, avec Cubic puis BBR au départ du serveur.
