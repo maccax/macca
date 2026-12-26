@@ -1,7 +1,7 @@
 //! La partie multijoueur dans le jeu : la liaison avec `macca-net` (installé à côté de la DLL), la naissance de la
 //! couche quand l'hôte et le premier contenu sont là. Contrat launch v2 :
-//! `MACCA_MODE=multiplayer`, `BRIDGE_SERVER`, `BRIDGE_SERVER_KEY`, `MACCA_RETURN_FILE` ; `BRIDGE_SEAT`, si le lanceur tient déjà
-//! une place à l'entrée du serveur.
+//! `MACCA_MODE=multiplayer`, `BRIDGE_SERVER`, `BRIDGE_SERVER_KEY`, `MACCA_RETURN_FILE` ; `BRIDGE_LAUNCHER`, le lanceur lui-même ;
+//! `BRIDGE_SEAT`, s'il tient déjà une place à l'entrée du serveur.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -11,6 +11,7 @@ use std::time::Duration;
 use macca_link::Kind;
 use macca_link::frames::Step;
 use macca_link::game::{AtEachStep, Launch, Link, LinkTransport, OnReady};
+use macca_link::memory::Process;
 use macca_resources::scriptings::Catalog;
 use macca_resources::source::ROOT_MEMORY;
 use macca_resources::{Host, Settings};
@@ -185,6 +186,8 @@ fn layer_settings(home: &Path, address: &str, key: &str) -> Settings {
 static LINK: OnceLock<Link> = OnceLock::new();
 /// `MACCA_RETURN_FILE` : le lanceur y lit la suite, `.joined` quand le serveur a accepté le joueur, et `.ready` quand le jeu est à son écran d'accueil.
 static RETURN_FILE: OnceLock<PathBuf> = OnceLock::new();
+/// `BRIDGE_LAUNCHER` : le lanceur de cette partie, ouvert dès le départ. Plus tard, son numéro pourrait être celui d'un autre programme.
+static LAUNCHER: OnceLock<Process> = OnceLock::new();
 static READY_WRITTEN: AtomicBool = AtomicBool::new(false);
 /// Le dossier de ce serveur : `home\servers\<clé>`.
 static SERVER_FOLDER: OnceLock<PathBuf> = OnceLock::new();
@@ -265,6 +268,9 @@ pub fn start() {
         settings: macca_link::Settings::default(),
         return_path: variable("MACCA_RETURN_FILE").map(PathBuf::from),
     };
+    if let Some(p) = variable("BRIDGE_LAUNCHER").and_then(|pid| Process::open(pid.parse().ok()?).ok()) {
+        let _ = LAUNCHER.set(p);
+    }
     if let Some(p) = &launch.return_path {
         let _ = RETURN_FILE.set(p.clone());
         crate::engine::every_frame(ready_check);
@@ -318,7 +324,7 @@ fn watch_start() {
             }
             waiting = if crate::game::start_media::in_load_menu() { waiting + 1 } else { 0 };
         }
-        let again = RETURN_FILE.get().is_some_and(|p| may_restart(p, now())) && LINK.get().is_some_and(Link::restart);
+        let again = launcher_there() && RETURN_FILE.get().is_some_and(|p| may_restart(p, now())) && LINK.get().is_some_and(Link::restart);
         tracing::warn!(target: "macca_bridge", "départ : le jeu n'a pas su lire sa partie et attend dans son menu « Charger une partie » ; relancé : {again}");
         if again {
             crate::host_api::quit_game();
@@ -487,8 +493,13 @@ fn close_game(after: Duration) {
     }
 }
 
-/// Refusé, renvoyé ou coupé : ce que le jeu montre au joueur, et dans combien de temps il se ferme. Le lanceur, qui a déjà sa suite dans le fichier de retour (`told`), dit la raison, redemande ou reconnecte. Ce que ce
-/// fichier ne porte pas (aucun lanceur, un disque plein), personne d'autre ne le dirait : le jeu le dit, et reste ouvert. `None` : la partie continue.
+/// Le lanceur vit encore : il lira le fichier de retour. Un lanceur d'avant la 0.8.2 ne donne pas son numéro : on le croit là, comme avant.
+fn launcher_there() -> bool {
+    LAUNCHER.get().is_none_or(|p| !p.finished())
+}
+
+/// Refusé, renvoyé ou coupé : ce que le jeu montre au joueur, et dans combien de temps il se ferme. Le lanceur, qui a déjà sa suite dans le fichier de retour (`told`), dit la raison, redemande ou reconnecte. Ce qu'il
+/// ne lira pas (aucun lanceur, fermé de force pendant la partie, un disque plein), personne d'autre ne le dirait : le jeu le dit, et reste ouvert. `None` : la partie continue.
 fn ending(step: &Step, told: impl Fn() -> bool) -> Option<(Option<String>, Option<Duration>)> {
     let (Step::Refusal { kind, reason } | Step::Cut { kind, reason }) = step else { return None };
     Some(if !told() {
@@ -504,7 +515,7 @@ fn ending(step: &Step, told: impl Fn() -> bool) -> Option<(Option<String>, Optio
 /// Chaque étape de la connexion.
 fn on_step(step: &Step) {
     crate::overlay::loadscreen::step(step);
-    if let Some((says, closes)) = ending(step, || macca_link::return_path::launcher_knows(RETURN_FILE.get().map(PathBuf::as_path)))
+    if let Some((says, closes)) = ending(step, || launcher_there() && macca_link::return_path::launcher_knows(RETURN_FILE.get().map(PathBuf::as_path)))
         && let Step::Refusal { kind, reason } | Step::Cut { kind, reason } = step
     {
         let then = if closes.is_some() { " ; le jeu se ferme, le lanceur le dit" } else { "" };
