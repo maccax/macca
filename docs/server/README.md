@@ -5,6 +5,7 @@ For the person who runs a Macca server.
 | Page | What it covers |
 |---|---|
 | [installing.md](installing.md) | from nothing to a server you join, on Windows or Linux, and your first resource |
+| [docker.md](docker.md) | the Linux server in a container, step by step |
 | [opening.md](opening.md) | what to check before you open your server to other players |
 | [joining.md](joining.md) | how players reach your server: address, domain name, port, link |
 | [files.md](files.md) | big servers: let a file host send your files |
