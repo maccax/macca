@@ -196,6 +196,11 @@ impl Server {
         self.engine.attach_database(link);
     }
 
+    /// Le relais des voix, quand ce serveur en a un.
+    pub fn attach_voice(&self, link: Rc<dyn crate::voice::Voice>) {
+        self.engine.attach_voice(link);
+    }
+
     /// À prendre après [`Server::apply`], qui pose `scripting_serverTickRate`.
     pub fn shared_clock(&self) -> SharedClock {
         self.engine.shared_clock()

@@ -302,6 +302,26 @@ impl Host for GameHost {
         crate::overlay::key_page::name(code)
     }
 
+    fn voice_key(&self, key: macca_resources::host::VoiceKey, pressed: bool) {
+        crate::voice::key(key, pressed);
+    }
+
+    fn voice_state(&self) -> Option<macca_resources::voice::VoiceState> {
+        crate::voice::state()
+    }
+
+    fn voice_talking(&self) -> Vec<macca_resources::voice::Talking> {
+        crate::voice::talking()
+    }
+
+    fn voice_volume(&self, player: u32, volume: f32) -> bool {
+        crate::voice::volume(player, volume)
+    }
+
+    fn voice_reach(&self, reach: &str) -> bool {
+        crate::voice::reach(reach)
+    }
+
     fn hud_release(&self, resource: &str) {
         crate::hud::release(resource);
     }

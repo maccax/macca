@@ -6312,6 +6312,11 @@ declare function GetSystemTime(): number;
  */
 declare function GetSystemTimeStep(): number;
 /**
+ * Lists those heard right now, yourself included: for a list of the voices on the radio, for example.
+ * @returns players (table[]) - One table per voice: `serverId`, `level` (0 to 1), `near`, `radio` and `call` (how it is heard).
+ */
+declare function GetTalkingPlayers(): any[];
+/**
  * Returns the target frame rate in whole frames per second from the configured interval.
  * @returns Computes an integer interval by dividing a fixed timing scale by the current rate.
  */
@@ -6783,6 +6788,11 @@ declare function GetVehicleWeaponsForPed(vehicle: Vehicle, ped: Ped): [boolean, 
  * @returns Checks whether the vehicle's wheels can break. Returns false if the vehicle or component is missing.
  */
 declare function GetVehicleWheelsCanBreak(vehicleLive: Vehicle): boolean;
+/**
+ * Tells where the voice chat of this player is: for an indicator of your own.
+ * @returns state (table?) - nil without voice chat; otherwise `open` (a key of the voice chat is held), `radio` (the one of the radio), `reach`, `metres`, and `microphone`: `running`, `opening`, `resting` (closed until they talk), `forbidden` (Windows forbids it) or `missing`.
+ */
+declare function GetVoiceState(): any | null;
 /**
  * Writes the two opposite corners of the volume's bounding box.
  * @param volume Handle of a world volume, as returned by a volume creation call.
@@ -8960,6 +8970,12 @@ declare function IsPlayerPlaying(player: number): boolean;
  * @returns true if a player switch transition is under way, otherwise false.
  */
 declare function IsPlayerSwitchInProgress(): boolean;
+/**
+ * Tells whether a player is talking, as heard on this PC.
+ * @param player PlayerId() for yourself, or another player, by index or by ID on the server.
+ * @returns talking (boolean) - true while their voice is heard here.
+ */
+declare function IsPlayerTalking(player: number): boolean;
 /**
  * Checks whether the player is targeting anything.
  * @param player Local player index returned by GetPlayerIndex().
@@ -14176,6 +14192,13 @@ declare function SetPlayerSimulateAiming(player: number, enabled: boolean): void
  */
 declare function SetPlayerTargetingMode(targetMode: number, targetOption?: boolean): void;
 /**
+ * Sets how loud this player hears another one.
+ * @param player Another player, by index or by ID on the server.
+ * @param volume 1.0 as it is, 0.0 not to hear them any more, 2.0 at most.
+ * @returns done (boolean) - false without voice chat, or for yourself.
+ */
+declare function SetPlayerVoiceVolume(player: number, volume: number): boolean;
+/**
  * Finds the ground below a position and gives the position 1.5 m above it: where to put a ped or a vehicle.
  * @param groundCoords A position above the ground.
  * @returns result (boolean) - True when the ground was found. ; groundCoords (vector3) - The same position, 1.5 m above the ground; unchanged when it was not found.
@@ -15073,6 +15096,12 @@ declare function SetVehicleWheelsCanBreak(vehicle: Vehicle, canBreak: boolean): 
  * @param enabled Enables the behaviour described here. Accepts true or false.
  */
 declare function SetVehicleWheelsCanBreakOffWhenBlowUp(vehicle: Vehicle, enabled: boolean): void;
+/**
+ * Chooses how far the voice of this player carries: the server gives each reach its distance.
+ * @param reach `whisper`, `talk` or `shout`.
+ * @returns done (boolean) - false without voice chat.
+ */
+declare function SetVoiceReach(reach: string): boolean;
 /**
  * Moves the volume's center and reports whether the move was accepted.
  * @param volume Handle of a world volume, as returned by a volume creation call.

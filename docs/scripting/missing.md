@@ -6,7 +6,7 @@ Calling one of these gives Lua's ordinary error, never a fake result.
 |---|---|
 | Most natives of the game | only the checked ones can be called: [reference](../reference/README.md) |
 | The data of most events of the game | the events arrive; `data` only holds the fields that are understood: [game-events/](../reference/game-events/) |
-| `deferrals.presentCard` | `deferrals.update` writes a line on the loading screen |
+| `deferrals.presentCard` | `deferrals.update` writes a line in the launcher, or on the loading screen |
 | The mouse wheel and the shapes in the world (`DrawLine`, `DrawSphere`... of `macca-compat.dll`) with `Macca.exe` | they need more from the [launcher](../contracts/bridge-host.md#version-7); nothing happens, without an error |
 | Remote web pages (`https://...` in `ui_page`) | a page [reads the Internet](lua-api.md#reading-the-internet), and shows a site in a frame |
 | Functions that only the previous game had | [convert the script](lua-api.md#scripts-written-for-the-previous-game); a few are in `macca-compat.dll` |

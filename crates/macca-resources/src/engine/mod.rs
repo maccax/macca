@@ -26,6 +26,7 @@ mod requests;
 mod streaming;
 mod texts;
 mod view;
+mod voice;
 pub(crate) mod luau;
 pub(crate) mod cleanup;
 mod watch;
@@ -450,6 +451,7 @@ pub(crate) struct Engine {
     own_effects: Cell<bool>,
     requests: requests::Requests,
     demands: database::Demands,
+    voices: voice::Voices,
     created: entities::Created,
     /// Ce que chaque ressource a créé dans le jeu ([`owned`]).
     made: owned::Made,
@@ -696,6 +698,7 @@ impl Engine {
             own_effects: Cell::new(false),
             requests: requests::Requests::default(),
             demands: database::Demands::default(),
+            voices: voice::Voices::default(),
             created: entities::Created::default(),
             made: RefCell::default(),
             path_given: Cell::default(),
@@ -1745,7 +1748,7 @@ impl Engine {
     /// La touche qui lance cette commande en ce moment, sur cet appareil : celle du joueur, sinon celle du créateur. `None` : rien n'y est déclaré.
     pub(crate) fn key_of(&self, command: &str, device: u8) -> Option<u16> {
         let command = command.trim().to_lowercase();
-        self.shortcuts.borrow().iter().find(|s| s.command == command && s.device() == device).map(|s| s.code)
+        self.shortcuts.borrow().iter().find(|s| s.command == command && s.device() == device && s.resource != crate::keys::PLATFORM).map(|s| s.code).filter(|c| !crate::keyboard::is_none(*c))
     }
 
     /// Le joueur choisit une autre touche ; `None` : celle du créateur revient. Gardé pour ce serveur.
@@ -1759,8 +1762,32 @@ impl Engine {
         self.keys_changed.set(true);
     }
 
+    /// Ce serveur a le vocal (`voice_enabled`) : ses touches entrent dans la liste du joueur, au nom de Macca, en tête. Elles parlent à l'hôte, jamais à un script.
+    fn offer_voice_keys(&self) {
+        let on = self.convar("voice_enabled").is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "on"));
+        let mut all = self.shortcuts.borrow_mut();
+        if on == all.first().is_some_and(|s| s.resource == crate::keys::PLATFORM) {
+            return;
+        }
+        all.retain(|s| s.resource != crate::keys::PLATFORM);
+        if on {
+            let choices = self.key_choices.borrow();
+            let line = |&(_, command, label, default): &(crate::host::VoiceKey, &str, &str, u16)| Shortcut {
+                resource: crate::keys::PLATFORM,
+                owner: "Macca".to_owned(),
+                command: command.to_owned(),
+                label: macca_locales::text(label).to_owned(),
+                default,
+                code: choices.get(command, crate::keyboard::device(default)).unwrap_or(default),
+            };
+            all.splice(0..0, crate::keys::VOICE.iter().map(line));
+        }
+        self.keys_changed.set(true);
+    }
+
     /// La liste des touches pour le menu, si elle a changé, dans l'ordre où les ressources les ont déclarées.
     pub(crate) fn tell_keys(&self) {
+        self.offer_voice_keys();
         if !self.keys_changed.replace(false) {
             return;
         }
@@ -1780,12 +1807,20 @@ impl Engine {
     /// Une touche (clavier, souris, manette) enfoncée ou relâchée dans la fenêtre du jeu (quand aucun de nos menus ni une page web ne
     /// la prend) : les commandes qui lui sont liées partent.
     pub(crate) fn key(self: &Rc<Self>, vk: u16, pressed: bool) {
+        if crate::keyboard::is_none(vk) {
+            return;
+        }
         self.on_pad.set(vk >= crate::keyboard::PAD);
+        for s in self.shortcuts.borrow().iter().filter(|s| s.code == vk && s.resource == crate::keys::PLATFORM) {
+            if let (Some(host), Some(voice)) = (&self.host, crate::keys::VOICE.iter().find(|v| v.1 == s.command)) {
+                host.voice_key(voice.0, pressed);
+            }
+        }
         let commands: Vec<String> = self
             .shortcuts
             .borrow()
             .iter()
-            .filter(|s| s.code == vk)
+            .filter(|s| s.code == vk && s.resource != crate::keys::PLATFORM)
             .filter_map(|s| match (s.command.strip_prefix('+'), pressed) {
                 (Some(name), true) => Some(format!("+{name}")),
                 (Some(name), false) => Some(format!("-{name}")),
@@ -2669,6 +2704,7 @@ impl Engine {
         self.trigger(side, &[name.into()], Source::Locale);
         res.state.set(State::Stopped);
         if self.server() {
+            self.release_voices(res.number);
             self.delete_created(res.number);
         } else {
             self.delete_shared(res.number);
@@ -2943,6 +2979,7 @@ impl Engine {
         }
         self.deliver_answers();
         self.deliver_database();
+        self.deliver_voice_invites();
         n
     }
 
@@ -3290,6 +3327,7 @@ impl Engine {
         let _ = self.write_state(&name_key(player), ScriptValue::Nil);
         self.drop_bag(&format!("player:{player}"));
         self.forget_witness(player);
+        self.forget_voice(player);
         self.latent.borrow_mut().forget(player);
         // Son personnage part après `playerDropped`, qui peut encore le lire.
         if let Some(s) = self.sync() {

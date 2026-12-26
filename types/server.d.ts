@@ -52,6 +52,14 @@ declare const Sqlite: DatabaseAccess;
  */
 declare function ActivatePhysics(entity: Entity): boolean;
 /**
+ * Puts a player on a voice channel, like a radio: they hear those who talk on it, wherever they are on the map.
+ * @param player ID of the player on the server.
+ * @param channel The channel: a number (911, 101.5) or a name ("police"). 911 and "911" are the same one.
+ * @param canTalk true by default
+ * @returns done (boolean) - false: the player is not connected, or this server has no voice chat.
+ */
+declare function AddPlayerToVoiceChannel(player: number | string, channel: number | string, canTalk?: boolean): boolean;
+/**
  * Marks the current event as cancelled.
  */
 declare function CancelEvent(): void;
@@ -493,6 +501,12 @@ declare function GetPlayerPoseSample(playerId: number | string): [Vector3 | null
  */
 declare function GetPlayerRoutingBucket(playerId: number | string): number;
 /**
+ * Lists the voice channels of a player.
+ * @param player ID of the player on the server.
+ * @returns channels (table[]) - One table per channel: `channel` (as you gave it), `canTalk`, and `active` for the one of their radio key.
+ */
+declare function GetPlayerVoiceChannels(player: number | string): any[];
+/**
  * Lists server IDs of connected players.
  * @returns Array of IDs encoded as decimal strings.
  */
@@ -578,6 +592,12 @@ declare function GetVehicleNumberPlateText(vehicle: Vehicle): string;
  */
 declare function GetVehiclePedIsUsing(ped: Ped, includeTarget?: boolean): Vehicle;
 /**
+ * Lists the players who are on a voice channel.
+ * @param channel The channel: a number (911, 101.5) or a name ("police"). 911 and "911" are the same one.
+ * @returns players (integer[]) - Their IDs on the server.
+ */
+declare function GetVoiceChannelPlayers(channel: number | string): number[];
+/**
  * Says whether a door of the map is locked.
  * @param door The door: doors.md has the 3,570 of the map, and GetDoors those around a place.
  * @returns true if a script locked it, or, on a client, if the game locks it by itself and the player is near. false otherwise.
@@ -595,6 +615,12 @@ declare function IsDuplicityVersion(): boolean;
  * @returns true when an add_ace of the server allows it to this player or to one of their groups.
  */
 declare function IsPlayerAceAllowed(playerId: number | string, object: string): boolean;
+/**
+ * Tells whether a script silenced a player.
+ * @param player ID of the player on the server.
+ * @returns muted (boolean) - true when a script silenced them.
+ */
+declare function IsPlayerVoiceMuted(player: number | string): boolean;
 /**
  * Tells whether a group has a right, without any player.
  * @param principal A group or an identity, as in add_ace: group.admin, identifier.macca:...
@@ -689,6 +715,13 @@ declare function ObjToNet(object: Prop): number;
  * @returns Its network ID, or 0 when only your game has it.
  */
 declare function PedToNet(ped: Ped): number;
+/**
+ * Takes a player off a voice channel, or off all of them.
+ * @param player ID of the player on the server.
+ * @param channel The channel. Without it: all of them.
+ * @returns done (boolean) - false: the player is not connected, or this server has no voice chat.
+ */
+declare function RemovePlayerFromVoiceChannel(player: number | string, channel?: number | string): boolean;
 /**
  * Stops watching a state.
  * @param cookie The number given by AddStateBagChangeHandler.
@@ -950,6 +983,27 @@ declare function SetPedRelationshipGroupHash(ped: Ped, groupHash: Hash): boolean
  * @returns No return value. An error for a player who is not connected.
  */
 declare function SetPlayerRoutingBucket(playerId: number | string, bucket: number): void;
+/**
+ * Puts a player in a call: all those of the same call hear each other, like on a phone.
+ * @param player ID of the player on the server.
+ * @param call The call, a number or a name of yours. Without it: they hang up.
+ * @returns done (boolean) - false: the player is not connected, or this server has no voice chat.
+ */
+declare function SetPlayerVoiceCall(player: number | string, call?: number | string): boolean;
+/**
+ * Chooses the channel the radio key of a player talks on. They keep listening to the others.
+ * @param player ID of the player on the server.
+ * @param channel The channel: a number (911, 101.5) or a name ("police"). 911 and "911" are the same one.
+ * @returns done (boolean) - false: the player is not on this channel, or may only listen to it.
+ */
+declare function SetPlayerVoiceChannel(player: number | string, channel: number | string): boolean;
+/**
+ * Silences a player for everyone, near, on the radio and in calls.
+ * @param player ID of the player on the server.
+ * @param muted true by default: nobody hears them any more. false gives them their voice back.
+ * @returns done (boolean) - false: the player is not connected, or this server has no voice chat.
+ */
+declare function SetPlayerVoiceMuted(player: number | string, muted?: boolean): boolean;
 /**
  * Stores a persistent string for this resource and side.
  * @param key Key name within the current store or metadata collection.

@@ -135,6 +135,7 @@ macro_rules! contract {
             fn playing_anim(e: Ref, dict: u32, clip: u32) -> bool;
             fn anim_phase(e: Ref, dict: u32, clip: u32) -> Option<f32>;
             fn play_anim(e: Ref, clip: &Clip);
+            fn play_facial_anim(e: Ref, dict: u32, clip: u32);
             fn stop_anim(e: Ref, dict: u32, clip: u32, blend_out: f32);
             fn desired_move_ratio(e: Ref) -> Option<f32>;
             fn current_move_axes(e: Ref) -> Option<[f32; 2]>;

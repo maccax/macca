@@ -20,6 +20,7 @@ macca-resources.workspace = true
 macca-sealed = { path = "../macca-sealed" }
 macca-sync = { path = "../macca-sync" }
 macca-sync-client = { path = "../macca-sync-client" }
+macca-voice = { path = "../macca-voice" }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 

@@ -36,6 +36,7 @@ mod seats;
 mod shared;
 mod texts;
 mod visits;
+mod voice;
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Sender, channel};

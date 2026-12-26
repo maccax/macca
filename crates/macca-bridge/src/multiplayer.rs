@@ -285,6 +285,8 @@ pub fn start() {
             tracing::info!(target: "macca_bridge", link = link.name(), pid = ?link.pid_net(), "multijoueur : macca-net lancé vers {address}");
             link.receive_bodies(Box::new(|pose| crate::sync::chosen().body_arrived(pose)));
             crate::sync::attach(link.poses());
+            crate::voice::attach(link.poses());
+            link.receive_voice(Box::new(crate::voice::said));
             let _ = LINK.set(link);
         }
         Err(e) => {
@@ -369,6 +371,7 @@ pub(crate) fn refuse(why: &str) {
 
 fn end_of_frame() {
     crate::stream::turn();
+    crate::voice::turn();
     if let Some(l) = LINK.get() {
         l.image_end();
         say_console();

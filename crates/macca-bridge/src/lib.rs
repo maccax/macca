@@ -32,6 +32,8 @@ pub mod overlay;
 mod programs;
 mod stream;
 mod sync;
+mod lips;
+mod voice;
 
 /// Reconnaît le jeu, vérifie la table des natives et pose les deux voies, celle du moteur sur l'accroche par image qu'il
 /// prête (`on_frame`) s'il y en a une. Une erreur : rien n'est posé, et pourquoi.

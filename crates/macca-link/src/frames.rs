@@ -1,4 +1,4 @@
-//! Les trames que le jeu et `macca-net` s'écrivent dans les anneaux : `MESSAGE` et `END` dans les deux sens, `RELEASE`
+//! Les trames que le jeu et `macca-net` s'écrivent dans les anneaux : `MESSAGE`, `VOICE` et `END` dans les deux sens, `RELEASE`
 //! vers `macca-net`, `STATE`, `FILE`, `STREAM` et `CATALOG` vers le jeu. Petit-boutiste ; un texte : sa longueur (u32) puis
 //! l'UTF-8. Le décodeur ne panique jamais : chaque longueur est bornée, des octets en trop sont un refus.
 
@@ -22,6 +22,8 @@ pub const STREAM: u8 = 8;
 pub const WATCH: u8 = 9;
 /// Ces mesures ([`NetStats`]), plusieurs fois par seconde tant qu'il les regarde.
 pub const STATS: u8 = 10;
+/// Le vocal : les ordres du jeu au programme du son, et ce qu'il en dit (`macca_voice::wire`), tels quels.
+pub const VOICE: u8 = 11;
 
 /// Un nom de ressource, au plus.
 pub const MAX_NAME: usize = 256;

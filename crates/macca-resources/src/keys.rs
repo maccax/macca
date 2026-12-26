@@ -3,12 +3,27 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use crate::host::VoiceKey;
 use crate::keyboard;
+
+/// Le « numéro de ressource » des touches de Macca lui-même : aucune ressource ne l'a.
+pub(crate) const PLATFORM: u32 = u32::MAX;
+
+/// Les touches du vocal : ce qu'elles font, leur nom de rangement (deux mots : aucune ressource ne peut en déclarer un pareil), leur texte et leur touche d'origine. À la manette, le jeu prend déjà
+/// tous les boutons : le joueur choisit celui qu'il laisse à sa voix.
+pub(crate) const VOICE: [(VoiceKey, &str, &str, u16); 6] = [
+    (VoiceKey::Talk, "macca voice talk", "macca.voice.key_talk", 0x4E),
+    (VoiceKey::Radio, "macca voice radio", "macca.voice.key_radio", 0xA4),
+    (VoiceKey::Reach, "macca voice reach", "macca.voice.key_reach", 0x7A),
+    (VoiceKey::Talk, "macca voice talk", "macca.voice.pad_talk", keyboard::NO_BUTTON),
+    (VoiceKey::Radio, "macca voice radio", "macca.voice.pad_radio", keyboard::NO_BUTTON),
+    (VoiceKey::Reach, "macca voice reach", "macca.voice.pad_reach", keyboard::NO_BUTTON),
+];
 
 /// Une commande et sa touche.
 #[derive(Clone, Debug)]
 pub(crate) struct Shortcut {
-    /// Le numéro de la ressource, et son nom.
+    /// Le numéro de la ressource ([`PLATFORM`] : Macca), et son nom.
     pub resource: u32,
     pub owner: String,
     pub command: String,

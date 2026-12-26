@@ -171,6 +171,7 @@ fn arguments(p: &Page, server: bool) -> String {
         "SetDoorOpen" => "0x0001776E, 0.5",
         "RegisterKeyMapping" => "'nothing', 'x', 'keyboard', 'F6'",
         "GetKeyMappingKey" => "'nothing', 'keyboard'",
+        "SetVoiceReach" => "'talk'",
         "json.decode" => "'[1]'",
         "msgpack.unpack" => "msgpack.pack(1)",
         "vec" | "vec3" | "vector3" => "1, 2, 3",
@@ -208,8 +209,10 @@ fn arguments(p: &Page, server: bool) -> String {
             ("fileName", _) => "'note.txt'".to_owned(),
             ("vector", _) => "vector3(3, 4, 0)".to_owned(),
             ("vehicle", _) => entity(CAR),
+            ("channel" | "call", _) => "911".to_owned(),
             ("object", "Object") => entity(BOX),
             (_, "Entity" | "Ped") => entity(ME),
+            (_, "Player") => "PlayerId()".to_owned(),
             (_, "string" | "string | integer") => "'x'".to_owned(),
             // Un nom, partout où une page en promet un.
             (_, "Hash") => "'x'".to_owned(),

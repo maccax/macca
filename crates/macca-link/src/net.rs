@@ -110,6 +110,15 @@ impl NetLink {
         }
     }
 
+    /// Ce qui se redira dans un instant : sans la place, il tombe, et rien n'attend. Faux : rien n'est parti.
+    pub fn offer(&mut self, kind: u8, chunks: &[&[u8]]) -> bool {
+        let sent = self.writer.write(kind, chunks).is_ok();
+        if sent && self.writer.asleep_reader() {
+            self.game_evt.signal();
+        }
+        sent
+    }
+
     /// Une étape de la connexion, dite au jeu.
     pub fn tell(&mut self, step: &frames::Step) -> Result<(), String> {
         self.write(frames::STATE, &[&frames::state(step)])

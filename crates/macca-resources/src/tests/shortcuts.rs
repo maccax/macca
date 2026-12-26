@@ -71,6 +71,11 @@ fn a_script_knows_the_key_of_a_command() {
     choose(&b, None);
     assert_eq!(ask(&b, "sp-a", "keyboard"), "RETURN RETURN");
     assert!(b.client_side::<bool>("sp-a", "return GetKeyMappingKey('inconnue', 'keyboard') == nil and not pcall(GetKeyMappingKey, '+lire', 'volant')"));
+    // Laissée vide par le créateur : aucune, jusqu'à ce que le joueur choisisse.
+    assert!(b.client_side::<bool>("sp-a", "RegisterKeyMapping('+lire', 'Lire', 'keyboard', '') return true"));
+    assert_eq!(ask(&b, "sp-a", "keyboard"), "nil nil");
+    choose(&b, Some(0x45));
+    assert_eq!(ask(&b, "sp-a", "keyboard"), "E E");
 }
 
 /// Le joueur choisit une autre touche : le menu reçoit la liste, l'ancienne ne sert plus, la nouvelle si, et le choix reste après un redémarrage de la ressource.

@@ -38,10 +38,7 @@ pub fn update(lines: Vec<KeyLine>) {
         p.waiting = None;
     }
     let (mut all, mut owner) = (String::new(), None);
-    // Un groupe par ressource, par ordre alphabétique ; dedans, l'ordre du créateur.
-    let mut order: Vec<usize> = (0..p.lines.len()).collect();
-    order.sort_by_key(|&i| (p.lines[i].resource.to_lowercase(), i));
-    for i in order {
+    for i in order(&p.lines) {
         let l = &p.lines[i];
         if owner != Some(&l.resource) {
             all += &std::format!("# {}\n", l.resource);
@@ -55,6 +52,14 @@ pub fn update(lines: Vec<KeyLine>) {
     }
 }
 
+/// Celles de Macca d'abord (le vocal), puis un groupe par ressource, par ordre alphabétique ; dedans, l'ordre du créateur. Les commandes de Macca ont plusieurs mots : aucune ressource ne peut en
+/// déclarer une pareille.
+fn order(lines: &[KeyLine]) -> Vec<usize> {
+    let mut all: Vec<usize> = (0..lines.len()).collect();
+    all.sort_by_key(|&i| (!lines[i].command.starts_with("macca "), lines[i].resource.to_lowercase(), i));
+    all
+}
+
 /// « Ouvrir le coffre : F6 », avec celle du créateur si le joueur l'a changée, et qui d'autre a la même.
 fn shown(lines: &[KeyLine], i: usize) -> String {
     let l = &lines[i];
@@ -62,7 +67,7 @@ fn shown(lines: &[KeyLine], i: usize) -> String {
     if l.code != l.default {
         out += &format("macca.keys.default", &[&name(l.default)]);
     }
-    if let Some(other) = lines.iter().enumerate().find(|(k, o)| *k != i && o.code == l.code && o.command != l.command) {
+    if let Some(other) = lines.iter().enumerate().find(|(k, o)| *k != i && o.code == l.code && o.command != l.command && !keyboard::is_none(o.code)) {
         out += &format("macca.keys.shared", &[&other.1.label]);
     }
     out
@@ -70,6 +75,9 @@ fn shown(lines: &[KeyLine], i: usize) -> String {
 
 /// Le nom d'une touche : au clavier, celui de Windows pour le clavier du joueur.
 pub fn name(code: u16) -> String {
+    if keyboard::is_none(code) {
+        return text("macca.keys.none").to_owned();
+    }
     if let Some(button) = keyboard::pad_name(code) {
         return match button {
             "UP" | "DOWN" | "LEFT" | "RIGHT" => text(&std::format!("macca.keys.pad_{}", button.to_lowercase())).to_owned(),
@@ -173,5 +181,15 @@ mod tests {
         assert!(first.contains("COFFRE") && first.contains("F7") && first.contains("F6") && first.contains("CAPOT"), "{first}");
         assert_eq!(shown(&all, 2), format("macca.keys.line", &[&"KLAXON", &"A"]));
         assert!(!name(0x25).is_empty() && name(0x25) != name(0x64), "la flèche n'est pas le 4 du pavé");
+        // Deux lignes vides ne partagent rien.
+        let empty = [line("parler", keyboard::NO_BUTTON, keyboard::NO_BUTTON), line("radio", keyboard::NO_BUTTON, keyboard::NO_BUTTON)];
+        assert_eq!(shown(&empty, 0), format("macca.keys.line", &[&"PARLER", &text("macca.keys.none")]));
+    }
+
+    #[test]
+    fn the_keys_of_macca_come_first() {
+        let of = |resource: &str, command: &str| KeyLine { resource: resource.into(), ..line(command, 0x75, 0x75) };
+        let all = [of("police", "b"), of("Macca", "macca voice talk"), of("garage", "c"), of("Garage", "a"), of("Macca", "macca voice radio")];
+        assert_eq!(order(&all), [1, 4, 2, 3, 0]);
     }
 }

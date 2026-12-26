@@ -98,6 +98,7 @@ struct GameShared {
     released: Box<[AtomicU64]>,
     release_pending: AtomicBool,
     on_body: std::sync::OnceLock<OnBody>,
+    on_voice: std::sync::OnceLock<OnBody>,
     on_stats: std::sync::OnceLock<fn(frames::NetStats)>,
 }
 
@@ -146,6 +147,7 @@ impl Link {
             released: (0..REMOTE_SLOTS).map(|_| AtomicU64::new(0)).collect(),
             release_pending: AtomicBool::new(false),
             on_body: std::sync::OnceLock::new(),
+            on_voice: std::sync::OnceLock::new(),
             on_stats: std::sync::OnceLock::new(),
         });
         let (child, work) = match &l.program {
@@ -201,6 +203,11 @@ impl Link {
     /// Une fois ; avant, les poses du corps reçues sont laissées.
     pub fn receive_bodies(&self, f: OnBody) {
         let _ = self.shared.on_body.set(f);
+    }
+
+    /// Ce que dit le programme du son (`macca_voice::wire::FromSound`), une fois ; avant, rien n'est gardé.
+    pub fn receive_voice(&self, f: OnBody) {
+        let _ = self.shared.on_voice.set(f);
     }
 
     /// Les poses de la table, de n'importe quel fil.
@@ -471,6 +478,20 @@ impl GamePoses {
         e.write(frames::MESSAGE, &[&frame]).map_err(|_| "the queue to the network program is full".to_owned())?;
         p.to_wake.store(true, Relaxed);
         Ok(())
+    }
+
+    /// Un ordre au programme du son (`macca_voice::wire::ToSound`). Sans attendre : le lien occupé ou plein, il est perdu, et le suivant le remplace. Faux : rien n'est parti.
+    pub fn send_voice(&self, order: &[u8]) -> bool {
+        let p = &self.shared;
+        if p.cut.load(Relaxed) || p.sent_end.load(Relaxed) {
+            return false;
+        }
+        let Ok(mut e) = p.writer.try_lock() else { return false };
+        let sent = !p.sent_end.load(Acquire) && e.write(frames::VOICE, &[order]).is_ok();
+        if sent {
+            p.to_wake.store(true, Relaxed);
+        }
+        sent
     }
 
     /// [`GamePoses::send_entity`], et `macca-net` réveillé tout de suite s'il dort, sans attendre la fin de l'image.
@@ -849,6 +870,11 @@ impl ScriptThread {
             }
             frames::BODY => {
                 if let Some(f) = self.p.on_body.get() {
+                    f(payload);
+                }
+            }
+            frames::VOICE => {
+                if let Some(f) = self.p.on_voice.get() {
                     f(payload);
                 }
             }

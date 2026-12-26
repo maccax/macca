@@ -177,6 +177,17 @@ pub enum Sharing {
     Refused(String),
 }
 
+/// Les touches du vocal. Elles sont à Macca : un script ne peut ni les presser, ni savoir qu'elles le sont.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VoiceKey {
+    /// Parler à ceux qui sont près de lui.
+    Talk,
+    /// Parler à la radio, et à ceux qui sont près de lui.
+    Radio,
+    /// Chuchoter, parler, crier : la portée suivante.
+    Reach,
+}
+
 pub trait Host: Send + Sync {
     /// Appelle la native de ce numéro avec ce bloc, qui reçoit le retour.
     /// Seulement depuis le tick du client ; une adresse hors du code du jeu est refusée, jamais appelée.
@@ -367,6 +378,29 @@ pub trait Host: Send + Sync {
     /// Une touche telle que le joueur la lit : le nom que lui donne son clavier, ou sa langue pour la souris et la manette.
     fn key_label(&self, code: u16) -> String {
         crate::keyboard::name(code).unwrap_or_else(|| format!("0x{code:02X}"))
+    }
+
+    /// Une touche du vocal, pressée ou relâchée par le joueur. Aucun script n'y passe : son micro n'appartient qu'à lui.
+    fn voice_key(&self, _key: VoiceKey, _pressed: bool) {}
+
+    /// `GetVoiceState` ; `None` : ce serveur n'a pas le vocal, ou le joueur l'a coupé.
+    fn voice_state(&self) -> Option<crate::voice::VoiceState> {
+        None
+    }
+
+    /// `GetTalkingPlayers` : ceux qu'on entend en ce moment, moi compris.
+    fn voice_talking(&self) -> Vec<crate::voice::Talking> {
+        Vec::new()
+    }
+
+    /// `SetPlayerVoiceVolume` : le volume d'un joueur chez moi, 0 pour ne plus l'entendre, 1 tel qu'il est.
+    fn voice_volume(&self, _player: u32, _volume: f32) -> bool {
+        false
+    }
+
+    /// `SetVoiceReach` : `whisper`, `talk` ou `shout`.
+    fn voice_reach(&self, _reach: &str) -> bool {
+        false
     }
 
     /// La ressource s'arrête : ses emplacements cachés sont rendus au jeu.
@@ -733,6 +767,8 @@ pub struct FakeHost {
     route: Mutex<Option<String>>,
     /// La ressource dont le volume de la musique vaut.
     music: Mutex<Option<String>>,
+    /// Le vocal : son état, et ceux qu'on entend.
+    pub voice: Mutex<(Option<crate::voice::VoiceState>, Vec<crate::voice::Talking>)>,
 }
 
 impl FakeHost {
@@ -862,6 +898,28 @@ impl Host for FakeHost {
 
     fn requires_signature(&self) -> bool {
         self.signatures.load(Relaxed)
+    }
+
+    fn voice_state(&self) -> Option<crate::voice::VoiceState> {
+        self.voice.lock().unwrap_or_else(|e| e.into_inner()).0
+    }
+
+    fn voice_talking(&self) -> Vec<crate::voice::Talking> {
+        self.voice.lock().unwrap_or_else(|e| e.into_inner()).1.clone()
+    }
+
+    fn voice_key(&self, key: VoiceKey, pressed: bool) {
+        self.shown(format!("{key:?} {}", if pressed { "tenue" } else { "lâchée" }));
+    }
+
+    fn voice_volume(&self, player: u32, volume: f32) -> bool {
+        self.shown(format!("voix {player} à {volume}"));
+        true
+    }
+
+    fn voice_reach(&self, reach: &str) -> bool {
+        self.shown(format!("portée {reach}"));
+        true
     }
 
     fn call_native(&self, id: u32, block: &mut NativeBlock) -> Result<(), String> {

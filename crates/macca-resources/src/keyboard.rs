@@ -3,6 +3,14 @@
 
 /// Au-dessus des codes du clavier : les boutons de la manette, par rang (contrat `bridge-host`, version 6).
 pub const PAD: u16 = 0x100;
+/// Aucune touche, aucun bouton : la ligne est là, et le joueur choisit. Deux codes que ni Windows ni une manette n'envoient.
+pub const NO_KEY: u16 = 0;
+pub const NO_BUTTON: u16 = PAD + 0xFF;
+
+pub fn is_none(code: u16) -> bool {
+    matches!(code, NO_KEY | NO_BUTTON)
+}
+
 /// Un cran de molette : deux codes que Windows laisse libres.
 pub const WHEEL_UP: u16 = 0x0E;
 pub const WHEEL_DOWN: u16 = 0x0F;
@@ -22,10 +30,14 @@ pub fn device_named(name: &str) -> Result<u8, UnknownDevice> {
     }
 }
 
-/// Le code d'une touche de cet appareil ; `Ok(None)` : elle n'existe pas.
+/// Le code d'une touche de cet appareil ; `Ok(None)` : elle n'existe pas. Un nom vide : aucune, au joueur de la choisir.
 pub fn code_on(device: &str, name: &str) -> Result<Option<u16>, UnknownDevice> {
     let name = name.trim().to_ascii_uppercase();
-    match device_named(device)? {
+    let device = device_named(device)?;
+    if name.is_empty() {
+        return Ok(Some(if device == 2 { NO_BUTTON } else { NO_KEY }));
+    }
+    match device {
         0 => Ok(Some(match name.as_str() {
             "MOUSE_LEFT" => 1,
             "MOUSE_RIGHT" => 2,
@@ -191,7 +203,15 @@ pub fn code(name: &str) -> Option<u16> {
 
 #[cfg(test)]
 mod tests {
-    use super::{PAD, WHEEL_UP, code, code_on, device, device_named, name};
+    use super::{NO_BUTTON, NO_KEY, PAD, WHEEL_UP, code, code_on, device, device_named, is_none, name};
+
+    /// Une touche vide reste une ligne de son appareil ; rien ne la presse, et elle n'a pas de nom.
+    #[test]
+    fn an_empty_key_is_left_to_the_player() {
+        assert_eq!([code_on("keyboard", " "), code_on("mouse_button", ""), code_on("pad_digitalbutton", "")], [Ok(Some(NO_KEY)), Ok(Some(NO_KEY)), Ok(Some(NO_BUTTON))]);
+        assert_eq!((device(NO_KEY), device(NO_BUTTON), name(NO_KEY), name(NO_BUTTON)), (1, 2, None, None));
+        assert!(code_on("volant", "").is_err() && is_none(NO_KEY) && is_none(NO_BUTTON) && !is_none(0x45) && !is_none(PAD));
+    }
 
     /// Ce que rend `GetKeyMappingKey` se redonne à `RegisterKeyMapping`.
     #[test]

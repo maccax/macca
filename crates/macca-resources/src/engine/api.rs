@@ -44,7 +44,7 @@ pub(super) fn wait_mark() -> Value {
 
 pub(super) type Returned = Result<Vec<Value>, String>;
 
-fn name_kind(v: Option<&Value>) -> &'static str {
+pub(super) fn name_kind(v: Option<&Value>) -> &'static str {
     v.map_or("no value", Value::type_name)
 }
 
@@ -1495,6 +1495,7 @@ fn sequence<T: IntoLua>(lua: &Lua, all: Vec<T>) -> Result<Value, String> {
 /// Les fonctions qui vérifient leurs arguments : à compte rendu, sous leur nom public.
 fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
     let p = lua.create_table()?;
+    super::voice::add(lua, links, &p, server)?;
 
     // Les ressources.
     p.set(
@@ -2484,6 +2485,12 @@ fn entity_of(m: &Engine, a: &[Value]) -> Option<crate::sync::EntityState> {
 /// Le numéro de joueur donné en premier argument : un nombre ou un texte.
 fn player_number(a: &[Value]) -> Option<u32> {
     integer_of(a.first()).and_then(|n| u32::try_from(n).ok())
+}
+
+/// Le numéro au serveur du joueur de cet indice, présent ici ou non ; 0 : moi.
+pub(super) fn server_number(m: &Engine, player: i64) -> Option<u32> {
+    let local = m.local_player.as_ref().map_or(0, |j| i64::from(j.index));
+    if player == local || player == -1 || player == i64::from(m.server_id.get()) { Some(0) } else { u32::try_from(player).ok() }
 }
 
 /// Le joueur dont le numéro est donné en premier argument, s'il est là.
