@@ -37,7 +37,7 @@ Since 0.8.0. The protocol number is still 5, and nothing of this is sent to a se
 - `macca-net --wait` arrives for the player as the game would, with the proof of their identity: same number, same `playerConnecting`, same place among `network_maxWaiting`. It receives no file, no key and nothing of
   the world. What the server writes for them (`deferrals.update`) is one line of its output, for the launcher to show.
 - When nothing holds them back any more, the server says for how many seconds their slot is kept (`network_arrivalSeconds`): from then on, it counts as taken. The game comes with `--seat`.
-- The game shows the token its launcher was given, and its own proof of the **same identity**, made on its own connection. The token alone is worth nothing, and it serves once. Refused, the game arrives like any other.
+- The game shows the token its launcher was given, and its own proof of the **same identity**, made on its own connection. The token alone is worth nothing, and it serves once. When the server refuses the pair (another identity, a token already used), the game arrives like any other.
 - An identity waits once: the last one replaces the other. Somebody who already plays there does not wait.
 
 ## What lasts about a character

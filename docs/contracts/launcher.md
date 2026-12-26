@@ -6,17 +6,7 @@ Macca does not start the game itself: it goes through **the launcher you already
 > Macca is tested in game by our team. How it adapts to the different launchers available has not been checked on each of them: yours may
 > work at once, or need some fixes. **Your tries help us**: tell us about them in an issue, whether they work or not.
 
-## The usual way: show Macca your launcher
-
-1. In Macca: at the first launch, or later in Settings > General, under Game: Add a game launcher > Choose...
-2. Pick its program, the one you usually open. In the list, it then reads "Multiplayer, maybe not tested with this launcher
-   yet".
-3. Join a server. Macca opens your launcher; start the game as usual.
-
-Its author has nothing to change. Macca puts its bridge into the launcher, waits for the game, then shows the console and the pages in
-a transparent window above it.
-
-**Before you try**
+## Before you try
 
 - **Back up your saves.** Macca does not know where your launcher keeps them, and does not protect them.
 - **Your antivirus may react**: a program that enters another one looks suspicious. Do not turn it off; tell us which one it is and what it
@@ -24,6 +14,15 @@ a transparent window above it.
 - **Play in a window or borderless.** In exclusive full screen, the console and the pages would stay behind the game.
 - **Your gamepad stays with the game**, even when the console is open.
 - If Macca does not recognize the game in your launcher, it says so at the end, and nothing was changed.
+
+## The usual way: show Macca your launcher
+
+1. In Macca: at the first launch, or later in Settings > General, under Game: Add a game launcher > Choose...
+2. Pick its program, the one you usually open. In the list, it then reads "Multiplayer, maybe not tested with it yet".
+3. Join a server. Macca opens your launcher; start the game as usual.
+
+Its author has nothing to change. Macca puts its bridge into the launcher, waits for the game, then shows the console and the pages in
+a transparent window above it.
 
 **To help us**, add to the issue: the name and version of your launcher, what you saw, and the file `attach.log` from
 `%LOCALAPPDATA%\MaccaLauncher\logs`. Read it first: it contains paths of your PC.

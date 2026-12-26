@@ -71,7 +71,7 @@ The voices share the line of the game server. When that line is short, or if you
    set voice_server "voice.example.com:30122"
    ```
 
-   Each player receives this address as you wrote it. `127.0.0.1`, an address of your own network or the name of a container link your two machines, but a player from elsewhere does not reach them.
+   Each player receives this address as you wrote it, so it must be one they can reach. An address of your own network, or the name of a container, joins your two machines, but a player from elsewhere does not get there. `127.0.0.1` means "this very machine": it is only good for trying everything, the game included, on one PC.
 
 Start both. Each console says that the other is there. Nothing changes for your scripts, nor for your players: their game receives a ticket and connects by itself. If that machine falls, the game goes on without voices, and
 they come back with it.
@@ -99,4 +99,4 @@ From mouth to ear, a voice takes about a tenth of a second on the same network. 
 | One player hears nobody | they turned the voices off in their launcher, or their antivirus took `macca-voice.exe` away: their launcher says it |
 | Nobody answers on the radio | no script put them on that channel, or they only listen: `AddPlayerToVoiceChannel(player, channel, false)` |
 | Both consoles say "connected", and players from elsewhere hear nobody | `voice_server` is an address of your own network: the console of the game server says so. Or the port of the voice machine is closed to them |
-| "Voice machine: not connected" | its port is closed, in UDP, or `voice_key` is not the same on both sides |
+| "Voice machine ...: not connected" | its port is closed, in UDP, or `voice_key` is not the same on both sides |

@@ -1712,7 +1712,18 @@ one browser: a root page, and one full-screen frame per resource, in start order
 
 - **A page is locked in**: it runs in the sandbox of Chromium, without access to the files, the windows or the network of the player's computer. Macca
   hands it its own files, and what it may read of the Internet ([below](#reading-the-internet)).
+- A page plays its own sounds (`<audio>`, Web Audio) without waiting for a click. They come from another program than the
+  game: the volume sliders of the game's options do not change them, so give your players a setting for them.
+- **Not yet**:
+  - a remote `ui_page` (`https://...`) is refused: put the site in an `<iframe>` of your page; no WebRTC;
+  - the image goes through the CPU; only what changed is copied, and nothing when the page is fully transparent.
+- Example: the `macca-example-page` resource (the `page` command). The page's files come from the server and are
+  served from the game's memory.
+
+### Messages and data
+
 - A message sent before the page has loaded waits for it.
+- Several messages in the same frame leave together: no need to group them yourself.
 - `cb(value)`: a string is sent as is, any other value as JSON; one answer only. The handler may wait (`Wait`) before
   answering; without an answer 2 s after the script
   received the call, the page receives 504. While the game has not handed it over yet (it is loading), the page waits up to 30 s. A callback the
@@ -1720,15 +1731,18 @@ one browser: a root page, and one full-screen frame per resource, in start order
 - **What a callback carries**: the page sends up to 16 MB of text (JSON, or a picture in base64), never a file or a `Blob`. Without a body
   (`fetch(url, { method: 'POST' })`), `data` is an empty table. The answer arrives whole, whatever its length. What is refused is told in the
   F8 console, with the name of the callback, and the page receives 413 (too long) or 415 (a file).
+- A callback only reaches its own resource's handlers: two resources can each have their own `close`. It is the **client** script that answers, not the server. For a purchase, the client passes the choice on with
+  `TriggerServerEvent`, and the server alone checks where the player is, the price and their money; show "bought" when it has said so.
+- `RegisterNUICallback(name, f)` listens to the event `__macca_nui:<name>`.
+- What the page writes to its console (`console.log`, errors) is written to the F8 console, with the resource.
 - **A picture, a sound or a font of another resource**: `nui://<resource>/img/chair.png` (or `https://macca-nui-<resource>/img/chair.png`), as long as that
   resource is started and names the file in `files { }`. It needs no page of its own. `fetch` only reads the files of your own resource. What is
   missing is told in the F8 console.
 - **Copy a text for the player**: `navigator.clipboard.writeText(text)` and `document.execCommand('copy')` work without a click, for 64 KB at most,
   while the game is in front of the player. The F8 console says which resource copied. A page cannot read the clipboard.
-- A callback only reaches its own resource's handlers: two resources can each have their own `close`. It is the **client** script that answers, not the server. For a purchase, the client passes the choice on with
-  `TriggerServerEvent`, and the server alone checks where the player is, the price and their money; show "bought" when it has said so.
-- `RegisterNUICallback(name, f)` listens to the event `__macca_nui:<name>`.
-- What the page writes to its console (`console.log`, errors) is written to the F8 console, with the resource.
+
+### Keyboard, mouse and gamepad
+
 - [SetNuiFocus](../reference/functions/SetNuiFocus.md) gives the keyboard, the mouse or both to the page, the last one that
   asked first; [SetNuiFocusKeepInput](../reference/functions/SetNuiFocusKeepInput.md) lets the game keep its controls meanwhile.
 - While a page has the focus, `navigator.getGamepads()[0]` gives it the gamepad, as in a browser (`mapping: 'standard'`: buttons, triggers,
@@ -1752,8 +1766,9 @@ one browser: a root page, and one full-screen frame per resource, in start order
 
 - **No single button is free to open a menu**, on foot and at the wheel. Use two: `macca-admin-menu` opens with RB held, then D-pad left (two
   `RegisterKeyMapping`, so the player can change each).
-- A page plays its own sounds (`<audio>`, Web Audio) without waiting for a click. They come from another program than the
-  game: the volume sliders of the game's options do not change them, so give your players a setting for them.
+
+### What a page costs
+
 - **What an animated page costs**: a still page costs nothing. When something moves, Chromium paints the area around everything that changed, on
   the processor, then only what is different from the image before is copied.
   - A page without the focus is painted at the pace of the game (10 to 60 images per second); a page with the focus, and the loading screen, at 60.
@@ -1774,13 +1789,6 @@ one browser: a root page, and one full-screen frame per resource, in start order
       requestAnimationFrame(() => { asked = false; draw(latest); });
   });
   ```
-
-- **Not yet**:
-  - a remote `ui_page` (`https://...`) is refused: put the site in an `<iframe>` of your page; no WebRTC;
-  - the image goes through the CPU; only what changed is copied, and nothing when the page is fully transparent.
-- Several messages in the same frame leave together: no need to group them yourself.
-- Example: the `macca-example-page` resource (the `page` command). The page's files come from the server and are
-  served from the game's memory.
 
 ### Reading the Internet
 
