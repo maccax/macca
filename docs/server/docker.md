@@ -1,6 +1,6 @@
 # In a container
 
-The Linux archive runs in a container as it is. This page was followed word for word on a new Ubuntu 24.04, with Docker Engine 29 and Compose 5. Not tried yet: Docker Desktop, Docker without root, IPv6.
+The Linux archive runs in a container as it is. This page was followed word for word on a new Ubuntu 24.04, with Docker Engine 29 and Compose 5, and a real game joined that server and received its files. Not tried yet: a voice from one player to another, Docker Desktop, Docker without root, IPv6.
 
 New to Docker? Take [the ordinary way](installing.md#on-linux) first: there is less to learn. The commands below have no `sudo` in front of `docker`: they need the step of its guide named
 [post-installation](https://docs.docker.com/engine/install/linux-postinstall/). Without it, they answer `permission denied`.
