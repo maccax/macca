@@ -29,6 +29,8 @@ macca-sync = { path = "../../../crates/macca-sync" }
 macca-locales = { path = "../../../crates/macca-locales" }
 # QUIC en Rust pur, sur tokio, chiffré par rustls avec le fournisseur ring (aws-lc demanderait cmake et NASM).
 quinn = { version = "0.11", default-features = false, features = ["runtime-tokio", "rustls-ring"] }
+# Le même QUIC, pour le type que reçoit un contrôle de congestion et que quinn ne redonne pas.
+quinn-proto = { version = "0.11", default-features = false }
 # Le certificat auto-signé du serveur.
 rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
 # La clé publique du certificat présenté, pour l'épinglage (la même version que celle de rustls).

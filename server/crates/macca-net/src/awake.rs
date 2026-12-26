@@ -2,6 +2,14 @@
 use std::marker::PhantomData;
 
 use windows_sys::Win32::System::Power::{ES_CONTINUOUS, ES_SYSTEM_REQUIRED, SetThreadExecutionState};
+use windows_sys::Win32::System::Threading::{GetCurrentProcess, HIGH_PRIORITY_CLASS, SetPriorityClass};
+
+/// Pendant une partie, ce programme passe devant le jeu. Le jeu prend tout le processeur d'un PC modeste : un paquet déjà arrivé attendait ici son tour, parfois trois images, et la voix d'un autre joueur y
+/// perdait un morceau de mot (vu à deux jeux le 26/12/2026). Il ne prend presque rien lui-même.
+pub fn first() {
+    // SAFETY : la priorité de ce programme, par sa propre poignée.
+    unsafe { SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS) };
+}
 
 /// Tenu, le PC reste éveillé. La demande est celle du fil qui l'a faite : il ne change pas de fil.
 pub struct Awake(PhantomData<*const ()>);

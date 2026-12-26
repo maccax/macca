@@ -1122,6 +1122,7 @@ dependencies = [
  "macca-sealed",
  "macca-sync",
  "quinn",
+ "quinn-proto",
  "rcgen",
  "ring",
  "rustls-webpki",

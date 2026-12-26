@@ -38,7 +38,7 @@ ureq = { version = "3", default-features = false, features = ["rustls-no-provide
 
 [target.'cfg(windows)'.dependencies]
 # Le PC ne se met pas en veille pendant une attente (`awake.rs`) : la même version que macca-network.
-windows-sys = { version = "0.61.2", features = ["Win32_System_Power"] }
+windows-sys = { version = "0.61.2", features = ["Win32_System_Power", "Win32_System_Threading"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"

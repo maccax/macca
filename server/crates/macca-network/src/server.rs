@@ -819,6 +819,11 @@ impl ServerEndpoint {
         self.shared.key
     }
 
+    #[cfg(test)]
+    pub(crate) fn connection_of(&self, id: u32) -> quinn::Connection {
+        self.shared.player(id).unwrap().connection()
+    }
+
     pub fn monitor(&self) -> ServerMonitor {
         ServerMonitor(self.shared.clone())
     }
@@ -1314,9 +1319,10 @@ pub(crate) fn transport(r: &Settings, allowed_stream: u32) -> Result<quinn::Tran
     if allowed_stream != 0 {
         crate::convoy::configure(&mut t);
     }
-    if r.congestion == crate::Congestion::Bbr {
-        t.congestion_controller_factory(Arc::new(quinn::congestion::BbrConfig::default()));
-    }
+    match r.congestion {
+        crate::Congestion::Cubic => t.congestion_controller_factory(Arc::new(crate::steady::SteadyConfig(Arc::new(quinn::congestion::CubicConfig::default())))),
+        crate::Congestion::Bbr => t.congestion_controller_factory(Arc::new(quinn::congestion::BbrConfig::default())),
+    };
     Ok(t)
 }
 

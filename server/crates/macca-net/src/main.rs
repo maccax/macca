@@ -550,6 +550,7 @@ mod program {
     }
 
     fn run(l: &mut NetLink, a: &Arguments, gone_game: &AtomicBool) -> u8 {
+        crate::awake::first();
         let (Some(server), Some(key), Some(reserve)) = (&a.server, &a.key, &a.reserve) else {
             return refuse(l, Kind::Address, "macca-net needs --server, --key and --cache".to_owned());
         };

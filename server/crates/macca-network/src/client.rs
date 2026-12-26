@@ -497,6 +497,11 @@ impl ClientEndpoint {
         Some(key.proof(self.shared.server_key.bytes(), &binding))
     }
 
+    #[cfg(test)]
+    pub(crate) fn connection_now(&self) -> quinn::Connection {
+        self.shared.connection()
+    }
+
     pub fn monitor(&self) -> Monitor {
         Monitor(self.shared.clone())
     }

@@ -20,6 +20,7 @@ mod reception;
 mod server;
 pub mod simulator;
 mod sequence;
+mod steady;
 
 #[cfg(test)]
 mod tests;
@@ -119,7 +120,7 @@ pub struct Settings {
 /// Le contrôle de congestion de QUIC : il règle le débit sur ce que le chemin laisse passer.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Congestion {
-    /// Celui de quinn par défaut, éprouvé ; il ralentit à chaque perte.
+    /// Celui de quinn par défaut, éprouvé ; il ralentit à chaque perte, jamais sous ce qu'il faut au jeu (`steady.rs`).
     #[default]
     Cubic,
     /// BBR (expérimental chez quinn) : il mesure le chemin au lieu de réagir aux pertes.

@@ -1317,3 +1317,76 @@ fn a_banned_address_is_sent_away_at_the_handshake_with_the_reason() {
         ClientEndpoint::connect_with(s.address(), s.public_key().pinned(), Settings::default(), stream::bonjour()).is_ok()
     );
 }
+
+/// Ce que chaque lot attend sur une ligne lointaine qui perd des paquets : une voix et des poses, comme en jeu. Sans le plancher (`MACCA_NO_FLOOR=1`), une rue avec six voix voyait un lot sur trois retenu
+/// (26/12/2026). SECONDES, PERTES en pour cent, GRAINE, et les tailles : VOIX_HAUT, VOIX_BAS, POSES_HAUT, POSES_BAS.
+#[test]
+#[ignore = "une mesure, sur un PC calme"]
+fn a_lossy_line_packet_by_packet() {
+    use crate::simulator::{Profile, Relay};
+    let ms = Duration::from_millis;
+    let number = |name: &str, usual: u32| std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(usual);
+    let losses = f64::from(number("PERTES", 1)) / 100.0;
+    let far = Profile { min_delay: ms(70), max_delay: ms(70), jitter: ms(10), losses, ..Profile::PERFECT };
+    let s = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), Settings::default()).unwrap();
+    let relay = Relay::launch(s.address(), far, far, u64::from(number("GRAINE", 5))).unwrap();
+    let c = ClientEndpoint::connect(relay.address(), s.public_key().pinned(), Settings::default()).unwrap();
+    let id = until("joueur", || s.monitor().players().first().copied());
+    let (down, up) = (s.fast_lane(), c.fast_lane());
+    // Toutes les vingt millisecondes une voix, toutes les trente-trois un lot de poses : montant, descendant.
+    let voice = [number("VOIX_HAUT", 75) as usize, number("VOIX_BAS", 75) as usize];
+    let poses = [number("POSES_HAUT", 120) as usize, number("POSES_BAS", 300) as usize];
+    let seconds = number("SECONDES", 30);
+    let start = Instant::now();
+    let (mut gone, mut late) = ([0u32; 2], [Vec::<u32>::new(), Vec::new()]);
+    let mut windows = [Vec::<u64>::new(), Vec::new()];
+    for t in 0..seconds * 1000 + 600 {
+        while start.elapsed() < ms(1) * t { std::thread::sleep(ms(1)); }
+        let now = start.elapsed().as_millis() as u32;
+        let read = |l: &[u8]| (u32::from_le_bytes(l[..4].try_into().unwrap()), now);
+        while let Some((_, l)) = down.receive() { let (a, b) = read(&l); if a > 10_000 { late[0].push(b - a); } }
+        while let Some(l) = up.receive() { let (a, b) = read(&l); if a > 10_000 { late[1].push(b - a); } }
+        if t >= seconds * 1000 { continue }
+        let mut send = |sizes: [usize; 2]| for (way, size) in sizes.into_iter().enumerate() {
+            let mut l = vec![7u8; size.max(16)];
+            l[..4].copy_from_slice(&now.to_le_bytes());
+            let ok = if way == 0 { up.send(&l).is_ok() } else { down.send(id, &l).is_ok() };
+            if now > 10_000 { gone[way] += u32::from(ok); }
+        };
+        if t % 20 == 0 { send(voice); }
+        if t % 33 == 0 { send(poses); }
+        if t % 100 == 0 { windows[0].push(c.connection_now().stats().path.cwnd); windows[1].push(s.connection_of(id).stats().path.cwnd); }
+    }
+    for (way, name) in ["montant", "descendant"].into_iter().enumerate() {
+        let d = &mut late[way];
+        d.sort_unstable();
+        let at = |part: usize| d[(d.len() - 1) * part / 1000];
+        let slow = d.iter().filter(|x| **x > 105).count() as f64 / d.len() as f64 * 100.0;
+        println!("{name:10} partis {:5} arrivés {:5.1} % ; en {} ms, 95 % en {}, 99 % en {}, 99,9 % en {}, au plus {} ; retenus {slow:4.1} % ; fenêtre de {} à {}", gone[way], d.len() as f64 / f64::from(gone[way]) * 100.0, at(500), at(950), at(990), at(999), d[d.len() - 1],
+            windows[way].iter().skip(100).min().unwrap(), windows[way].iter().skip(100).max().unwrap());
+    }
+}
+
+/// Le plancher tient dans les deux sens, à travers de vraies pertes : ni le temps ni la charge du PC n'y changent rien.
+#[test]
+fn losses_never_close_the_line() {
+    use crate::simulator::{Profile, Relay};
+    let ms = Duration::from_millis;
+    let far = Profile { min_delay: ms(40), max_delay: ms(40), losses: 0.05, ..Profile::PERFECT };
+    let s = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), Settings::default()).unwrap();
+    let relay = Relay::launch(s.address(), far, far, 5).unwrap();
+    let c = ClientEndpoint::connect(relay.address(), s.public_key().pinned(), Settings::default()).unwrap();
+    let id = until("joueur", || s.monitor().players().first().copied());
+    let (down, up) = (s.fast_lane(), c.fast_lane());
+    let lost = |q: &quinn::Connection| q.stats().path.lost_packets;
+    until("aucune perte", || {
+        let _ = (up.send(&[7; 300]), down.send(id, &[7; 300]));
+        while down.receive().is_some() || up.receive().is_some() {}
+        std::thread::sleep(ms(5));
+        (lost(&c.connection_now()) > 5 && lost(&s.connection_of(id)) > 5).then_some(())
+    });
+    // Soixante-quatre kilo-octets par seconde, à quatre-vingts millisecondes d'aller-retour et cinquante de marge, plus deux paquets. Sans le plancher, la première perte passe déjà dessous.
+    for (name, q) in [("le joueur", c.connection_now()), ("le serveur", s.connection_of(id))] {
+        assert!(q.stats().path.cwnd > 10_000, "{name} : {}", q.stats().path.cwnd);
+    }
+}

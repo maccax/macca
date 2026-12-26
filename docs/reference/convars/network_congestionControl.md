@@ -8,7 +8,7 @@ read_by: server
 
 # network_congestionControl
 
-Congestion control: cubic (proven) or bbr (holds a lossy network better; experimental).
+Congestion control. cubic: a few lost packets never slow the game below 64 KB per second for each player; a line that overflows does. bbr: measures the line instead of the losses; experimental.
 
 ## Values
 
