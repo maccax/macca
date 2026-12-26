@@ -1,0 +1,20 @@
+[package]
+name = "macca-voice"
+description = "Macca : le vocal de proximité. Les paquets, leur remise en ordre, le choix des voix et leur mélange, sans micro ni réseau : le serveur, le client et les essais s'en servent."
+version = "0.0.1"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# Le serveur le prend sans rien de plus : il range les voix sans les écouter. Le client ajoute « sound », qui les code et les décode.
+[features]
+sound = ["dep:opus-pure"]
+
+[dependencies]
+# Une empreinte courte pour des numéros que le serveur donne lui-même.
+rustc-hash = "2.1.4"
+# Opus écrit en Rust, la même que celle du moteur : ni C, ni autre dépendance.
+opus-pure = { version = "0.2.5", optional = true }
+
+[lints]
+workspace = true

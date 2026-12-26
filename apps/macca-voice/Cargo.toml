@@ -1,0 +1,28 @@
+[package]
+name = "macca-voice-app"
+description = "Macca : le micro et le casque du vocal, dans un programme à part. S'il tombe, la partie continue."
+version = "0.0.1"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "macca-voice"
+path = "src/main.rs"
+
+# Un faux micro et un faux casque, pour le banc à deux jeux ; jamais dans ce qui se publie.
+[features]
+pretend = []
+
+[dependencies]
+macca-voice = { path = "../../crates/macca-voice", features = ["sound"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation", "Win32_Media_Audio", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_Security", "Win32_System_Threading", "Win32_System_Variant",
+    "Win32_Devices_FunctionDiscovery", "Win32_UI_Shell_PropertiesSystem",
+] }
+
+[lints]
+workspace = true
