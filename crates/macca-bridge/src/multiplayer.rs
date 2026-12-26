@@ -481,32 +481,34 @@ fn close_game(after: Duration) {
     }
 }
 
-/// Chaque étape de la connexion. Refusé ou coupé, le jeu se ferme, et le lanceur, qui a déjà sa suite dans le fichier de retour, dit la raison, redemande ou reconnecte. Un refus que ce fichier ne porte pas se dit
-/// dans le jeu, qui reste ouvert.
+/// Refusé, renvoyé ou coupé : ce que le jeu montre au joueur, et dans combien de temps il se ferme. Le lanceur, qui a déjà sa suite dans le fichier de retour (`told`), dit la raison, redemande ou reconnecte. Ce que ce
+/// fichier ne porte pas (aucun lanceur, un disque plein), personne d'autre ne le dirait : le jeu le dit, et reste ouvert. `None` : la partie continue.
+fn ending(step: &Step, told: impl Fn() -> bool) -> Option<(Option<String>, Option<Duration>)> {
+    let (Step::Refusal { kind, reason } | Step::Cut { kind, reason }) = step else { return None };
+    Some(if !told() {
+        (Some(format!("{}\n\n{}", refusal_text(*kind, reason), macca_locales::format("macca.multiplayer.reason", &[reason]))), None)
+    } else if macca_link::return_path::is_build_refusal(*kind, reason) {
+        // Le lanceur relance le build du serveur : le temps de le lire.
+        (Some(macca_locales::text("macca.multiplayer.switch_build").to_owned()), Some(Duration::from_secs(3)))
+    } else {
+        (None, Some(Duration::ZERO))
+    })
+}
+
+/// Chaque étape de la connexion.
 fn on_step(step: &Step) {
     crate::overlay::loadscreen::step(step);
-    let told = || macca_link::return_path::launcher_knows(RETURN_FILE.get().map(PathBuf::as_path));
+    if let Some((says, closes)) = ending(step, || macca_link::return_path::launcher_knows(RETURN_FILE.get().map(PathBuf::as_path)))
+        && let Step::Refusal { kind, reason } | Step::Cut { kind, reason } = step
+    {
+        let then = if closes.is_some() { " ; le jeu se ferme, le lanceur le dit" } else { "" };
+        tracing::warn!(target: "macca_bridge", "multijoueur : {} ({reason}){then}", refusal_text(*kind, reason));
+        says.into_iter().for_each(warn_player);
+        closes.into_iter().for_each(close_game);
+        return;
+    }
     match step {
         Step::Download { .. } => {}
-        // Un autre build : le lanceur relance celui du serveur.
-        Step::Refusal { kind, reason } if macca_link::return_path::is_build_refusal(*kind, reason) && told() => {
-            tracing::warn!(target: "macca_bridge", "multijoueur : autre build du jeu ({reason}) : le lanceur relance le bon");
-            warn_player(macca_locales::text("macca.multiplayer.switch_build").to_owned());
-            close_game(Duration::from_secs(3));
-        }
-        Step::Refusal { kind, reason } if told() => {
-            tracing::warn!(target: "macca_bridge", "multijoueur : {} ({reason}) ; le jeu se ferme, le lanceur le dit", refusal_text(*kind, reason));
-            close_game(Duration::ZERO);
-        }
-        Step::Refusal { kind, reason } => {
-            let title = refusal_text(*kind, reason);
-            tracing::warn!(target: "macca_bridge", "multijoueur : {title} ({reason})");
-            warn_player(format!("{title}\n\n{}", macca_locales::format("macca.multiplayer.reason", &[reason])));
-        }
-        Step::Cut { kind, reason } => {
-            tracing::warn!(target: "macca_bridge", "multijoueur : {} ({reason}) ; le jeu se ferme", refusal_text(*kind, reason));
-            close_game(Duration::ZERO);
-        }
         other => {
             if matches!(other, Step::Ready { .. }) {
                 say_joined();
@@ -558,6 +560,23 @@ fn warn_player(text: String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Renvoyé sans lanceur pour le dire, à la connexion comme en pleine partie : le jeu dit la raison et reste ouvert. Avec lui, il se ferme aussitôt et sans rien montrer, sauf pour un autre build.
+    #[test]
+    fn without_a_launcher_the_game_says_why_and_stays_open() {
+        let reason = "Essai : cette porte est fermée".to_owned();
+        for kind in [Kind::Refused, Kind::Kicked, Kind::Lost, Kind::Full] {
+            for step in [Step::Refusal { kind, reason: reason.clone() }, Step::Cut { kind, reason: reason.clone() }] {
+                let (says, closes) = ending(&step, || false).unwrap();
+                assert!(says.is_some_and(|text| text.contains(&reason)) && closes.is_none(), "{step:?}");
+                assert_eq!(ending(&step, || true), Some((None, Some(Duration::ZERO))), "{step:?}");
+            }
+        }
+        let build = Step::Refusal { kind: Kind::Version, reason: format!("{}: essai", macca_link::return_path::BUILD_REFUSAL) };
+        assert!(ending(&build, || true).is_some_and(|(says, closes)| says.is_some() && closes > Some(Duration::ZERO)));
+        assert!(ending(&build, || false).is_some_and(|(says, closes)| says.is_some() && closes.is_none()));
+        assert_eq!(ending(&Step::Ready { resources: 1, files: 1, bytes: 1 }, || panic!("rien n'a fini")), None);
+    }
 
     #[test]
     fn three_restarts_in_ten_minutes_at_most() {
