@@ -41,7 +41,7 @@ $p.ExitCode
 x86-64, glibc 2.31 or newer: Debian 11, Ubuntu 20.04 and later. Put the version you want in the first line.
 
 ```
-V=0.7.3
+V=0.8.1
 B=https://github.com/maccax/macca-releases/releases/download/macca-server-$V
 curl -fLO $B/macca-server-$V-linux-x64.tar.gz
 curl -fLO $B/SHA256SUMS.txt
@@ -111,6 +111,8 @@ every command. The second line can stay, it says what your team may do. To be in
 [What a resource can do](../scripting/lua-api.md), [the same in JavaScript or TypeScript](../scripting/javascript.md), and the examples, in the `[examples]` folder of the server's resources.
 
 ## Update
+
+The console of the server, and the home page of its [web console](console.md), say when a newer version is out. The server looks every six hours; nothing updates by itself.
 
 - **Windows**: `quit`, then run the new installer and keep the same data folder. It only changes the program, and your Desktop shortcut starts the new version from then on. If other PCs join your server, Windows
   asks for your approval once more at the end: it ties its firewall rule to the program, and the program changes folder with each version. Without a window, run PowerShell as administrator and the rule follows by itself; otherwise the
