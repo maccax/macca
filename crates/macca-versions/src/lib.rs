@@ -18,8 +18,27 @@ pub const PATH: &str = "files/versions.json";
 pub const PUBLIC_KEY: [u8; 32] = include!("../public_key.in");
 /// La taille lue au plus.
 pub const MAX_BYTES: u64 = 1 << 20;
-/// L'état de la version la plus récente d'un programme : ni retrait, ni raison. Qui ne le connaît pas passe cette ligne.
-const LATEST: &str = "latest";
+/// Ce qui se dit d'une bonne version, sans date ni raison. Qui ne connaît pas ce mot passe la ligne.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mark {
+    /// Celle que nous conseillons à qui veut être tranquille : éprouvée par des serveurs ouverts.
+    Recommended,
+    /// La dernière sortie.
+    Latest,
+}
+
+impl Mark {
+    pub fn name(self) -> &'static str {
+        match self {
+            Mark::Recommended => "recommended",
+            Mark::Latest => "latest",
+        }
+    }
+
+    fn parse(t: &str) -> Option<Mark> {
+        [Mark::Recommended, Mark::Latest].into_iter().find(|m| m.name() == t)
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -140,8 +159,7 @@ struct Entry {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct List {
     entries: Vec<Entry>,
-    /// La plus récente de chaque programme.
-    latest: Vec<(Kind, String)>,
+    marks: Vec<(Kind, Mark, String)>,
 }
 
 impl List {
@@ -158,11 +176,22 @@ impl List {
         found
     }
 
-    /// Une version plus récente que celle-ci est sortie : laquelle. `None` : c'est la dernière, ou personne ne le dit. Une version que cette liste déprécie ou retire ne s'annonce jamais.
-    pub fn newer(&self, kind: Kind, version: &str) -> Option<&str> {
+    /// La plus récente qui porte cette marque. Une version que cette liste déprécie ou retire ne s'annonce jamais.
+    pub fn marked(&self, kind: Kind, mark: Mark) -> Option<&str> {
+        let good = self.marks.iter().filter(|(k, m, v)| (*k, *m) == (kind, mark) && self.status(kind, v) == Status::Accepted);
+        good.map(|(_, _, v)| v.as_str()).max_by_key(|v| numbers(v))
+    }
+
+    /// Ce que cette version est aujourd'hui. Les deux à la fois : « recommandée » dit plus.
+    pub fn mark(&self, kind: Kind, version: &str) -> Option<Mark> {
+        numbers(version)?;
+        [Mark::Recommended, Mark::Latest].into_iter().find(|m| self.marked(kind, *m).is_some_and(|v| numbers(v) == numbers(version)))
+    }
+
+    /// La version où aller depuis celle-ci : la recommandée si elle est plus récente, sinon la dernière. `None` : il n'y a pas mieux, ou personne ne le dit.
+    pub fn newer(&self, kind: Kind, version: &str) -> Option<(Mark, &str)> {
         let ours = numbers(version)?;
-        let good = self.latest.iter().filter(|(k, v)| *k == kind && numbers(v) > Some(ours) && self.status(kind, v) == Status::Accepted);
-        good.map(|(_, v)| v.as_str()).max_by_key(|v| numbers(v))
+        [Mark::Recommended, Mark::Latest].into_iter().find_map(|m| Some((m, self.marked(kind, m).filter(|v| numbers(v) > Some(ours))?)))
     }
 
     pub fn len(&self) -> usize {
@@ -199,12 +228,12 @@ pub fn parse(content: &str) -> Result<List, String> {
     if v.get("application").and_then(Value::as_str) != Some(APPLICATION) {
         return Err("liste des versions d'une autre application".into());
     }
-    let (mut entries, mut latest) = (Vec::new(), Vec::new());
+    let (mut entries, mut marks) = (Vec::new(), Vec::new());
     for e in v.get("entries").and_then(Value::as_array).ok_or("liste des versions sans lignes")? {
         let s = |k: &str| e.get(k).and_then(Value::as_str).unwrap_or("");
         let Some(kind) = Kind::parse(s("kind")) else { continue };
-        if s("state") == LATEST && numbers(s("version")).is_some() {
-            latest.push((kind, s("version").to_owned()));
+        if let Some(mark) = Mark::parse(s("state")).filter(|_| numbers(s("version")).is_some()) {
+            marks.push((kind, mark, s("version").to_owned()));
         }
         if !matches!(s("state"), "deprecated" | "retired") {
             continue;
@@ -212,7 +241,7 @@ pub fn parse(content: &str) -> Result<List, String> {
         let r = |k: &str| e.get("reason").and_then(|r| r.get(k)).and_then(Value::as_str).unwrap_or("").to_owned();
         entries.push(entry(kind, s("version"), s("state"), s("date"), Reason { fr: r("fr"), en: r("en") })?);
     }
-    Ok(List { entries, latest })
+    Ok(List { entries, marks })
 }
 
 fn from_hex<const N: usize>(t: &str) -> Option<[u8; N]> {
@@ -240,7 +269,8 @@ pub fn open(envelope: &[u8], key: &[u8; 32]) -> Result<List, String> {
 
 /// Le contenu à signer, depuis `versions.tsv` : genre (`game`, `launcher`, `server`), version (`dev`, `0.3.17`,
 /// `<0.3.10`), état (`deprecated`, `retired`), date (le retrait prévu, ou fait), raison en français, raison en
-/// anglais. `latest` : la plus récente du lanceur ou du serveur, sans date ni raison. `#` commente. Une ligne fausse arrête tout : rien ne part à moitié.
+/// anglais. Sans date ni raison : `latest`, la dernière sortie du lanceur ou du serveur, et `recommended`, la seule version du serveur que nous conseillons. `#` commente. Une ligne fausse arrête
+/// tout : rien ne part à moitié.
 pub fn content_from_tsv(tsv: &str, published_at: &str) -> Result<String, String> {
     let mut list = Vec::new();
     for (n, line) in tsv.lines().enumerate() {
@@ -253,11 +283,15 @@ pub fn content_from_tsv(tsv: &str, published_at: &str) -> Result<String, String>
             return Err(format!("ligne {} : six colonnes attendues, {} lues", n + 1, c.len()));
         }
         let kind = Kind::parse(c[0]).ok_or(format!("ligne {} : genre « {} » inconnu (game, launcher, server)", n + 1, c[0]))?;
-        if c[2] == LATEST {
+        if let Some(mark) = Mark::parse(c[2]) {
             if kind == Kind::Game || numbers(c[1]).is_none() {
-                return Err(format!("ligne {} : « {LATEST} » veut une version du lanceur ou du serveur, comme 0.8.1", n + 1));
+                return Err(format!("ligne {} : « {} » veut une version du lanceur ou du serveur, comme 0.8.1", n + 1, mark.name()));
             }
-            list.push(json!({"kind": kind.name(), "version": c[1], "state": LATEST}));
+            // Le joueur, lui, choisit entre stable et expérimentale. Deux lignes : la plus récente l'emporterait sans le dire.
+            if mark == Mark::Recommended && (kind != Kind::Server || list.iter().any(|l: &Value| l["state"] == mark.name())) {
+                return Err(format!("ligne {} : une seule version recommandée, et du serveur", n + 1));
+            }
+            list.push(json!({"kind": kind.name(), "version": c[1], "state": mark.name()}));
             continue;
         }
         let e = entry(kind, c[1], c[2], c[3], Reason { fr: c[4].to_owned(), en: c[5].to_owned() })
@@ -355,12 +389,31 @@ mod tests {
     #[test]
     fn a_newer_version_is_told() {
         let list = parse(&content_from_tsv("server\t0.8.1\tlatest\t\t\t\nserver\t0.10.0\tlatest\t\t\t\nlauncher\t0.8.2\tlatest\t\t\t\n", "0").unwrap()).unwrap();
-        assert_eq!(["0.8.0", "0.9.9", "0.10.0", "0.11.0", "dev"].map(|v| list.newer(Kind::Server, v)), [Some("0.10.0"), Some("0.10.0"), None, None, None]);
-        assert_eq!((list.newer(Kind::Launcher, "0.8.0"), list.newer(Kind::Game, "0.1.0")), (Some("0.8.2"), None));
+        assert_eq!(["0.8.0", "0.9.9", "0.10.0", "0.11.0", "dev"].map(|v| list.newer(Kind::Server, v)), [Some((Mark::Latest, "0.10.0")), Some((Mark::Latest, "0.10.0")), None, None, None]);
+        assert_eq!((list.newer(Kind::Launcher, "0.8.0"), list.newer(Kind::Game, "0.1.0")), (Some((Mark::Latest, "0.8.2")), None));
         assert!(list.is_empty() && list.status(Kind::Server, "0.8.0") == Status::Accepted);
         // Retirée depuis : c'est la dernière bonne qui s'annonce.
         let list = parse(&content_from_tsv("server\t0.8.1\tlatest\t\t\t\nserver\t0.8.2\tlatest\t\t\t\nserver\t0.8.2\tretired\t2026-12-28\tUn défaut.\tA fault.\n", "0").unwrap()).unwrap();
-        assert_eq!(list.newer(Kind::Server, "0.8.0"), Some("0.8.1"));
+        assert_eq!((list.newer(Kind::Server, "0.8.0"), list.mark(Kind::Server, "0.8.2")), (Some((Mark::Latest, "0.8.1")), None));
+    }
+
+    /// Une recommandée s'annonce avant la dernière ; qui l'a déjà apprend quand même que la suivante est sortie. Un lanceur ou un serveur d'avant la 0.8.2 passe sa ligne.
+    #[test]
+    fn a_recommended_version_comes_first() {
+        let list = parse(&content_from_tsv("server\t0.8.2\trecommended\t\t\t\nserver\t0.8.4\tlatest\t\t\t\n", "0").unwrap()).unwrap();
+        let (recommended, latest) = (Some((Mark::Recommended, "0.8.2")), Some((Mark::Latest, "0.8.4")));
+        assert_eq!(["0.8.0", "0.8.2", "0.8.3", "0.8.4"].map(|v| list.newer(Kind::Server, v)), [recommended, latest, latest, None]);
+        assert_eq!(["0.8.0", "0.8.2", "0.8.3", "0.8.4", "dev"].map(|v| list.mark(Kind::Server, v)), [None, Some(Mark::Recommended), None, Some(Mark::Latest), None]);
+        let both = parse(&content_from_tsv("server\t0.8.4\tlatest\t\t\t\nserver\t0.8.4\trecommended\t\t\t\n", "0").unwrap()).unwrap();
+        assert_eq!((both.newer(Kind::Server, "0.8.0"), both.mark(Kind::Server, "0.8.4")), (Some((Mark::Recommended, "0.8.4")), Some(Mark::Recommended)));
+        assert_eq!((both.marked(Kind::Server, Mark::Recommended), both.marked(Kind::Launcher, Mark::Recommended)), (Some("0.8.4"), None));
+        for wrong in ["game\tdev\trecommended\t\t\t", "launcher\t0.8.4\trecommended\t\t\t", "server\t0.8.2\trecommended\t\t\t\nserver\t0.8.4\trecommended\t\t\t"] {
+            assert!(content_from_tsv(wrong, "0").is_err(), "{wrong}");
+        }
+        // Retirée depuis, elle ne se recommande plus : la dernière s'annonce.
+        let gone = "server\t0.8.2\trecommended\t\t\t\nserver\t0.8.2\tretired\t2026-12-28\tUn défaut.\tA fault.\nserver\t0.8.4\tlatest\t\t\t\n";
+        let list = parse(&content_from_tsv(gone, "0").unwrap()).unwrap();
+        assert_eq!((list.marked(Kind::Server, Mark::Recommended), list.newer(Kind::Server, "0.8.0")), (None, latest));
     }
 
     #[test]

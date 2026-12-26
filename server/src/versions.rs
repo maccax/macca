@@ -1,22 +1,28 @@
 //! La liste signée des versions (`crates/macca-versions`), relue au démarrage puis toutes les six heures : la version de ce serveur et celle
 //! du jeu qu'il demande. Dépréciée : l'exploitant est prévenu, avec la date du retrait. Retirée : les nouveaux joueurs sont refusés, avec la
-//! raison ; ceux qui jouent restent. Plus ancienne que la dernière sortie : la console le dit. Illisible (CDN en panne, pas d'Internet) : rien ne change.
+//! raison ; ceux qui jouent restent. Plus ancienne que la recommandée ou que la dernière sortie : la console le dit. Illisible (CDN en panne, pas d'Internet) : rien ne change.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use macca_network::ServerMonitor;
-use macca_versions::{Kind, List, Status};
+use macca_versions::{Kind, List, Mark, Status};
 
 use crate::texts;
 
 const AGAIN: Duration = Duration::from_secs(6 * 3600);
 
-/// La version sortie depuis celle de ce serveur.
-static NEWER: Mutex<Option<String>> = Mutex::new(None);
+/// Où en est la version de ce serveur : ce qu'elle est, et celle où aller, s'il y en a une.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Standing {
+    pub mark: Option<Mark>,
+    pub newer: Option<(Mark, String)>,
+}
 
-pub fn newer() -> Option<String> {
-    NEWER.lock().unwrap_or_else(|e| e.into_inner()).clone()
+static STANDING: Mutex<Standing> = Mutex::new(Standing { mark: None, newer: None });
+
+pub fn standing() -> Standing {
+    STANDING.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
 /// Le dossier d'un miroir local : `file:///G:/…` sous Windows, `file:///mnt/…` sous Linux (la barre du début est celle du chemin).
@@ -78,10 +84,12 @@ pub fn watch(monitor: ServerMonitor, game: String) {
                         }
                     }
                     monitor.refuse_new_players(refusal);
-                    let out = list.newer(Kind::Server, env!("CARGO_PKG_VERSION")).map(str::to_owned);
-                    let before = std::mem::replace(&mut *NEWER.lock().unwrap_or_else(|e| e.into_inner()), out.clone());
-                    if let Some(version) = out.filter(|v| before.as_ref() != Some(v)) {
-                        tracing::info!("{}", texts::tf("server_newer", &[&version, &env!("CARGO_PKG_VERSION")]));
+                    let ours = env!("CARGO_PKG_VERSION");
+                    let now = Standing { mark: list.mark(Kind::Server, ours), newer: list.newer(Kind::Server, ours).map(|(mark, v)| (mark, v.to_owned())) };
+                    let before = std::mem::replace(&mut *STANDING.lock().unwrap_or_else(|e| e.into_inner()), now.clone());
+                    if let Some((mark, version)) = now.newer.filter(|n| before.newer.as_ref() != Some(n)) {
+                        let key = if mark == Mark::Recommended { "server_recommended" } else { "server_newer" };
+                        tracing::info!("{}", texts::tf(key, &[&version, &ours]));
                     }
                 }
                 // Un miroir choisi (MACCA_UPDATE_URL) qui ne se lit pas se dit ; le CDN muet (pas d'Internet) reste discret.

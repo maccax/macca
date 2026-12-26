@@ -172,7 +172,10 @@ const me = you ? { name: you, quit: !rights, commands: rights === 'regard' ? [] 
 /** `?ferme=UDP,TCP` : le pare-feu de Windows ferme le port aux joueurs ; `?ferme=TCP`, aux fichiers seulement. `&refus=consent`, `ruled`, `other` : Windows répond non la première fois. */
 const shut = new URLSearchParams(location.search).get('ferme')?.split(',') ?? [];
 let refusal = (new URLSearchParams(location.search).get('refus') ?? '') as Status['asked'];
-const status: Status = { port: 30121, shut, asked: '', name: 'Sunset City', version: '0.6.4', state: held ? 'stopped' : 'running', since: held ? ago(3) : ago(3 * 1440 + 244), newer: '0.6.5', commands, can: next ? ['online', 'history', 'warn', 'announce', 'schedule'] : ['online', 'history'] };
+/** `?version=recommandee`, `derniere` : ce qu'est la version de ce serveur ; `ancienne` : la recommandée est plus récente. */
+const kept = new URLSearchParams(location.search).get('version');
+const standing: Partial<Status> = kept === 'recommandee' ? { mark: 'recommended', newer: '0.8.4', newer_mark: 'latest' } : kept === 'derniere' ? { mark: 'latest', newer: null } : { newer: '0.8.2', newer_mark: kept === 'ancienne' ? 'recommended' : 'latest' };
+const status: Status = { port: 30121, shut, asked: '', name: 'Sunset City', version: kept === 'recommandee' ? '0.8.2' : kept === 'derniere' ? '0.8.4' : '0.8.1', state: held ? 'stopped' : 'running', since: held ? ago(3) : ago(3 * 1440 + 244), ...standing, commands, can: next ? ['online', 'history', 'warn', 'announce', 'schedule'] : ['online', 'history'] };
 
 function answer(what: Ask) {
   const at = Date.now();

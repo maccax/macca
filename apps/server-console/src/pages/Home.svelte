@@ -53,6 +53,7 @@
   <h1>{s.name}</h1>
   <span class="dot {s.state === 'running' ? 'good' : s.state === 'stuck' ? 'bad' : ''}"></span>
   <span class="soft">{say(s.state as Key, since(s.since, time.now))}</span>
+  {#if s.version}<span class="dim">{say(`version_${s.mark ?? 'none'}` as Key, s.version)}</span>{/if}
   <span class="acts">
     {#if on || s.state === 'starting'}
       {#if s.state === 'running' && can('announce') && may('announce')}<button class="button main" onclick={() => (announcing = true)}><Icon name="announce" />{say('announce')}</button>{/if}
@@ -88,7 +89,7 @@
         <li><span class="dot look"></span><a href={link('resources', r.name)}>{r.name}</a><small>{why.join(', ')}</small></li>
       {/each}
       {#if crash}<li><span class="dot look"></span><a href="#journal">{say('crashed', when(crash.at))}</a><small>{say(on ? 'crashed_note' : 'crashed_why')}</small></li>{/if}
-      {#if s.newer}<li><span class="dot info"></span><b>{say('newer', s.newer)}</b><small>{say('newer_note', s.version)}</small></li>{/if}
+      {#if s.newer}<li><span class="dot info"></span><b>{say(`newer_${s.newer_mark ?? 'latest'}` as Key, s.newer)}</b><small>{say(s.mark === 'recommended' ? 'newer_kept' : 'newer_note', s.version)}</small></li>{/if}
       {#if !looks.length && !crash && !held && !s.newer && !shut}<li><span class="dot good"></span><b>{say('nothing_to_look')}</b></li>{/if}
     </ul>
   </section>

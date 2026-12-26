@@ -222,6 +222,7 @@
     "macca.server.secrets_closed": "{0} se lisait depuis tous les comptes de cette machine : il ne s'ouvre plus qu'au compte du serveur.",
     "macca.server.secrets_open": "{0} se lit depuis tous les comptes de cette machine, et ses droits ne se changent pas ({1}). Donnez-le au compte du serveur, puis : chmod 600 {0}",
     "macca.server.server_newer": "Macca {0} est sortie ; ce serveur est en {1}.",
+    "macca.server.server_recommended": "Macca {0} est la version recommandée ; ce serveur est en {1}.",
     "macca.server.secrets_read": "{0} secret(s) lu(s) dans secrets.cfg (jamais affichés).",
     "macca.server.gitignore_created": ".gitignore créé : si ce dossier va dans un dépôt git, les clés du serveur et secrets.cfg n'y partiront pas.",
     "macca.server.secret_in_convar": "Le secret « {0} » est aussi une convar, que les scripts pourraient lire : retirez-le des fichiers cfg et laissez-le seulement dans secrets.cfg. Arrêt.",
