@@ -95,8 +95,9 @@ mod program {
     const CLOSED_OUTPUT: u8 = 7;
     const FULL_OUTPUT: u8 = 8;
 
-    /// Le temps que la sonde attend une réponse.
-    const PROBE_DELAY: Duration = Duration::from_secs(3);
+    /// Le temps que la sonde attend une réponse, comme celle de l'annuaire. QUIC redemande après une, trois, puis sept secondes : à trois, deux paquets perdus de suite, ou un PC chargé, faisaient dire d'un serveur ouvert
+    /// qu'il ne répond pas. Le lanceur en laisse huit (`PROBE_MAX`).
+    const PROBE_DELAY: Duration = Duration::from_secs(5);
 
     /// Sans un paquet du serveur pendant ce temps (un signe de vie passe chaque
     /// seconde), le jeu montre « Reconnexion… ».
@@ -475,6 +476,7 @@ mod program {
             "connection reset",
             "unreachable",
             "connection lost",
+            "cannot be resumed",
         ]) {
             Kind::Unreachable
         } else if any_of(&["unreadable server address", "invalid socket address"]) {
@@ -595,8 +597,12 @@ mod program {
                 let _ = send.send(Err(why));
                 return;
             }
-            let settings = Settings::default();
-            let done = ClientEndpoint::connect_with_reserve_tracked(address, key.pinned(), settings, open(), s);
+            let enter = || ClientEndpoint::connect_with_reserve_tracked(address, key.pinned(), Settings::default(), open(), s.clone());
+            let mut done = enter();
+            // Le serveur a redémarré pendant que ses fichiers descendaient : une arrivée neuve, ce qui est arrivé reste.
+            if done.as_ref().is_err_and(|reason| reason == SEAT_GONE) {
+                done = enter();
+            }
             let _ = send.send(done);
         });
         if lance.is_err() {
@@ -957,6 +963,8 @@ mod program {
                 ("the server at 127.0.0.1:30121 did not answer in time", Kind::Unreachable),
                 ("cannot connect to 127.0.0.1:30121: invalid remote address", Kind::Unreachable),
                 ("connection timed out", Kind::Unreachable),
+                ("connection timed out; the server did not come back within 30 s", Kind::Unreachable),
+                (SEAT_GONE, Kind::Unreachable),
                 ("the server's resource list was refused: signature fausse", Kind::Content),
                 ("a file from the server was refused: objet altéré", Kind::Content),
                 ("the resources from the server did not progress for 30 s", Kind::Content),

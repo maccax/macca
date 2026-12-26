@@ -112,6 +112,15 @@ pub fn verify(declared: &[String], server_key: &[u8; 32], binding: &[u8; 32]) ->
     }
 }
 
+/// Pareil, pour une session qui a changé de connexion : coupé au moment où il se présentait, un joueur renvoie la preuve faite pour la connexion perdue. `bindings` : celles de la session, la dernière en
+/// date à la fin. `None` : TLS a refusé tout export.
+pub fn verify_session(declared: &[String], server_key: &[u8; 32], bindings: &[[u8; 32]]) -> Option<Verdict> {
+    let mut verdicts = bindings.iter().rev().map(|b| verify(declared, server_key, b));
+    let last = verdicts.next()?;
+    let older = if matches!(last, Verdict::Invalid(_)) { verdicts.find(|v| matches!(v, Verdict::Valid(_))) } else { None };
+    Some(older.unwrap_or(last))
+}
+
 fn hex(bytes: &[u8]) -> String {
     const DIGITS: &[u8; 16] = b"0123456789abcdef";
     let mut s = String::with_capacity(bytes.len() * 2);
@@ -207,6 +216,15 @@ mod tests {
         let proof = vec![key.proof(&SERVER, &LINK)];
         assert_eq!(verify(&proof, &[8; 32], &LINK), Verdict::Invalid("wrong signature"));
         assert_eq!(verify(&proof, &SERVER, &[10; 32]), Verdict::Invalid("wrong signature"));
+    }
+
+    #[test]
+    fn a_proof_made_before_a_cut_still_counts() {
+        let key = PlayerKey::from_seed(&[1; 32]);
+        let proof = vec![key.proof(&SERVER, &LINK)];
+        assert_eq!(verify_session(&proof, &SERVER, &[LINK, [10; 32], [11; 32]]), Some(Verdict::Valid(key.identifier())));
+        assert_eq!(verify_session(&proof, &SERVER, &[[10; 32], [11; 32]]), Some(Verdict::Invalid("wrong signature")));
+        assert_eq!((verify_session(&[], &SERVER, &[LINK, [10; 32]]), verify_session(&proof, &SERVER, &[])), (Some(Verdict::Absent), None));
     }
 
     #[test]

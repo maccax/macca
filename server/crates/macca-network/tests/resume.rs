@@ -385,6 +385,60 @@ fn probe_says_if_server_answers_with_right_key() {
     assert!(start.elapsed() < Duration::from_secs(4));
 }
 
+/// Les deux bouts ont vu la connexion tomber : après le délai, et bien après sur un PC plein.
+fn cut_seen(s: &ServerEndpoint, c: &ClientEndpoint) {
+    let start = Instant::now();
+    while c.monitor().in_resume().is_none() || !s.monitor().measures().iter().any(|m| m.in_resume.is_some()) {
+        assert!(start.elapsed() < Duration::from_secs(20), "coupure non détectée");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// Coupé au moment où il se présente : sa preuve, faite pour la connexion perdue, compte encore sur la suivante, et sur celle d'après. Il garde son identifiant Macca.
+#[test]
+fn an_identity_survives_a_cut_right_at_the_arrival() {
+    for cuts in 1..=2 {
+        let quick = settings(Duration::from_millis(600), Duration::from_secs(30));
+        let mut s = listen(quick.clone());
+        let relay = Relay::launch(s.address(), Profile::PERFECT, Profile::PERFECT, 5).unwrap();
+        let key = PlayerKey::from_seed(&[7; 32]);
+        let mut c = ClientEndpoint::connect(relay.address(), s.public_key().pinned(), quick).unwrap();
+        // Accueilli pour de bon : coupé une milliseconde plus tôt, il n'aurait rien à reprendre.
+        let start = Instant::now();
+        while !s.monitor().measures().iter().any(|m| m.player == c.player()) {
+            assert!(start.elapsed() < Duration::from_secs(20), "pas accueilli");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        relay.cut(true);
+        let identifiers = vec![c.identity_proof(&key).unwrap()];
+        if cuts == 2 {
+            // Une connexion de plus entre la preuve et l'arrivée.
+            cut_seen(&s, &c);
+            relay.cut(false);
+            let start = Instant::now();
+            while c.monitor().in_resume().is_some() {
+                assert!(start.elapsed() < Duration::from_secs(10), "pas de reprise");
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            relay.cut(true);
+        }
+        c.send(Target::Server, Message::Arrival { name: "coupé".into(), identifiers }).unwrap();
+        cut_seen(&s, &c);
+        assert!(s.receive().is_none(), "rien n'est passé avant la coupure");
+        relay.cut(false);
+        let start = Instant::now();
+        let given = loop {
+            match s.receive() {
+                Some((_, Message::Arrival { identifiers, .. })) => break identifiers,
+                Some(other) => panic!("{other:?}"),
+                None => std::thread::sleep(Duration::from_millis(2)),
+            }
+            assert!(start.elapsed() < Duration::from_secs(10), "pas d'arrivée");
+        };
+        assert_eq!(given.first(), Some(&key.identifier()), "{cuts} coupure(s) : {given:?}");
+    }
+}
+
 /// Un jeu plante, et son joueur revient avant la fin du délai de reprise : ce qu'il avait encore envoyé, son départ, puis son retour, jamais dans un autre ordre. Un autre joueur coupé au même
 /// moment garde sa partie, et celui qui joue avec la même identité aussi.
 #[test]
@@ -427,9 +481,13 @@ fn a_lost_game_ends_before_its_player_comes_back() {
     }
     std::thread::sleep(Duration::from_millis(200));
     relay.cut(true);
-    std::thread::sleep(Duration::from_millis(1500));
     let lost = |s: &ServerEndpoint| s.monitor().measures().iter().filter(|m| m.in_resume.is_some()).map(|m| m.player).collect::<Vec<_>>();
-    assert_eq!(lost(&s), [crashed.player(), unlucky.player()]);
+    // Une demi-seconde de silence suffit, sauf sur un PC plein.
+    let start = Instant::now();
+    while lost(&s) != [crashed.player(), unlucky.player()] {
+        assert!(start.elapsed() < Duration::from_secs(20), "{:?}", lost(&s));
+        std::thread::sleep(Duration::from_millis(20));
+    }
 
     let back = comes(direct, 1);
     // Le temps qu'un retour trop pressé passerait devant.

@@ -59,9 +59,8 @@ const SILENT: &str = "nobody said who is waiting";
 /// Ce que lit celui qui veut attendre dans son lanceur sans prouver qui il est : sa place ne pourrait passer à son jeu.
 const NO_IDENTITY: &str = "waiting without the game needs a Macca identity";
 
-/// Pourquoi finit la partie perdue d'un joueur qui revient, telle que `playerDropped` la dit ; et ce qu'on laisse au serveur pour l'apprendre avant de lui dire le retour.
+/// Pourquoi finit la partie perdue d'un joueur qui revient, telle que `playerDropped` la dit.
 const CAME_BACK: &str = "the player came back after losing their connection";
-const LAST_WORD: Duration = Duration::from_secs(10);
 
 /// Le bout du serveur : à donner à la couche (`Server`, côté serveur) comme son transport.
 pub struct ServerEndpoint {
@@ -246,6 +245,8 @@ struct Player {
     identity: Mutex<Option<String>>,
     /// Les identifiants donnés à son premier message d'arrivée ; les suivants les reprennent.
     arrival_identifiers: Mutex<Option<Vec<String>>>,
+    /// Ses parties perdues, qu'il laisse en revenant : leur départ se lit avant tout ce qu'il dit ([`Player::follows`]).
+    left: Mutex<Vec<Arc<Player>>>,
     /// Le crédit commun des scripts et des poses vers ce joueur ; une reprise le garde.
     credit: Credit,
     /// Les lots de poses arrivés de ce joueur, en attente du relais.
@@ -264,10 +265,15 @@ struct Link {
     progress: crate::convoy::Progress,
     connection: quinn::Connection,
     address: SocketAddr,
+    /// Ce qui lie une preuve d'identité à chaque connexion de la session, la dernière à la fin ([`player_identity::verify_session`]). Plus rien une fois le joueur présenté.
+    bindings: Vec<[u8; 32]>,
     tasks: Vec<tokio::task::JoinHandle<()>>,
     /// Son trafic est déjà dans [`Shared::past`] : le joueur est parti.
     counted: bool,
 }
+
+/// Les connexions dont une preuve d'identité peut encore venir : une vérification chacune, au pire.
+const BINDINGS_MAX: usize = 4;
 
 struct Incoming {
     queue: VecDeque<(Message, usize)>,
@@ -461,6 +467,13 @@ impl Player {
         self.wait.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    /// Une de ses parties perdues n'est pas encore finie d'être lue.
+    fn follows(&self, shared: &Shared) -> bool {
+        let mut left = self.left.lock().unwrap_or_else(|e| e.into_inner());
+        left.retain(|p| shared.player(p.id).is_some_and(|now| Arc::ptr_eq(&now, p)));
+        !left.is_empty()
+    }
+
     fn arrivals(&self) -> MutexGuard<'_, Arrivals> {
         self.arrivals.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -648,15 +661,13 @@ impl Player {
     /// même, avec son IP seule. Le Macca d'abord : bien des scripts prennent le premier, et deux joueurs d'une même
     /// maison ont la même IP.
     fn verified_identifiers(&self, shared: &Shared, declared: &[String]) -> Vec<String> {
-        let (address, connection) = {
+        let (address, bindings) = {
             let link = self.link();
-            (link.address, link.connection.clone())
+            (link.address, link.bindings.clone())
         };
         let mut identifiers = Vec::with_capacity(2);
         let id = self.id;
-        match player_identity::binding(&connection, player_identity::PLAY)
-            .map(|binding| player_identity::verify(declared, shared.key.bytes(), &binding))
-        {
+        match player_identity::verify_session(declared, shared.key.bytes(), &bindings) {
             // Celle qui a pris la place d'un lanceur, prouvée sur cette même connexion, ne change plus.
             Some(Verdict::Valid(macca)) => {
                 self.identity().get_or_insert(macca);
@@ -1084,9 +1095,19 @@ impl Transport for ServerEndpoint {
 
     fn receive(&mut self) -> Option<(Origin, Message)> {
         let shared = &self.shared;
+        let mut held = 0;
         loop {
             let id = shared.ready().pop_front()?;
             let Some(player) = shared.players().get(&id).cloned() else { continue };
+            // Le départ d'abord, l'arrivée ensuite : un script qui enregistre un joueur à son départ écraserait sinon ce que son retour vient de charger. Les autres passent, à tour de rôle.
+            if player.follows(shared) {
+                shared.ready().push_back(id);
+                held += 1;
+                if held > shared.ready().len() {
+                    return None;
+                }
+                continue;
+            }
             let mut e = player.input();
             // Un retour de coupure pas encore pris passe avant tout message (vu sous le verrou de la file : ce qui y
             // est arrivé par une connexion reprise suit l'annonce de sa reprise).
@@ -1097,7 +1118,8 @@ impl Transport for ServerEndpoint {
             }
             if let Some((message, weight)) = e.queue.pop_front() {
                 e.bytes -= weight;
-                let still = !e.queue.is_empty() || e.departure.is_some();
+                let leaves = e.departure.is_some();
+                let still = !e.queue.is_empty() || leaves;
                 e.listed = still;
                 drop(e);
                 player.place.notify_one();
@@ -1525,11 +1547,19 @@ async fn resume(
     };
     // La nouvelle connexion prend la place de l'autre ; l'autre se ferme, et ses tâches finissent (ce qui est arrivé
     // par elle est alors compté pour de bon).
+    let presented = player.arrival_identifiers.lock().unwrap_or_else(|e| e.into_inner()).is_some();
     let old = {
         let mut past = shared.past();
         let mut link = player.link();
         if !link.counted {
             past.add(&link.connection);
+        }
+        let mut bindings = std::mem::take(&mut link.bindings);
+        if presented {
+            bindings.clear();
+        } else {
+            bindings.extend(player_identity::binding(&connection, player_identity::PLAY));
+            bindings.drain(..bindings.len().saturating_sub(BINDINGS_MAX));
         }
         let new = Link {
             counted: link.counted,
@@ -1540,6 +1570,7 @@ async fn resume(
             progress: crate::convoy::Progress::default(),
             connection: connection.clone(),
             address: connection.remote_address(),
+            bindings,
             tasks: Vec::new(),
         };
         std::mem::replace(&mut *link, new)
@@ -1733,6 +1764,7 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
                 progress: crate::convoy::Progress::default(),
                 connection: connection.clone(),
                 address: connection.remote_address(),
+                bindings: player_identity::binding(&connection, player_identity::PLAY).into_iter().collect(),
                 counted: false,
                 tasks: Vec::new(),
             }),
@@ -1761,6 +1793,7 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
             // Prouvée en prenant la place : elle compte dès le chargement.
             identity: Mutex::new(waiter.as_ref().and_then(|w| w.identity().clone())),
             arrival_identifiers: Mutex::new(None),
+            left: Mutex::default(),
             credit: Credit::new(r.bytes_per_second, r.burst),
             arrivals: Mutex::new(Arrivals::new(r.bytes_per_second, fast_lane::SERVER_QUEUE)),
             fast: FastLaneCounters::default(),
@@ -2256,15 +2289,7 @@ async fn read(player: Arc<Player>, shared: Arc<Shared>, number: u64, mut scripts
                         return;
                     }
                 };
-                // Le départ d'abord, l'arrivée ensuite : un script qui enregistre un joueur à son départ écraserait sinon ce que son retour vient de charger.
-                if !left.is_empty() {
-                    let told = async {
-                        while left.iter().any(|p| shared.player(p.id).is_some_and(|now| Arc::ptr_eq(&now, p))) {
-                            tokio::time::sleep(Duration::from_millis(2)).await;
-                        }
-                    };
-                    let _ = tokio::time::timeout(LAST_WORD, told).await;
-                }
+                player.left.lock().unwrap_or_else(|e| e.into_inner()).extend(left);
                 Message::Arrival { name, identifiers }
             }
             // Le joueur dit qu'il part : son départ, puis la fin de la connexion.

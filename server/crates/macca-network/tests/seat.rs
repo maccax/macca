@@ -207,10 +207,15 @@ fn a_crashed_game_gives_way_to_its_player() {
     let ghost = b.present(&mut game, Some(&key(1))).unwrap();
     assert_eq!(b.knock(&key(1)).err().as_deref(), Some(ALREADY_HERE));
     relay.cut(true);
-    std::thread::sleep(Duration::from_millis(1500));
+    let start = Instant::now();
+    while !b.server.monitor().measures().iter().any(|m| m.in_resume.is_some()) {
+        assert!(start.elapsed() < LONG, "coupure non détectée");
+        std::thread::sleep(Duration::from_millis(5));
+    }
     let (launcher, id) = b.knock(&key(1)).unwrap();
     assert!(id != ghost && launcher.monitor().closing().is_none());
-    assert_eq!(b.departure().0, ghost, "sans attendre la fin du délai de reprise");
+    // Sans attendre la fin du délai de reprise : `departure` ne patiente pas si longtemps. Le lanceur refusé plus haut part aussi, et son départ se lit parfois d'abord.
+    while b.departure().0 != ghost {}
     assert_eq!(b.taken(), (1, 0));
 }
 

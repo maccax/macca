@@ -87,7 +87,7 @@ impl ClientContent {
         }
     }
 
-    fn advance(&self) {
+    pub(crate) fn advance(&self) {
         *self.progress.lock().unwrap_or_else(|e| e.into_inner()) = Instant::now();
     }
 

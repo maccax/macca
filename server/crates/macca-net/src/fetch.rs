@@ -683,6 +683,7 @@ mod tests {
 
     /// Un hébergeur devant le serveur : tout vient de lui. Ce qu'il n'a pas, ce qu'il abîme ou s'il a disparu, le serveur le donne.
     #[test]
+    #[cfg_attr(not(debug_assertions), ignore = "un hébergeur sans https ne vaut qu'en développement")]
     fn a_mirror_takes_the_load() {
         let fresh = || tempfile::tempdir().unwrap();
         // Celui qui a tout, celui à qui il manque un fichier, celui qui ment une fois, celui qui coupe sans cesse, et une adresse où personne n'écoute.

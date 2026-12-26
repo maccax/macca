@@ -779,6 +779,17 @@ fn content_folder(data: &std::path::Path) {
     write("resources/sp-a/prix.json", "{\"pain\":2}");
 }
 
+/// Un fichier qui ne se compresse pas.
+fn noise(bytes: usize) -> Vec<u8> {
+    let mut n = 7u32;
+    std::iter::repeat_with(|| {
+        n = n.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (n >> 24) as u8
+    })
+    .take(bytes)
+    .collect()
+}
+
 /// Un serveur qui sert le contenu de `data` (sans couche des scripts : la ressource est dite démarrée à la main).
 fn content_server(data: &std::path::Path) -> (ServerEndpoint, Arc<crate::ServerContent>) {
     content_server_with(data, Settings::default())
@@ -847,15 +858,135 @@ fn a_restart_during_an_outage_brings_its_files() {
     assert_eq!(c.monitor().resumes(), 1);
 }
 
+/// Un joueur s'en va avec une longue file derrière lui : les autres passent entre ses messages, à tour de rôle.
+#[test]
+fn a_long_goodbye_does_not_hold_the_others() {
+    let mut s = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), Settings::default()).unwrap();
+    let mut comes = || {
+        let mut c = ClientEndpoint::connect(s.address(), s.public_key().pinned(), Settings::default()).unwrap();
+        c.send(Target::Server, Message::Arrival { name: "J".to_owned(), identifiers: Vec::new() }).unwrap();
+        until("arrivée", || matches!(s.receive(), Some((_, Message::Arrival { .. }))).then_some(()));
+        c
+    };
+    let (mut leaving, mut other) = (comes(), comes());
+    let said = |n: u8| Message::Event { name: "tour".into(), payload: vec![n].into() };
+    (0..60).for_each(|n| leaving.send(Target::Server, said(n)).unwrap());
+    leaving.close("bye");
+    std::thread::sleep(Duration::from_millis(500));
+    other.send(Target::Server, said(200)).unwrap();
+    std::thread::sleep(Duration::from_millis(300));
+    let order: Vec<_> = std::iter::from_fn(|| s.receive()).collect();
+    let at = |who: u32| order.iter().position(|(from, _)| *from == Origin::Player(who));
+    let its = order.iter().filter(|(from, _)| *from == Origin::Player(leaving.player())).count();
+    assert!(its == 61 && matches!(order.last(), Some((_, Message::Departure { .. }))), "ses soixante messages, puis son départ : {its}");
+    assert!(at(other.player()).is_some_and(|n| n <= 2), "l'autre attend derrière lui : {:?}", at(other.player()));
+}
+
+/// Les scripts sont bloqués deux secondes et demie, et le jeu d'un joueur est tombé à ce moment-là : ses derniers messages et son départ passent quand même avant son retour.
+#[test]
+fn a_frozen_server_still_hears_the_departure_first() {
+    use crate::simulator::{Profile, Relay};
+    let quick = Settings { inactivity_delay: Duration::from_millis(600), heartbeat: Duration::from_millis(200), ..Settings::default() };
+    let mut s = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), quick.clone()).unwrap();
+    let relay = Relay::launch(s.address(), Profile::PERFECT, Profile::PERFECT, 3).unwrap();
+    let (key, server_key) = (PlayerKey::from_seed(&[1; 32]), s.public_key());
+    let comes = |address| {
+        let mut c = ClientEndpoint::connect(address, server_key.pinned(), quick.clone()).unwrap();
+        let identifiers = vec![c.identity_proof(&key).unwrap()];
+        c.send(Target::Server, Message::Arrival { name: "J".to_owned(), identifiers }).unwrap();
+        c
+    };
+    let mut crashed = comes(relay.address());
+    until("arrivée", || matches!(s.receive(), Some((_, Message::Arrival { .. }))).then_some(()));
+    for n in 0..3u8 {
+        crashed.send(Target::Server, Message::Event { name: "tour".into(), payload: vec![n].into() }).unwrap();
+    }
+    std::thread::sleep(Duration::from_millis(300));
+    relay.cut(true);
+    until("coupure non détectée", || s.monitor().measures().iter().any(|m| m.in_resume.is_some()).then_some(()));
+    let back = comes(s.address());
+    // Le serveur ne lit toujours rien.
+    std::thread::sleep(Duration::from_millis(2_500));
+    let mut order = Vec::new();
+    until("le retour", || {
+        order.extend(std::iter::from_fn(|| s.receive()).map(|(from, m)| {
+            let what = match m {
+                Message::Event { payload, .. } => format!("tour {}", payload[0]),
+                Message::Departure { .. } => "part".to_owned(),
+                Message::Arrival { .. } => "arrive".to_owned(),
+                other => format!("{other:?}"),
+            };
+            (from, what)
+        }));
+        order.iter().any(|(from, what)| *from == Origin::Player(back.player()) && what == "arrive").then_some(())
+    });
+    let lost = Origin::Player(crashed.player());
+    let said = |from, what: &str| (from, what.to_owned());
+    assert_eq!(order, [said(lost, "tour 0"), said(lost, "tour 1"), said(lost, "tour 2"), said(lost, "part"), said(Origin::Player(back.player()), "arrive")]);
+}
+
+/// La connexion tombe pendant que les premiers fichiers descendent : ce qui est arrivé reste, le reste suit, et le joueur garde sa session, donc sa place dans une file.
+#[test]
+fn a_cut_during_the_first_files_is_resumed() {
+    first_files_cut(Settings::default().content_delay, Duration::ZERO);
+}
+
+/// Pendant la coupure rien ne descend, et ce n'est pas la faute des fichiers : leur délai repart après la reprise.
+#[test]
+fn a_long_cut_is_not_taken_for_files_that_stopped() {
+    first_files_cut(Duration::from_secs(4), Duration::from_millis(4_500));
+}
+
+fn first_files_cut(content_delay: Duration, longer: Duration) {
+    use crate::simulator::{Profile, Relay};
+    use macca_resources::source::Source;
+    use std::sync::atomic::Ordering::Relaxed;
+    let d = tempfile::tempdir().unwrap();
+    content_folder(d.path());
+    let big = noise(3_000_000);
+    std::fs::write(d.path().join("resources/sp-a/prix.json"), &big).unwrap();
+    let settings = Settings {
+        inactivity_delay: Duration::from_secs(1),
+        heartbeat: Duration::from_millis(200),
+        resume_delay: Duration::from_secs(20),
+        files_per_second: 1_500_000,
+        burst_files: 100_000,
+        content_delay,
+        ..Settings::default()
+    };
+    let (mut s, _content) = content_server_with(d.path(), settings.clone());
+    let relay = Relay::launch(s.address(), Profile::PERFECT, Profile::PERFECT, 7).unwrap();
+    let tracked = Arc::new(crate::Tracked::default());
+    let (to, key, seen) = (relay.address(), s.public_key().pinned(), tracked.clone());
+    let reserve = macca_content::Reserve::open(&d.path().join("reserve"), macca_content::Limits::default());
+    let player = std::thread::spawn(move || ClientEndpoint::connect_with_reserve_tracked(to, key, settings, reserve, seen));
+    until("les fichiers ne descendent pas", || (tracked.received_bytes.load(Relaxed) > 0).then_some(()));
+    relay.cut(true);
+    until("coupure non détectée", || s.monitor().measures().iter().any(|p| p.in_resume.is_some()).then_some(()));
+    assert!(tracked.received_bytes.load(Relaxed) < big.len() as u64, "tout était déjà là");
+    std::thread::sleep(longer);
+    relay.cut(false);
+    let (mut c, _) = player.join().unwrap().unwrap();
+    assert_eq!(c.monitor().resumes(), 1);
+    let id = c.monitor().player();
+    c.send(Target::Server, Message::Arrival { name: "J".to_owned(), identifiers: Vec::new() }).unwrap();
+    until("arrivée", || matches!(s.receive(), Some((_, Message::Arrival { .. }))).then_some(()));
+    s.send(Target::Player(id), Message::Welcome { id }).unwrap();
+    let all = until("le contenu ne s'ouvre pas", || {
+        c.receive();
+        c.catalog()
+    });
+    let Source::Memory(files) = &all.source else { panic!("en mémoire") };
+    assert!(*files.read("sp-a", "prix.json").unwrap().unwrap() == big[..], "le gros fichier n'est pas le même");
+}
+
 /// La file d'un joueur est pleine derrière des fichiers qui descendent encore, et sa connexion tombe : elle reprend quand même.
 #[test]
 fn a_full_queue_does_not_hold_the_resume() {
     let d = tempfile::tempdir().unwrap();
     let (mut s, content, relay, c) = welcomed(d.path(), Settings { messages_queue: 4, files_per_second: 100_000, burst_files: 1000, ..Settings::default() });
     let id = c.monitor().player();
-    let mut n = 7u32;
-    let noise: Vec<u8> = std::iter::repeat_with(|| { n = n.wrapping_mul(1_664_525).wrapping_add(1_013_904_223); (n >> 24) as u8 }).take(5_000_000).collect();
-    std::fs::write(d.path().join("resources/sp-a/prix.json"), noise).unwrap();
+    std::fs::write(d.path().join("resources/sp-a/prix.json"), noise(5_000_000)).unwrap();
     content.started("sp-a");
     s.send(Target::Player(id), Message::Resource { name: "sp-a".into(), start: true }).unwrap();
     until("la liste ne vient pas", || (c.monitor().measures().manifests == 2).then_some(()));

@@ -325,11 +325,10 @@ impl ClientEndpoint {
         content: (Reserve, Arc<Tracked>),
     ) -> Result<(ClientEndpoint, Arc<Catalog>), String> {
         let mut endpoint = ClientEndpoint::open(address, verification, settings, opening, Some(content))?;
+        // Coupé pendant que ses fichiers descendent, il reprend comme en partie : ce qui est arrivé reste, et la place qu'il tenait dans une file aussi.
+        endpoint.shared.established.store(true, SeqCst);
         match endpoint.content_first() {
-            Ok(catalog) => {
-                endpoint.shared.established.store(true, SeqCst);
-                Ok((endpoint, catalog))
-            }
+            Ok(catalog) => Ok((endpoint, catalog)),
             Err(reason) => {
                 endpoint.close(&reason);
                 Err(reason)
@@ -435,12 +434,15 @@ impl ClientEndpoint {
         let p = self.shared.clone();
         let Some(content) = p.content.clone() else { return Err("no resources requested from the server".to_owned()) };
         let Some(runtime) = &self.runtime else { return Err("the connection is closed".to_owned()) };
-        let connection = p.connection();
         let ready = runtime.block_on(async {
             let mut ready = content.ready.subscribe();
             loop {
                 if let Some(ready) = ready.borrow_and_update().clone() {
                     return Ok(ready);
+                }
+                // Une connexion perdue se reprend ; seule la fin de la session arrête tout.
+                if let Some((_, reason)) = p.closing.lock().unwrap_or_else(|e| e.into_inner()).clone() {
+                    return Err(reason);
                 }
                 tokio::select! {
                     change = ready.changed() => {
@@ -448,12 +450,11 @@ impl ClientEndpoint {
                             return Err("the resources could not be received".to_owned());
                         }
                     }
-                    error = connection.closed() => {
-                        let locale = p.locale_reason.lock().unwrap_or_else(|e| e.into_inner()).clone();
-                        return Err(locale.unwrap_or_else(|| stream::reason_of(&error).1));
-                    }
-                    () = tokio::time::sleep(Duration::from_millis(250)) => {
-                        if content.still() > content.delay {
+                    () = tokio::time::sleep(Duration::from_millis(100)) => {
+                        // Coupé, rien ne descend : la reprise a son propre délai, celui des fichiers repart après elle.
+                        if p.wait().is_some() {
+                            content.advance();
+                        } else if content.still() > content.delay {
                             return Err(format!(
                                 "the resources from the server did not progress for {} s",
                                 content.delay.as_secs()
