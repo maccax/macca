@@ -8,7 +8,7 @@ confidence: strong
 
 # GetFishingRodReadings
 
-Reads three fishing rod values and tells whether the game found the part that runs the rod.
+Reads three numbers of a fishing rod in use, and tells whether the game runs one for that object or that ped.
 
 ```lua
 GetFishingRodReadings(rodOrPed: Ped): (boolean, bytes[16])
@@ -20,8 +20,8 @@ GetFishingRodReadings(rodOrPed: Ped): (boolean, bytes[16])
 
 ## Returns
 
-- `result` (boolean): Reads three fishing rod values and reports whether its controller was found.
-- `readings` (bytes[16]): Three consecutive floats. The last is clamped to zero or above.
+- `result` (boolean): true when the game runs a fishing rod for that object or that ped, otherwise false.
+- `readings` (bytes[16]): Three numbers in a row: two measures of the rod, then a difference that is never below zero.
 
 ## Notes
 

@@ -8948,9 +8948,9 @@ declare function IsPlayerFreeAimingAtEntity(player: number, entity: Entity): boo
  */
 declare function IsPlayerFreeFocusing(player: number): boolean;
 /**
- * Checks whether the player is near a recent point of the current response of the police. The game sets how recent and how near.
+ * Checks whether the player is near a place the police noted during their current response. Each place carries the moment it was noted, and counts for a limited time from then. The game sets that time and the distance.
  * @param playerPed Player character to check or change.
- * @returns Checks whether the player is near a recent point in the current crime dispatch. The game supplies the time and distance limits.
+ * @returns true when one of these places is both recent and near the player, otherwise false.
  */
 declare function IsPlayerNearRecentCrimeDispatchEntry(playerPed: Ped): boolean;
 /**

@@ -8,7 +8,7 @@ confidence: verified
 
 # IsPlayerNearRecentCrimeDispatchEntry
 
-Checks whether the player is near a recent point of the current response of the police. The game sets how recent and how near.
+Checks whether the player is near a place the police noted during their current response. Each place carries the moment it was noted, and counts for a limited time from then. The game sets that time and the distance.
 
 ```lua
 IsPlayerNearRecentCrimeDispatchEntry(playerPed: Ped): boolean
@@ -20,7 +20,7 @@ IsPlayerNearRecentCrimeDispatchEntry(playerPed: Ped): boolean
 
 ## Returns
 
-Checks whether the player is near a recent point in the current crime dispatch. The game supplies the time and distance limits.
+true when one of these places is both recent and near the player, otherwise false.
 
 ## Notes
 

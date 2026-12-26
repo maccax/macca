@@ -22,7 +22,7 @@ SetVehicleDoorShut(vehicle: Vehicle, doorIndex: integer, instantly: boolean): vo
 
 ## Returns
 
-No return value.
+On the client: nothing. On the server: true when the request was sent to the game that simulates it, false when nobody does.
 
 ## Notes
 

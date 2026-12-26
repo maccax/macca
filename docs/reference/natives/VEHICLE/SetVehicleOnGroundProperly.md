@@ -20,7 +20,7 @@ SetVehicleOnGroundProperly(vehicle: Vehicle): boolean
 
 ## Returns
 
-true if the vehicle was placed on the ground, otherwise false.
+true if the vehicle was placed on the ground, otherwise false. On the server: true when the request was sent to the game that simulates it, false when nobody does.
 
 ## Notes
 

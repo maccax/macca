@@ -20,7 +20,7 @@ DeleteObject(object: Object): void
 
 ## Returns
 
-No return value.
+On the client: nothing. On the server: true when it was removed, false for a passer-by of the population or a number it does not know.
 
 ## Notes
 
