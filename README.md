@@ -98,6 +98,10 @@ How it all fits together, and why we chose Rust, Luau and QUIC: [docs/architectu
 | an idea, a page to fix | an issue |
 | a security problem | **never in public**: see [SECURITY.md](SECURITY.md) |
 
+## Contact
+
+For anything that does not belong in an issue, write to **contact@macca-games.com**.
+
 ## Rules and sanctions
 
 Taking part in Macca means accepting its [guidelines](GUIDELINES.md) and its [license](LICENSE.md). Any breach is handled as

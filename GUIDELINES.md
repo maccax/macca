@@ -84,7 +84,7 @@ The rules for public servers will be published when the project becomes official
 | You see... | Where |
 |---|---|
 | a security problem, a cheat, stolen data | in private, through [SECURITY.md](SECURITY.md) |
-| forbidden behavior or content | in private, at **macca.git@gmail.com** |
+| forbidden behavior or content | in private, at **contact@macca-games.com** |
 
 We read every report and keep your name confidential. A false report made to cause harm is itself a breach.
 
