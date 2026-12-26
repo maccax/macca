@@ -51,7 +51,7 @@ files { 'data/*.json' }   -- what the client may read
 | `macca-example-natives` | calling natives of the game | `position` |
 | `macca-example-page` | a web page over the game | `page` |
 | `macca-example-javascript` | the same in JavaScript: an `async` command, `await CreateVehicle`, a timer, an exchange with the server | `car akane`, `follow` (twice) |
-| `macca-example-queue` | a queue at the door of a full server: order of arrival, priorities by right, a place kept for a minute after a lost connection | `queue` in the console of the server: it says who is waiting |
+| `macca-example-queue` | a queue at the door of a full server: order of arrival, priorities by right, a place kept for a minute after a lost connection or a restart of the server, even a crash | `queue` in the console of the server: it says who is waiting |
 | `macca-example-notices` | what your team says to the players, over the game: an announcement, a warning they close themselves, a planned restart, in 25 languages | `announce hello` and `warn 1 slow down`, in the console of the server |
 | `macca-example-voice` | a small sign while the player talks, uses their radio or changes how far they are heard, and when Windows refuses their microphone | nothing: with `setr voice_enabled 1` in `server.cfg`, close the console and hold N |
 | `macca-example-typescript` | a garage in TypeScript with its page in Svelte; its `README.md` says how to build it | `garage` |

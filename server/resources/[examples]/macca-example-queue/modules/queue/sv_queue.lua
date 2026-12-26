@@ -8,12 +8,17 @@ local EVERY_MS = 1000
 local AGAIN_MS = 60000
 -- A game went down while it was loading: the launcher starts it again by itself, in a few seconds. Its slot waits that long.
 local BACK_SECONDS = 20
--- The slots of the server (config_sv.cfg). Those who wait take none: network_maxWaiting says how many more may wait.
-local SLOTS = GetConvarInt('network_maxPlayers', 64)
+-- A server that falls says nothing: what the queue needs is saved this often, as long as somebody is there.
+local SAVE_MS = 30000
+-- Back later than that, the server starts anew for everybody.
+local RETURN_SECONDS = 600
+-- The slots of the server (config_sv.cfg), at least one. Those who wait take none: network_maxWaiting says how many more may wait.
+local SLOTS = math.max(1, GetConvarInt('network_maxPlayers', 64))
 
--- What the queue kept while it restarted (see below): nobody loses their place in line.
+-- What the queue kept (see save), the time for the server, or for the queue alone, to come back: nobody loses their place. Written in the future, the clock went back: it says nothing.
 local before = json.decode(GetResourceKvpString('line') or '{}')
-DeleteResourceKvp('line')
+local away = os.time() - (before.at or 0)
+if away < 0 or away > RETURN_SECONDS then before = {} end
 
 -- Those who wait, in the order they will get in; `number` is their ticket.
 local line = {}
@@ -23,6 +28,16 @@ local moving = false
 local entering = {}
 -- After a lost connection: the slots we keep, [identity] = until when (os.time); and the tickets, [identity] = { number, till }.
 local seats, tickets = before.seats or {}, before.tickets or {}
+-- The time the server took to come back does not count: their place waits KeepSeconds from now. Those who were playing keep their slot: they do not go behind those who were waiting.
+local till = os.time() + Config.KeepSeconds
+for _, ticket in pairs(tickets) do ticket.till = till end
+for _, identity in ipairs(before.players or {}) do seats[identity] = till end
+for identity, kept in pairs(seats) do seats[identity] = math.max(kept, till) end
+-- Only the queue came back: they are still in the game.
+for _, player in ipairs(GetPlayers()) do
+    local identity = GetPlayerIdentifierByType(player, 'macca')
+    if identity then seats[identity] = nil end
+end
 
 local function text(language, key, ...)
     local words = Locales[language] and Locales[language][key] or Locales.en[key]
@@ -58,11 +73,17 @@ local function settle()
     end
 end
 
--- The slots taken: the players, those who are getting in, and the ones we keep.
-local function placesTaken()
+-- The players, and those who are getting in.
+local function inside()
     settle()
-    local taken = GetNumPlayerIndices()
-    for _ in pairs(entering) do taken = taken + 1 end
+    local count = GetNumPlayerIndices()
+    for _ in pairs(entering) do count = count + 1 end
+    return count
+end
+
+-- The slots taken: them, and the ones we keep.
+local function placesTaken()
+    local taken = inside()
     for _ in pairs(seats) do taken = taken + 1 end
     return taken
 end
@@ -109,8 +130,8 @@ local function turn()
             entry.number = math.min(entry.number, ticket.number)
             tickets[entry.identity] = nil
         end
-        -- Their slot was waiting for them: they take it back before anyone else. Someone may have taken it while the queue was stopped: then they wait for the next one, and it stays theirs.
-        if entry.identity and seats[entry.identity] and placesTaken() <= SLOTS then letIn(table.remove(line, i)) end
+        -- Their slot was waiting for them: they take it back before anyone else, as soon as there is room (somebody may have come in while the queue was stopped).
+        if entry.identity and seats[entry.identity] and inside() < SLOTS then letIn(table.remove(line, i)) end
     end
     table.sort(line, function(a, b)
         if a.priority ~= b.priority then return a.priority > b.priority end
@@ -159,19 +180,45 @@ AddEventHandler('playerJoining', function()
 end)
 
 AddEventHandler('playerDropped', function(_, _, why)
-    -- 5: their connection or their game went down. The others left for good.
-    local identity = why == 5 and GetPlayerIdentifierByType(source, 'macca')
+    -- 5: their connection or their game went down; 7: the server stops. The others left for good.
+    local identity = (why == 5 or why == 7) and GetPlayerIdentifierByType(source, 'macca')
     if identity then seats[identity] = os.time() + Config.KeepSeconds end
 end)
 
--- The queue restarts: those who wait knock at the door again, and find their place in line. The slot of those whose game is starting stays theirs.
-AddEventHandler('onResourceStop', function(name)
-    if name ~= GetCurrentResourceName() then return end
-    for _, entry in ipairs(line) do keepTicket(entry) end
+-- Everybody's place, on the disk: those who wait knock at the door again, and find theirs in line. The slot of those who play, or whose game is starting, stays theirs.
+local function save()
+    forget()
+    -- Somebody we let in who never came: no slot for them after a restart.
+    settle()
+    local slots, waiting, players = {}, {}, {}
+    for identity, kept in pairs(seats) do slots[identity] = kept end
     for _, e in pairs(entering) do
-        if e.entry.identity then seats[e.entry.identity] = e.since + GetConvarInt('network_arrivalSeconds', 180) end
+        if e.entry.identity then slots[e.entry.identity] = e.since + GetConvarInt('network_arrivalSeconds', 180) end
     end
-    SetResourceKvp('line', json.encode({ lastNumber = lastNumber, seats = seats, tickets = tickets }))
+    for identity, ticket in pairs(tickets) do waiting[identity] = ticket end
+    for _, entry in ipairs(line) do
+        if entry.identity then waiting[entry.identity] = { number = entry.number } end
+    end
+    for _, player in ipairs(GetPlayers()) do
+        players[#players + 1] = GetPlayerIdentifierByType(player, 'macca')
+    end
+    SetResourceKvp('line', json.encode({ at = os.time(), lastNumber = lastNumber, seats = slots, tickets = waiting, players = players }))
+end
+
+AddEventHandler('onResourceStop', function(name)
+    if name == GetCurrentResourceName() then save() end
+end)
+
+CreateThread(function()
+    -- The first time, always: what was kept before the restart is over, even if they all came and left since.
+    local busy = true
+    while true do
+        Wait(SAVE_MS)
+        -- And once more after the last one is gone: their slot is free.
+        local was = busy
+        busy = #line > 0 or inside() > 0
+        if busy or was then save() end
+    end
 end)
 
 -- 'queue' in the console: who waits, and since when.

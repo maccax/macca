@@ -27,8 +27,8 @@ $p = 'C:\path\to\artifacts\<version>\macca-server.exe'
 'UDP', 'TCP' | ForEach-Object { New-NetFirewallRule -DisplayName "Macca Server - $_ in 30121" -Direction Inbound -Action Allow -Program $p -Protocol $_ -LocalPort 30121 }
 ```
 
-The game goes over UDP. Over TCP, players download your server's files before they enter ([opening.md](opening.md#the-files-your-players-download)), and status bots read `/info.json`, `/players.json` and
-`/dynamic.json`. Without TCP, players still get in: they download everything once their game is running.
+UDP carries the game, and the files your players download before they enter ([opening.md](opening.md#the-files-your-players-download)). TCP is for the web: status bots read `/info.json`, `/players.json` and
+`/dynamic.json`, and a [file host](files.md) takes your files. Without TCP, players lose nothing.
 
 ## The address you give
 
@@ -66,6 +66,15 @@ what your resource writes: their place in line, for example. Your files download
 `network_arrivalSeconds` says for how long, three minutes by default. `network_maxWaiting` says how many may wait, 64 by default.
 
 The same goes for any resource that listens to [`playerConnecting`](../reference/events/playerConnecting.md): somebody your allow list refuses reads why in the launcher, without having started the game.
+
+## When it restarts
+
+The players have nothing to do. Their game closes, their launcher waits for your server, up to five minutes, and brings them back by itself. A server that fell, or lost its power, is waited for the same way; a player you kicked or
+banned is not brought back.
+
+A player who is doing something else is not interrupted: the icon of Macca flashes, with a sound, and the game starts when they come back to it. If a resource looks at who comes in, such as a queue, their slot is kept meanwhile, for `network_arrivalSeconds`.
+
+With `macca-example-queue`, those who were playing keep their slot for a minute once the server is back, before those who were waiting. It writes who was there every half a minute: a crash only loses what changed since then.
 
 ## Changing machine
 
