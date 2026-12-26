@@ -41,7 +41,7 @@ $p.ExitCode
 x86-64, glibc 2.31 or newer: Debian 11, Ubuntu 20.04 and later. Put the version you want in the first line.
 
 ```
-V=0.8.1
+V=0.8.2
 B=https://github.com/maccax/macca-releases/releases/download/macca-server-$V
 curl -fLO $B/macca-server-$V-linux-x64.tar.gz
 curl -fLO $B/SHA256SUMS.txt

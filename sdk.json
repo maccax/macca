@@ -1,5 +1,5 @@
 {
-  "version": 42,
+  "version": 43,
   "url": "https://github.com/maccax/macca-releases/releases/download",
   "release": "files-2",
   "files": [
@@ -11,7 +11,7 @@
     {
       "path": "bin/macca-game.dll",
       "size": 4312576,
-      "sha256": "c65bda47a7062ed6b2a0934019e50489e83b0893071bc592363323d434b554a1"
+      "sha256": "60c70bfdcb9c6abb01376de0892c3583373b3e1b122c99e01a146d137631ec70"
     },
     {
       "path": "bin/macca-scripts.dll",
