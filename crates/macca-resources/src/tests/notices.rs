@@ -94,12 +94,15 @@ fn the_example_shows_them_one_at_a_time() {
     b.launch();
     let l = b.lines();
     assert!(!l.iter().any(|x| x.contains("error")), "{l:#?}");
+    // La touche que montre la carte.
+    let key = std::cell::RefCell::new(String::new());
     // Ce que la page a reçu pendant tant de millisecondes : le geste, et le texte ou la durée.
     let page = |ms: u64| -> Vec<String> {
         b.play(ms);
         let said = |text: &str| {
             let v = crate::json::decode(text.as_bytes()).unwrap();
             let word = |k: &str| v.field(k).and_then(ScriptValue::as_text).unwrap_or_default().to_owned();
+            key.replace(word("key"));
             let held = if let Some(ScriptValue::Integer(ms)) = v.field("ms") { ms.to_string() } else { word("text") };
             format!("{} {held}", word("action")).trim_end().to_owned()
         };
@@ -115,20 +118,23 @@ fn the_example_shows_them_one_at_a_time() {
     assert_eq!(page(12_000), ["close"], "le menu du jeu est ouvert : Entrée y choisirait une ligne");
     b.host.menu.store(false, Relaxed);
     assert_eq!(page(500), ["show zone verte"]);
-    let key = |pressed| b.client.as_ref().unwrap().engine().key(0x0D, pressed);
-    key(true);
+    assert_eq!(*key.borrow(), "RETURN");
+    let press = |code, pressed| b.client.as_ref().unwrap().engine().key(code, pressed);
+    press(0x0D, true);
     assert_eq!(page(500), ["hold 1000"]);
-    key(false);
+    press(0x0D, false);
     assert_eq!((page(2_000), nothing_unread(&b)), (vec!["hold 0".to_owned()], false), "relâchée trop tôt");
-    key(true);
+    press(0x0D, true);
     assert_eq!(page(1_200), ["hold 1000", "close"]);
     assert!(nothing_unread(&b), "l'équipe sait qu'il l'a lu");
     // Un redémarrage annoncé pendant un avertissement qu'il met une minute à lire : trop tard pour le dire.
+    b.client.as_ref().unwrap().engine().rebind("+readwarning", 1, Some(0x45));
     b.server_command("warn 1 encore");
     page(500);
+    assert_eq!(*key.borrow(), "E", "le joueur a changé la touche : la carte le sait");
     b.server.as_ref().unwrap().engine().announce_restart(5);
     page(60_000);
-    key(true);
+    press(0x45, true);
     assert_eq!(page(1_500), ["hold 1000", "close"]);
 }
 

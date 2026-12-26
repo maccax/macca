@@ -364,6 +364,11 @@ pub trait Host: Send + Sync {
     /// Les touches des ressources ont changé : toute la liste, pour le menu Paramètres.
     fn keys(&self, _lines: Vec<crate::keys::KeyLine>) {}
 
+    /// Une touche telle que le joueur la lit : le nom que lui donne son clavier, ou sa langue pour la souris et la manette.
+    fn key_label(&self, code: u16) -> String {
+        crate::keyboard::name(code).unwrap_or_else(|| format!("0x{code:02X}"))
+    }
+
     /// La ressource s'arrête : ses emplacements cachés sont rendus au jeu.
     fn hud_release(&self, _resource: &str) {}
 

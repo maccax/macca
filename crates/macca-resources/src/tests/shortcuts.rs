@@ -53,6 +53,26 @@ fn key_lance_its_command() {
     assert!(b.lines().is_empty(), "les raccourcis partent avec la ressource");
 }
 
+/// `GetKeyMappingKey` : la touche d'une commande en ce moment, par appareil ; celle du joueur dès qu'il l'a changée.
+#[test]
+fn a_script_knows_the_key_of_a_command() {
+    let mut b = Bench::new();
+    b.simple("sp-a", "RegisterKeyMapping('+Lire', 'Lire', 'keyboard', 'RETURN') RegisterKeyMapping('+Lire', 'Lire', 'pad_digitalbutton', 'LB')", "");
+    b.simple("sp-b", "", "");
+    b.launch_client_alone();
+    let ask = |b: &Bench, from: &str, device: &str| b.client_side::<String>(from, &format!("local a, b = GetKeyMappingKey('+lire', '{device}') return tostring(a) .. ' ' .. tostring(b)"));
+    assert_eq!([ask(&b, "sp-a", "keyboard"), ask(&b, "sp-b", "pad_digitalbutton"), ask(&b, "sp-a", "mouse_wheel")], ["RETURN RETURN", "LB LB", "nil nil"]);
+    let choose = |b: &Bench, key: Option<u16>| b.client.as_ref().unwrap().engine().rebind("+lire", 1, key);
+    // Un bouton de la souris pour une ligne du clavier ; une touche sans nom ; puis celle du créateur, avec Suppr.
+    choose(&b, Some(5));
+    assert_eq!(ask(&b, "sp-a", "keyboard"), "MOUSE_EXTRABTN1 MOUSE_EXTRABTN1");
+    choose(&b, Some(0x5B));
+    assert_eq!(ask(&b, "sp-a", "keyboard"), "0x5B nil");
+    choose(&b, None);
+    assert_eq!(ask(&b, "sp-a", "keyboard"), "RETURN RETURN");
+    assert!(b.client_side::<bool>("sp-a", "return GetKeyMappingKey('inconnue', 'keyboard') == nil and not pcall(GetKeyMappingKey, '+lire', 'volant')"));
+}
+
 /// Le joueur choisit une autre touche : le menu reçoit la liste, l'ancienne ne sert plus, la nouvelle si, et le choix reste après un redémarrage de la ressource.
 #[test]
 fn the_player_chooses_another_key() {

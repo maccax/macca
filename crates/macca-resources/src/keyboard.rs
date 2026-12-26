@@ -11,12 +11,22 @@ pub const WHEEL_DOWN: u16 = 0x0F;
 #[derive(Debug, PartialEq, Eq)]
 pub struct UnknownDevice;
 
+/// L'appareil d'un nom de `RegisterKeyMapping`, tel que le rend [`device`].
+pub fn device_named(name: &str) -> Result<u8, UnknownDevice> {
+    match name.trim().to_ascii_uppercase().as_str() {
+        "MOUSE_BUTTON" | "MOUSE" => Ok(0),
+        "KEYBOARD" => Ok(1),
+        "PAD_DIGITALBUTTON" | "PAD_DIGITALBUTTONANY" | "PAD_ANALOGBUTTON" | "PAD" => Ok(2),
+        "MOUSE_WHEEL" => Ok(3),
+        _ => Err(UnknownDevice),
+    }
+}
+
 /// Le code d'une touche de cet appareil ; `Ok(None)` : elle n'existe pas.
 pub fn code_on(device: &str, name: &str) -> Result<Option<u16>, UnknownDevice> {
     let name = name.trim().to_ascii_uppercase();
-    match device.trim().to_ascii_uppercase().as_str() {
-        "KEYBOARD" => Ok(code(&name)),
-        "MOUSE_BUTTON" | "MOUSE" => Ok(Some(match name.as_str() {
+    match device_named(device)? {
+        0 => Ok(Some(match name.as_str() {
             "MOUSE_LEFT" => 1,
             "MOUSE_RIGHT" => 2,
             "MOUSE_MIDDLE" => 4,
@@ -24,14 +34,34 @@ pub fn code_on(device: &str, name: &str) -> Result<Option<u16>, UnknownDevice> {
             "MOUSE_EXTRABTN2" => 6,
             _ => return Ok(None),
         })),
-        "MOUSE_WHEEL" => Ok(match name.as_str() {
+        3 => Ok(match name.as_str() {
             "IOM_WHEEL_UP" | "WHEELUP" => Some(WHEEL_UP),
             "IOM_WHEEL_DOWN" | "WHEELDOWN" => Some(WHEEL_DOWN),
             _ => None,
         }),
-        "PAD_DIGITALBUTTON" | "PAD_DIGITALBUTTONANY" | "PAD_ANALOGBUTTON" | "PAD" => Ok(pad(&name).map(|rank| PAD + rank)),
-        _ => Err(UnknownDevice),
+        2 => Ok(pad(&name).map(|rank| PAD + rank)),
+        _ => Ok(code(&name)),
     }
+}
+
+/// Le nom d'une touche, tel que `RegisterKeyMapping` le prend ; `None` : elle n'en a pas ici.
+pub fn name(key: u16) -> Option<String> {
+    const MOUSE: [&str; 5] = ["MOUSE_LEFT", "MOUSE_RIGHT", "MOUSE_MIDDLE", "MOUSE_EXTRABTN1", "MOUSE_EXTRABTN2"];
+    const PADS: [&str; 16] = ["MENU", "VIEW", "A", "B", "X", "Y", "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "LB", "RB", "LS", "RS", "LT", "RT"];
+    const KEYS: [&str; 39] = [
+        "BACK", "TAB", "RETURN", "PAUSE", "CAPITAL", "ESCAPE", "SPACE", "PAGEUP", "PAGEDOWN", "END", "HOME", "LEFT", "UP", "RIGHT", "DOWN", "INSERT", "DELETE", "MULTIPLY", "ADD", "SUBTRACT", "DECIMAL",
+        "DIVIDE", "LSHIFT", "RSHIFT", "LCONTROL", "RCONTROL", "LMENU", "RMENU", "SEMICOLON", "EQUALS", "COMMA", "MINUS", "PERIOD", "SLASH", "GRAVE", "LBRACKET", "BACKSLASH", "RBRACKET", "APOSTROPHE",
+    ];
+    let (on, names): (&str, &[&str]) = match (device(key), key) {
+        (0, _) => ("mouse_button", &MOUSE),
+        (2, _) => ("pad_digitalbutton", &PADS),
+        (3, _) => ("mouse_wheel", &["IOM_WHEEL_UP", "IOM_WHEEL_DOWN"]),
+        (_, 0x30..=0x39 | 0x41..=0x5A) => return u8::try_from(key).ok().map(|c| char::from(c).to_string()),
+        (_, 0x60..=0x69) => return Some(format!("NUMPAD{}", key - 0x60)),
+        (_, 0x70..=0x87) => return Some(format!("F{}", key - 0x6F)),
+        _ => ("keyboard", &KEYS),
+    };
+    names.iter().find(|n| code_on(on, n) == Ok(Some(key))).map(|n| (*n).to_owned())
 }
 
 /// L'appareil d'un code : la souris, le clavier, la manette, la molette.
@@ -161,7 +191,20 @@ pub fn code(name: &str) -> Option<u16> {
 
 #[cfg(test)]
 mod tests {
-    use super::{PAD, WHEEL_UP, code, code_on};
+    use super::{PAD, WHEEL_UP, code, code_on, device, device_named, name};
+
+    /// Ce que rend `GetKeyMappingKey` se redonne à `RegisterKeyMapping`.
+    #[test]
+    fn a_key_gives_back_its_own_name() {
+        let devices = ["mouse_button", "keyboard", "pad_digitalbutton", "mouse_wheel"];
+        let named: Vec<(u16, String)> = (0..PAD + 32).filter_map(|key| Some((key, name(key)?))).collect();
+        for (key, name) in &named {
+            assert_eq!(code_on(devices[usize::from(device(*key))], name), Ok(Some(*key)), "{name}");
+        }
+        assert_eq!(named.len(), 5 + 2 + 16 + 10 + 26 + 10 + 24 + 39);
+        assert_eq!((name(0x0D), name(PAD + 10), name(0x5B)), (Some("RETURN".into()), Some("LB".into()), None), "la touche Windows n'a pas de nom ici");
+        assert!(devices.iter().enumerate().all(|(n, d)| device_named(d) == Ok(n as u8)) && device_named("volant").is_err());
+    }
 
     #[test]
     fn the_pad_and_the_mouse_have_their_names() {

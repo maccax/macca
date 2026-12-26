@@ -26,9 +26,17 @@ AddEventHandler('playerWarned', function(id, text)
     push({ kind = 'warning', id = id, text = text })
 end)
 
+-- The key of the card, as this player knows it: they may have changed it, and they may have a pad in hand.
+local function theKey()
+    local pad = not IsUsingKeyboardAndMouse()
+    local label = GetKeyMappingKey('+readwarning', pad and 'pad_digitalbutton' or 'keyboard')
+    return label, pad
+end
+
 local function show(notice)
     shown, since, held = notice, GetGameTimer(), nil
-    SendNUIMessage({ action = 'show', kind = notice.kind, text = notice.text, minutes = notice.minutes, language = GetPlayerLanguage(), pad = not IsUsingKeyboardAndMouse() })
+    local key, pad = theKey()
+    SendNUIMessage({ action = 'show', kind = notice.kind, text = notice.text, minutes = notice.minutes, language = GetPlayerLanguage(), key = key, pad = pad })
 end
 
 local function close()
@@ -38,7 +46,8 @@ end
 
 local function hold(from)
     held = from
-    SendNUIMessage({ action = 'hold', ms = from and Config.HoldMs or 0, pad = not IsUsingKeyboardAndMouse() })
+    local key, pad = theKey()
+    SendNUIMessage({ action = 'hold', ms = from and Config.HoldMs or 0, key = key, pad = pad })
 end
 
 -- The team learns that the warning was read (the console says it).
@@ -56,7 +65,7 @@ RegisterCommand('-readwarning', function()
     if GetGameTimer() - held >= Config.HoldMs then read() else hold(nil) end
 end, false)
 
--- The player changes them in the settings of the game; the card still shows the default ones. The game has the key too: they keep driving.
+-- The player changes them in the settings of the game. The game has the key too: they keep driving.
 RegisterKeyMapping('+readwarning', 'Close a warning (hold)', 'keyboard', 'RETURN')
 RegisterKeyMapping('+readwarning', 'Close a warning (hold)', 'pad_digitalbutton', 'A')
 

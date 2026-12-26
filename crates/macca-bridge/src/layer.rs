@@ -294,6 +294,10 @@ impl Host for GameHost {
         crate::overlay::key_page::update(lines);
     }
 
+    fn key_label(&self, code: u16) -> String {
+        crate::overlay::key_page::name(code)
+    }
+
     fn hud_release(&self, resource: &str) {
         crate::hud::release(resource);
     }

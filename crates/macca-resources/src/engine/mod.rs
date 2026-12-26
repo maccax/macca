@@ -1742,6 +1742,12 @@ impl Engine {
         self.keys_changed.set(true);
     }
 
+    /// La touche qui lance cette commande en ce moment, sur cet appareil : celle du joueur, sinon celle du créateur. `None` : rien n'y est déclaré.
+    pub(crate) fn key_of(&self, command: &str, device: u8) -> Option<u16> {
+        let command = command.trim().to_lowercase();
+        self.shortcuts.borrow().iter().find(|s| s.command == command && s.device() == device).map(|s| s.code)
+    }
+
     /// Le joueur choisit une autre touche ; `None` : celle du créateur revient. Gardé pour ce serveur.
     pub(crate) fn rebind(&self, command: &str, device: u8, code: Option<u16>) {
         if let Err(e) = self.key_choices.borrow_mut().set(command, device, code) {

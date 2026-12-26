@@ -4746,6 +4746,13 @@ declare function GetJackTarget(ped: Ped): Entity;
  */
 declare function GetKeyForEntityInRoom(entity: Entity): number;
 /**
+ * Returns the key that runs a command right now: the one the player chose in the game's settings, or yours.
+ * @param commandName The command given to RegisterKeyMapping, with its + if it has one.
+ * @param device The device given to RegisterKeyMapping: 'keyboard', 'mouse_button', 'mouse_wheel' or 'pad_digitalbutton'.
+ * @returns label (string?) - The key as the player reads it. nil: this command has no key on this device. ; name (string?) - Its name, as RegisterKeyMapping takes it. nil: this key has no name there.
+ */
+declare function GetKeyMappingKey(commandName: string, device: string): [string | null, string | null];
+/**
  * Reads a text of the game: a name, a subtitle, a line of a menu.
  * @param label The text, by the name of its label or its hash.
  * @returns The text, in the language of the player; 'NULL' when the game has none.

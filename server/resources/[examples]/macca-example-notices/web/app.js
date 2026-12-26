@@ -36,11 +36,11 @@ function close() {
   setTimeout(() => root.remove(), FADE);
 }
 
-// The key to hold: the one of the keyboard or of the pad, whichever the player has in hand.
-function key(pad) {
+// The key to hold, as the Lua gives it: the one this player chose, on the keyboard or on the pad.
+function key(label, pad) {
   if (!shown || !shown.key) return;
-  for (const e of shown.names) e.textContent = pad ? "A" : shown.enter;
-  shown.key.classList.toggle("pad", !!pad);
+  for (const e of shown.names) e.textContent = label || "";
+  shown.key.classList.toggle("pad", !!pad && (label || "").length < 3);
 }
 
 function show(m) {
@@ -48,7 +48,7 @@ function show(m) {
   const say = texts(m.language);
   const root = make(document.body, "notice");
   root.dir = say === NOTICE_TEXTS.ar ? "rtl" : "ltr";
-  shown = { root, key: null, enter: say.enter };
+  shown = { root, key: null };
   if (m.kind === "warning") {
     const card = make(root, "card"), top = make(card, "top");
     icon(top, m.kind);
@@ -58,7 +58,7 @@ function show(m) {
     shown.key = make(hold, "key");
     shown.names = [make(shown.key, "", "", "b"), make(shown.key, "", "", "i")];
     make(hold, "", say.hold);
-    key(m.pad);
+    key(m.key, m.pad);
   } else {
     const band = make(root, "band");
     icon(band, m.kind);
@@ -72,9 +72,9 @@ function show(m) {
 }
 
 // ms: how long is left to hold; 0, the key was released.
-function hold(ms, pad) {
+function hold(ms, label, pad) {
   if (!shown || !shown.key) return;
-  key(pad);
+  key(label, pad);
   shown.key.style.setProperty("--hold", ms + "ms");
   shown.key.classList.toggle("held", ms > 0);
 }
@@ -83,5 +83,5 @@ window.addEventListener("message", (e) => {
   const m = e.data || {};
   if (m.action === "show") show(m);
   else if (m.action === "close") close();
-  else if (m.action === "hold") hold(m.ms, m.pad);
+  else if (m.action === "hold") hold(m.ms, m.key, m.pad);
 });

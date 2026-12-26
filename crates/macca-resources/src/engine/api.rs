@@ -1868,6 +1868,18 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
                 Ok(vec![string(lua, m.settings.language.as_deref().unwrap_or(crate::player_language::DEFAULT))?])
             })?,
         )?;
+        // La touche d'une commande en ce moment : ce que le joueur lit, puis son nom pour `RegisterKeyMapping`, s'il en a un.
+        p.set(
+            "GetKeyMappingKey",
+            links.report(lua, |lua, m, _, a| {
+                let (command, device) = (text(&a, 0, "command")?, text(&a, 1, "device")?);
+                let on = crate::keyboard::device_named(&device)
+                    .map_err(|_| format!("GetKeyMappingKey: '{device}' is not supported ('keyboard', 'mouse_button', 'mouse_wheel' and 'pad_digitalbutton' are)"))?;
+                let Some(key) = m.key_of(&command, on) else { return Ok(vec![Value::Nil]) };
+                let name = crate::keyboard::name(key).map_or(Ok(Value::Nil), |n| string(lua, &n))?;
+                Ok(vec![string(lua, &m.host.as_deref().map(|h| h.key_label(key)).unwrap_or_default())?, name])
+            })?,
+        )?;
         // Un avertissement de l'équipe, lu : la ressource qui l'a montré le dit.
         p.set(
             "ConfirmWarning",

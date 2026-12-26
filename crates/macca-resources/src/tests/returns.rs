@@ -170,6 +170,7 @@ fn arguments(p: &Page, server: bool) -> String {
         "SetDoorLocked" => "0x0001776E, true",
         "SetDoorOpen" => "0x0001776E, 0.5",
         "RegisterKeyMapping" => "'nothing', 'x', 'keyboard', 'F6'",
+        "GetKeyMappingKey" => "'nothing', 'keyboard'",
         "json.decode" => "'[1]'",
         "msgpack.unpack" => "msgpack.pack(1)",
         "vec" | "vec3" | "vector3" => "1, 2, 3",
