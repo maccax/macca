@@ -293,7 +293,8 @@ pub fn run(
         // Une réception interrompue (son temps est borné) reprend sans attendre, après le battement s'il est dû.
         let rest = server.interrupted_reception();
         if !rest && let Some(wake) = &*server.at_time.borrow() {
-            wake(now + sleep, next);
+            // Personne à servir : le réveil se fait à quelques millisecondes près, sans la boucle active qui tiendrait l'heure exacte.
+            wake(now + sleep, if m.players_numbers().is_empty() { next + MAX_SLEEP } else { next });
         }
         let input = inputs.recv_timeout(if rest { Duration::ZERO } else { sleep });
         awake = Instant::now();

@@ -89,7 +89,8 @@ RegisterCommand('hello', function() print('Hello!') end)
 Add `ensure hello` at the end of `server.cfg`, and start the server again: its console says "Hello from my server". In game, open the F8 console and type `hello`.
 
 **Something is wrong?** What a client script or a page says, errors included, is in the F8 console of the game. What a server script says is in the window of the server, in its
-[web console](console.md), and in the file of the day, in `data/logs`.
+[web console](console.md), and in the file of the day, in `data/logs`. The files are kept fourteen days, two gigabytes in all; a day that writes more than 256 MB starts a new file and keeps the one before (`....1.log`).
+Text selected in the window holds the window, never the server.
 
 ## Give yourself the rights
 

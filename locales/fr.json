@@ -215,6 +215,7 @@
     "macca.server.folder_not_found": "Dossier des données introuvable : lancez le serveur depuis le dossier qui porte {0}, ou donnez-le par --data <dossier>.",
     "macca.server.startup": "Serveur Macca {0} : démarrage dans {1}",
     "macca.server.secrets_created": "secrets.cfg créé, vide : l'accès à la base de données y ira.",
+    "macca.server.secrets_closed": "{0} se lisait depuis tous les comptes de cette machine : il ne s'ouvre plus qu'au compte du serveur.",
     "macca.server.secrets_read": "{0} secret(s) lu(s) dans secrets.cfg (jamais affichés).",
     "macca.server.gitignore_created": ".gitignore créé : si ce dossier va dans un dépôt git, les clés du serveur et secrets.cfg n'y partiront pas.",
     "macca.server.secret_in_convar": "Le secret « {0} » est aussi une convar, que les scripts pourraient lire : retirez-le des fichiers cfg et laissez-le seulement dans secrets.cfg. Arrêt.",
@@ -312,6 +313,7 @@
     "macca.server.console_closed": "Pas de console web : le port {0} n’est pas libre ({1}). Changez console_port, ou mettez-le à 0 pour l’éteindre.",
     "macca.server.console_unavailable": "Pas de console web : {0}. Le serveur marche sans elle.",
     "macca.server.console_password_short": "{0} a moins de {1} caractères : un mot de passe si court se devine.",
+    "macca.server.console_port_taken": "console web : console_port et network_port sont le même port ({0}), celui des joueurs. La console à distance reste fermée : donnez-lui un autre port.",
     "macca.server.console_remote_open": "Console web à distance : {0}, en UDP. Y entre qui a le droit « console » (permissions.cfg), par le bouton du lanceur.",
     "macca.server.console_remote_closed": "Pas de console web à distance sur {0} : {1}",
     "macca.server.console_link": "Ce lien ouvre la console web de ce serveur. Il ne sert qu’une fois, pendant cinq minutes :",
@@ -356,6 +358,7 @@
     "macca.server.game_retired": "La version {0} du jeu (server_gameVersion) est retirée : {1} Les nouveaux joueurs sont refusés : choisissez-en une autre.",
     "macca.server.game_retired_player": "Ce serveur demande une version retirée du jeu ({0}) : {1}",
     "macca.server.web_listening": "Points d'accès publics : http://{0}/info.json, /players.json et /dynamic.json (TCP, même port ; ni IP ni identifiants sauf web_showIdentifiers et web_showAddresses).",
+    "macca.server.window_skipped": "{0} lignes sautées dans cette fenêtre : le fichier du jour les a toutes.",
     "macca.server.web_failed": "Points d'accès publics indisponibles sur {0} ({1}) : le jeu fonctionne sans eux.",
     "macca.server.metrics_open": "Mesures pour Grafana : http://{0}/metrics, avec la clé metrics_key de secrets.cfg (docs/server/metrics.md).",
     "macca.server.metrics_key_short": "La clé metrics_key de secrets.cfg est trop courte : {0} caractères au moins. La page /metrics reste fermée.",
@@ -576,7 +579,5 @@
     "macca.seats.taken": "Cette place est à un autre joueur.",
     "macca.seats.take_refused": "Ce serveur ne permet pas de prendre la place d'un autre joueur.",
     "macca.seats.back": "Cette place est à un autre joueur : vous revenez à la vôtre."
-  },
-  "macca.server.console_port_taken": "console web : console_port et network_port sont le même port ({0}), celui des joueurs. La console à distance reste fermée : donnez-lui un autre port.",
-  "macca.server.secrets_closed": "{0} se lisait depuis tous les comptes de cette machine : il ne s’ouvre plus qu’au compte du serveur."
+  }
 }

@@ -212,6 +212,7 @@
     "macca.server.folder_not_found": "Data folder not found: start the server from the folder that holds {0}, or give it with --data <folder>.",
     "macca.server.startup": "Macca server {0}: starting in {1}",
     "macca.server.secrets_created": "secrets.cfg created, empty: the database access will go there.",
+    "macca.server.secrets_closed": "{0} could be read from every account on this machine: only the account of the server opens it now.",
     "macca.server.secrets_read": "{0} secret(s) read from secrets.cfg (never shown).",
     "macca.server.gitignore_created": ".gitignore created: if this folder goes into a git repository, the server's keys and secrets.cfg stay out of it.",
     "macca.server.secret_in_convar": "The secret '{0}' is also a convar, which scripts could read: remove it from the cfg files and keep it only in secrets.cfg. Stopping.",
@@ -309,6 +310,7 @@
     "macca.server.console_closed": "No web console: port {0} is not free ({1}). Change console_port, or set it to 0 to turn it off.",
     "macca.server.console_unavailable": "No web console: {0}. The server runs without it.",
     "macca.server.console_password_short": "{0} has fewer than {1} characters: such a short password can be guessed.",
+    "macca.server.console_port_taken": "web console: console_port and network_port are the same port ({0}), the one of the players. The remote console stays closed: give it another port.",
     "macca.server.console_remote_open": "Remote web console: {0}, in UDP. Whoever has the right \"console\" (permissions.cfg) enters it with the button of the launcher.",
     "macca.server.console_remote_closed": "No remote web console on {0}: {1}",
     "macca.server.console_link": "This link opens the web console of this server. It works once, for five minutes:",
@@ -353,6 +355,7 @@
     "macca.server.game_retired": "Game version {0} (server_gameVersion) is retired: {1} New players are refused: choose another one.",
     "macca.server.game_retired_player": "This server asks for a retired game version ({0}): {1}",
     "macca.server.web_listening": "Public endpoints: http://{0}/info.json, /players.json and /dynamic.json (TCP, same port; no IP or identifiers unless web_showIdentifiers and web_showAddresses).",
+    "macca.server.window_skipped": "{0} lines skipped in this window: the file of the day has them all.",
     "macca.server.web_failed": "Public endpoints unavailable on {0} ({1}): the game works without them.",
     "macca.server.metrics_open": "Measures for Grafana: http://{0}/metrics, with the metrics_key of secrets.cfg (docs/server/metrics.md).",
     "macca.server.metrics_key_short": "The metrics_key of secrets.cfg is too short: {0} characters at least. The /metrics page stays closed.",
@@ -573,7 +576,5 @@
     "macca.seats.taken": "Another player holds this seat.",
     "macca.seats.take_refused": "This server does not let you take another player's seat.",
     "macca.seats.back": "Another player holds that seat: you are back in yours."
-  },
-  "macca.server.console_port_taken": "web console: console_port and network_port are the same port ({0}), the one of the players. The remote console stays closed: give it another port.",
-  "macca.server.secrets_closed": "{0} could be read from every account on this machine: only the account of the server opens it now."
+  }
 }

@@ -138,6 +138,12 @@ fn simplify(p: PathBuf) -> PathBuf {
 }
 
 fn main() -> ExitCode {
+    let code = run();
+    journal::flush();
+    code
+}
+
+fn run() -> ExitCode {
     // Relancé en administrateur par la console web, le temps de poser la règle qui ouvre le port.
     let raw: Vec<String> = std::env::args().skip(1).collect();
     if raw.first().is_some_and(|a| a == macca_firewall::ARGUMENT) {
