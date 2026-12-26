@@ -125,6 +125,20 @@ struct Link {
     worker: Option<JoinHandle<()>>,
 }
 
+/// La place des joueurs, lue d'un autre fil que celui des scripts, sans jamais l'attendre.
+pub struct Whereabouts(Arc<Mutex<Arc<Snapshot>>>);
+
+impl Whereabouts {
+    /// Chaque joueur dont le personnage a une pose, avec son instance et sa place. Rend le battement lu ; le même que `previous` : rien de neuf, rien n'est dit.
+    pub fn read(&self, previous: Option<u64>, visit: impl FnMut(u32, u32, [f32; 3])) -> u64 {
+        let snapshot = self.0.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        if previous != Some(snapshot.tick) {
+            snapshot.players_at(visit);
+        }
+        snapshot.tick
+    }
+}
+
 /// La synchronisation, vue du fil des scripts.
 pub struct Handle {
     local: RefCell<Local>,
@@ -1047,6 +1061,10 @@ impl Handle {
         let mut all: Vec<_> = l.records.values().filter(here).map(|f| (f.netid, f.kind)).collect();
         all.sort_unstable_by_key(|(id, _)| (id.generation, id.index));
         all
+    }
+
+    pub fn whereabouts(&self) -> Whereabouts {
+        Whereabouts(self.snapshot.clone())
     }
 
     /// Le dernier état publié par le fil ; vide quand la synchronisation dort.

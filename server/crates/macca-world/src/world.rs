@@ -669,6 +669,10 @@ impl Snapshot {
         (ped == current).then_some(sample)
     }
 
+    pub(crate) fn players_at(&self, mut visit: impl FnMut(u32, u32, [f32; 3])) {
+        self.characters.iter().for_each(|(player, _, s)| visit(*player, s.instance, s.position));
+    }
+
     pub(crate) fn player_sample(&self, player: u32, ped: NetId) -> Option<PlayerSample> {
         Self::sample(&self.characters, player, ped)
     }

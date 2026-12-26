@@ -35,7 +35,7 @@ mod tests {
             "status_resume", "status_resumes", "status_identity", "status_no_identity", "help_11", "web_listening",
             "web_failed", "metrics_open", "metrics_key_short", "game_lists_missing", "versions_unread", "server_deprecated", "server_retired",
             "server_retired_player", "game_deprecated", "game_retired", "game_retired_player",
-            "help_12", "help_profiler", "help_eventmon", "database_up", "database_down", "database_slow", "database_slow_transaction", "database_exposed", "database_left", "database_none", "database_parting_failed", "database_answers", "database_fails", "database_waiting", "database_trouble_user", "database_trouble_name", "database_trouble_closed", "database_trouble_silent", "database_trouble_encryption", "database_address_shape", "database_address_name", "database_address_option", "database_trouble_lost",
+            "voice_running", "voice_failed", "voice_link_up", "voice_link_inside", "voice_link_down", "voice_key_missing", "voice_key_short", "voice_host_running", "voice_host_game", "voice_host_lost", "voice_host_refused", "voice_cfg", "help_12", "help_profiler", "help_eventmon", "database_up", "database_down", "database_slow", "database_slow_transaction", "database_exposed", "database_left", "database_none", "database_parting_failed", "database_answers", "database_fails", "database_waiting", "database_trouble_user", "database_trouble_name", "database_trouble_closed", "database_trouble_silent", "database_trouble_encryption", "database_address_shape", "database_address_name", "database_address_option", "database_trouble_lost",
         ];
         for key in keys {
             assert!(i18n::lookup(&format!("macca.server.{key}")).is_some(), "macca.server.{key}");

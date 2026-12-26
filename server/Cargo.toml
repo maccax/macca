@@ -42,6 +42,8 @@ rusqlite = { version = "0.44.0", default-features = false, features = ["bundled"
 # Macca Games (10/12/2026) : la synchronisation des entités et le format figé des poses ; rien de nouveau à télécharger.
 macca-world = { path = "crates/macca-world" }
 macca-sync = { path = "../crates/macca-sync" }
+# Le vocal : qui entend qui. Le serveur range les voix sans les ouvrir.
+macca-voice = { path = "../crates/macca-voice" }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 # Les points d'accès publics (`/info.json`, `/players.json`) : déjà au verrou, par les ressources.

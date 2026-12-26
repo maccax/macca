@@ -300,7 +300,7 @@ restart or stop itself (`ExecuteCommand('restart ' .. GetCurrentResourceName())`
 the Lua state is destroyed after.
 
 A resource can filter arrivals (an allow list, a queue) with [`playerConnecting`](../reference/events/playerConnecting.md):
-refuse with a reason, or make the player wait and write on their loading screen.
+refuse with a reason, or make the player wait and tell them why. They read it in the launcher, with the game closed; or on their loading screen, if the game is already open.
 
 ```lua
 AddEventHandler('playerConnecting', function(playerName, setKickReason, deferrals)
@@ -318,6 +318,10 @@ end)
 Players who wait take no slot. A full server (`network_maxPlayers`) still lets `network_maxWaiting` more players knock, as long as a resource makes
 them wait: a queue has nothing else to set. Nobody gets in without a slot: a player let through too early reads that the server is full. When the
 resource restarts, those who were waiting knock again, in the order they connected; the example below also gives them their place in line back.
+When you let in a player who waits in the launcher, their game starts: their slot is kept for them (`network_arrivalSeconds`), and `playerJoining` comes once they are in the game. Until then
+`GetPlayerName(player)` still answers, so a queue knows they are on their way. `GetPlayers()` does not count them yet: when a queue lets in one player too many because of that, nobody is sent away. They keep
+their turn, and the next slot is theirs.
+
 
 A complete queue to copy: [`macca-example-queue`](<../../server/resources/[examples]/macca-example-queue/modules/queue/sv_queue.lua>), in order of
 arrival, with priorities by right (`IsPlayerAceAllowed` already answers here), a place kept for a minute after a lost connection, and a text in the
@@ -332,6 +336,7 @@ After a `DropPlayer`, the player does not come back before the game is launched 
 | `RegisterCommand(name, f, restricted)` | both | adds a command: `f(source, args, text)`; the name is case-insensitive |
 | `ExecuteCommand(text)` | both | runs a command line |
 | `RegisterKeyMapping(command, description, device, key)` | client | binds a command to a key of the keyboard (`'keyboard'`, `'F6'`), the mouse (`'mouse_button'`, `'MOUSE_RIGHT'`), its wheel (`'mouse_wheel'`, `'IOM_WHEEL_UP'`) or the gamepad (`'pad_digitalbutton'`, `'DPAD_UP'`), one per device: the key runs it as if typed in the console; `+name` on press, `-name` on release, which always follows, even if a page or the F8 console opened meanwhile |
+| `GetKeyMappingKey(command, device)` | client | the key that runs the command right now, as the player reads it, then its name (`'RETURN'`, `'LB'`); `nil`: no key on this device |
 
 - `args`: the words after the name of the command, so `args[1]` is `cypher` in `car cypher` (double quotes keep spaces); `text`: the whole line, its name included.
 - To try one, type it in the F8 console of the game, without a `/`: `car cypher`.
@@ -341,7 +346,7 @@ After a `DropPlayer`, the player does not come back before the game is launched 
   without `restricted`, every player may, unless denied.
 - `RegisterKeyMapping`: the key is a default. In the Settings menu of the game, the **Server keys** tab lists the keys of every resource, with
   your description; the player picks a line and presses another key (Delete gives yours back, Escape leaves it). The choice is kept on the
-  player's computer for this server. An unknown key or device is written once in the log. Keys do nothing while the F8 console is open or a page has the focus: close F8 to try yours. The mouse and the gamepad need a launcher
+  player's computer for this server: to write the key on a page, ask `GetKeyMappingKey` each time you show it. An unknown key or device is written once in the log. Keys do nothing while the F8 console is open or a page has the focus: close F8 to try yours. The mouse and the gamepad need a launcher
   that passes their buttons on ([version 6 of its contract](../contracts/bridge-host.md#version-6)): `Macca.exe` does, since
   0.3.8, but not the wheel. The keyboard always works. [Names of the keys](../reference/functions/RegisterKeyMapping.md)
 
@@ -1538,6 +1543,40 @@ say('AG_SUR_GEN_CHATTER_2E', 0xFB54A1B0, GetEntityCoords(PlayerPedId())) -- a li
   [PlayAmbientSpeechFromPositionNative](../reference/natives/AUDIO/PlayAmbientSpeechFromPositionNative.md) for a place, [PlayAmbientSpeechOnEntity](../reference/natives/AUDIO/PlayAmbientSpeechOnEntity.md)
   for an object. With `profile = 'SPEECH_PARAMS_FORCE_FRONTEND'` it is heard everywhere, like a radio. The game refuses a line of the same group said again too soon.
 - [GetLabelText](../reference/compat/GetLabelText.md) reads a subtitle, or any text of the game, to show it yourself.
+
+### Voice chat
+
+Macca carries the voices of the players itself: nothing to install, no other program, no account. The operator turns it on with `setr voice_enabled 1` in `server.cfg`; how far each voice carries is
+`voice_whisperMeters`, `voice_talkMeters` and `voice_shoutMeters`. A player hears those around them, from their side and lower with the distance, six voices at most: the loudest ones. They talk with their
+own keys (N by default, left ALT for the radio, F11 to whisper, talk or shout), which they change in the settings of the game, "Server keys". On a controller, where the game already takes every button, they
+choose there the one they give to their voice. **Nothing else opens a microphone: no script, no server.**
+Their lips move while they speak, on every screen: nothing to write for it.
+
+The server decides who hears whom. A script adds radios, calls and silence to it:
+
+```lua
+-- server: the police radio follows the job
+AddEventHandler('jobs:duty', function(player, job, on)
+    if job ~= 'police' then return end
+    if on then AddPlayerToVoiceChannel(player, 911) else RemovePlayerFromVoiceChannel(player, 911) end
+end)
+
+-- server: two players on the phone
+local function Call(a, b)
+    local id = ('%d-%d'):format(a, b)
+    SetPlayerVoiceCall(a, id)
+    SetPlayerVoiceCall(b, id)
+end
+```
+
+- A channel or a call is a number or a name of yours. A player is on eight channels at most, and talks on one: `SetPlayerVoiceChannel` chooses it. `AddPlayerToVoiceChannel(player, channel, false)` only lets them listen.
+- `SetPlayerVoiceMuted(player, true)` silences a player for everyone: the dead, or someone in a cell.
+- What a resource decided goes away with it: decide it again when it starts.
+- Macca draws nothing in the game: on the client, `GetTalkingPlayers()` and `GetVoiceState()` give all you need for a sign of your own ([`macca-example-voice`](<../../server/resources/[examples]/macca-example-voice>) is one to copy), and `SetPlayerVoiceVolume(player, volume)` a volume for each player.
+
+**On another machine.** A big server can give the voices to a machine of their own: they leave the game server entirely. On that machine, `macca-server --voice` and its `voice.cfg`; on the game server,
+`set voice_server "<address>:30122"`; in the `secrets.cfg` of both, the same `voice_key`. Your scripts do not change. If that machine falls, the game goes on without voices, and they come back with it. One
+machine can serve several game servers.
 
 ### Values written by address
 

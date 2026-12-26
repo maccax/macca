@@ -3,7 +3,7 @@
 //! textes sont lus en anglais (`MACCA_MENU_LANGUAGE=en` pour lui seul).
 
 use std::io::{BufRead, BufReader, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
@@ -24,7 +24,7 @@ pub struct Options {
 }
 
 /// La console du programme : ce qu'on lui écrit, ce qu'il répond (chaque ligne avec l'heure de son arrivée).
-struct Console {
+pub(crate) struct Console {
     input: ChildStdin,
     lines: Receiver<(Instant, String)>,
     read: usize,
@@ -32,7 +32,7 @@ struct Console {
 }
 
 impl Console {
-    fn write(&mut self, text: &str) -> Result<Instant, String> {
+    pub(crate) fn write(&mut self, text: &str) -> Result<Instant, String> {
         let t = Instant::now();
         writeln!(self.input, "{text}").and_then(|_| self.input.flush()).map_err(|e| format!("console : {e}"))?;
         Ok(t)
@@ -40,7 +40,7 @@ impl Console {
 
     /// La prochaine ligne qui contient `motif`, au plus tard après `delay`. Les autres sont comptées (et les alertes
     /// gardées).
-    fn wait(&mut self, motif: &str, delay: Duration) -> Result<(Instant, String), String> {
+    pub(crate) fn wait(&mut self, motif: &str, delay: Duration) -> Result<(Instant, String), String> {
         let end = Instant::now() + delay;
         loop {
             let rest = end.saturating_duration_since(Instant::now());
@@ -101,7 +101,7 @@ fn resmon_line(text: &str) -> Option<(String, f64, f64)> {
     }
 }
 
-fn launch_program(exe: &PathBuf, data: &PathBuf) -> Result<(Child, Console, Instant), String> {
+pub(crate) fn launch_program(exe: &Path, data: &Path) -> Result<(Child, Console, Instant), String> {
     let departure = Instant::now();
     let mut child = Command::new(exe)
         .arg("--no-watchdog")
@@ -135,6 +135,34 @@ fn launch_program(exe: &PathBuf, data: &PathBuf) -> Result<(Child, Console, Inst
     });
     let input = child.stdin.take().ok_or("pas d'entrée")?;
     Ok((child, Console { input, lines, read: 0, alerts: Vec::new() }, departure))
+}
+
+/// La fin du programme : il sort de lui-même après « quit » ; sinon (une erreur du banc), on le ferme.
+pub(crate) fn finish(child: &mut Child, console: &Console, clean: bool) {
+    let end = Instant::now();
+    let code = loop {
+        match child.try_wait() {
+            Ok(Some(s)) => break s.code(),
+            Ok(None) if end.elapsed() < Duration::from_secs(10) && clean => {
+                std::thread::sleep(Duration::from_millis(20))
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                break None;
+            }
+        }
+    };
+    println!(
+        "programme sortie={} apres_ms={:.0} lignes_lues={} alertes={}",
+        code.map_or("tué".to_owned(), |c| c.to_string()),
+        end.elapsed().as_secs_f64() * 1e3,
+        console.read,
+        console.alerts.len()
+    );
+    for a in console.alerts.iter().take(5) {
+        println!("  alerte : {a}");
+    }
 }
 
 pub fn launch(o: &Options) -> Result<(), String> {
@@ -233,31 +261,7 @@ pub fn launch(o: &Options) -> Result<(), String> {
         println!("arret_ms jusqu_a_arrete={:.1}", stop.as_secs_f64() * 1e3);
         Ok(())
     })();
-    // La fin du programme : il sort de lui-même après « quit » ; sinon (une erreur du banc), on le ferme.
-    let end = Instant::now();
-    let code = loop {
-        match child.try_wait() {
-            Ok(Some(s)) => break s.code(),
-            Ok(None) if end.elapsed() < Duration::from_secs(10) && result.is_ok() => {
-                std::thread::sleep(Duration::from_millis(20))
-            }
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                break None;
-            }
-        }
-    };
-    println!(
-        "programme sortie={} apres_ms={:.0} lignes_lues={} alertes={}",
-        code.map_or("tué".to_owned(), |c| c.to_string()),
-        end.elapsed().as_secs_f64() * 1e3,
-        console.read,
-        console.alerts.len()
-    );
-    for a in console.alerts.iter().take(5) {
-        println!("  alerte : {a}");
-    }
+    finish(&mut child, &console, result.is_ok());
     result
 }
 

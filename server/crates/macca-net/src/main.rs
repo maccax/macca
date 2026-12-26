@@ -41,6 +41,8 @@ mod fetch;
 #[cfg(windows)]
 mod poses;
 #[cfg(windows)]
+mod sound;
+#[cfg(windows)]
 mod tunnel;
 #[cfg(windows)]
 mod wait;
@@ -79,8 +81,11 @@ mod program {
     use macca_resources::frame::{self, Limits, Direction};
     use macca_resources::transport::{ALREADY_HERE, REPLACED, Target, Message, Transport};
 
+    use macca_voice::wire::FromSound;
+
     use crate::awake::Awake;
     use crate::poses::Poses;
+    use crate::sound::Sound;
     use crate::wait::{Knock, Said, Signal};
 
     const LINK_OUTPUT: u8 = 1;
@@ -761,6 +766,11 @@ mod program {
         let mut poses = Poses::new(l.table());
         #[cfg(debug_assertions)]
         { poses.trace_player = monitor.player(); }
+        // Les voix : du serveur au programme du son, et du micro au serveur.
+        let voices = endpoint.voices();
+        let mut sound = Sound::new(l.wake());
+        // La machine des voix, quand ce serveur en a une à part : elle remplace la connexion de jeu.
+        let mut line: Option<macca_network::voice_line::VoiceLine> = None;
         let mut next_tick = Instant::now();
         let mut resumes = monitor.resumes();
         // L'heure de la prochaine mesure de la connexion, si le jeu les regarde.
@@ -791,7 +801,7 @@ mod program {
                                 });
                             }
                             Ok(m) => {
-                                let m = with_proof(m, endpoint, player_key, &limits);
+                                let m = with_proof(m, endpoint, player_key, sound.installed(), &limits);
                                 let _ = endpoint.send(Target::Server, m);
                             }
                             Err(e) => {
@@ -804,6 +814,7 @@ mod program {
                         endpoint.close(&reason);
                         return 0;
                     }
+                    Ok(Some(frames::VOICE)) => sound.obey(&input),
                     Ok(Some(frames::WATCH)) => match frames::read_watch(&input) {
                         Ok(on) => watched = on.then(Instant::now),
                         Err(e) => return broken_link(l, endpoint, e),
@@ -831,6 +842,18 @@ mod program {
                 }
                 let Some((_, m)) = endpoint.receive() else { break };
                 work = true;
+                if let Message::Event { name, payload } = &m
+                    && &**name == macca_resources::voice::HOST_EVENT
+                {
+                    // La même machine, un billet plus neuf : la ligne continue, et le prendra si elle doit se refaire.
+                    if let Some(invite) = macca_network::Invite::read(payload)
+                        && sound.installed()
+                        && !line.as_ref().is_some_and(|l| l.renew(&invite))
+                    {
+                        line = macca_network::voice_line::VoiceLine::start(invite, monitor.server(), macca_network::Settings::default(), l.wake()).map_err(|e| eprintln!("macca-net : la machine des voix : {e}")).ok();
+                    }
+                    continue;
+                }
                 inside |= matches!(m, Message::Welcome { .. });
                 // Un `Create` reçoit sa case de la table avant de passer au jeu.
                 let m = match m {
@@ -846,6 +869,15 @@ mod program {
                     if l.has_final_frames() { continue 'relay; }
                     endpoint.close("the game closed");
                     return 0;
+                }
+            }
+            while let Some(batch) = line.as_ref().map_or_else(|| voices.receive(), |l| l.receive()) {
+                sound.play(batch);
+            }
+            while let Some(m) = sound.said() {
+                match m {
+                    FromSound::Frame(frame) => drop(line.as_ref().map_or_else(|| voices.send(&frame), |l| l.send(&frame))),
+                    other => drop(l.offer(frames::VOICE, &[&other.to_bytes()])),
                 }
             }
             // Les lots du serveur dans les cases distantes, les miennes au battement.
@@ -916,11 +948,13 @@ mod program {
     /// La liaison avec le jeu ne tient plus : la connexion au serveur se ferme, et le jeu l'apprend s'il lit encore.
     /// Le message d'arrivée part avec la preuve d'identité du joueur ([`player_identity`]), les autres tels quels. Sans
     /// clé ou sans export de clé, il part sans preuve : le joueur entre avec son identifiant d'IP.
-    fn with_proof(m: Message, endpoint: &ClientEndpoint, key: Option<&PlayerKey>, limits: &Limits) -> Message {
+    fn with_proof(m: Message, endpoint: &ClientEndpoint, key: Option<&PlayerKey>, hears: bool, limits: &Limits) -> Message {
         match m {
             Message::Arrival { name, identifiers } => {
                 let proof = key.and_then(|k| endpoint.identity_proof(k));
-                Message::Arrival { name, identifiers: prove(identifiers, proof, limits.max_identifiers) }
+                let mut identifiers = prove(identifiers, proof, limits.max_identifiers - 1);
+                identifiers.extend(hears.then(|| macca_network::HEARS.to_owned()));
+                Message::Arrival { name, identifiers }
             }
             other => other,
         }

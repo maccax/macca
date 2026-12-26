@@ -9,7 +9,8 @@
 #   le vrai réseau à brancher sur le même banc (`reseau.rs`, `Branchement`) ;
 # - `luau` : les briques du moteur des scripts, une ressource à la fois (un état neuf, le prélude, un gestionnaire),
 #   pour chiffrer des gains possibles dans la couche sans y toucher ;
-# - `sync` : la synchronisation des entités sous une charge de robots qui marchent (son battement, ses octets).
+# - `sync` : la synchronisation des entités sous une charge de robots qui marchent (son battement, ses octets) ;
+# - `voice` : le relais des voix seul, puis le vrai programme avec une vraie connexion par joueur qui parle.
 #
 # Le mode d'emploi est en tête de `src/main.rs`.
 [package]
@@ -33,6 +34,9 @@ mlua = { version = "0.12.3", features = ["luau-jit"] }
 # Le banc `sync` : la synchronisation des entités et le format figé des poses (rien de plus au Cargo.lock).
 macca-world = { path = "../macca-world" }
 macca-sync = { path = "../../../crates/macca-sync" }
+# Le banc `voice` : le relais des voix, et de vraies connexions de joueurs vers le vrai programme.
+macca-voice = { path = "../../../crates/macca-voice" }
+macca-network = { path = "../macca-network" }
 
 [lints]
 workspace = true

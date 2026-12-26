@@ -207,6 +207,34 @@ fn stop_brutal_during_writes() {
     println!("dans kvp\\server après les arrêts brutaux : {rest:?}");
 }
 
+/// La machine des voix, sous son surveillant : son port, et rien d'autre. Ce qu'elle ne peut pas lire se dit, et « quit » l'arrête comme un serveur de jeu.
+#[test]
+#[ignore = "lance le programme serveur construit"]
+fn the_voice_machine_opens_its_port_and_nothing_else() {
+    let free = || std::net::TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr()).unwrap().port();
+    let (voices, console, game) = (free(), free(), free());
+    let d = Data::new("voix");
+    d.resource("sp-a", "print('sp-a vivante')");
+    d.write("server.cfg", format!("set console_port {console}\nset network_port {game}\nensure sp-a\n"));
+    let port = format!("set voice_port {voices}\n");
+    // Sans secret, puis avec un réglage qui ne se lit pas : une erreur de réglage, jamais relancée.
+    for (secrets, settings, said) in [("", port.clone(), "voice_key"), ("set voice_key \"une phrase assez longue\"\n", format!("{port}set network_attemptsBurst beaucoup\n"), "network_attemptsBurst")] {
+        d.write("secrets.cfg", secrets);
+        d.write("voice.cfg", settings);
+        let mut p = server(&d.0, &["--voice"], true, GO);
+        assert_eq!(p.wait(Duration::from_secs(15)).and_then(|s| s.code()), Some(2), "{}", p.output());
+        assert!(p.output().contains(said), "{}", p.output());
+    }
+    d.write("voice.cfg", port);
+    let mut p = server(&d.0, &["--voice"], true, GO);
+    assert!(p.wait_text(&format!("0.0.0.0:{voices}"), Duration::from_secs(30)), "{}", p.output());
+    for closed in [console, game] {
+        assert!(std::net::TcpStream::connect(("127.0.0.1", closed)).is_err(), "le port {closed} répond\n{}", p.output());
+    }
+    assert!(!p.output().contains("sp-a vivante"), "{}", p.output());
+    quit(&mut p);
+}
+
 #[test]
 #[ignore = "lance le programme serveur construit ; mesure"]
 fn resources_thousand() {

@@ -121,6 +121,9 @@ fn broadcast(shared: &Shared, sends: &Receiver<Send>, pending: &AtomicUsize) {
 #[derive(Clone)]
 pub struct ServerMonitor(Arc<Shared>);
 
+/// Ce que le relais des voix a fait depuis le démarrage, et le temps de processeur qu'il y a passé.
+pub type VoicesDone = (macca_voice::relay::Count, Duration);
+
 struct Shared {
     settings: Settings,
     address: SocketAddr,
@@ -130,6 +133,10 @@ struct Shared {
     ready: Mutex<VecDeque<u32>>,
     /// Les joueurs qui ont des lots de poses à remettre au relais, à tour de rôle.
     fast_ready: Mutex<VecDeque<u32>>,
+    /// Les voix des joueurs, pour leur relais.
+    voices: crate::voice::Inbox,
+    /// Ce que ce relais a fait, et son temps ; vide : les voix ne passent pas par ce serveur.
+    voices_done: Mutex<Option<VoicesDone>>,
     #[cfg(debug_assertions)]
     fast_reads: AtomicU64,
     /// Les retours de coupure à dire à la couche (le joueur, le temps sans nouvelles), avant ses messages
@@ -253,6 +260,9 @@ struct Player {
     arrivals: Mutex<Arrivals>,
     fast: FastLaneCounters,
     reads_stop: AtomicU8,
+    /// Ce qu'il peut dire par seconde, et si son programme joue celles des autres.
+    voice_cap: Mutex<crate::credit::RateCap>,
+    hears: AtomicBool,
 }
 
 /// Une connexion de la session : son numéro (un de plus à chaque reprise), la connexion QUIC, l'adresse du joueur, et
@@ -778,6 +788,8 @@ impl ServerEndpoint {
             players: Mutex::new(BTreeMap::new()),
             ready: Mutex::new(VecDeque::new()),
             fast_ready: Mutex::new(VecDeque::new()),
+            voices: Default::default(),
+            voices_done: Mutex::default(),
             #[cfg(debug_assertions)]
             fast_reads: AtomicU64::new(0),
             resumes: Mutex::new(VecDeque::new()),
@@ -836,6 +848,11 @@ impl ServerEndpoint {
     /// De n'importe quel fil, sans attente ; valable une fois le bout donné à la couche.
     pub fn fast_lane(&self) -> Arc<dyn FastLane> {
         Arc::new(ServerLane(self.shared.clone()))
+    }
+
+    /// Les voix, de n'importe quel fil, sans attente.
+    pub fn voices(&self) -> ServerVoices {
+        ServerVoices(self.shared.clone())
     }
 
     /// Ferme toutes les connexions (« le serveur s'arrête ») et attend un peu qu'elles partent.
@@ -911,6 +928,11 @@ impl ServerMonitor {
 
     pub fn traffic(&self) -> Traffic {
         self.0.traffic()
+    }
+
+    /// `None` : pas de vocal, ou sur une autre machine.
+    pub fn voices(&self) -> Option<VoicesDone> {
+        *self.0.voices_done.lock().unwrap_or_else(|e| e.into_inner())
     }
 }
 
@@ -1163,6 +1185,46 @@ impl Transport for ServerEndpoint {
         let resume = shared.resumes().pop_front()?;
         shared.pending_resumes.fetch_sub(1, Ordering::AcqRel);
         Some(resume)
+    }
+}
+
+/// Les voix des joueurs, vues par leur relais (`macca_voice::relay`).
+#[derive(Clone)]
+pub struct ServerVoices(Arc<Shared>);
+
+impl ServerVoices {
+    /// La trame suivante, avec son joueur.
+    pub fn receive(&self) -> Option<(u32, Vec<u8>)> {
+        self.0.voices.take()
+    }
+
+    /// Celui qui peut entendre en ce moment : là, joignable, et avec un programme qui joue les voix.
+    fn listener(&self, player: u32) -> Option<Arc<Player>> {
+        self.0.player(player).filter(|j| j.hears.load(Relaxed) && !j.gone() && j.wait().is_none())
+    }
+
+    /// Ceux dont le jeu sait jouer les voix, un joueur qui revient d'une coupure compris : il garde ses radios et son appel. Jamais celui qui attend dans son lanceur : le billet de la machine des
+    /// voix serait pour lui, et son jeu, qui prend son numéro, n'en aurait pas.
+    pub fn players(&self) -> Vec<u32> {
+        self.0.players().values().filter(|j| j.hears.load(Relaxed) && !j.gone()).map(|j| j.id).collect()
+    }
+
+    /// Combien de voix sa connexion peut porter en plus des poses.
+    pub fn room(&self, player: u32) -> usize {
+        self.listener(player).map_or(0, |j| crate::voice::room(&j.credit))
+    }
+
+    pub fn send(&self, player: u32, batch: &[u8]) -> bool {
+        self.listener(player).is_some_and(|j| crate::voice::send(&j.connection(), &j.credit, batch))
+    }
+
+    /// Celles tombées parce que leur relais ne suivait pas.
+    pub fn dropped(&self) -> u64 {
+        self.0.voices.dropped()
+    }
+
+    pub(crate) fn done(&self, count: macca_voice::relay::Count, busy: Duration) {
+        *self.0.voices_done.lock().unwrap_or_else(|e| e.into_inner()) = Some((count, busy));
     }
 }
 
@@ -1804,6 +1866,8 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
             arrivals: Mutex::new(Arrivals::new(r.bytes_per_second, fast_lane::SERVER_QUEUE)),
             fast: FastLaneCounters::default(),
             reads_stop: AtomicU8::new(0),
+            voice_cap: Mutex::new(crate::voice::player_cap()),
+            hears: AtomicBool::new(false),
         });
         match &waiter {
             Some(waiter) => {
@@ -2284,6 +2348,10 @@ async fn read(player: Arc<Player>, shared: Arc<Shared>, number: u64, mut scripts
                 let (identifiers, again) = {
                     let mut first = player.arrival_identifiers.lock().unwrap_or_else(|e| e.into_inner());
                     let again = first.is_some();
+                    // Une seule fois, elle aussi : se redire sans le vocal, puis avec, effacerait le silence qu'un script lui impose.
+                    if !again {
+                        player.hears.store(declared.iter().any(|i| i == crate::voice::HEARS), Relaxed);
+                    }
                     (first.get_or_insert_with(|| player.verified_identifiers(&shared, &declared)).clone(), again)
                 };
                 // Ses autres places se regardent une fois, à la première présentation.
@@ -2318,6 +2386,12 @@ async fn read(player: Arc<Player>, shared: Arc<Shared>, number: u64, mut scripts
 /// Chaque datagramme vérifié attend le relais ; il finit avec la connexion.
 async fn read_datagrams(player: Arc<Player>, shared: Arc<Shared>, number: u64, connection: quinn::Connection) {
     while let Ok(datagram) = connection.read_datagram().await {
+        if let Some((&crate::voice::KIND_VOICE, voice)) = datagram.split_first() {
+            if player.link().number == number && !player.gone() && player.voice_cap.lock().unwrap_or_else(|e| e.into_inner()).take(datagram.len()) {
+                shared.voices.put(player.id, voice);
+            }
+            continue;
+        }
         player.deliver_fast(&shared, number, &datagram);
     }
 }

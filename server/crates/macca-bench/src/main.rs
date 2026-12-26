@@ -12,6 +12,7 @@
 //! macca-bench timer     [--count 200] [--timer-1ms]
 //! macca-bench sync      --robots 800 [--seconds 30] [--warmup 5] [--layout dense|sparse|city] [--pose-hz 30]
 //!                      [--budget 64000] [--reads 2] [--still 0]
+//! macca-bench voice     --players 200 [--talking 25] [--seconds 10] [--layout dense|city] [--exe <macca-server.exe>]
 //! ```
 //!
 //! Pour tous, `--high-qos` : Windows n'étrangle pas le processus. Les trois premiers : `--data <folder>`, jamais le
@@ -29,13 +30,14 @@ mod robots;
 mod stats;
 mod sync;
 mod system;
+mod voice;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
 
 const USAGE: &str =
-    "usage : macca-bench resources|program|network|luau|timer|sync [options] (le détail : en tête de src/main.rs)";
+    "usage : macca-bench resources|program|network|luau|timer|sync|voice [options] (le détail : en tête de src/main.rs)";
 
 /// Les options de la ligne de commande, en paires `--name value` (ou `--name` seul pour un drapeau).
 struct Line {
@@ -154,6 +156,18 @@ fn run(arguments: &[String]) -> Result<(), String> {
                 budget: l.count("budget", 64_000)?,
                 reads: l.count("reads", macca_sync::READS)?,
                 still: l.count::<u32>("still", 0)?.min(100),
+            })
+        }
+        "voice" => {
+            l.verify(&["players", "talking", "seconds", "layout", "exe", "data", "high-qos"])?;
+            let layout = l.text("layout").unwrap_or("dense");
+            voice::launch(&voice::Options {
+                players: l.count("players", 200)?,
+                talking: l.count("talking", 25)?,
+                seconds: l.count("seconds", 10)?,
+                layout: voice::Layout::read(layout).ok_or_else(|| format!("--layout : dense ou city, reçu {layout}"))?,
+                exe: l.text("exe").map(PathBuf::from),
+                data: l.data(),
             })
         }
         "luau" => {

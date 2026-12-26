@@ -202,7 +202,8 @@ pub fn watch(arguments: &Arguments) -> ExitCode {
         }
     };
     let (ask, asks) = sync_channel(ASKS_MAX);
-    let panel = Panel::open(&data, arguments, &journal, ask);
+    // La machine des voix n'a pas de console web : elle ne répondrait à aucune de ses demandes, et passerait pour figée.
+    let panel = if arguments.voice { None } else { Panel::open(&data, arguments, &journal, ask) };
     let panel = panel.as_ref();
     let mut crashes: VecDeque<Instant> = VecDeque::new();
     loop {

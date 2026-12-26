@@ -1003,8 +1003,10 @@ dependencies = [
 name = "macca-bench"
 version = "0.1.0"
 dependencies = [
+ "macca-network",
  "macca-resources",
  "macca-sync",
+ "macca-voice",
  "macca-world",
  "mlua",
 ]
@@ -1102,6 +1104,7 @@ dependencies = [
  "macca-network",
  "macca-resources",
  "macca-sync",
+ "macca-voice",
  "serde",
  "serde_json",
  "tempfile",
@@ -1121,6 +1124,7 @@ dependencies = [
  "macca-resources",
  "macca-sealed",
  "macca-sync",
+ "macca-voice",
  "quinn",
  "quinn-proto",
  "rcgen",
@@ -1173,6 +1177,7 @@ dependencies = [
  "macca-resources",
  "macca-sync",
  "macca-versions",
+ "macca-voice",
  "macca-world",
  "rusqlite",
  "serde_json",
@@ -1194,6 +1199,14 @@ version = "0.0.1"
 dependencies = [
  "ed25519-dalek",
  "serde_json",
+]
+
+[[package]]
+name = "macca-voice"
+version = "0.0.1"
+dependencies = [
+ "opus-pure",
+ "rustc-hash",
 ]
 
 [[package]]
@@ -1447,6 +1460,12 @@ name = "opaque-debug"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
+
+[[package]]
+name = "opus-pure"
+version = "0.2.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2da6dcc20af557d030b6f206e75c764bcda8c28a5bd03c73935c7e8fcf5f4f4a"
 
 [[package]]
 name = "parking_lot"

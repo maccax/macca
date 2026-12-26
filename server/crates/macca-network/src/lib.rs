@@ -21,6 +21,12 @@ mod server;
 pub mod simulator;
 mod sequence;
 mod steady;
+mod voice;
+pub mod voice_host;
+pub mod voice_line;
+pub mod voice_link;
+mod voice_pass;
+pub mod voice_relay;
 
 #[cfg(test)]
 mod tests;
@@ -30,15 +36,17 @@ use std::time::Duration;
 /// Le chiffrement du serveur (ring), aussi pour les requêtes HTTP des ressources.
 pub use identity::provider as crypto_provider;
 pub use attempts::subscriber;
-pub use client::{ClientEndpoint, ProbeRefusal, Probing, Monitor, PlayerLane, Seat, discover, probe};
+pub use client::{ClientEndpoint, ProbeRefusal, Probing, Monitor, PlayerLane, PlayerVoices, Seat, discover, probe};
 pub use console::{Caller, ConsoleEndpoint, ConsoleLines, ConsoleLink, Keeper, Refusal as ConsoleRefusal, Visitor};
 pub use content::ServerContent;
 pub use identity::{PublicKey, Identity, Verification};
 pub use fast_lane::{KIND_BATCH, FastLaneStats};
 pub use reception::Tracked;
-pub use server::{FilesBudget, FilesSender, ServerEndpoint, ServerMonitor, Traffic};
+pub use server::{FilesBudget, FilesSender, ServerEndpoint, ServerMonitor, ServerVoices, Traffic, VoicesDone};
 /// La réponse d'un serveur à un jeu dont la place n'est plus gardée : il entre alors comme les autres.
 pub use server::REFUSED_RESUME as SEAT_GONE;
+pub use voice::{HEARS, KIND_VOICE};
+pub use voice_pass::{Invite, VoiceKey};
 
 pub use macca_resources::frame::Limits;
 

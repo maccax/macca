@@ -29,6 +29,13 @@ pub fn request() -> bool {
     REQUEST.load(SeqCst)
 }
 
+/// Attend qu'un arrêt soit demandé : pour la machine des voix, qui n'a pas de fil de scripts.
+pub fn wait() {
+    while !request() {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+}
+
 /// Le serveur que garde le surveillant (0 : aucun) : sous Linux, un arrêt demandé au surveillant lui est redit.
 pub fn child(id: u32) {
     CHILD.store(id, SeqCst);
@@ -39,7 +46,8 @@ pub fn finished() {
     FINISHED.store(true, SeqCst);
 }
 
-fn signal() {
+/// Arrête, comme Ctrl+C.
+pub fn signal() {
     REQUEST.store(true, SeqCst);
     if let Some(m) = TO_SERVER.get()
         && let Some(s) = m.lock().ok().and_then(|g| g.clone())

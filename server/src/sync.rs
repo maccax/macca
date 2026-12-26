@@ -407,7 +407,8 @@ fn kind(number: u8) -> EntityKind {
 }
 
 /// Avant toute arrivée de joueur. Sans voie, ou si son fil ne démarre pas : endormie, et le journal le dit.
-pub fn attach(server: &Server, mut r: Settings, lane: Option<Arc<dyn FastLane>>, robot: Option<RobotSettings>) {
+/// Rend de quoi lire la place des joueurs, pour le vocal.
+pub fn attach(server: &Server, mut r: Settings, lane: Option<Arc<dyn FastLane>>, robot: Option<RobotSettings>) -> macca_world::Whereabouts {
     let shared_link = server.shared_clock();
     // Le battement de la synchronisation est celui de la grille commune (`scripting_serverTickRate`).
     r.hz = shared_link.hz();
@@ -442,7 +443,9 @@ pub fn attach(server: &Server, mut r: Settings, lane: Option<Arc<dyn FastLane>>,
         let robots = (0..settings.count).map(|k| Robot::new(settings.clone(), k)).collect();
         (RefCell::new(robots), time)
     });
+    let whereabouts = handle.whereabouts();
     server.attach_sync(Rc::new(Bridge(handle, robot)));
+    whereabouts
 }
 
 #[cfg(test)]

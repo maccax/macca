@@ -60,7 +60,7 @@ fn write(d: &Path, path: &str, text: &str) -> Result<(), String> {
     std::fs::write(&f, text).map_err(|e| format!("{} : {e}", f.display()))
 }
 
-const MANIFEST: &str = "\nversion '1.0.0'\n\nserver_script 'sv.lua'\n";
+const MANIFEST: &str = "version '1.0.0'\n\nserver_script 'sv.lua'\n";
 
 const PULSE: &str = "-- macca-bench : le pouls. Le fil fait battre le serveur à chaque pas de sa cadence ; bench_ping écrit
 -- « pong » quand les commandes données avant elle sont finies ; bench_kvp <n> fait n écritures de SetResourceKvp
@@ -276,6 +276,22 @@ pub fn network(parent: &Path) -> Result<PathBuf, String> {
     write(&d, "resources/[bench]/bench-pulse/sv.lua", PULSE)?;
     write(&d, "resources/[bench]/bench-traffic/manifest.lua", MANIFEST)?;
     write(&d, "resources/[bench]/bench-traffic/sv.lua", TRAFFIC)?;
+    Ok(d)
+}
+
+const RADIO: &str = "-- macca-bench : tous sur la même radio, où chacun peut parler.
+AddEventHandler('playerJoining', function()
+    AddPlayerToVoiceChannel(source, 'bench')
+end)
+";
+
+/// Le dossier du banc des voix : un serveur ouvert à ce PC seulement, et une radio commune.
+pub fn voices(parent: &Path, port: u16, players: usize) -> Result<PathBuf, String> {
+    let d = new_folder(parent, "voix")?;
+    let settings = format!("set network_bindAddress \"127.0.0.1\"\nset network_port {port}\nset network_maxPlayers {players}\nset network_attemptsBurst 0\nset web_content 0\nsetr voice_enabled 1\n");
+    write(&d, "server.cfg", &format!("# macca-bench : le banc des voix.\n{settings}ensure bench-radio\n"))?;
+    write(&d, "resources/bench-radio/manifest.lua", MANIFEST)?;
+    write(&d, "resources/bench-radio/sv.lua", RADIO)?;
     Ok(d)
 }
 

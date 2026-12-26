@@ -42,6 +42,11 @@ Database (optional)
   data/secrets.cfg      set database_url "mysql://user:password@127.0.0.1:3306/name" for MariaDB or MySQL (apt install
                         mariadb-server), or postgresql://... for PostgreSQL. Type "database" in the console to try it. Sqlite needs nothing.
 
+Voice machine (optional)
+  start.sh --voice      on a machine of its own, carries the voices of your game servers and nothing else. Its settings are in
+                        data/voice.cfg, its secret in data/secrets.cfg.
+                        https://github.com/maccax/macca/blob/main/docs/server/voice.md
+
 As a service
   macca-server.service is an example for systemd. Run the server as a user of its own, never as root. A service has no window
   to type in: the web console is its console.

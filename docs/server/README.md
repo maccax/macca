@@ -11,5 +11,6 @@ For the person who runs a Macca server.
 | [keys.md](keys.md) | what to back up, what to keep secret, what to do after a theft |
 | [attacks.md](attacks.md) | what the server handles by itself, what only your host can stop, how to hide your address |
 | [console.md](console.md) | your server in a web page: who plays, who is banned, which resource is slow, what it says, restart it |
+| [voice.md](voice.md) | the voice chat: turn it on, how far voices carry, a machine of its own for them |
 | [metrics.md](metrics.md) | follow your server in Grafana: players, load, time per resource, network |
 | [../reference/convars/](../reference/convars/) | every setting |

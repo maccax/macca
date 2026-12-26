@@ -4,7 +4,7 @@ use std::fmt::Write;
 use std::time::Duration;
 
 use macca_database::Activity;
-use macca_network::Traffic;
+use macca_network::{Traffic, VoicesDone};
 use macca_resources::ResmonLine;
 use macca_resources::server::{BOUNDS, LoadRead};
 
@@ -28,6 +28,8 @@ pub struct Numbers {
     pub load: LoadRead,
     pub database: Activity,
     pub traffic: Traffic,
+    /// Vide : les voix ne passent pas par ce serveur.
+    pub voices: Option<VoicesDone>,
     /// L'aller et retour de chaque joueur, par son numéro.
     pub round_trips: Vec<(u32, Duration)>,
     pub process: Option<Process>,
@@ -127,6 +129,14 @@ pub fn page(n: &Numbers) -> String {
     let quantiles = [0.5, 0.95].into_iter().filter(|_| !trips.is_empty()).map(|q| (format!("{{quantile=\"{q}\"}}"), share(&trips, q)));
     p.add("macca_network_round_trip_seconds", "gauge", "Round trip of the players: half of them, and 95 % of them, are under it.", quantiles);
 
+    if let Some((voices, busy)) = &n.voices {
+        p.one("macca_voice_received_total", "counter", "Pieces of voice received from the players, 20 ms each: 50 a second for each one who talks.", voices.received as f64);
+        p.one("macca_voice_refused_total", "counter", "Those refused: a silenced player, or too many at once.", voices.refused as f64);
+        p.one("macca_voice_sent_total", "counter", "Pieces of voice sent to those who hear them: a voice heard by ten players counts ten times.", voices.voices as f64);
+        p.one("macca_voice_sent_bytes_total", "counter", "Their bytes, already in macca_network_bytes_total.", voices.bytes as f64);
+        p.one("macca_voice_busy_seconds_total", "counter", "Time the thread of the voices has worked. Its rate is its share of one core.", busy.as_secs_f64());
+    }
+
     if let Some(m) = &n.process {
         // Les noms que tout tableau de bord connaît.
         p.one("process_cpu_seconds_total", "counter", "Processor time of the whole server.", m.cpu.as_secs_f64());
@@ -167,6 +177,7 @@ mod tests {
             traffic: Traffic { sent: 10, received: 20, sent_packets: 5, lost_packets: 1, web: 30, files: 4 },
             round_trips: [30, 10, 20].map(|ms| (ms as u32, Duration::from_millis(ms))).to_vec(),
             process: Some(Process { cpu: Duration::from_secs(12), memory: 1 << 20, started: 1_798_000_000.0 }),
+            voices: Some((macca_voice::relay::Count { received: 100, refused: 1, batches: 90, voices: 400, bytes: 28_800 }, Duration::from_millis(250))),
             ..Numbers::default()
         }
     }
@@ -204,11 +215,13 @@ mod tests {
             r#"macca_network_round_trip_seconds{quantile="0.5"} 0.02"#,
             r#"macca_network_round_trip_seconds{quantile="0.95"} 0.03"#,
             "process_resident_memory_bytes 1048576",
+            "macca_voice_sent_total 400",
+            "macca_voice_busy_seconds_total 0.25",
         ] {
             assert!(page.lines().any(|l| l == line), "{line}\n{page}");
         }
         let empty = super::page(&Numbers::default());
-        assert!(!empty.contains("quantile") && !empty.contains("process_"), "rien d'inventé : {empty}");
+        assert!(!empty.contains("quantile") && !empty.contains("process_") && !empty.contains("voice"), "rien d'inventé : {empty}");
     }
 
     #[test]

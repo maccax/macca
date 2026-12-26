@@ -131,6 +131,8 @@ pub(crate) struct ClientShared {
     /// Les lots de poses arrivés du serveur, en attente de `macca-net`.
     arrivals: Mutex<Arrivals>,
     fast: FastLaneCounters,
+    /// Les lots de voix arrivés du serveur.
+    voices: crate::voice::Inbox,
 }
 
 /// Une connexion de la session : son numéro (un de plus à chaque reprise), la connexion QUIC, et les tâches qui
@@ -420,6 +422,7 @@ impl ClientEndpoint {
             credit: Credit::new(settings.bytes_per_second, settings.burst),
             arrivals: Mutex::new(Arrivals::new(settings.bytes_per_second, fast_lane::PLAYER_QUEUE)),
             fast: FastLaneCounters::default(),
+            voices: Default::default(),
         });
         {
             let _in = runtime.enter();
@@ -511,6 +514,10 @@ impl ClientEndpoint {
         PlayerLane(self.shared.clone())
     }
 
+    pub fn voices(&self) -> PlayerVoices {
+        PlayerVoices(self.shared.clone())
+    }
+
     /// Quitte le serveur : ce qui attend part d'abord (2 s au plus), puis la connexion se ferme avec cette raison.
     /// Pendant une reprise, rien ne part : le serveur verra le départ à la fin de son délai.
     pub fn close(&mut self, reason: &str) {
@@ -560,6 +567,11 @@ impl Monitor {
 
     pub fn player(&self) -> u32 {
         self.0.player
+    }
+
+    /// L'adresse du serveur.
+    pub fn server(&self) -> SocketAddr {
+        self.0.server
     }
 
     /// L'adresse de la prise de ce joueur (celle que le serveur voit, sans relais).
@@ -651,6 +663,23 @@ impl PlayerLane {
 
     pub fn stats(&self) -> FastLaneStats {
         self.0.fast.stats()
+    }
+}
+
+/// Les voix d'un joueur : la sienne vers le serveur, celles des autres.
+#[derive(Clone)]
+pub struct PlayerVoices(Arc<ClientShared>);
+
+impl PlayerVoices {
+    /// Le lot suivant (`macca_voice::packet::heard`).
+    pub fn receive(&self) -> Option<Vec<u8>> {
+        self.0.voices.take().map(|v| v.1)
+    }
+
+    /// Une trame de son micro. Faux : rien n'est parti, elle est perdue.
+    pub fn send(&self, frame: &[u8]) -> bool {
+        let p = &self.0;
+        p.closing.lock().unwrap_or_else(|e| e.into_inner()).is_none() && p.wait().is_none() && crate::voice::send(&p.connection(), &p.credit, frame)
     }
 }
 
@@ -1030,6 +1059,11 @@ async fn read_datagrams(p: Arc<ClientShared>, number: u64, connection: quinn::Co
         #[cfg(debug_assertions)]
         if let Some((&fast_lane::KIND_BATCH, bytes)) = datagram.split_first() {
             crate::convoy::batch("receive", p.player, &connection, bytes);
+        }
+        if let Some((&crate::voice::KIND_VOICE, voices)) = datagram.split_first() {
+            p.voices.put(0, voices);
+            p.wake();
+            continue;
         }
         let kept = if matches!(datagram.first(), Some(&crate::stop::KIND | &crate::stop::GROUP)) {
             p.advance_stop(&datagram)

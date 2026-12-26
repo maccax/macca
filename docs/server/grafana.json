@@ -111,7 +111,7 @@
    "id": 2,
    "type": "stat",
    "title": "Waiting",
-   "description": "Players waiting for a slot.",
+   "description": "Players waiting at the door: for a slot, or for a resource to let them in.",
    "datasource": {
     "type": "prometheus",
     "uid": "${DS_PROMETHEUS}"
@@ -1065,6 +1065,69 @@
      },
      "expr": "process_resident_memory_bytes{instance=\"$server\"}",
      "legendFormat": "memory"
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "type": "timeseries",
+   "title": "Voices",
+   "description": "Players talking at once, and voices heard at once by all the players together. Empty when the voice chat is off, or on another machine.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${DS_PROMETHEUS}"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 65,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0,
+     "custom": {
+      "fillOpacity": 8,
+      "lineWidth": 1,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "calcs": []
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${DS_PROMETHEUS}"
+     },
+     "expr": "rate(macca_voice_received_total{instance=\"$server\"}[$__rate_interval]) / 50",
+     "legendFormat": "talking"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${DS_PROMETHEUS}"
+     },
+     "expr": "rate(macca_voice_sent_total{instance=\"$server\"}[$__rate_interval]) / 50",
+     "legendFormat": "heard"
     }
    ]
   }

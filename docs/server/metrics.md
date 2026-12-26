@@ -52,7 +52,7 @@ The page never names a player, nor shows an identifier or an address. It does sh
 | Name | What it is |
 |---|---|
 | `macca_info` | versions of the server and of the game, as labels |
-| `macca_players`, `macca_players_max`, `macca_players_waiting` | players, slots, players waiting for a slot |
+| `macca_players`, `macca_players_max`, `macca_players_waiting` | players, slots, players waiting at the door: for a slot, or for a resource to let them in |
 | `macca_scripts_busy_seconds_total` | time the scripts thread has worked; its rate is the share in use |
 | `macca_tick_seconds` | length of the ticks, as a histogram |
 | `macca_ticks_late_total` | ticks that started more than 150 ms late |
@@ -62,6 +62,9 @@ The page never names a player, nor shows an identifier or an address. It does sh
 | `macca_network_bytes_total` | bytes of the game connection (`way`: `sent`, `received`) |
 | `macca_network_packets_total`, `macca_network_packets_lost_total` | packets sent to the players, and those lost |
 | `macca_network_round_trip_seconds` | round trip of the players (`quantile`: `0.5`, `0.95`) |
+| `macca_voice_received_total`, `macca_voice_refused_total` | pieces of voice of 20 ms received from the players, 50 a second for each one who talks; those refused: a silenced player, or too many at once |
+| `macca_voice_sent_total`, `macca_voice_sent_bytes_total` | those sent to the players who hear them, a voice heard by ten counting ten times; their bytes, already in the network |
+| `macca_voice_busy_seconds_total` | time the thread of the voices has worked. These five are only there when the voices go through this server |
 | `macca_files_web_bytes_total` | files downloaded before entering, over the web port |
 | `process_cpu_seconds_total`, `process_resident_memory_bytes`, `process_start_time_seconds` | the whole server |
 

@@ -25,6 +25,7 @@ path = "src/bin/macca-test-relay.rs"
 macca-resources = { path = "../../../crates/macca-resources" }
 # Macca Games (10/12/2026) : le trait de la voie rapide et la taille des lots de poses ; sans dépendance.
 macca-sync = { path = "../../../crates/macca-sync" }
+macca-voice = { path = "../../../crates/macca-voice" }
 # Les messages de la console, dans la langue de l'exploitant (locales/*.json).
 macca-locales = { path = "../../../crates/macca-locales" }
 # QUIC en Rust pur, sur tokio, chiffré par rustls avec le fournisseur ring (aws-lc demanderait cmake et NASM).
@@ -53,6 +54,8 @@ zeroize = "1.8"
 serde_json = "1.0.154"
 
 [dev-dependencies]
+# Le vocal d'un bout à l'autre (`tests/voices.rs`) : sa bouche et ses oreilles, que le serveur n'a pas.
+macca-voice = { path = "../../../crates/macca-voice", features = ["sound"] }
 macca-sealed = { path = "../../../crates/macca-sealed" }
 tempfile = "3.27.0"
 

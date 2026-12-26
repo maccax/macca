@@ -22,7 +22,7 @@ use macca_network::{ServerEndpoint, Congestion, ServerContent, Identity, Setting
 use macca_sync::FastLane;
 
 use crate::secrets::Secrets;
-use crate::{Arguments, SETTINGS_OUTPUT, stop, console, dev, directory, journal, metronome, panel, sync, texts, web};
+use crate::{Arguments, SETTINGS_OUTPUT, stop, console, dev, directory, journal, metronome, panel, sync, texts, voice, web};
 
 /// La convar du mode développeur (`set server_devMode 1`, ou `+set server_devMode 1` au lancement).
 pub const CONVAR_DEV: &str = "server_devMode";
@@ -54,6 +54,17 @@ fn game_version(convars: &[(String, String, bool)]) -> Result<String, String> {
     }
 }
 
+/// L'entrée d'un serveur, et celle de la machine des voix : les tentatives de connexion d'une même IP (0 : sans limite).
+pub(crate) fn read_attempts(convars: &[(String, String, bool)], r: &mut NetworkSettings) -> Result<(), String> {
+    if let Some(n) = count::<u32>(convars, "network_attemptsBurst")? {
+        r.attempts_burst = n;
+    }
+    if let Some(n) = count::<u32>(convars, "network_attemptsPerMinute")? {
+        r.attempts_per_minute = n;
+    }
+    Ok(())
+}
+
 /// L'adresse d'écoute et les réglages du réseau, depuis les convars `network_*`. `network_bindAddress` vaut `127.0.0.1`
 /// par défaut : `0.0.0.0` ouvre le serveur aux autres PC (il faut alors une règle du pare-feu, et derrière une box une
 /// redirection du port). `network_resumeSeconds` : 3 600 au plus ; 0 fait d'une coupure un départ. `network_loadingSeconds` : une minute au moins ; 0, jamais.
@@ -71,13 +82,7 @@ fn network_settings(convars: &[(String, String, bool)]) -> Result<(SocketAddr, N
     if let Some(n) = count::<u32>(convars, "network_playerBytesPerSecond")? {
         r.bytes_per_second = n;
     }
-    // L'entrée du serveur : les tentatives de connexion d'une même IP (0 : sans limite).
-    if let Some(n) = count::<u32>(convars, "network_attemptsBurst")? {
-        r.attempts_burst = n;
-    }
-    if let Some(n) = count::<u32>(convars, "network_attemptsPerMinute")? {
-        r.attempts_per_minute = n;
-    }
+    read_attempts(convars, &mut r)?;
     if let Some(n) = count::<u32>(convars, "network_playerFileBytesPerSecond")? {
         r.files_per_second = n;
     }
@@ -300,6 +305,7 @@ fn numbers(
             load,
             database: databases.activity(),
             traffic: monitor.traffic(),
+            voices: monitor.voices(),
             round_trips: monitor.measures().iter().filter(|m| m.in_resume.is_none()).map(|m| (m.player, m.rtt)).collect(),
             process: web::read_process(),
         }
@@ -663,6 +669,7 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
 
     // La voie rapide, prise avant que `endpoint` parte dans le serveur.
     let fast_lane: Option<Arc<dyn FastLane>> = Some(endpoint.fast_lane());
+    let voices = endpoint.voices();
     let server = Server::new(Setup {
         settings,
         clock: Clock::real(),
@@ -683,7 +690,11 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
     server.attach_database(std::rc::Rc::new(DatabaseLink(databases.clone())));
     server.apply(&configuration);
     // Avant toute arrivée de joueur, et après `scripting_serverTickRate`, dont elle prend la grille.
-    sync::attach(&server, sync_settings, fast_lane, robot_settings);
+    let whereabouts = sync::attach(&server, sync_settings, fast_lane, robot_settings);
+    let relay = voice::launch(&convars, &secrets, server_name(&data, &convars), voices, whereabouts);
+    if let Some(r) = &relay {
+        server.attach_voice(voice::link(r));
+    }
     // Les ressources de server.cfg ont démarré : leur contenu se prépare pour les joueurs, puis le cache se range.
     content.finished_startup();
     // Le premier relevé, pour dire ce qui a démarré.
@@ -701,6 +712,9 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
         }
         for_content.change_catalog(catalog);
     });
+    if let Some(r) = relay {
+        r.stop();
+    }
     voice.into_iter().for_each(panel::Voice::last_words);
     // Le serveur sort de la liste aussitôt, pendant que la base finit d'écrire.
     let goodbye = announcer.map(directory::Announcer::leave);

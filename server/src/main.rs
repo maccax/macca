@@ -20,6 +20,7 @@ mod sync;
 mod robot;
 mod texts;
 mod versions;
+mod voice;
 mod web;
 
 use std::path::{Path, PathBuf};
@@ -53,6 +54,8 @@ pub struct Arguments {
     pub replace_key: bool,
     /// `--new-recovery`, avec `--replace-key` : une nouvelle clé de secours aussi.
     pub new_recovery: bool,
+    /// `--voice` : la machine des voix seule (`voice.rs`), pour les serveurs de jeu qui s'en servent (`voice_server`).
+    pub voice: bool,
     /// `--licenses` : les travaux d'autres auteurs que porte ce programme, et leur accord ; rien ne démarre.
     pub licenses: bool,
     /// `--version` : le numéro de ce programme ; rien ne démarre.
@@ -79,6 +82,7 @@ impl Arguments {
                 "--key" => a.key = true,
                 "--replace-key" => a.replace_key = true,
                 "--new-recovery" => a.new_recovery = true,
+                "--voice" => a.voice = true,
                 "--licenses" => a.licenses = true,
                 "--version" => a.version = true,
                 "+exec" => {
@@ -178,7 +182,9 @@ fn run() -> ExitCode {
     if arguments.console {
         return panel::enter(&arguments);
     }
-    if arguments.child || arguments.no_watchdog {
+    if (arguments.child || arguments.no_watchdog) && arguments.voice {
+        voice::host(&arguments)
+    } else if arguments.child || arguments.no_watchdog {
         launch::launch(&arguments)
     } else {
         watchdog::watch(&arguments)
@@ -203,7 +209,7 @@ mod tests {
         assert!(a.key && a.data.is_some());
         assert!(read(&["+exec"]).is_err());
         assert!(read(&["--inconnu"]).is_err());
-        assert!(read(&["--licenses"]).unwrap().licenses && read(&["--version"]).unwrap().version && read(&["--console"]).unwrap().console);
+        assert!(read(&["--licenses"]).unwrap().licenses && read(&["--version"]).unwrap().version && read(&["--console"]).unwrap().console && read(&["--voice"]).unwrap().voice);
         assert_eq!(read(&["--child", "--panel", "12:16"]).unwrap().panel.as_deref(), Some("12:16"));
     }
 
