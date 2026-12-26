@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14721
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates an audio group parameter from a counted array of typed values, including integers and localized text. An unsupported value can prevent the update.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14810
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets a shared switch used alongside an entity mask. Callers explicitly clear it when leaving the effect.
 
 ```lua

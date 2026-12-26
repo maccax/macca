@@ -8,6 +8,8 @@ confidence: strong
 
 # TriggerScriptEventWithPayload
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Passes a key and a thirty-two-byte payload under a temporary context on the current thread.
 
 ```lua

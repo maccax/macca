@@ -8,6 +8,8 @@ confidence: verified
 
 # IsNavmeshSwapActiveAtPosition
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether the navigation mesh swap is active in this cell. Height is ignored.
 
 ```lua

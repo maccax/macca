@@ -8,6 +8,8 @@ confidence: strong
 
 # DatabindingSetBoundValue
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a code and a managed value to the binding service in mode 2. The service can process the request immediately or queue it.
 
 ```lua

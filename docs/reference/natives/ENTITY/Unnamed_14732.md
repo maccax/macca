@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14732
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves two world entities and applies the specified relation mode to a component of the first.
 
 ```lua

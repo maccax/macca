@@ -8,6 +8,8 @@ confidence: probable
 
 # ItemDatabaseGetBundleItemInfo
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the item entries at a selected level of a bundle.
 
 ```lua

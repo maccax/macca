@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14393
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies a volume update selected by packed flags. The low word and a higher-order flag contribute to the update selector.
 
 ```lua

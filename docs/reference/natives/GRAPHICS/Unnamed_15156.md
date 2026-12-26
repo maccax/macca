@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_15156
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Builds a context-dependent record using a source and a descriptor. Returns a 64-bit value, with zero on a failure path. Ownership of the result is not known yet.
 
 ```lua

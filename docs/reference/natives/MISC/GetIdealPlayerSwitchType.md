@@ -8,6 +8,8 @@ confidence: strong
 
 # GetIdealPlayerSwitchType
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Chooses a type of change of character from two positions. Returns 3 up to and including the threshold, and 1 beyond it.
 
 ```lua

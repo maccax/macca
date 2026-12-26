@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14052
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the difference between the ped's current value and a stored reference value. The unit remains unknown.
 
 ```lua

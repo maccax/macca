@@ -8,6 +8,8 @@ confidence: verified
 
 # ReleasePhotoModeResourcesForPed
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Releases photo mode resources associated with the ped. Other peds are not selected.
 
 ```lua

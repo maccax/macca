@@ -8,6 +8,8 @@ confidence: strong
 
 # SetGroupPedAtIndex
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Associates a ped with an indexed entry of a resolved group. The exact group type is not known yet.
 
 ```lua

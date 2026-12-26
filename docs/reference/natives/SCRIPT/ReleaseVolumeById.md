@@ -8,6 +8,8 @@ confidence: strong
 
 # ReleaseVolumeById
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Releases a volume by identifier. Always returns zero even if the volume is missing.
 
 ```lua

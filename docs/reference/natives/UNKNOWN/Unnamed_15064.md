@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_15064
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns a shared one-byte state flag.
 
 ```lua

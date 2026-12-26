@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13694
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests whether a secondary record can be resolved through the ped's component, after checking an eligibility flag.
 
 ```lua

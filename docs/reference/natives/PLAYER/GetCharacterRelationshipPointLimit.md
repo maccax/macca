@@ -8,6 +8,8 @@ confidence: strong
 
 # GetCharacterRelationshipPointLimit
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the calculated cap for individual relationship points. Returns zero outside state 2.
 
 ```lua

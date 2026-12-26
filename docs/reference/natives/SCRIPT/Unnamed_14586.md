@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_14586
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Converts the record's list of 32-bit entries into managed values for the destination list.
 
 ```lua

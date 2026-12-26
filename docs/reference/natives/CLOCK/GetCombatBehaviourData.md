@@ -8,6 +8,8 @@ confidence: strong
 
 # GetCombatBehaviourData
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Copies combat behaviour data into the supplied buffer. Returns false and leaves the buffer untouched for an unknown key.
 
 ```lua

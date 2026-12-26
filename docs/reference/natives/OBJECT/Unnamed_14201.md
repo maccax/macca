@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14201
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Combines two 32-bit codes into a key and sets an option on the resolved object component.
 
 ```lua

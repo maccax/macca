@@ -8,6 +8,8 @@ confidence: verified
 
 # SetModularHudHasUniversalScoreTimers
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tells the modular HUD whether universal score timers are present.
 
 ```lua

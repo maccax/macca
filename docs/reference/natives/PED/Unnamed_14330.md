@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14330
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Runs a ped-related spatial query with a descriptor, a floating-point value and options. The buffer contract is not known yet.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # ParsedDataIsFileHashValid
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether a file hash resolves to a usable identifier regardless of load state.
 
 ```lua

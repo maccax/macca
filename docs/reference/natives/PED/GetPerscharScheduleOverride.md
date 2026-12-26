@@ -8,6 +8,8 @@ confidence: strong
 
 # GetPerscharScheduleOverride
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the override key associated with a persistent character's schedule. Returns zero if the record is missing.
 
 ```lua

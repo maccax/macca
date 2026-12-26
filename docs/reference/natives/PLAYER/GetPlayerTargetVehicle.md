@@ -8,6 +8,8 @@ confidence: strong
 
 # GetPlayerTargetVehicle
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks for a vehicle among the player's targets. Writes its handle only when an eligible vehicle is found.
 
 ```lua

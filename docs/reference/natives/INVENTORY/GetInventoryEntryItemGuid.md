@@ -8,6 +8,8 @@ confidence: strong
 
 # GetInventoryEntryItemGuid
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the item instance ID stored in the entry. A missing entry returns sixteen zero bytes.
 
 ```lua

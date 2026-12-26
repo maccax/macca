@@ -8,6 +8,8 @@ confidence: strong
 
 # SetGameplayCamHeadingAndPitch
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets gameplay camera heading and pitch. An option triggers an extra update.
 
 ```lua

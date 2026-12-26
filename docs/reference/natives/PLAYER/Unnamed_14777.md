@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_14777
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves the player and submits a record identifier with a selector to its component.
 
 ```lua

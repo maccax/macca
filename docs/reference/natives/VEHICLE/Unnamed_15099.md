@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15099
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets or clears bit 10 of a component on the resolved vehicle.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # TryGetPedRightHandItem
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tries to read the record for the item held in the ped's right hand.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13827
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Processes a mission inventory request and returns its status.
 
 ```lua

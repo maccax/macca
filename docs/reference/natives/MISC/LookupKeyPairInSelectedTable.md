@@ -8,6 +8,8 @@ confidence: strong
 
 # LookupKeyPairInSelectedTable
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a key pair in table 1, 2 or 3. Any other selector returns 4294967295.
 
 ```lua

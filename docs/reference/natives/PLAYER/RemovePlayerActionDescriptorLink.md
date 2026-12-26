@@ -8,6 +8,8 @@ confidence: strong
 
 # RemovePlayerActionDescriptorLink
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Removes a matching reference from a separate list on a player action.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15371
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a signed property of a collectable definition. A missing definition gives -1. The property itself has not been identified.
 
 ```lua

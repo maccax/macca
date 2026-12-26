@@ -8,6 +8,8 @@ confidence: strong
 
 # ApplyVehicleComponentDamageSetting
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tries to apply a damage setting to one part. True means the setting was found, even if the part did not change.
 
 ```lua

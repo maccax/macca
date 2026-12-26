@@ -8,6 +8,8 @@ confidence: strong
 
 # GetEventGroupDisplayVariant
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the effective display variant of the group, either overridden or computed.
 
 ```lua

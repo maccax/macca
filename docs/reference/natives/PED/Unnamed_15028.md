@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15028
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets or clears bit 20 of the resolved component's state flags. The duration of that setting is not known yet.
 
 ```lua

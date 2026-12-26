@@ -8,6 +8,8 @@ confidence: strong
 
 # GetScriptedConversationTimeRemaining
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Estimates the time left to the last line. Returns zero when unavailable. Units are not confirmed yet.
 
 ```lua

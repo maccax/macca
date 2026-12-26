@@ -8,6 +8,8 @@ confidence: probable
 
 # GetIncidentRadiusByProfile
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the radius for an incident profile with the selected options or zero if the profile is missing.
 
 ```lua

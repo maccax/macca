@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14538
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Writes a 32-bit property of the record identified by the 64-bit key. A missing record is ignored.
 
 ```lua

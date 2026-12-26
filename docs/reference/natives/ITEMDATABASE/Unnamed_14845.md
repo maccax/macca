@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14845
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Copies a 24-byte record for the selected entry into caller-owned storage.
 
 ```lua

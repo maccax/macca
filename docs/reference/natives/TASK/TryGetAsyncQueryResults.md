@@ -8,6 +8,8 @@ confidence: verified
 
 # TryGetAsyncQueryResults
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Copies available asynchronous query results into a managed list. Returns false if the query is missing or has no results.
 
 ```lua

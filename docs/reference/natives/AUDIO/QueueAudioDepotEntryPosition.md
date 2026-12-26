@@ -8,6 +8,8 @@ confidence: strong
 
 # QueueAudioDepotEntryPosition
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Queues a position on a compatible audio entry. Up to five positions can be pending.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # UilogSetObjectiveStepState
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Changes the state of an existing objective step. An out-of-range index is ignored.
 
 ```lua

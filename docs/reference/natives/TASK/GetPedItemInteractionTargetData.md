@@ -8,6 +8,8 @@ confidence: strong
 
 # GetPedItemInteractionTargetData
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Copies the available data for the current item interaction target. The populated fields depend on the target type. Returns false without a valid target.
 
 ```lua

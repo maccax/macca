@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14532
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a selected record through one of two paths. The ordinary path checks a count and an associated object.
 
 ```lua

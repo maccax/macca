@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15192
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Passes the ped to an update associated with interface data notifications.
 
 ```lua

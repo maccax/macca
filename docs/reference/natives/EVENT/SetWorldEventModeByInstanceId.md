@@ -8,6 +8,8 @@ confidence: strong
 
 # SetWorldEventModeByInstanceId
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies a mode to a world event using its instance ID.
 
 ```lua

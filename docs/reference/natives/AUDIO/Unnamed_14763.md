@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14763
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Stores an integer in a conversation before loading. It may select a single line.
 
 ```lua

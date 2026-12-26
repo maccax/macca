@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_15489
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves a weapon item while building a ped task from a structured request. Reports whether submission succeeded.
 
 ```lua

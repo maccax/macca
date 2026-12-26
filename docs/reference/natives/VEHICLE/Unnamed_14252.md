@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14252
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads one of three adjacent scalar properties of the vehicle component. Its unit is unknown.
 
 ```lua

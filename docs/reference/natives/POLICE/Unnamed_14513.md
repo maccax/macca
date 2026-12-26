@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14513
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Queries a ped in relation to an incident. Returns one for a missing ped or an invalid short incident identifier.
 
 ```lua

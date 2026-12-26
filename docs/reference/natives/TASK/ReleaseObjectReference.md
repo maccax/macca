@@ -8,6 +8,8 @@ confidence: strong
 
 # ReleaseObjectReference
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Releases an object reference and clears it. The object may remain visible.
 
 ```lua

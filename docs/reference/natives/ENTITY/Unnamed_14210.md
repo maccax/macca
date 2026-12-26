@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14210
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a referenced subject with a second input passed by address. The required pointed-to layout is not known yet.
 
 ```lua

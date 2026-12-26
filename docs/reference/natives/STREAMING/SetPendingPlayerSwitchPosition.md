@@ -8,6 +8,8 @@ confidence: strong
 
 # SetPendingPlayerSwitchPosition
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Prepares a position for a future transition when the slot is free.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13976
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets a flag on a player action. An action that does not exist leaves the flag untouched. The behavior controlled by the flag is unknown.
 
 ```lua

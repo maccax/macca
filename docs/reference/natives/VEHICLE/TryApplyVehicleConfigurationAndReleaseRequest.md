@@ -8,6 +8,8 @@ confidence: strong
 
 # TryApplyVehicleConfigurationAndReleaseRequest
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests the snapshot and releases the request if the vehicle exists. True means the vehicle was found.
 
 ```lua

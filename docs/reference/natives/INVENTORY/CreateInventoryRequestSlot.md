@@ -8,6 +8,8 @@ confidence: strong
 
 # CreateInventoryRequestSlot
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Prepares a request using six references. Returns a slot from 0 to 19 or -1 on failure.
 
 ```lua

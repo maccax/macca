@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_14275
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the corresponding integer from the alternate shared record.
 
 ```lua

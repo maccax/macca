@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15154
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies an inverted switch to a vehicle component flag while preserving the other bits.
 
 ```lua

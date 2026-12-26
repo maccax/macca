@@ -8,6 +8,8 @@ confidence: strong
 
 # RequestVehicleMountRelease
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests release of the carrier mounts. The second vehicle must exist and does not select the load.
 
 ```lua

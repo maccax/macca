@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14447
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks a resolved entity against a numeric selector, returning false if lookup fails.
 
 ```lua

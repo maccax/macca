@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15133
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks one state flag on the ped and optionally accepts a second state flag as well.
 
 ```lua

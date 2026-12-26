@@ -8,6 +8,8 @@ confidence: probable
 
 # AddShockingEventAtPosition
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests an event that may trigger reactions from bystanders and returns its ID.
 
 ```lua

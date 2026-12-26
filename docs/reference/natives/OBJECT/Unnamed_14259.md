@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14259
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves a reference supplied by address and reads an unsigned component field, returning zero on failure.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # SetEntityInventoryItemGuid
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Links the entity to a verified inventory item. An empty input can reset the current link.
 
 ```lua

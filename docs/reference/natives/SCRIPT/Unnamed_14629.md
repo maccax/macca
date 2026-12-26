@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14629
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates an association in the current script's keyed tables and processes the affected entry.
 
 ```lua

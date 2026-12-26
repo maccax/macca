@@ -8,6 +8,8 @@ confidence: verified
 
 # SetSoundVariableBits
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Passes the raw 32-bit representation of a sound variable.
 
 ```lua

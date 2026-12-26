@@ -8,6 +8,8 @@ confidence: strong
 
 # ItemDatabaseFillOutAcquireCosts
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Fills a list with the item's acquisition costs. An unsuccessful lookup resizes the list to zero.
 
 ```lua

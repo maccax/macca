@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14911
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a shared integer from the active clock-side record or returns zero if it is absent.
 
 ```lua

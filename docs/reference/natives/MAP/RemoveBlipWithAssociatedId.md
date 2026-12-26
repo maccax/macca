@@ -8,6 +8,8 @@ confidence: verified
 
 # RemoveBlipWithAssociatedId
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Removes a blip and may clear its identifier. Depending on context, also processes a second identifier without clearing it.
 
 ```lua

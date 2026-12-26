@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15380
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a code using the resolved entity and an optional character. The switch supplies the entity's world position when true and a zero position otherwise.
 
 ```lua

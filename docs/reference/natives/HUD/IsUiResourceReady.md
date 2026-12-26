@@ -8,6 +8,8 @@ confidence: strong
 
 # IsUiResourceReady
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether a requested interface resource is ready. Its exact kind is not confirmed yet.
 
 ```lua

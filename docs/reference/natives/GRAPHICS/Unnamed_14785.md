@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14785
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Registers a callback-backed record for a reference and a selector. The lifetime of the registration is not known yet.
 
 ```lua

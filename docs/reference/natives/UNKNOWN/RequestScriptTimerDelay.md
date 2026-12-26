@@ -8,6 +8,8 @@ confidence: strong
 
 # RequestScriptTimerDelay
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests a delay on the selected thread clock. Returns a request reference. The time unit can depend on the clock.
 
 ```lua

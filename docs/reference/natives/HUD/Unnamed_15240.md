@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15240
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Stores a global interface setting as a 32-bit word.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15448
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Writes the switch to a dedicated byte on the resolved vehicle component.
 
 ```lua

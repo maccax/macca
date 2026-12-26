@@ -8,6 +8,8 @@ confidence: strong
 
 # AddPedMeleeEntryFlags
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds options to a melee entry or to the members of a group. A zero key is ignored.
 
 ```lua

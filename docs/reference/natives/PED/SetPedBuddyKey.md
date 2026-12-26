@@ -8,6 +8,8 @@ confidence: strong
 
 # SetPedBuddyKey
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets a key in the ped's buddy entry. Its effect on behaviour is not confirmed yet.
 
 ```lua

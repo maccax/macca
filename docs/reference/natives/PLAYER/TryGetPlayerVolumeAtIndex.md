@@ -8,6 +8,8 @@ confidence: strong
 
 # TryGetPlayerVolumeAtIndex
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads data for a volume registered to the local player if the slot holds a valid entry.
 
 ```lua

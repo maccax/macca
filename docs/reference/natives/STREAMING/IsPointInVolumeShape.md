@@ -8,6 +8,8 @@ confidence: strong
 
 # IsPointInVolumeShape
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a point against the volume shape. Returns false if no shape exists.
 
 ```lua

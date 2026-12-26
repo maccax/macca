@@ -8,6 +8,8 @@ confidence: verified
 
 # SetModularHudScoreTimerHasLeftElements
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Indicates whether the left side of the score and timer panel has any items.
 
 ```lua

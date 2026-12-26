@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15478
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Supplies a record or a fallback record and writes a success byte through the only argument.
 
 ```lua

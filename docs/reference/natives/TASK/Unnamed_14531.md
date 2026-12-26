@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14531
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a vehicle task with packed inputs and driving options. Its task code is 211.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # SetBinkMovieForSlot
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Prepares a Bink movie for a slot. Returns a playback handle or -1 on failure.
 
 ```lua

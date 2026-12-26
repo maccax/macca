@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_15175
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Passes a statistic key, a 64-bit value and an option to the update routine.
 
 ```lua

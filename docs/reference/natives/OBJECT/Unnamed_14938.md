@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14938
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Enables an override on a resolved dynamic entity and updates an integer property. The entity can substitute a calculated value. The visible effect is unknown.
 
 ```lua

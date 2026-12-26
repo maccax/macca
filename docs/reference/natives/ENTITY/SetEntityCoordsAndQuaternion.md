@@ -8,6 +8,8 @@ confidence: verified
 
 # SetEntityCoordsAndQuaternion
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests a position and quaternion rotation for an entity. An additional float accompanies the transform.
 
 ```lua

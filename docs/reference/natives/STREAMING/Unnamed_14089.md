@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_14089
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Controls a shared resource selected by a fixed key.
 
 ```lua

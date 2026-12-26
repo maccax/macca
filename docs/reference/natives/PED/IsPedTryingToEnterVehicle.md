@@ -8,6 +8,8 @@ confidence: strong
 
 # IsPedTryingToEnterVehicle
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether the ped is trying to enter this vehicle.
 
 ```lua

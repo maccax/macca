@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13882
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Passes a 64-bit input to the current script record after resolving the active thread.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14594
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves the supplied reference and checks it with a numeric selector. Failure to resolve returns false.
 
 ```lua

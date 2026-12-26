@@ -8,6 +8,8 @@ confidence: probable
 
 # SubmitScriptEventWithOption
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a typed group 4 event with a script-context option.
 
 ```lua

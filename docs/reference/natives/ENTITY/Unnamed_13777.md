@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13777
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets a component flag on an entity. Disabling it also checks the component's existing state.
 
 ```lua

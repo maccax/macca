@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14575
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a group parameter of the second type and copies its value if the type matches.
 
 ```lua

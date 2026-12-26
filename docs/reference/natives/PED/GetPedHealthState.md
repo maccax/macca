@@ -8,6 +8,8 @@ confidence: strong
 
 # GetPedHealthState
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the health severity level from 0 to 6. A missing ped also returns 6.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: verified
 
 # IsAnySelectedPlayerInteractionActive
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether any of six selected interactions is registered. An empty mask returns false.
 
 ```lua

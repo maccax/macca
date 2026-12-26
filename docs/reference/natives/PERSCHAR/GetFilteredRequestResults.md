@@ -8,6 +8,8 @@ confidence: strong
 
 # GetFilteredRequestResults
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Populates a managed output collection while counting selected entries. The low flag bit changes the filter. The low-word token 65535 is rejected.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # SetPedMovementMode
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests a movement mode. Modes 1 and 2 also change the ped configuration.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # GetIncidentData
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Copies data from a resolved incident into the supplied record. An option skips a state check.
 
 ```lua

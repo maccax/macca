@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15471
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Queries a ped component with two switches. A missing ped yields false.
 
 ```lua

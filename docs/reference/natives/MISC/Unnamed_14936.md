@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14936
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets or clears bit 3 on matching entries of a shared collection.
 
 ```lua

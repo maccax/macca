@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_14550
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Queues a managed interface command of type 6.
 
 ```lua

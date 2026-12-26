@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15331
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Writes a selected record value and a descriptor for its array of eight-byte elements.
 
 ```lua

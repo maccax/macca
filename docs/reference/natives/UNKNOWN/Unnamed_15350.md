@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_15350
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Writes an integer for the key and returns true if that integer is nonzero.
 
 ```lua

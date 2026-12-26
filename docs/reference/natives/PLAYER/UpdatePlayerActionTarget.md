@@ -8,6 +8,8 @@ confidence: strong
 
 # UpdatePlayerActionTarget
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates an active action target. A valid entity takes priority over the position. When actionScalar is outside the range from -π to π, the default of the definition is used.
 
 ```lua

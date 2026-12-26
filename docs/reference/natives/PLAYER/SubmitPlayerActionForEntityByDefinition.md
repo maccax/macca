@@ -8,6 +8,8 @@ confidence: strong
 
 # SubmitPlayerActionForEntityByDefinition
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a keyed action on an entity for the player. The other target may be a point or a second entity.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14014
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Constructs a tagged result using a resolved record. The result layout is not representable by a Lua scalar.
 
 ```lua

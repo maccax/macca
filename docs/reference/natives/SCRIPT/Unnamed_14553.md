@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14553
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a code among registered contexts and checks the state of the matching context.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: verified
 
 # RemoveAllEligibleParticleFx
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Removes all eligible particle effects without a distance limit. Effects excluded by the filter remain in place.
 
 ```lua

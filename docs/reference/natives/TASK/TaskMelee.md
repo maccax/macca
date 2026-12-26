@@ -8,6 +8,8 @@ confidence: strong
 
 # TaskMelee
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a melee task descriptor. The adapter returns 1 even when a task was not installed.
 
 ```lua

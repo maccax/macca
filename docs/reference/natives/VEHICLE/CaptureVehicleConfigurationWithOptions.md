@@ -8,6 +8,8 @@ confidence: strong
 
 # CaptureVehicleConfigurationWithOptions
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Saves the vehicle configuration and returns its ID or zero on failure.
 
 ```lua

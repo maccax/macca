@@ -8,6 +8,8 @@ confidence: strong
 
 # GetPedPopulationVolume
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Gets the volume identifier used for population choices for this ped.
 
 ```lua

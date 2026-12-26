@@ -8,6 +8,8 @@ confidence: strong
 
 # GetElevatorStateHash
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the elevator state hash or the hash of Invalid if the record is missing.
 
 ```lua

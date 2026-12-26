@@ -8,6 +8,8 @@ confidence: verified
 
 # GetGpsRoutePositionAndDirectionInSlot
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a position and travel direction from the selected route slot.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # InventoryRemoveItemFromDescriptor
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a removal request by item reference. An existing record can supply the key. Returns a transaction ID or the failure value.
 
 ```lua

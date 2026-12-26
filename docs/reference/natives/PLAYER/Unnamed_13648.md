@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13648
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a player value for state 6 using either an explicit override or a value from a subordinate component.
 
 ```lua

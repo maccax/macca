@@ -8,6 +8,8 @@ confidence: strong
 
 # CreateScriptTaskFromExtendedRequest
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Builds a game-script task from a 144-byte request, its context and the program's task token. The result identifies the task.
 
 ```lua

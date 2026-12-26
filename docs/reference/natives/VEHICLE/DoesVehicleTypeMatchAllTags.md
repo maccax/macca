@@ -8,6 +8,8 @@ confidence: guess
 
 # DoesVehicleTypeMatchAllTags
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests whether the vehicle type includes every requested tag. An empty list succeeds for a valid type.
 
 ```lua

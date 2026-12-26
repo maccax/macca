@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14563
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a caller-supplied multiword record, widens its elements and submits a converted descriptor.
 
 ```lua

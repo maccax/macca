@@ -8,6 +8,8 @@ confidence: strong
 
 # SubmitPlayerActionForEntityWithDescriptor
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits an action on an entity with one set of parameters. Tracking supports an offset on a moving target.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # GetScriptRegistryFieldCount
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Counts fields in a registry record, or returns zero if the record is missing.
 
 ```lua

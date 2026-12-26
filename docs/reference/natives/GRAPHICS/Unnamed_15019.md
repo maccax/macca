@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15019
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a key and updates the selected record and its associated entry using a sentinel value.
 
 ```lua

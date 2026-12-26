@@ -8,6 +8,8 @@ confidence: strong
 
 # GetMessageGroupEntry
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Copies the requested message data into the output block and reports success.
 
 ```lua

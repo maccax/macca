@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15118
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Builds a task involving two references and assigns it to the first when the references and mode qualify.
 
 ```lua

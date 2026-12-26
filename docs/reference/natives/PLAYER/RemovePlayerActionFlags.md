@@ -8,6 +8,8 @@ confidence: verified
 
 # RemovePlayerActionFlags
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Removes selected flags from an action and keeps all other flags.
 
 ```lua

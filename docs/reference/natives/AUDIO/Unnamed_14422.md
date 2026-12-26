@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14422
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Replaces a shared integer in the audio manager. Its audible effect is not known yet.
 
 ```lua

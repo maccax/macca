@@ -8,6 +8,8 @@ confidence: strong
 
 # IsTeleportPlayerSwitchReady
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether the player teleport switch has reached its ready state.
 
 ```lua

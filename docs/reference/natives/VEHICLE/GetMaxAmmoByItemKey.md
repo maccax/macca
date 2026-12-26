@@ -8,6 +8,8 @@ confidence: verified
 
 # GetMaxAmmoByItemKey
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Writes the maximum ammo count for this weapon and ped. An unknown key returns false and leaves the output unchanged.
 
 ```lua

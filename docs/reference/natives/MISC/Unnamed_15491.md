@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_15491
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Finds a matching spatial record and writes its 32-bit identifier to the output.
 
 ```lua

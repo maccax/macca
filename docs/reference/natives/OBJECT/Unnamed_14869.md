@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14869
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates a component on a resolved object using an integer setting. A missing component can be created.
 
 ```lua

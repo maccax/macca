@@ -8,6 +8,8 @@ confidence: verified
 
 # IsInventoryIdInSpecialFamily
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Recognizes special inventory IDs with prefix 0xC0 or 0xD0 regardless of registration.
 
 ```lua

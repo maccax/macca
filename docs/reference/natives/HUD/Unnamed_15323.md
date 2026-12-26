@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_15323
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a managed interface request using command type 2.
 
 ```lua

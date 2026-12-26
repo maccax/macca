@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14838
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits an extended category-0 command with the specified code and an empty descriptor.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14103
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the first 32-bit word of the record's associated object, or zero when absent.
 
 ```lua

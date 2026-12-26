@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14889
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads eight consecutive 32-bit words from a caller-supplied record and converts them into a temporary descriptor.
 
 ```lua

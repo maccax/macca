@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14130
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Changes membership of a pair of codes in a registry. The first code is the high half of the composite key.
 
 ```lua

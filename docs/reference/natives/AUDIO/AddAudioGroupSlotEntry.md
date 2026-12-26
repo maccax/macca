@@ -8,6 +8,8 @@ confidence: strong
 
 # AddAudioGroupSlotEntry
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds a reference to an audio group member's list if the slot is available.
 
 ```lua

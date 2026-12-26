@@ -8,6 +8,8 @@ confidence: strong
 
 # SetEntityAudioLevel
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies a level to audio component for the entity and reports whether the operation was accepted.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # ClearPerscharItemSlot
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Clears the item and related data in the persistent character slot.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13974
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Copies data associated with a nested ped component into a managed record.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_13575
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Invokes the same managed-argument handler as another prompt operation. The prompt state change is not known yet.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # SetNextPlayerSwitchMode
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Stores the mode of the next change of character. The change takes it, then puts the default value back, 11.
 
 ```lua

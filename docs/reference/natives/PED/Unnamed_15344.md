@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_15344
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds a character-related record and emits a notification carrying event code 197.
 
 ```lua

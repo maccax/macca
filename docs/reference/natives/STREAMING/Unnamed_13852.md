@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_13852
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests whether a world entity has a resolved streaming-related component in the required state.
 
 ```lua

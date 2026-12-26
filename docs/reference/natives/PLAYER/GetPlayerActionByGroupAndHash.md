@@ -8,6 +8,8 @@ confidence: strong
 
 # GetPlayerActionByGroupAndHash
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Finds an action ID by its key within a group. Returns zero if missing.
 
 ```lua

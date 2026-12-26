@@ -8,6 +8,8 @@ confidence: strong
 
 # ClearPlayerDiscoveredCharacterName
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Clears a discovered character name in the selected category. A linked key may also be affected.
 
 ```lua

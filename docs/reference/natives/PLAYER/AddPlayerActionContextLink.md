@@ -8,6 +8,8 @@ confidence: strong
 
 # AddPlayerActionContextLink
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds a context link to the action if it has fewer than sixteen entries.
 
 ```lua

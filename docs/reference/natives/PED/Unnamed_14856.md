@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14856
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets or clears bit 27 of the same component modified by the bit-20 switch. Callers explicitly toggle both flags.
 
 ```lua

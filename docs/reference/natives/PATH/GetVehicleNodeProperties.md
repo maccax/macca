@@ -8,6 +8,8 @@ confidence: strong
 
 # GetVehicleNodeProperties
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Finds a nearby road node and writes its density and property flags. Both outputs are cleared before the search.
 
 ```lua

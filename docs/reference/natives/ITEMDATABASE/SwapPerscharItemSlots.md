@@ -8,6 +8,8 @@ confidence: strong
 
 # SwapPerscharItemSlots
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Swaps two persistent character item slots or moves the item to an empty slot. The source must be occupied.
 
 ```lua

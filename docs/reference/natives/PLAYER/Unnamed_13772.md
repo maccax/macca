@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13772
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves a player action and submits it to the action manager with a fixed operation key.
 
 ```lua

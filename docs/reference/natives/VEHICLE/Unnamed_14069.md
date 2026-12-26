@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_14069
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a vehicle component property. The flag allows the normal state filter to be bypassed.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14029
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Clears several flags on the dynamic entity and updates its state. The visible result is not known yet.
 
 ```lua

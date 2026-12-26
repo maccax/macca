@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14542
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Processes a ped with a switch and a numeric setting. An invalid ped is ignored.
 
 ```lua

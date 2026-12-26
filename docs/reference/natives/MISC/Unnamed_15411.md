@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_15411
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a shared operation for a selector of 0 or 1. Values above 1 are rejected.
 
 ```lua

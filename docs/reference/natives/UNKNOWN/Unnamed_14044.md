@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14044
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits an event key with fixed default arguments. The first physical slot is ignored.
 
 ```lua

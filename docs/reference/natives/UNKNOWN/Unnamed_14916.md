@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14916
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets one of two shared flags that inhibit a state check. A separate reset path clears this flag. Its visible effect is not known yet.
 
 ```lua

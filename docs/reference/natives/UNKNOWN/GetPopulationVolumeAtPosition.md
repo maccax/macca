@@ -8,6 +8,8 @@ confidence: probable
 
 # GetPopulationVolumeAtPosition
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a population volume ID at a position and returns zero if none is found. Selection among overlapping volumes is not confirmed yet.
 
 ```lua

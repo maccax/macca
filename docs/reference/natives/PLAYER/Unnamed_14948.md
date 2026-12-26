@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14948
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests an indexed bit in data associated with the resolved subject.
 
 ```lua

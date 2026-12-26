@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15399
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies an operation to audio component 8 on the entity and reports success.
 
 ```lua

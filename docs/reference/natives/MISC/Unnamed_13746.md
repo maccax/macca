@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13746
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Retrieves an integer from a shared manager consulted when checking ambient ped reservations.
 
 ```lua

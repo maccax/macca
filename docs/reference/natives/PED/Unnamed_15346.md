@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15346
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether the ped has a nonzero event timestamp of type 2 whose elapsed time is strictly less than the supplied window.
 
 ```lua

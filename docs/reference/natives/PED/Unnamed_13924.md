@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13924
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Changes a switch on a ped group's controller.
 
 ```lua

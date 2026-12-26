@@ -8,6 +8,8 @@ confidence: probable
 
 # SetItemPromptInfoRequest
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits item prompt information for a world entity.
 
 ```lua

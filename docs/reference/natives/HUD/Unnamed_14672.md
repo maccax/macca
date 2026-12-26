@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_14672
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Records an interface state change for the selected pair of identifiers.
 
 ```lua

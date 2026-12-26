@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14415
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates a keyed switch and uses another option when notifying the selected state channel.
 
 ```lua

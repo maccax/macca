@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15375
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves the entity and submits its association with a nonzero record identifier in the current script context.
 
 ```lua

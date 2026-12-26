@@ -8,6 +8,8 @@ confidence: probable
 
 # SetBlipEntityAttachment
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Changes a blip's entity attachment and returns a blip identifier. Check the attachment on the blip itself.
 
 ```lua

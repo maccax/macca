@@ -8,6 +8,8 @@ confidence: verified
 
 # NetworkIsPlayerAParticipant
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests the participant slot. In single-player only index 0 returns true.
 
 ```lua

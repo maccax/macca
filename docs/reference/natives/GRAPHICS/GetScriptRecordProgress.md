@@ -8,6 +8,8 @@ confidence: strong
 
 # GetScriptRecordProgress
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads stored progress on channel 0 or 1. A missing record returns zero.
 
 ```lua

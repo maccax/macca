@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14388
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks a reference against a selected keyed record. The purpose of the comparison is not known yet.
 
 ```lua

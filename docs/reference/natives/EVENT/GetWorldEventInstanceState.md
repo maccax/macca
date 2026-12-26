@@ -8,6 +8,8 @@ confidence: verified
 
 # GetWorldEventInstanceState
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a world event instance into three outputs, one word and two flags. Failure clears all three outputs.
 
 ```lua

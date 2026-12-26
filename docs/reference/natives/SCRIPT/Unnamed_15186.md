@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15186
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves a program and passes its stored descriptor to an update controlled by the switch.
 
 ```lua

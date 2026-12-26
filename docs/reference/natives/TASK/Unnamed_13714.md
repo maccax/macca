@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13714
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Writes a shared scenario switch. The effect persists until another operation changes the byte.
 
 ```lua

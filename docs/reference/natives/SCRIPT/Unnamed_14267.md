@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14267
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds or updates an indexed entry in a managed record list. The lifetime of the incoming record is not known yet.
 
 ```lua

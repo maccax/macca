@@ -8,6 +8,8 @@ confidence: strong
 
 # GetArmourZoneHealth
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the remaining armour points for a body zone. Returns -1 if unavailable.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13973
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a keyed player record and returns a status derived from its stored threshold.
 
 ```lua

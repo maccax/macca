@@ -8,6 +8,8 @@ confidence: guess
 
 # BusyspinnerSetText
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Changes the text shown by the busy indicator.
 
 > In a script, `BusyspinnerSetText(...)` is [the function of Macca](../../functions/BusyspinnerSetText.md). This page is the native of the game that has the same name.

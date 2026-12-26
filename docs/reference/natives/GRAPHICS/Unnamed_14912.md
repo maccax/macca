@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14912
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits one nonzero identifier to the same subsystem as the two-identifier settings command. Zero bypasses processing.
 
 ```lua

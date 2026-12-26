@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13948
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks a selected condition involving an entity and an optional flag. Selector 1 takes a separate path.
 
 ```lua

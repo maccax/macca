@@ -8,6 +8,8 @@ confidence: strong
 
 # AppendScenarioPointsInVolume
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Appends scenario points in a volume to a managed list with optional type filtering and sorting.
 
 ```lua

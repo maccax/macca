@@ -8,6 +8,8 @@ confidence: verified
 
 # ApplyVehicleConfigurationAndReleaseRequest
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tries to apply a configuration and releases the request even on failure. True only confirms a resolved vehicle.
 
 ```lua

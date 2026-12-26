@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13855
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets the shared counter and reinitializes related state. Callers can pass the old count plus one.
 
 ```lua

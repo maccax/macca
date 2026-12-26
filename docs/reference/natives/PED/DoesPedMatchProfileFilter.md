@@ -8,6 +8,8 @@ confidence: strong
 
 # DoesPedMatchProfileFilter
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether the ped's profile matches a supplied filter. A first selector other than 0 or 1 returns false.
 
 ```lua

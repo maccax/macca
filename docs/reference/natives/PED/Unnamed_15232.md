@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15232
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates a keyed record associated with a ped and a second entity.
 
 ```lua

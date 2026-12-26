@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_13695
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Processes an identifier and descriptor, requiring a valid low halfword and descriptor data.
 
 ```lua

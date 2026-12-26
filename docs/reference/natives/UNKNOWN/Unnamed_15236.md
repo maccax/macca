@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_15236
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Builds a tagged reference from a record. Its payload is zero when lookup fails.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13971
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a scalar property after validating a registered entry and its component state.
 
 ```lua

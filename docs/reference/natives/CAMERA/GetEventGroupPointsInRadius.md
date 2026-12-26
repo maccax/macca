@@ -8,6 +8,8 @@ confidence: strong
 
 # GetEventGroupPointsInRadius
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Lists eligible group points in range by increasing distance. Returns true if the array contains results.
 
 ```lua

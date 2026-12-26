@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14118
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Processes a scenario request and returns a composite value whose public layout is not known yet.
 
 ```lua

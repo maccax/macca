@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14284
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a keyed 16-byte value to the entity component through the same handler as another update variant.
 
 ```lua

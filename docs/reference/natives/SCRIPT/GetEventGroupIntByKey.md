@@ -8,6 +8,8 @@ confidence: strong
 
 # GetEventGroupIntByKey
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the signed integer for a key in the group definition. Zero can also mean no match.
 
 ```lua

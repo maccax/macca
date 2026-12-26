@@ -8,6 +8,8 @@ confidence: strong
 
 # RequestOutfitByKey
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Asks for an outfit by its key alone, without choosing a variant (RequestOutfitVariantByKey does), and returns the task handle.
 
 ```lua

@@ -12,12 +12,18 @@ CreateThread(function()
     Citizen.CreateThread(function()
         SetEntityCoord(PlayerPedId(), 1.0, 2.0, 3.0)
     end)
-end)"#;
-    b.simple("sp-a", code, "");
+end)
+CreateThread(function() CLOSED(1) end)"#;
+    // Une native connue, pas encore ouverte : la première de la table, la liste change à chaque version.
+    let closed = crate::natives::TableNatives::builtin().exploration.values().map(|n| n.name.clone()).filter(|n| !n.starts_with("Unnamed_")).min().unwrap();
+    let code = code.replace("CLOSED", &closed);
+    b.simple("sp-a", &code, "");
     b.launch_client_alone();
     b.rounds(3);
     let lines: Vec<String> = b.lines().into_iter().filter(|l| l.contains("nil value")).collect();
-    assert_eq!(lines.len(), 3, "{lines:?}");
+    assert_eq!(lines.len(), 4, "{lines:?}");
+    let not_open = format!("cl.lua:8: attempt to call a nil value ('{closed}' is a native of the game that Macca has not opened yet: its page says \"status: experimental\")");
+    assert!(lines.iter().any(|l| l.contains(&not_open)), "{lines:?}");
     assert!(lines.iter().any(|l| l.contains("cl.lua:1: attempt to call a nil value (there is no function called 'DrawRect': did you mean DrawRectRt?)")), "{lines:?}");
     assert!(lines.iter().any(|l| l.contains("cl.lua:2: attempt to call a nil value") && !l.contains("no function called")), "{lines:?}");
     assert!(lines.iter().any(|l| l.contains("cl.lua:5: attempt to call a nil value (there is no function called 'SetEntityCoord': did you mean SetEntityCoords?)")), "{lines:?}");

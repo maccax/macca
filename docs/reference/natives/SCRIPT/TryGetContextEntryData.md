@@ -8,6 +8,8 @@ confidence: strong
 
 # TryGetContextEntryData
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up an entry by context, type and index or with its reference. On success writes the data after an eight-byte header.
 
 ```lua

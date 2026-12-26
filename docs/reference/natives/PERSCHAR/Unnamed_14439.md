@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14439
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Stores a boolean flag on the persistent character record selected by identifier.
 
 ```lua

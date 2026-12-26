@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_14516
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Has no gameplay effect in this build. The adapter consumes no arguments even when callers supply two.
 
 ```lua

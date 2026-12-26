@@ -8,6 +8,8 @@ confidence: strong
 
 # RequestPedPhoneInteraction
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests a phone interaction using the supplied settings and zero defaults for the rest.
 
 ```lua

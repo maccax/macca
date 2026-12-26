@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13630
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves a script record, excludes one state and submits the packed argument with its selector.
 
 ```lua

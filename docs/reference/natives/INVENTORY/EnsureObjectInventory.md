@@ -8,6 +8,8 @@ confidence: strong
 
 # EnsureObjectInventory
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tries to add an inventory component to the object if needed. Reports whether the component exists after the request.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14753
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets a nonzero key on a ped component. Passing zero skips the write.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # ReleaseVolumeChannelFromShape
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests removal of a channel associated with the volume shape. An invalid channel or volume returns zero.
 
 ```lua

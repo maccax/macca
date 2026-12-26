@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14489
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests an object with two internal options enabled. An object that does not exist yields false.
 
 ```lua

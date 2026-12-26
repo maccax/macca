@@ -8,6 +8,8 @@ confidence: strong
 
 # SetTimedPlayerFlag
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets or renews a timed flag for the local player. The duration and options determine when it expires.
 
 ```lua

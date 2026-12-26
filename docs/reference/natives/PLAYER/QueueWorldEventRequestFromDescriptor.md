@@ -8,6 +8,8 @@ confidence: strong
 
 # QueueWorldEventRequestFromDescriptor
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Queues an event request when the definition exists and at least one of the first two parameters is nonzero. True means the request was queued.
 
 ```lua

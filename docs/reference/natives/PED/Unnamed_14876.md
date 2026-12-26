@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14876
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets or clears a selected bit. The final option shifts the selected word by one. The set of valid bit indices is not known yet.
 
 ```lua

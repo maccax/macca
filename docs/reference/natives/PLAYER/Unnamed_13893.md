@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13893
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Attaches a newly allocated code-bearing record to an existing player action. A zero code is ignored.
 
 ```lua

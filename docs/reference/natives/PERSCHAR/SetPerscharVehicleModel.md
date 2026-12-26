@@ -8,6 +8,8 @@ confidence: strong
 
 # SetPerscharVehicleModel
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Changes the vehicle model selected for a persistent character. The choice can propagate to linked records.
 
 ```lua

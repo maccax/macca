@@ -8,6 +8,8 @@ confidence: strong
 
 # GetVolumePedEntryCount
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Counts entries that can be checked for a ped in this volume. Returns zero if the component is missing.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: verified
 
 # SetWorldEventCode
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Associates a 16-bit code with the event key.
 
 ```lua

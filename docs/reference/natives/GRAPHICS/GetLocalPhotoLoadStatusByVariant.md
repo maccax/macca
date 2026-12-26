@@ -8,6 +8,8 @@ confidence: strong
 
 # GetLocalPhotoLoadStatusByVariant
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads photo variant loading status. Zero means ready, 1 means pending and 2 means missing or unavailable.
 
 ```lua

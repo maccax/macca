@@ -8,6 +8,8 @@ confidence: strong
 
 # AddDatedWorldStateEntry
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Appends a dated entry for a world key. The computed time is clamped at zero if the offset exceeds the clock. The last two arguments replace the association list, skipping zero keys.
 
 ```lua

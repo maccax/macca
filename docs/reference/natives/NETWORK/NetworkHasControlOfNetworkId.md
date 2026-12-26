@@ -8,6 +8,8 @@ confidence: verified
 
 # NetworkHasControlOfNetworkId
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reports control of the supplied network ID. The single-player implementation always returns true.
 
 ```lua

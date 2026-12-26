@@ -8,6 +8,8 @@ confidence: strong
 
 # RemovePerscharRemovalRequest
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Withdraws a persistent character removal request. Other keys and the independent override remain active.
 
 ```lua

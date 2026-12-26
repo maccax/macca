@@ -8,6 +8,8 @@ confidence: strong
 
 # AddOrientedEntryToLawIncident
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds an entry with a position, direction and key to the player's law incident. Rejects a zero direction.
 
 ```lua

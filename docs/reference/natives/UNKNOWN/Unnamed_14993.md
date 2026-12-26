@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14993
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Changes a record flag and sends a notification when its state changes.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_13757
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Visits the supplied record list and clears the tracking flag set by its companion operation.
 
 ```lua

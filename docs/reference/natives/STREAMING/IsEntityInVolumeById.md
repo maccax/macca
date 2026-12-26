@@ -8,6 +8,8 @@ confidence: strong
 
 # IsEntityInVolumeById
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether an entity belongs to the specified volume with an optional test.
 
 ```lua

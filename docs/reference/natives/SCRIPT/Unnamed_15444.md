@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_15444
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Allocates and initializes a managed object using the current script context and returns its reference.
 
 ```lua

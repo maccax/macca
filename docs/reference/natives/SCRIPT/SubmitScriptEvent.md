@@ -8,6 +8,8 @@ confidence: probable
 
 # SubmitScriptEvent
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a typed game script event. The type descriptor supplies its identifier and payload size.
 
 ```lua

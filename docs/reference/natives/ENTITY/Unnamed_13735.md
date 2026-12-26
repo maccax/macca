@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13735
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a state of a dynamic entity during damage checks. A missing reference fails the test.
 
 ```lua

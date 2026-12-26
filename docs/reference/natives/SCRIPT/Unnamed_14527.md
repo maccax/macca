@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14527
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Classifies a value against two category limits. Returns 6 below the lower limit, 4 within the inclusive interval and 0 above it.
 
 ```lua

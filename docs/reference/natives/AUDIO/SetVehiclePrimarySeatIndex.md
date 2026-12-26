@@ -8,6 +8,8 @@ confidence: verified
 
 # SetVehiclePrimarySeatIndex
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Changes the primary vehicle seat if both the old and new seats are empty. Positive values are ignored.
 
 ```lua

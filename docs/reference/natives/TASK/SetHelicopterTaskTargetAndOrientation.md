@@ -8,6 +8,8 @@ confidence: strong
 
 # SetHelicopterTaskTargetAndOrientation
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets target and orientation for a helicopter task. A valid entity takes priority over the point.
 
 ```lua

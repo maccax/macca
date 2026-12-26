@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14967
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Accepts a player index at the observed call sites. The game ignores it and performs no operation in this version.
 
 ```lua

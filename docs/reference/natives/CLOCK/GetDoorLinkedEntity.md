@@ -8,6 +8,8 @@ confidence: strong
 
 # GetDoorLinkedEntity
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks for an entity linked to the door and returns an empty reference if none is found.
 
 ```lua

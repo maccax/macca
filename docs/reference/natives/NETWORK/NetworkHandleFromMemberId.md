@@ -8,6 +8,8 @@ confidence: probable
 
 # NetworkHandleFromMemberId
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Converts a member ID into a gamer handle locally. The destination is filled only on successful conversion.
 
 ```lua

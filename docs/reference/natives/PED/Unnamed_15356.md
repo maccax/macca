@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15356
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a ped component with both internal options enabled. Returns false when the ped or its component cannot be resolved. The specific state is unknown.
 
 ```lua

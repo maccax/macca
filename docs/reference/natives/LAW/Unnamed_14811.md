@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14811
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks a ped component against a structured report. The result combines a record lookup with a separate condition.
 
 ```lua

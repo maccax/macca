@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14096
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads an eight-byte value from the weather record selected by the supplied key. The field's interpretation is not known yet.
 
 ```lua

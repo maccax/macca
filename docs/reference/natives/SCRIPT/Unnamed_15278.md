@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15278
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Combines several runtime conditions into a bit mask. More than one bit can be set.
 
 ```lua

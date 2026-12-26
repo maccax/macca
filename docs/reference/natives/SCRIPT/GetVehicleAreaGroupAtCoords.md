@@ -8,6 +8,8 @@ confidence: strong
 
 # GetVehicleAreaGroupAtCoords
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Finds a group in a vehicle area at the position. Returns -1 on failure.
 
 ```lua

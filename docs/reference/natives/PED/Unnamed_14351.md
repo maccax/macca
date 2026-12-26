@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14351
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds the selected low-byte flags to the ped's component without clearing existing flags.
 
 ```lua

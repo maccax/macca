@@ -8,6 +8,8 @@ confidence: strong
 
 # TryGetScriptRegistryAlternateFieldValueAtIndex
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a word from the secondary field list by index. Leaves the output unchanged on failure.
 
 ```lua

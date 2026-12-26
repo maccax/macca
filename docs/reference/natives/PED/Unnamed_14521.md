@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14521
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Extracts a 16-byte record from a ped component. The switches also affect component state.
 
 ```lua

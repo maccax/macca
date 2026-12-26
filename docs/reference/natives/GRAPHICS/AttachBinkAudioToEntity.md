@@ -8,6 +8,8 @@ confidence: strong
 
 # AttachBinkAudioToEntity
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Makes the sound of a movie of the game come from an entity.
 
 ```lua

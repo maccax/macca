@@ -8,6 +8,8 @@ confidence: strong
 
 # IsEntityInVolumeShape
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks an entity in a volume using its shape handle and transport mode.
 
 ```lua

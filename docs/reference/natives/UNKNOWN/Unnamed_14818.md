@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14818
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Marks a 32-bit state as -1 and posts a notification for the selected record.
 
 ```lua

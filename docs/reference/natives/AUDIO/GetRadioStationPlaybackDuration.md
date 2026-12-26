@@ -8,6 +8,8 @@ confidence: strong
 
 # GetRadioStationPlaybackDuration
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the playback duration used as the exclusive upper limit for seeking. Zero if unavailable.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # LinkPlayerCompanion
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests a companion link with a player. The player may be either ped.
 
 ```lua

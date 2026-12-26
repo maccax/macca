@@ -8,6 +8,8 @@ confidence: verified
 
 # UpdateSoundCoord
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Moves an existing sound source to the specified coordinates.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: verified
 
 # GetUnixTimeMilliseconds
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the Unix time in milliseconds as a 64-bit integer.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # SetSpecialAbilityModifiers
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates up to three special ability modifiers and skips negative inputs.
 
 ```lua

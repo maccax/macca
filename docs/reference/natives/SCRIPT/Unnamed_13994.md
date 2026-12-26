@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_13994
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a script descriptor to request channel 11 and returns an unsigned result. The meaning of that result is not known yet.
 
 ```lua

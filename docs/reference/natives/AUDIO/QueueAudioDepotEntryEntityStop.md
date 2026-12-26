@@ -8,6 +8,8 @@ confidence: strong
 
 # QueueAudioDepotEntryEntityStop
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Queues a stop request for the audio entry on this entity.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: verified
 
 # IsAnyScriptedConversationLoaded
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether at least one scripted conversation is loaded in the selected scope.
 
 ```lua

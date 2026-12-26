@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15208
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Changes a flag on a pooled vehicle-related record after validating its generation.
 
 ```lua

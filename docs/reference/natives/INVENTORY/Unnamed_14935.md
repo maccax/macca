@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14935
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Examines inventory entries matching a structured filter and returns an integer result. The filter's full layout is not known yet.
 
 ```lua

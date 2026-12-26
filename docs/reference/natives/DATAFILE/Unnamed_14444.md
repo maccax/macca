@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_14444
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a numeric field as a float. Also accepts a signed integer.
 
 ```lua

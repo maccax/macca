@@ -8,6 +8,8 @@ confidence: probable
 
 # DatabindingNotifyArrayItemPopped
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Notifies the interface that the last item was removed from a bound array.
 
 ```lua

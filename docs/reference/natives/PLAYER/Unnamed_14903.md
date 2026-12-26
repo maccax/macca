@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_14903
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Uses the same player record to apply a second indexed operation.
 
 ```lua

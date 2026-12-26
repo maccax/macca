@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_13953
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the low bit of a shared state value.
 
 ```lua

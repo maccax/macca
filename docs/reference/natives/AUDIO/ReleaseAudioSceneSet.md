@@ -8,6 +8,8 @@ confidence: strong
 
 # ReleaseAudioSceneSet
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Releases a reserved audio scene set. Release its scenes first.
 
 ```lua

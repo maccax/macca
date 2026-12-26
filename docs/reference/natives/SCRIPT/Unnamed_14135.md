@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14135
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the fourth 32-bit word of the current script value record as a signed integer.
 
 ```lua

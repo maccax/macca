@@ -8,6 +8,8 @@ confidence: verified
 
 # AddPhotoModeLight
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds a photo mode light and returns its index. A removed light's slot may be reused.
 
 ```lua

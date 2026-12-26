@@ -8,6 +8,8 @@ confidence: strong
 
 # TryGetSpatialQueryResultByIndex
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Copies a spatial result with position, heading in degrees and attributes. Clears the whole output first.
 
 ```lua

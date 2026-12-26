@@ -8,6 +8,8 @@ confidence: strong
 
 # SetPropForScenarioPoint
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tries to assign an object to a scenario point link.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15382
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Stores a per-entity switch in a shared keyed collection.
 
 ```lua

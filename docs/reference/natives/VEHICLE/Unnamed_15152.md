@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15152
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Switches a property on a resolved vehicle component. What it changes in the game is not known yet.
 
 ```lua

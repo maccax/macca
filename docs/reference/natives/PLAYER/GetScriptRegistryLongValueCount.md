@@ -8,6 +8,8 @@ confidence: strong
 
 # GetScriptRegistryLongValueCount
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Counts eight-byte values stored directly on the record. Returns zero for a missing record.
 
 ```lua

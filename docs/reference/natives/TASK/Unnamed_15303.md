@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_15303
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Builds a ped task, updates its component flags and submits it with task code 196.
 
 ```lua

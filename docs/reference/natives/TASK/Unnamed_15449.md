@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_15449
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Processes a scenario descriptor, checks its flag mask and returns an unsigned identifier.
 
 ```lua

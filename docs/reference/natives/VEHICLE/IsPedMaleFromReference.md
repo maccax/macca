@@ -8,6 +8,8 @@ confidence: strong
 
 # IsPedMaleFromReference
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks if the referenced ped is male. Returns false if the stored pointer is null or the component is missing.
 
 ```lua

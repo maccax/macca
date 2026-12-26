@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15057
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests an engine-component condition for a particular vehicle and ped, including several engine-state flags.
 
 ```lua

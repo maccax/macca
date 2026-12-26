@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_14423
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Stores the low byte of the mode in shared state.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # ClearAreaOfPedsWithOptions
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests cleanup of eligible peds near a point using three options.
 
 ```lua

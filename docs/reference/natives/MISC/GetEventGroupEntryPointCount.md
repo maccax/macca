@@ -8,6 +8,8 @@ confidence: strong
 
 # GetEventGroupEntryPointCount
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the number of points defined for this event group entry or zero for a missing record.
 
 ```lua

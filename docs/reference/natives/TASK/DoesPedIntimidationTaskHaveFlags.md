@@ -8,6 +8,8 @@ confidence: strong
 
 # DoesPedIntimidationTaskHaveFlags
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether the character's intimidation task has all requested flags. A zero mask tests whether the task exists.
 
 ```lua

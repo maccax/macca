@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13967
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets two independent switch-and-value pairs on a player record when its component is active.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: verified
 
 # ResetSpecialAbilityModifiers
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resets all three special ability modifiers to one.
 
 ```lua

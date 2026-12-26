@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14162
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies a companion audio operation to the same kind of component and reports whether it was available.
 
 ```lua

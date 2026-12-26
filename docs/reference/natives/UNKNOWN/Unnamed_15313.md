@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15313
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns a shared boolean value initialized on first use.
 
 ```lua

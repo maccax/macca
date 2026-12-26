@@ -8,6 +8,8 @@ confidence: verified
 
 # TryGetScenarioPointRotation
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up the full rotation of the scenario point. Clears the output if no rotation is found.
 
 ```lua

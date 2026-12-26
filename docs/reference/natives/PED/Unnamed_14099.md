@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14099
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Ensures that the ped has a configuration component and writes a 32-bit property to it.
 
 ```lua

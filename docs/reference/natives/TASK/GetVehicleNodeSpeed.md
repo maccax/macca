@@ -8,6 +8,8 @@ confidence: strong
 
 # GetVehicleNodeSpeed
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the speed associated with a road node, or -1 if unavailable. It may differ from the posted limit.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: probable
 
 # SetBlipCompositeOverride
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies or clears a composite value on a map marker and reports success. The visual property is unknown.
 
 ```lua

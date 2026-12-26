@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13718
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves a dynamic entity and obtains a 32-bit value through its reference conversion path.
 
 ```lua

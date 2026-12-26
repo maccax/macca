@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14401
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Swaps the two 32-bit halves of a packed value before submitting it to the entity component with the switch.
 
 ```lua

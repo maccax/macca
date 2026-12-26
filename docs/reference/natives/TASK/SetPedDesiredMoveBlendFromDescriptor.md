@@ -8,6 +8,8 @@ confidence: strong
 
 # SetPedDesiredMoveBlendFromDescriptor
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates desired movement from a descriptor. Mode two clamps the value between zero and one.
 
 ```lua

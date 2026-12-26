@@ -8,6 +8,8 @@ confidence: verified
 
 # SelectScriptRecordVariant
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Selects a defined variant if its priority is at least as high as the current variant's priority.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14036
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests whether the player has a qualifying active entry with a positive weight. Returns false if the player component is unavailable.
 
 ```lua

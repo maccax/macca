@@ -8,6 +8,8 @@ confidence: strong
 
 # RaisePerscharRequestEntryLevel
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Raises a persistent character request entry to a higher level only.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # GetMatchingEntitiesByVolumeId
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds matching entities to an item set and returns the number added. The options control whether to use the volume ID.
 
 ```lua

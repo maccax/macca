@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15445
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a keyed property on a resolved entity. A missing entity returns false.
 
 ```lua

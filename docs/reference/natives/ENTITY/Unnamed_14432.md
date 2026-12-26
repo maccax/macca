@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14432
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies a change to an indexed slot on an entity if the slot passes an eligibility check. The visible effect of the change is unknown.
 
 ```lua

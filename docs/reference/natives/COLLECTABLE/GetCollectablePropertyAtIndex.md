@@ -8,6 +8,8 @@ confidence: strong
 
 # GetCollectablePropertyAtIndex
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a 32-bit value from an indexed item property. The return value indicates that the property was found.
 
 ```lua

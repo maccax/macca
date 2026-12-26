@@ -8,6 +8,8 @@ confidence: strong
 
 # IsMessageGroupSubmitted
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether the message group's ID submission was recorded. It does not guarantee all messages are available.
 
 ```lua

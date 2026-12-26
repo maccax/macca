@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15238
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves the character and reads an integer state from the record chosen by the selector and switch.
 
 ```lua

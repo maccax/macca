@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13958
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a spatial descriptor using a key and a callback that records whether a match exists.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13890
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets or clears a vehicle component flag and updates the associated vehicle state.
 
 ```lua

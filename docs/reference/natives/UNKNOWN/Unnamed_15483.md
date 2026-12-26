@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15483
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets option 1111 on a shared manager when its current mode allows it.
 
 ```lua

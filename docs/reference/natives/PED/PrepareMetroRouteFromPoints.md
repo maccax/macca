@@ -8,6 +8,8 @@ confidence: verified
 
 # PrepareMetroRouteFromPoints
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Prepares one or two points for a metro route. Returns false for a zero first point or a failed step.
 
 ```lua

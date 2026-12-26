@@ -8,6 +8,8 @@ confidence: verified
 
 # TryGetVolumeEntryBool
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a boolean volume property and reports success.
 
 ```lua

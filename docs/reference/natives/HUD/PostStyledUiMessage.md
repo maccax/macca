@@ -8,6 +8,8 @@ confidence: strong
 
 # PostStyledUiMessage
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Builds an information or warning message and returns an ID made from the first two words.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14062
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Passes a 16-byte reference and a selector to an object-related record operation.
 
 ```lua

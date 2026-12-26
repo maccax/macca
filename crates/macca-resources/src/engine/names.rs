@@ -143,12 +143,18 @@ impl Engine {
         if let Some(said) = res.hints.borrow().get(&name) {
             return said.clone();
         }
-        let globals = res.lua.globals();
-        let ours = globals.pairs::<String, Value>().flatten().filter(|(_, v)| matches!(v, Value::Function(_))).map(|(n, _)| n);
-        let close = nearest(&name, self.natives.names().map(str::to_owned).chain(ours));
-        let said = match close {
-            Some(close) => format!(" (there is no function called '{name}': did you mean {close}?)"),
-            None => format!(" (there is no function called '{name}')"),
+        let close = || {
+            let globals = res.lua.globals();
+            let ours = globals.pairs::<String, Value>().flatten().filter(|(_, v)| matches!(v, Value::Function(_))).map(|(n, _)| n);
+            nearest(&name, self.natives.names().map(str::to_owned).chain(ours))
+        };
+        // Elle a sa page : un nom voisin tromperait.
+        let said = if self.natives.experimental(&name).is_some() {
+            format!(" ('{name}' is a native of the game that Macca has not opened yet: its page says \"status: experimental\")")
+        } else if let Some(close) = close() {
+            format!(" (there is no function called '{name}': did you mean {close}?)")
+        } else {
+            format!(" (there is no function called '{name}')")
         };
         res.hints.borrow_mut().insert(name, said.clone());
         said

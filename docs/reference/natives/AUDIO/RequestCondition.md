@@ -8,6 +8,8 @@ confidence: strong
 
 # RequestCondition
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests tracking for a condition and retains a reference if it is already tracked.
 
 ```lua

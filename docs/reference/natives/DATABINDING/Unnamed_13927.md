@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13927
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns a reference to data and writes a separate success byte. A missing entry uses a fallback reference.
 
 ```lua

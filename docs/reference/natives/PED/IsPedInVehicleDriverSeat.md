@@ -8,6 +8,8 @@ confidence: strong
 
 # IsPedInVehicleDriverSeat
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether the ped is the driver and the vehicle meets an additional unidentified condition.
 
 ```lua

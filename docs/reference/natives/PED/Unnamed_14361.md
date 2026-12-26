@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14361
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets bit 1 in a resolved ped component. The visible behavior controlled by the flag is not known yet.
 
 ```lua

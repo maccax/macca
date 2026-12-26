@@ -8,6 +8,8 @@ confidence: strong
 
 # DoesTextureDictionaryEntryExist
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether a texture resource is registered. It may still be loading.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15333
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies the distinct action-property key 3213308631 to a resolved owner.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # GetHoursFromTimestamp
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Extracts the hour of day, from 0 through 23, from a nonnegative timestamp in seconds since 1 January 1970.
 
 ```lua

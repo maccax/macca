@@ -8,6 +8,8 @@ confidence: strong
 
 # QueueSpecialInventoryItemBatch
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Queues a list of item operations and returns the task token. The direction of any item movement is not confirmed yet.
 
 ```lua

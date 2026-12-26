@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13821
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Processes registered caller ownership or state using an identifier and three switches. Their individual effects are not known yet.
 
 ```lua

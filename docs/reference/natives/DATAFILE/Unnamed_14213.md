@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14213
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Validates a parsed field and copies its 32-bit payload into the output when the typed lookup succeeds.
 
 ```lua

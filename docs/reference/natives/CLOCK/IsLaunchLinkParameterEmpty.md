@@ -8,6 +8,8 @@ confidence: strong
 
 # IsLaunchLinkParameterEmpty
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether a parameter is present with no value in the active link. A missing key returns false.
 
 ```lua

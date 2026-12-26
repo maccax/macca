@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15392
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Allocates a managed object of a fixed type and initializes its payload.
 
 ```lua

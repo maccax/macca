@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14974
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves a ped and tests a 64-bit value and selector. An invalid low-halfword identifier gives false.
 
 ```lua

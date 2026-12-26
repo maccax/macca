@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14968
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies one of four modes to a dynamic entity. A processing branch creates a component before applying the change.
 
 ```lua

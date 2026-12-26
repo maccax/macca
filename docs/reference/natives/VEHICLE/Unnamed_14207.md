@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14207
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Clears one indexed vehicle flag and updates the matching component copies. The complete index range is unknown.
 
 ```lua

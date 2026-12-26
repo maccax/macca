@@ -8,6 +8,8 @@ confidence: probable
 
 # ByLevels
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a protagonist's body-shape record by muscle and weight level and writes whether it was found.
 
 ```lua

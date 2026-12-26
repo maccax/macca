@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15077
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Creates the entity's flag component if needed and sets or clears the bit at the supplied index.
 
 ```lua

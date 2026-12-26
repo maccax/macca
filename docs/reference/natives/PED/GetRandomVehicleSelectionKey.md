@@ -8,6 +8,8 @@ confidence: strong
 
 # GetRandomVehicleSelectionKey
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Picks a random key from a selection built for the vehicle. Returns zero if the vehicle or candidates are missing.
 
 ```lua

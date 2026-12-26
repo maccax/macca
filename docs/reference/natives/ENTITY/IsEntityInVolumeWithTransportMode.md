@@ -8,6 +8,8 @@ confidence: strong
 
 # IsEntityInVolumeWithTransportMode
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks an entity against a volume ID using the selected transport mode.
 
 ```lua

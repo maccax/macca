@@ -8,6 +8,8 @@ confidence: verified
 
 # AssociatePedWithVolume
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Associates a ped with the volume. Adding a secondary ped requires a primary ped and skips duplicates.
 
 ```lua

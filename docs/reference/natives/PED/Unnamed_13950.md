@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13950
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resets multiple fields on a ped component, including three floating-point fields set to -1.
 
 ```lua

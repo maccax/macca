@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13929
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets or clears bits in a one-byte player-state mask. Only the low byte affects the stored flags.
 
 ```lua

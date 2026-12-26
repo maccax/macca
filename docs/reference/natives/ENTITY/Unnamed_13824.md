@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_13824
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves an entity and associates a numeric record with its component in the current script context. The four float units are not known yet.
 
 ```lua

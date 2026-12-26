@@ -8,6 +8,8 @@ confidence: strong
 
 # UnregisterScenarioVolume
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Removes the first matching scenario registration for this volume ID. The volume itself remains available.
 
 ```lua

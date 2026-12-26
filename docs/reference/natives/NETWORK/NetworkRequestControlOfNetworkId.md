@@ -8,6 +8,8 @@ confidence: verified
 
 # NetworkRequestControlOfNetworkId
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Accepts a network control request. In single-player it performs no transfer.
 
 ```lua

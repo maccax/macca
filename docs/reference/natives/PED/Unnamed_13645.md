@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13645
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests an indexed property of a ped component and can update intermediate state during the check.
 
 ```lua

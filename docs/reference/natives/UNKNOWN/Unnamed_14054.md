@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14054
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns a 16-byte record selected by the key. The type of this record is not known yet.
 
 ```lua

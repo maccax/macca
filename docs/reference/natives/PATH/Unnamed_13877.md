@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13877
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Builds a managed array of codes using the low five bits of the selector and an option.
 
 ```lua

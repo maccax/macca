@@ -8,6 +8,8 @@ confidence: strong
 
 # SetMaterialVectorForEntity
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets a 16-byte value on an entity material parameter. Its components depend on the parameter.
 
 ```lua

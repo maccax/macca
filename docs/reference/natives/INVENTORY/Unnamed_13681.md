@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13681
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests an outfit reference in the inventory registry. A reference with a zero first word yields false. The exact additional state tested for a live outfit is not known yet.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14157
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a key and packed reference against current interface state.
 
 ```lua

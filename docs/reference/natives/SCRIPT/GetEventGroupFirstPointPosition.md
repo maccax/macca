@@ -8,6 +8,8 @@ confidence: strong
 
 # GetEventGroupFirstPointPosition
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the position of the first group point or a zero vector if unavailable.
 
 ```lua

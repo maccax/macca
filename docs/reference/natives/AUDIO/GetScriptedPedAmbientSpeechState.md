@@ -8,6 +8,8 @@ confidence: strong
 
 # GetScriptedPedAmbientSpeechState
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the state of an ambient speech request. An unknown key returns zero.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14524
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets flag 0x10 when the resolved character-related state is 6 or 7.
 
 ```lua

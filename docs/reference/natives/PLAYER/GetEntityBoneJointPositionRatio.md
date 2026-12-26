@@ -8,6 +8,8 @@ confidence: strong
 
 # GetEntityBoneJointPositionRatio
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Measures an entity joint's relative position between its limits. Failure can also return zero.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_13989
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Processes a 16-byte source and a managed audio value and returns an integer. The value's ownership is not known yet.
 
 ```lua

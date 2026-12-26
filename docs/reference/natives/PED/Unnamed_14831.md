@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14831
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Builds a managed result from a ped and a descriptor containing an indexed list of integer values.
 
 ```lua

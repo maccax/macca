@@ -8,6 +8,8 @@ confidence: strong
 
 # GetInventoryItemCountFromTransactionView
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the quantity of one item from the transaction view, or else the quantity of its stack when there is one.
 
 ```lua

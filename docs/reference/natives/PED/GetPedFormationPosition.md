@@ -8,6 +8,8 @@ confidence: strong
 
 # GetPedFormationPosition
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the ped's assigned formation position. May return -1 or -2 depending on failure or formation mode.
 
 ```lua

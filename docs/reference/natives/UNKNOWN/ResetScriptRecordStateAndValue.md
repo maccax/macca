@@ -8,6 +8,8 @@ confidence: verified
 
 # ResetScriptRecordStateAndValue
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resets the state and value of a marked record. Repeated calls have no effect until it is marked again.
 
 ```lua

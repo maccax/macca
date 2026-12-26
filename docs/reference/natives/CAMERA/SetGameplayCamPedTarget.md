@@ -8,6 +8,8 @@ confidence: strong
 
 # SetGameplayCamPedTarget
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets the gameplay camera mode and target ped. Mode zero clears the target.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14929
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Searches the ped's task hierarchy for type 355 and applies the selected setting to the matching task.
 
 ```lua

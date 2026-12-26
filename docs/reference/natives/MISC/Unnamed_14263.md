@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14263
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a 64-bit value from a weather-related record selected by index, returning zero if it is absent.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14433
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a value associated with a door. A low value is used in a closure check. A missing door returns zero.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15494
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads an unsigned field from a ped component. The switch adds an eligibility condition. Invalid peds give zero.
 
 ```lua

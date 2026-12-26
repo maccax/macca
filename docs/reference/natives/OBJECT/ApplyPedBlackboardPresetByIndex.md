@@ -8,6 +8,8 @@ confidence: verified
 
 # ApplyPedBlackboardPresetByIndex
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies a four-byte preset to the ped's blackboard if its condition passes. A missing key uses the default key. An invalid index writes zero to that key.
 
 ```lua

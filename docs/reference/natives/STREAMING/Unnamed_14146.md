@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14146
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reports whether the selected resource resolves with bit 2 clear. A missing entry gives false.
 
 ```lua

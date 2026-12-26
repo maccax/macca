@@ -8,6 +8,8 @@ confidence: strong
 
 # WashDecalsInRange
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reduces the opacity of washable decals overlapping the area. Repeated passes can make them invisible.
 
 ```lua

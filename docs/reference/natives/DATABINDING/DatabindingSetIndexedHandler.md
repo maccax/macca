@@ -8,6 +8,8 @@ confidence: strong
 
 # DatabindingSetIndexedHandler
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Registers a managed value at one of ten binding indices.
 
 ```lua

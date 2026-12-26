@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13754
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up an identifier in an ordered registry and returns the unsigned value associated with it.
 
 ```lua

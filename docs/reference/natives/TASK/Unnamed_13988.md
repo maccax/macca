@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_13988
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Builds a multi-stage vehicle task with a driving option mask and several spatial and scalar settings.
 
 ```lua

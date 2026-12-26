@@ -8,6 +8,8 @@ confidence: verified
 
 # NetworkIsPlayerActive
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks the player slot for activity. Only slot 0 is active in single-player.
 
 > In a script, `NetworkIsPlayerActive(...)` is [the function of Macca](../../functions/NetworkIsPlayerActive.md). This page is the native of the game that has the same name.

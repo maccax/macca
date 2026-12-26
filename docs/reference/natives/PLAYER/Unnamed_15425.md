@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15425
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Uses the low mask bit to set or clear a state flag when the entry passes validation.
 
 ```lua

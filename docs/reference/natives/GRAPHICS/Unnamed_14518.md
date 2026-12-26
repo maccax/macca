@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14518
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits an integer setting for graphics channel zero. Its unit is unknown.
 
 ```lua

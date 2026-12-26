@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_15480
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Creates a game-script task using a time value and context. It returns a task identifier rather than waiting for completion.
 
 ```lua

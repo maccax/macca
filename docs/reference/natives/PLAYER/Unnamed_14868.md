@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14868
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Clears the second-lowest flag on a resolved player action record.
 
 ```lua

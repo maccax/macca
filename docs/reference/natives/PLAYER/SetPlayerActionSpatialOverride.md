@@ -8,6 +8,8 @@ confidence: probable
 
 # SetPlayerActionSpatialOverride
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets a spatial parameter for the action in the chosen scope. The exact component is not confirmed yet.
 
 ```lua

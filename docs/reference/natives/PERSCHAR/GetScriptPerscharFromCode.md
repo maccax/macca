@@ -8,6 +8,8 @@ confidence: probable
 
 # GetScriptPerscharFromCode
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the persistent character registered under this code in the current context. A missing entry gives a null reference.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13668
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Passes a positive duration multiplied by 1000 to a character component. Zero or a negative duration selects the reset path.
 
 ```lua

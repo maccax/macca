@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15212
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies data from a referenced record to a component of the ped.
 
 ```lua

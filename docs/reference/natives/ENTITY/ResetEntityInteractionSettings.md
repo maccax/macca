@@ -8,6 +8,8 @@ confidence: strong
 
 # ResetEntityInteractionSettings
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resets entity interaction settings if the component exists.
 
 ```lua

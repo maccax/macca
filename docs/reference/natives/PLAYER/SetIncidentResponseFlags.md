@@ -8,6 +8,8 @@ confidence: verified
 
 # SetIncidentResponseFlags
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds or removes flags on an active incident response. Only the low eight bits are used.
 
 ```lua

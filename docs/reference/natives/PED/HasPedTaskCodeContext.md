@@ -8,6 +8,8 @@ confidence: strong
 
 # HasPedTaskCodeContext
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether the context used to match ped task codes is active.
 
 ```lua

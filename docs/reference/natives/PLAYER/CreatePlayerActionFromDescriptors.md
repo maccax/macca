@@ -8,6 +8,8 @@ confidence: probable
 
 # CreatePlayerActionFromDescriptors
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Creates a player action from a target descriptor and an action descriptor. Returns the new action identifier, or zero on failure.
 
 ```lua

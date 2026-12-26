@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14027
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a keyed entry and its floating-point weight to a shared table.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # GetBinkScreenIndex
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a video screen key and returns its first index from 0 to 7, or -1 for zero or a missing key.
 
 ```lua

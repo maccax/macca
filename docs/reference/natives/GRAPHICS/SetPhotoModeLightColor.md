@@ -8,6 +8,8 @@ confidence: verified
 
 # SetPhotoModeLightColor
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets the RGB color of a photo-mode light. The three channels are rounded and saturated to bytes and alpha is fixed at 255.
 
 ```lua

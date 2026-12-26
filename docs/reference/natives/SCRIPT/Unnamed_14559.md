@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14559
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Locates a code in the script association table by probing buckets using its low seven bits.
 
 ```lua

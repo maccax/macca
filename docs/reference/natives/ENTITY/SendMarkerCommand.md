@@ -8,6 +8,8 @@ confidence: strong
 
 # SendMarkerCommand
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sends a command to a marker. True confirms the command type without guaranteeing that the marker changed.
 
 ```lua

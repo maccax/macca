@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14833
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests flag 156 of a resolved weapon specification. The gameplay meaning of this flag is not known yet.
 
 ```lua

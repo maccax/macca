@@ -8,6 +8,8 @@ confidence: strong
 
 # ClearPlayerCharacterNameDiscoveryAndSecondaryState
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Clears a name discovery and a second state in the same entry. The purpose of that state is unknown.
 
 ```lua

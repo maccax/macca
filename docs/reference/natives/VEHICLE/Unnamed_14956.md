@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_14956
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Creates a game task for a vehicle request. The immediate 64-bit result belongs to the task and is not a vehicle handle.
 
 ```lua

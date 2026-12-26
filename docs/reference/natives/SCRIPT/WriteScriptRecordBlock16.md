@@ -8,6 +8,8 @@ confidence: strong
 
 # WriteScriptRecordBlock16
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Copies 16 bytes into a type-9 field of an existing script record.
 
 ```lua

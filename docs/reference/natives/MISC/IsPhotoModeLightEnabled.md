@@ -8,6 +8,8 @@ confidence: strong
 
 # IsPhotoModeLightEnabled
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the enabled state of the light, 0 off and 1 on.
 
 ```lua

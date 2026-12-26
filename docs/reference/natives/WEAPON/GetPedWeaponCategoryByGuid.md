@@ -8,6 +8,8 @@ confidence: strong
 
 # GetPedWeaponCategoryByGuid
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a weapon classification key for the ped's item instance. Returns zero on lookup failure.
 
 ```lua

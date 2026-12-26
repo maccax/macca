@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15365
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks a character state before enabling a component operation with a fixed value of one.
 
 ```lua

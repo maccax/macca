@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14528
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Builds a command carrying both codes and dispatches it through the shared update service.
 
 ```lua

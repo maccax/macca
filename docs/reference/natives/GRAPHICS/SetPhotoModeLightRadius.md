@@ -8,6 +8,8 @@ confidence: strong
 
 # SetPhotoModeLightRadius
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets the apparent radius of a photo mode light and requests a geometry update.
 
 ```lua

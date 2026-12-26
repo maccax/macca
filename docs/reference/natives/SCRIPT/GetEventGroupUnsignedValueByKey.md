@@ -8,6 +8,8 @@ confidence: strong
 
 # GetEventGroupUnsignedValueByKey
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the unsigned value for a group key or zero if it is missing.
 
 ```lua

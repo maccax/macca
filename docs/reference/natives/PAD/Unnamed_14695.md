@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_14695
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests the conjunction of two status masks on the current controller.
 
 ```lua

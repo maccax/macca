@@ -8,6 +8,8 @@ confidence: probable
 
 # GetCatalogueEntryListByKey
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns a list view for a record or a child found by key.
 
 ```lua

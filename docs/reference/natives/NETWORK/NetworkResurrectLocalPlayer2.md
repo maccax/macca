@@ -8,6 +8,8 @@ confidence: probable
 
 # NetworkResurrectLocalPlayer2
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a local player resurrection request as a single packed value. The request can change the single-player world.
 
 ```lua

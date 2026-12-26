@@ -8,6 +8,8 @@ confidence: strong
 
 # HasPedEventTimestamp
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether an event has a recorded timestamp on the ped.
 
 ```lua

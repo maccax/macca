@@ -8,6 +8,8 @@ confidence: strong
 
 # FindEntityScreenTargetIndexByKey
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Computes an entity's display target index from a screen key. Returns -1 if no match is found.
 
 ```lua

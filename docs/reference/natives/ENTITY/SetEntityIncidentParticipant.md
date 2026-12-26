@@ -8,6 +8,8 @@ confidence: strong
 
 # SetEntityIncidentParticipant
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Links another entity to an incident under a selected role.
 
 ```lua

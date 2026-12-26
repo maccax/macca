@@ -8,6 +8,8 @@ confidence: strong
 
 # SetPedSecondaryWetnessAmount
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets a secondary wetness component. Its separate visual effect is not confirmed yet.
 
 ```lua

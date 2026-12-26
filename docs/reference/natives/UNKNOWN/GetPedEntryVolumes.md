@@ -8,6 +8,8 @@ confidence: strong
 
 # GetPedEntryVolumes
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Fills a managed collection of volume identifiers to check and returns the count, up to 256.
 
 ```lua

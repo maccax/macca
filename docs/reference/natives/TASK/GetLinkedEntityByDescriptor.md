@@ -8,6 +8,8 @@ confidence: strong
 
 # GetLinkedEntityByDescriptor
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Finds an entity linked to a supported object using a descriptor. Returns a null handle if lookup fails.
 
 ```lua

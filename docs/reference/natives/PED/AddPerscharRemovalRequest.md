@@ -8,6 +8,8 @@ confidence: strong
 
 # AddPerscharRemovalRequest
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds a removal request for a persistent character. Reusing a key does not add a duplicate.
 
 ```lua

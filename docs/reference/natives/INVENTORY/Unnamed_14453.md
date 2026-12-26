@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14453
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Builds a request from an identifier and three counted arrays. It skips related identifiers equal to the primary identifier or with a low halfword of 65535. Each of the last two arrays has 12-byte elements.
 
 ```lua

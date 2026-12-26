@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15387
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a resolved association for an entity. The check accepts entity class codes 2, 3 and 4.
 
 ```lua

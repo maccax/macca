@@ -8,6 +8,8 @@ confidence: strong
 
 # GetEntityBoneJointType
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns a bone joint type. Zero means rotation, two means translation and 255 means the lookup failed.
 
 ```lua

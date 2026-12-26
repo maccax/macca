@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13654
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sends an action selection to the supplied object's component.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # TryGetRecordString
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tries to read a text field into a 16-byte managed string descriptor.
 
 ```lua

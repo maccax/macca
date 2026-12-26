@@ -8,6 +8,8 @@ confidence: strong
 
 # StartPlayerSwitchBetweenPeds
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Starts a switch between two peds if no switch or pending setup blocks it.
 
 ```lua

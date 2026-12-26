@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13732
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Converts the switch to mode 2 or 3 and applies it to the shared handler.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15327
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a pair of single-precision spatial values packed together into eight bytes.
 
 ```lua

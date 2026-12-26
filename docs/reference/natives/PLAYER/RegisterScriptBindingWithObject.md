@@ -8,6 +8,8 @@ confidence: strong
 
 # RegisterScriptBindingWithObject
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Registers a binding for the current owner with an ID, a lookup code and an optional object.
 
 ```lua

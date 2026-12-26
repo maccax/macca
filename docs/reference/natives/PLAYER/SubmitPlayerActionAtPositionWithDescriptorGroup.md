@@ -8,6 +8,8 @@ confidence: strong
 
 # SubmitPlayerActionAtPositionWithDescriptorGroup
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a player action at a fixed point with three sets of parameters and an optional secondary target.
 
 ```lua

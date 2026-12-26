@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15458
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Passes a scalar to the third related manager update. The quantity and unit are unknown.
 
 ```lua

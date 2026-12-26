@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15228
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests the entity's world position against a selected condition. A flag changes how the coordinates are handled.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # ReleasePlayerActionAtPosition
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Releases one reference to a player action at a point. Releasing the last reference removes the entry.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: verified
 
 # CreateWorldEventInstanceFromReference
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests a world event instance and returns a status code. Codes below 5 write -1 instead of an instance handle.
 
 ```lua

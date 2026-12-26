@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15052
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a timed entity record by key. On success, supplies a managed reference with the duration, elapsed time and time remaining.
 
 ```lua

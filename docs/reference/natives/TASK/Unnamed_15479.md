@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15479
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a condition on vehicle task type 477 after resolving the vehicle's controller.
 
 ```lua

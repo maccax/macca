@@ -8,6 +8,8 @@ confidence: probable
 
 # StartNewScriptWithNameHash
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Starts a game script with a typed argument object and returns a thread identifier.
 
 ```lua

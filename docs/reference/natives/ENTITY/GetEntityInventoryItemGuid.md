@@ -8,6 +8,8 @@ confidence: probable
 
 # GetEntityInventoryItemGuid
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the inventory and item identifier associated with the entity. Initializes the outputs if the lookup fails.
 
 ```lua

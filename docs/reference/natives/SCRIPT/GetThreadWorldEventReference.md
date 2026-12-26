@@ -8,6 +8,8 @@ confidence: strong
 
 # GetThreadWorldEventReference
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the thread's world event reference, or an empty reference for a missing or finished thread.
 
 ```lua

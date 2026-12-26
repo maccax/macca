@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13828
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a status flag on the selected GPS route slot. The meaning of the flag is not known yet.
 
 ```lua

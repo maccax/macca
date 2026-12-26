@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_15283
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Passes a code and a 16-byte payload to a persistent-character record. Requires a resolved character and a nonzero code.
 
 ```lua

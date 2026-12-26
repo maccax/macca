@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14178
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Fills a writable record with an entity reference, profile fields and elapsed whole minutes between two calendar timestamps. Returns true when the data is available.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14341
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Prepares a ped task using two descriptors and several options. The descriptor layouts are not known yet.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # GetVehicleAreaIndexAtCoords
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the vehicle area index at the position or -1 if no area qualifies.
 
 ```lua

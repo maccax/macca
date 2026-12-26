@@ -8,6 +8,8 @@ confidence: probable
 
 # AddOrUpdateRequestCodePair
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds or updates a code pair in a request. The low word must be nonzero. An invalid token returns false.
 
 ```lua

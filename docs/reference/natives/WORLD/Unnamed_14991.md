@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14991
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Collects spatial query results into an output collection. A water-height query is used by the same caller.
 
 ```lua

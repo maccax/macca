@@ -8,6 +8,8 @@ confidence: strong
 
 # RemovePedMeleeEntryFlags
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Removes options from a melee entry or the members of its associated group.
 
 ```lua

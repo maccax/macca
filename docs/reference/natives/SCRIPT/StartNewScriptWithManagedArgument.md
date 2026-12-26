@@ -8,6 +8,8 @@ confidence: strong
 
 # StartNewScriptWithManagedArgument
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests a script start with an optional reference and returns a 32-bit identifier.
 
 ```lua

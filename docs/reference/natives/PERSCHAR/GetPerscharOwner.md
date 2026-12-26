@@ -8,6 +8,8 @@ confidence: verified
 
 # GetPerscharOwner
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the owner context and tag of a persistent character. With no context, writes zero and 255 and returns false. Tag 254 also yields false.
 
 ```lua

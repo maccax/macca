@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14850
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Combines several vehicle component measurements. A missing vehicle returns zero. The meaning of the resulting level is unknown.
 
 ```lua

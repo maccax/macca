@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_13867
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Processes a vehicle reference and clears the caller's 16-byte reference afterwards.
 
 ```lua

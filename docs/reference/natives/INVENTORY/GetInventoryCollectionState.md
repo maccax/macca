@@ -8,6 +8,8 @@ confidence: strong
 
 # GetInventoryCollectionState
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the state of the collection in its slot. Zero can also mean an empty or invalid slot.
 
 ```lua

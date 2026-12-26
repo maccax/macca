@@ -8,6 +8,8 @@ confidence: verified
 
 # GetPedHasSimplePlayerMemoryChanged
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether the selected player-memory entry changed within the time window.
 
 ```lua

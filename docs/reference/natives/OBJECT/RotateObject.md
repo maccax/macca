@@ -8,6 +8,8 @@ confidence: verified
 
 # RotateObject
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Turns the object one step toward the target heading along the shorter arc. Returns true if the current or updated heading equals the target.
 
 ```lua

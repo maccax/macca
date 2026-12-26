@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13581
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Dispatches two selectors to an entity component. Both observed selectors are zero.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14931
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns a 16-byte descriptor for a collection with four-byte elements.
 
 ```lua

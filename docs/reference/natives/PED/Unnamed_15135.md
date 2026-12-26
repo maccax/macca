@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15135
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads an unsigned property of an object attached to the character component. Returns zero when that object is absent.
 
 ```lua

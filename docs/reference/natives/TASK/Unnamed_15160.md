@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15160
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates the ped's task of type 342 when the controlling component is active.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14132
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Clears a component flag on a ped and processes related vehicle records. The visible effect depends on which components exist.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: verified
 
 # MakePedDropWeaponByGuid
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Makes a ped drop the specified inventory weapon and returns the associated object.
 
 ```lua

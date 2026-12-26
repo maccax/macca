@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14879
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets a boolean on the indexed view. Callers read the current switch before changing it.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13875
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a record by code and a one-byte selector. Returns the second 32-bit word from the matching entry, or zero. Its use in persistent-character lookups is provisional.
 
 ```lua

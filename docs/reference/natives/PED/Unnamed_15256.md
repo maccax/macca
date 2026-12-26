@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15256
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Queries the character in mode 0 and returns false when the character is unavailable.
 
 ```lua

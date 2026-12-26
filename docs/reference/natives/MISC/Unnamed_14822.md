@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14822
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a descriptor and dispatches on its key to produce an unsigned result.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_15378
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Combines an entity and a selected record in a script request. Seven bytes of the final block are consumed.
 
 ```lua

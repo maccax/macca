@@ -8,6 +8,8 @@ confidence: verified
 
 # AttachVehicleToCarrier
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tries to mount a vehicle on the first compatible carrier slot.
 
 ```lua

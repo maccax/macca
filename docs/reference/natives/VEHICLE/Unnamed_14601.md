@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14601
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a keyed vehicle entry and tests it against a supplied parameter. The last slot's representation is not known yet.
 
 ```lua

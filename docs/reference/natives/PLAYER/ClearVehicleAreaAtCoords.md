@@ -8,6 +8,8 @@ confidence: strong
 
 # ClearVehicleAreaAtCoords
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Clears the slots in the first vehicle area containing the point, including the height check.
 
 ```lua

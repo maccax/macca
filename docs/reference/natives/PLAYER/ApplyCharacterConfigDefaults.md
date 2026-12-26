@@ -8,6 +8,8 @@ confidence: verified
 
 # ApplyCharacterConfigDefaults
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies a preset set of configuration flags to a live persistent character. Some movement states are also reset.
 
 ```lua

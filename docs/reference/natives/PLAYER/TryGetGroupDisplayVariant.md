@@ -8,6 +8,8 @@ confidence: strong
 
 # TryGetGroupDisplayVariant
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up the group display variant and writes its code to the first byte. Writes zero on failure.
 
 ```lua

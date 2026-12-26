@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15279
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Enables a vehicle tracking flag and requests an interval of 600000 engine time units.
 
 ```lua

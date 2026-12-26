@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_14687
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Stores a shared on/off setting. Its audible effect and previous value cannot yet be queried.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # IsModelInDefinitionGroup
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether a group of definitions contains the model as a primary model or a variant.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # SetPhotoModeLightOuterConeAngle
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets the outer cone angle of a photo-mode light in radians. The light stores degrees.
 
 ```lua

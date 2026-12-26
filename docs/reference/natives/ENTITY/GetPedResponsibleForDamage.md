@@ -8,6 +8,8 @@ confidence: strong
 
 # GetPedResponsibleForDamage
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up the ped responsible for damage and writes a cause code when available.
 
 ```lua

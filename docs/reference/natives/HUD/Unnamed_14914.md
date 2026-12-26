@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14914
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Passes four arguments to a handler for managed values in the prompt subsystem. The final argument is dereferenced.
 
 ```lua

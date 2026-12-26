@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14926
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves a descriptor and calls its update method with an entity and a final 32-bit value.
 
 ```lua

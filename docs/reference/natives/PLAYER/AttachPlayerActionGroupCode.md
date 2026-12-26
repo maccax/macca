@@ -8,6 +8,8 @@ confidence: strong
 
 # AttachPlayerActionGroupCode
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Attaches a code to an existing action group through a deferred command.
 
 ```lua

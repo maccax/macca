@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14083
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Passes the supplied reference and a fixed scalar to a component operation.
 
 ```lua

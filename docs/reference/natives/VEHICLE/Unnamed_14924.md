@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14924
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets or clears one indexed bit in a shared bitset. The gameplay meaning of each index is not known yet.
 
 ```lua

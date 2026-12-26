@@ -8,6 +8,8 @@ confidence: strong
 
 # GetWeaponRelatedItemHash
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns an item key associated with the weapon, or zero if its definition is missing. The exact relationship is not confirmed yet.
 
 ```lua

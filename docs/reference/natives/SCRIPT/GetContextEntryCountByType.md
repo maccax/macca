@@ -8,6 +8,8 @@ confidence: strong
 
 # GetContextEntryCountByType
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the number of entries of the selected type in the context, or zero for a missing context or unknown type.
 
 ```lua

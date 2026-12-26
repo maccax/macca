@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13755
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies an operation only to entities of class 2 and reports whether the request was accepted.
 
 ```lua

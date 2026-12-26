@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15008
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a shared integer in the route-related group. Its gameplay meaning is not confirmed yet.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_15242
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates a stored task selector before submitting a task built from caller-owned data.
 
 ```lua

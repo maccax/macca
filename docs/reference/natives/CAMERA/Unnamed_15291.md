@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15291
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests the end of cinematic rendering. The delay before gameplay view resumes is unknown.
 
 ```lua

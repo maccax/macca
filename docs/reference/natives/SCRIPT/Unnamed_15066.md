@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_15066
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Constructs a managed object for the current script program. It clears the payload before initializing the first pair of words.
 
 ```lua

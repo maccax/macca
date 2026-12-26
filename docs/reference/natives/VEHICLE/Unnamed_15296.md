@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15296
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the low 32 bits of a value constructed from the vehicle, or zero if the vehicle is missing.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13628
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Creates a 16-byte entry bearing the supplied code and attaches it to a resolved player action.
 
 ```lua

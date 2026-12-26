@@ -8,6 +8,8 @@ confidence: strong
 
 # GetScriptRecordDeadline
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the record deadline in seconds since the base year. Returns zero for a missing record.
 
 ```lua

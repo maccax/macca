@@ -8,6 +8,8 @@ confidence: strong
 
 # GetEntityAttachedToVolume
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the entity linked to the volume or an empty reference when no link is found.
 
 ```lua

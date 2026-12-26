@@ -8,6 +8,8 @@ confidence: verified
 
 # RemoveCharacterEffectRequest
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Removes one request from the current context. Other requests for the same effect stay active.
 
 ```lua

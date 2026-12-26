@@ -8,6 +8,8 @@ confidence: strong
 
 # GetPedItemInteractionTargetCoords
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Computes the target point of an item interaction. On an extended target the point can move with the ped. Writes only on success.
 
 ```lua

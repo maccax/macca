@@ -8,6 +8,8 @@ confidence: strong
 
 # HasPedEventTracker
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether the character has an event tracker in the specified slot.
 
 ```lua

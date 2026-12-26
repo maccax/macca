@@ -8,6 +8,8 @@ confidence: strong
 
 # HasEntityBeenDamagedByRelatedEntity
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks damage from a source with optional related entity checks.
 
 ```lua

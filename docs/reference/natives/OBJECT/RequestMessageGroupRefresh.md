@@ -8,6 +8,8 @@ confidence: strong
 
 # RequestMessageGroupRefresh
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests a group refresh if its state and age allow it.
 
 ```lua

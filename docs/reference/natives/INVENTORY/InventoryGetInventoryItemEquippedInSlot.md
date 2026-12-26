@@ -8,6 +8,8 @@ confidence: verified
 
 # InventoryGetInventoryItemEquippedInSlot
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the indexed child occupying a specified slot on a parent instance.
 
 ```lua

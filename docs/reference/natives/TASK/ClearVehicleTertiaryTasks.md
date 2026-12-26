@@ -8,6 +8,8 @@ confidence: strong
 
 # ClearVehicleTertiaryTasks
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Clears tasks in the vehicle's third task group if that group has an active task.
 
 ```lua

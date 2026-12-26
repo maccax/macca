@@ -8,6 +8,8 @@ confidence: strong
 
 # TaskFleeCoordWithOptions
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Makes a ped flee from a point with additional duration and target options.
 
 ```lua

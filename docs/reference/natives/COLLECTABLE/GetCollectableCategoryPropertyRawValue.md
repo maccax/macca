@@ -8,6 +8,8 @@ confidence: strong
 
 # GetCollectableCategoryPropertyRawValue
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Copies eight raw bytes from a category property. Returns false without changing the output when the property is missing.
 
 ```lua

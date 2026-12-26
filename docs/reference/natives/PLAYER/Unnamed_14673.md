@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14673
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks a keyed state with fixed mode 1 during player input setup.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14961
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a code in vehicle-type data and returns an unsigned result. The additional input format is not known yet.
 
 ```lua

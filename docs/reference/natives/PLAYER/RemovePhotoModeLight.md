@@ -8,6 +8,8 @@ confidence: verified
 
 # RemovePhotoModeLight
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Marks the light for removal and returns the remaining count. Removing the same slot again does not lower the count.
 
 ```lua

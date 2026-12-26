@@ -8,6 +8,8 @@ confidence: strong
 
 # TryGetScriptRegistryInt
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Copies a 32-bit value from the record and returns true if found. The meaning of this value is unknown.
 
 ```lua

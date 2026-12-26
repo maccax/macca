@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14417
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Stores a value from 0 through 2000 in a ped component. Larger unsigned values are ignored.
 
 ```lua

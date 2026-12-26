@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14925
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies a 64-bit value to an eligible ped after checking its state and a shared registry.
 
 ```lua

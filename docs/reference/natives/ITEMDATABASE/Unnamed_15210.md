@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_15210
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a database entry and constructs a reference tagged with type 24.
 
 ```lua

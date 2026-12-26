@@ -8,6 +8,8 @@ confidence: verified
 
 # InventoryGetChildrenInSlotCount
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Counts direct children occupying one slot of a parent instance.
 
 ```lua

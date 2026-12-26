@@ -8,6 +8,8 @@ confidence: verified
 
 # FindScriptBindingOwnerByCodeAndObject
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Finds a binding owner by code and exact reference. On failure, returns zero and writes -1.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # CreateMarkerFromDescriptor
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Creates a marker from a recognized managed descriptor and returns its ID. A null reference returns zero.
 
 ```lua

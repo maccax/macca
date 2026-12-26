@@ -612,7 +612,7 @@ impl TableNatives {
     }
 
     /// Le numéro d'une native en exploration, par son nom (`Unnamed_…` pour celles qui n'en ont pas encore).
-    fn experimental(&self, name: &str) -> Option<u32> {
+    pub(crate) fn experimental(&self, name: &str) -> Option<u32> {
         self.exploration_ids.get(name).copied()
     }
 

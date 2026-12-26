@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13811
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates the current script record with a managed value unless the record is in state 7.
 
 ```lua

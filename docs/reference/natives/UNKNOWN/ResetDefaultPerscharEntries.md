@@ -8,6 +8,8 @@ confidence: strong
 
 # ResetDefaultPerscharEntries
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resets the default entries of a persistent character and refreshes their effects.
 
 ```lua

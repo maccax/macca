@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15397
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Turns an entity component setting on or off. Its effect on the entity's presence in the world is unknown.
 
 ```lua

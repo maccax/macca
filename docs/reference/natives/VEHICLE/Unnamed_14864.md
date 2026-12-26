@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14864
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies a boolean setting to the resolved vehicle. The affected mechanical property is not known yet.
 
 ```lua

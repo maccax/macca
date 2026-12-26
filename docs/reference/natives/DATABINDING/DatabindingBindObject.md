@@ -8,6 +8,8 @@ confidence: strong
 
 # DatabindingBindObject
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves a nonzero binding code and the object's descriptor through the field manager.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # IsPlayerInteractionHandleValid
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether an interaction handle still resolves to a live entry in either registry.
 
 ```lua

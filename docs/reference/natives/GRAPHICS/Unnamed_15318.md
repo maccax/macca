@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_15318
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests whether two global counters differ. Their role is unknown.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14366
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Compares a ped component flag against the selected state. Mode 1 tests the set bit and mode 0 tests the cleared bit after prerequisite checks.
 
 ```lua

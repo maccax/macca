@@ -8,6 +8,8 @@ confidence: strong
 
 # QueuePlayerActionGroupCode
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Queues a validated key for the action group in normal mode.
 
 ```lua

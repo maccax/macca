@@ -8,6 +8,8 @@ confidence: strong
 
 # RemovePedVehicleRequest
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Removes the ped's vehicle request by key. A zero or missing key is ignored.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15013
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Finds a definition and subentry by code and copies its 32-bit values into a managed array.
 
 ```lua

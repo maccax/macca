@@ -8,6 +8,8 @@ confidence: strong
 
 # GetScriptRegistryFieldValueCount
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Counts values in the primary list of a registry field. Returns zero if the field is missing.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # ItemDatabaseFillOutBuyAwardAcquireCosts
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Builds the acquisition-cost list for a buyable award.
 
 ```lua

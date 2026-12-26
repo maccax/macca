@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13849
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Clears an indexed vehicle flag in two component bitsets when present. Window operations use this flag. The exact mapping from indices to windows is unknown.
 
 ```lua

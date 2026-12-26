@@ -8,6 +8,8 @@ confidence: guess
 
 # AttachEntityToEntityPhysically
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies a physical attachment described by a structured attachment record.
 
 ```lua

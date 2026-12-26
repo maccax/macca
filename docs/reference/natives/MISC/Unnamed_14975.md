@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14975
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a code with a default entry in a shared table and returns an unsigned property.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: verified
 
 # GetWeaponObjectItemGuid
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Copies the weapon object's inventory ID. True means it was copied even if all bytes are zero.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15062
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads an integer from a component of the dynamic entity. An entity that does not exist yields zero.
 
 ```lua

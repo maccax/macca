@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14644
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates one of four entity property slots. A zero value selects a separate update path.
 
 ```lua

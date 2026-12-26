@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14734
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Removes a matching value from one of the player action lists. The role of this specific list is unknown.
 
 ```lua

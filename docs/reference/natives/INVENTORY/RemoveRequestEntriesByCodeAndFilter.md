@@ -8,6 +8,8 @@ confidence: verified
 
 # RemoveRequestEntriesByCodeAndFilter
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Can remove request entries by code and filter, then compact the list. The result is separate from the remaining count.
 
 ```lua

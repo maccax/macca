@@ -8,6 +8,8 @@ confidence: strong
 
 # NetworkSpawnConfigSetFlags
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Stores spawn configuration flags only when the local spawn configuration is active and available. Otherwise it has no effect.
 
 ```lua

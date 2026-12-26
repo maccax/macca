@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14965
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a registry using an identifier, the resolved 16-byte key and an additional selector.
 
 ```lua

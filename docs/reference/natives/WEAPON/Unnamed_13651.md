@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13651
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests a classification flag on a weapon definition. A weapon that does not exist gives false. The category represented by the flag is unknown.
 
 ```lua

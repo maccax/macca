@@ -8,6 +8,8 @@ confidence: strong
 
 # IsAudioHandleActive
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether the audio handle refers to a resource still active. An empty handle returns false.
 
 ```lua

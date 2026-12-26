@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14582
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies a switch for one of three recognized codes. Code zero clears the effective switch. A third input at the call sites is ignored.
 
 ```lua

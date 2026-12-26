@@ -8,6 +8,8 @@ confidence: verified
 
 # ClearVehicleAreaSlot
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Clears one area slot and deletes any entity still assigned to it.
 
 ```lua

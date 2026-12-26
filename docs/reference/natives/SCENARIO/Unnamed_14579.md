@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_14579
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Temporarily requests the phase associated with the nearest point less than 30 units away. Returns true if the request was recorded.
 
 ```lua

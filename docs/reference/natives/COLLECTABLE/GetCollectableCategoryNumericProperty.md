@@ -8,6 +8,8 @@ confidence: strong
 
 # GetCollectableCategoryNumericProperty
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a 32-bit numeric category property. Signedness is not confirmed yet.
 
 ```lua

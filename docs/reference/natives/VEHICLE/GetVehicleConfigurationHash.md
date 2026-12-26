@@ -8,6 +8,8 @@ confidence: strong
 
 # GetVehicleConfigurationHash
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Computes a vehicle configuration key, or zero on failure.
 
 ```lua

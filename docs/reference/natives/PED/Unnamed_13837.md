@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13837
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Dispatches an operation to entry 12 or 13 of a ped component. True selects entry 13.
 
 ```lua

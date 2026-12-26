@@ -8,6 +8,8 @@ confidence: strong
 
 # TaskGoToEntityAndAimAtHatedEntitiesNearCoord
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Makes the character move toward an entity while aiming at hostiles near the specified point.
 
 ```lua

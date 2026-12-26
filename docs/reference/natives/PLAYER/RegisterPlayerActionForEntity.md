@@ -8,6 +8,8 @@ confidence: strong
 
 # RegisterPlayerActionForEntity
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Registers an action for an entity, or counts one more reference to that action.
 
 ```lua

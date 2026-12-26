@@ -8,6 +8,8 @@ confidence: probable
 
 # DatabindingUnregisterObject
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Removes the binding registry entry found by its managed object.
 
 ```lua

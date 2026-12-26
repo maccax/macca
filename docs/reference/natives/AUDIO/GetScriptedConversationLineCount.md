@@ -8,6 +8,8 @@ confidence: verified
 
 # GetScriptedConversationLineCount
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the number of lines in a scripted conversation or minus one if it cannot be found.
 
 ```lua

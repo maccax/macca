@@ -8,6 +8,8 @@ confidence: strong
 
 # TryGetVehicleAreaIndex
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks for the vehicle's associated area. Writes an integer on success. The result may not be ready immediately.
 
 ```lua

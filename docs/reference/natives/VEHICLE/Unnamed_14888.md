@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_14888
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates a vehicle component. Enabling the option resolves an additional vehicle record before applying the setting.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15403
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a record by two keys and reads a stored byte from it.
 
 ```lua

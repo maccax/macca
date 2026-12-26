@@ -8,6 +8,8 @@ confidence: strong
 
 # DetachEntityFromLinkedVehicle
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns true if a release request was sent to the linked vehicle.
 
 ```lua

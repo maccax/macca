@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13904
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Accepts registered mode records in state 1 with category 5, 14, 15 or 16.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # AppendEntityScenarioPoints
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Appends scenario points associated with the entity and returns the number actually added.
 
 ```lua

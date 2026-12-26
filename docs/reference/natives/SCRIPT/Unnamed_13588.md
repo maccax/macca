@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13588
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads an unsigned value from the specified thread. Tries a fallback lookup if the thread cannot be found.
 
 ```lua

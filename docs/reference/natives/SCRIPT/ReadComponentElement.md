@@ -8,6 +8,8 @@ confidence: strong
 
 # ReadComponentElement
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks the component generation and type, then copies an indexed column element into caller-owned storage.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # AddScriptRecordFlags
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds flags to a record without clearing existing ones and reports actual changes.
 
 ```lua

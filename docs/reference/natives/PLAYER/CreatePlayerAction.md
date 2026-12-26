@@ -8,6 +8,8 @@ confidence: probable
 
 # CreatePlayerAction
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Creates a player action using a position or a target entity. Returns an action ID or zero.
 
 ```lua

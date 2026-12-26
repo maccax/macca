@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13778
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Changes shared registry state according to a byte-sized channel and a switch.
 
 ```lua

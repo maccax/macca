@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14246
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads an integer from the entity's associated runtime record.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15485
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a classification flag from the ped's associated record. A missing ped or record yields false.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14895
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns a vehicle type key used when preparing text. Returns zero on lookup failure.
 
 ```lua

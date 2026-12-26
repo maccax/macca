@@ -8,6 +8,8 @@ confidence: verified
 
 # TryGetLaunchLinkGuid
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Parses a launch link parameter as a sixteen-byte identifier. Returns true on successful conversion.
 
 ```lua

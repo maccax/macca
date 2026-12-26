@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14483
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Finds a component of the entity and requests an update on that component. The visible effect is not known yet.
 
 ```lua

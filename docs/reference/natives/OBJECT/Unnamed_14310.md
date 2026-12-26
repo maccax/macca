@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_14310
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests a mode-3 update from a shared object-related manager.
 
 ```lua

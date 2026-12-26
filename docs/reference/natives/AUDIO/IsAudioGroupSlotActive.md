@@ -8,6 +8,8 @@ confidence: strong
 
 # IsAudioGroupSlotActive
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether an audio group slot is active. Returns false out of range.
 
 ```lua

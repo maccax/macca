@@ -8,6 +8,8 @@ confidence: strong
 
 # ItemDatabaseGetAcquireCostWithQuantity
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads an acquisition cost by index and recalculates amounts for the supplied quantity. Zero requests base amounts.
 
 ```lua

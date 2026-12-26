@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_14376
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Dispatches a fixed event with one 32-bit payload value.
 
 ```lua

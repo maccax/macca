@@ -8,6 +8,8 @@ confidence: strong
 
 # SetScriptWantedStateRequest
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds or removes the current context's request in the entity's wanted manager. The effect on pursuits is not confirmed yet.
 
 ```lua

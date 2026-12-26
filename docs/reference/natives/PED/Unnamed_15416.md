@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15416
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Links a selected record to the ped and passes the ped's current spatial data to the component.
 
 ```lua

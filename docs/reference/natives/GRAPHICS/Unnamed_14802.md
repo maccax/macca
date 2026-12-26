@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14802
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits two identifiers and five settings together. Processing requires both identifiers to be nonzero. The meaning of the four floating-point values is not known yet.
 
 ```lua

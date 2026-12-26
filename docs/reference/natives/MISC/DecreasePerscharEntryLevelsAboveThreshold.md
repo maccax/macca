@@ -8,6 +8,8 @@ confidence: strong
 
 # DecreasePerscharEntryLevelsAboveThreshold
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Decreases each default entry level above the threshold by one for this persistent character. Returns true if any level changed.
 
 ```lua

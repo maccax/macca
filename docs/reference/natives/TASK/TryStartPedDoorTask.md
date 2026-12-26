@@ -8,6 +8,8 @@ confidence: strong
 
 # TryStartPedDoorTask
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks for a usable door and can start a related task. Success does not guarantee door movement.
 
 ```lua

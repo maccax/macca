@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_13807
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Creates a managed script object and initializes three groups of fields. The operation can return a null reference if its type is unavailable.
 
 ```lua

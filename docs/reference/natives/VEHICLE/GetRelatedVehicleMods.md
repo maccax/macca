@@ -8,6 +8,8 @@ confidence: strong
 
 # GetRelatedVehicleMods
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up mod keys related to the supplied definition and fills the managed array.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # GetPlayerItemInteractionTarget
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a target during selected item interactions. Also check that the returned entity is valid.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # GetPedWeaponGuidExcludingCurrent
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Finds another weapon for the ped and writes its inventory ID if it passes the filters.
 
 ```lua

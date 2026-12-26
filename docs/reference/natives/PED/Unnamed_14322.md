@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14322
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Collects matching entries from a table on the local character into a managed output array.
 
 ```lua

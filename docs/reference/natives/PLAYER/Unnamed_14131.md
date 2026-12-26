@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14131
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks the second code against a property of the selected action record. Missing records return false.
 
 ```lua

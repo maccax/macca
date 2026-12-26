@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14557
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Produces a 16-byte result from a keyed entity-component query in mode 2.
 
 ```lua

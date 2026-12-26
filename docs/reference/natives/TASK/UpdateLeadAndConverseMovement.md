@@ -8,6 +8,8 @@ confidence: strong
 
 # UpdateLeadAndConverseMovement
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates movement and target settings for an active lead and converse task.
 
 ```lua

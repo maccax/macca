@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14548
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Populates a managed output from an indexed collection and returns an integer result.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13677
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Stores a global floating-point setting. Zero and one are observed, but the valid range is unknown.
 
 ```lua

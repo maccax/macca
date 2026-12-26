@@ -8,6 +8,8 @@ confidence: strong
 
 # GetItemDefinitionEntries
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Builds a result collection for the selected item key and reports whether the source record exists.
 
 ```lua

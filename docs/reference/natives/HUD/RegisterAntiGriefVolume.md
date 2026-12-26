@@ -8,6 +8,8 @@ confidence: strong
 
 # RegisterAntiGriefVolume
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Registers an existing volume in the local player's anti-grief list.
 
 ```lua

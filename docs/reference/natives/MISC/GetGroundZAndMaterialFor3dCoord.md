@@ -8,6 +8,8 @@ confidence: strong
 
 # GetGroundZAndMaterialFor3dCoord
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Samples the ground and writes its elevation, material name key and an additional hit code.
 
 ```lua

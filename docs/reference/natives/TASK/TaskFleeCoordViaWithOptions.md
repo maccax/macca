@@ -8,6 +8,8 @@ confidence: strong
 
 # TaskFleeCoordViaWithOptions
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Makes the character flee a point via an intermediate position with distance and duration options.
 
 ```lua

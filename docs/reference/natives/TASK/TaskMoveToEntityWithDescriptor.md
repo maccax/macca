@@ -8,6 +8,8 @@ confidence: strong
 
 # TaskMoveToEntityWithDescriptor
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a movement task with a target and a 48-byte descriptor containing flags and floating-point components.
 
 ```lua

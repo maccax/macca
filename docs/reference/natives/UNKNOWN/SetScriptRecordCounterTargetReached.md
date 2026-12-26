@@ -8,6 +8,8 @@ confidence: strong
 
 # SetScriptRecordCounterTargetReached
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Brings an existing counter to its target or resets it to zero if its completion state needs to change.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # SetMapModeEnabled
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Enables or removes a map mode by key. Another mode may retain priority.
 
 ```lua

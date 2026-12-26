@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15339
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets a selected bit on a ped component, creating the component when needed.
 
 ```lua

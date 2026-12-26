@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13883
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves a vehicle and returns an unsigned identifier derived from its component. A missing vehicle gives zero.
 
 ```lua

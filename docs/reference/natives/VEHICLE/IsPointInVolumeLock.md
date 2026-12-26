@@ -8,6 +8,8 @@ confidence: verified
 
 # IsPointInVolumeLock
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks if a sphere of radius 0.01 overlaps a volume lock that matches the filters.
 
 ```lua

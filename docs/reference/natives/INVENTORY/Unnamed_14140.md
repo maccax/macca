@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_14140
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks the type of an inventory transaction record, releases temporary entries and returns an integer result.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: probable
 
 # TaskFollowAndConverseWithPed
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Asks a ped to follow another ped while talking.
 
 ```lua

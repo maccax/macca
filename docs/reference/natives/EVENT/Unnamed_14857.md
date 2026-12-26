@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14857
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Processes a 64-bit event value and dispatches a handler for a matching event class.
 
 ```lua

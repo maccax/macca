@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14867
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Constructs a spatial test from packed inputs and filter arguments, returning a 32-bit identifier.
 
 ```lua

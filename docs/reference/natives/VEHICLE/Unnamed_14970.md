@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14970
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns a floating-point vehicle property selected by a flag, or zero on lookup failure. Its unit is not known yet.
 
 ```lua

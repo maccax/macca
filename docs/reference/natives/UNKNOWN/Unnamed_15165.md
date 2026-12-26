@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15165
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Combines two 32-bit words into a registry key and processes the matching entry. A zero key is ignored.
 
 ```lua

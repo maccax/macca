@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14652
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Compares the keyed association of a subject, with an alternate path selected by the switch.
 
 ```lua

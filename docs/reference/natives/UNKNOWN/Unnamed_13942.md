@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13942
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Marks the selected entry active when its flag was previously clear.
 
 ```lua

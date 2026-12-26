@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14544
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a selector and constructs a managed result containing registered values.
 
 ```lua

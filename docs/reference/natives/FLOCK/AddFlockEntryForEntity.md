@@ -8,6 +8,8 @@ confidence: strong
 
 # AddFlockEntryForEntity
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds a spatial entry tied to the entity to the flock and returns its ID, or -1 on failure.
 
 ```lua

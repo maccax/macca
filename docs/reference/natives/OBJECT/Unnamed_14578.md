@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14578
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Processes a 16-byte value and the low eight bits of a selector through an object-related handler.
 
 ```lua

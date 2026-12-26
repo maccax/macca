@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13941
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Passes a key and a value to the current manager. The affected property is not known yet.
 
 ```lua

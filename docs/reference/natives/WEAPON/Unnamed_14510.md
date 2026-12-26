@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14510
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves a weapon object and tests one bit of its associated component state.
 
 ```lua

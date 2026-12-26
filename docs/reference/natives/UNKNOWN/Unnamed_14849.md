@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14849
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the activation flag of a keyed record. A missing record yields false.
 
 ```lua

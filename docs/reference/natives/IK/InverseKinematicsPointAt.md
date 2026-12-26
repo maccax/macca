@@ -8,6 +8,8 @@ confidence: probable
 
 # InverseKinematicsPointAt
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Directs the ped's pointing motion using an inverse-kinematics target description.
 
 ```lua

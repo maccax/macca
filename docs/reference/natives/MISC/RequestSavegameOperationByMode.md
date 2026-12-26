@@ -8,6 +8,8 @@ confidence: strong
 
 # RequestSavegameOperationByMode
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a mode and selector to the save-game operation manager and reports acceptance. The complete mode list is not known yet.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14650
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies a scalar setting to a component reached through the ped. What it means in the game is not known yet.
 
 ```lua

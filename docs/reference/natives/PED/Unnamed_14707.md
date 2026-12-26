@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14707
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a ped, a packed selector, a second key and several switches. A reserved low-word selector bypasses the normal path.
 
 ```lua

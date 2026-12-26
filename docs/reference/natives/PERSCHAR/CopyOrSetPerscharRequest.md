@@ -8,6 +8,8 @@ confidence: probable
 
 # CopyOrSetPerscharRequest
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Copies code pairs into the persistent character's request or assigns the supplied token to its entry.
 
 ```lua

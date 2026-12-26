@@ -8,6 +8,8 @@ confidence: strong
 
 # RequestLawResponseForPed
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests a law response for the specified character. Returns the response ID or -1 on failure.
 
 ```lua

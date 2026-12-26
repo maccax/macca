@@ -8,6 +8,8 @@ confidence: verified
 
 # GetAssistedMovementRoutePointCount
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the local player's assisted route point count and writes a segment index. Returns -1 if the route is unavailable.
 
 ```lua

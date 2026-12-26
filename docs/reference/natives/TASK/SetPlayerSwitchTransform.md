@@ -8,6 +8,8 @@ confidence: probable
 
 # SetPlayerSwitchTransform
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies a transform and two settings to the current change of character, except a short one.
 
 ```lua

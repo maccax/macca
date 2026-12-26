@@ -8,6 +8,8 @@ confidence: strong
 
 # AddVehicleStuckCheck
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Registers the vehicle for stuck checks if a slot is free.
 
 ```lua

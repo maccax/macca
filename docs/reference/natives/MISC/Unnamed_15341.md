@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15341
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a shared counter. The paired update can assign its current value plus one.
 
 ```lua

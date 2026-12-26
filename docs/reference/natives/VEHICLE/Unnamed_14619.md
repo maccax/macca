@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14619
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks the vehicle definition, optionally testing the instance if the first check fails.
 
 ```lua

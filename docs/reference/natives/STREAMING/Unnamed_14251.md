@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_14251
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests shared streaming state and checks the pending collection when required.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: probable
 
 # SetMapAreaCenterAndRadius
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets an area center and radius on the map controller. The active mode determines how it is shown.
 
 ```lua

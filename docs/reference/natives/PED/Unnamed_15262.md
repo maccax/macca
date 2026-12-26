@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15262
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a state byte from a ped component. A missing component yields zero.
 
 ```lua

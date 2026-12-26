@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14332
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves a coded entry on the character and dispatches according to its type, including types 30 and 31.
 
 ```lua

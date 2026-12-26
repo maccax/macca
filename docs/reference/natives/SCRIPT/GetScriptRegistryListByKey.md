@@ -8,6 +8,8 @@ confidence: probable
 
 # GetScriptRegistryListByKey
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns a registry list view for one key and field.
 
 ```lua

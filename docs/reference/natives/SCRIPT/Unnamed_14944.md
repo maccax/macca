@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14944
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Passes a sixteen-byte record to the type seven writer.
 
 ```lua

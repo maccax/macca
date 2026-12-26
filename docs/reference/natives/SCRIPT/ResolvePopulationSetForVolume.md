@@ -8,6 +8,8 @@ confidence: strong
 
 # ResolvePopulationSetForVolume
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves a population set key for a volume or keeps the input key if no mapping is found.
 
 ```lua

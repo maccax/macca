@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14886
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sizes and fills a typed output array with data from the vehicle.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_14053
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns a tagged record carrying type 4. Its Lua representation is not known yet.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # GetStoredScriptRecordCounterCount
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the number of counters stored for this record, or zero if the record is missing.
 
 ```lua

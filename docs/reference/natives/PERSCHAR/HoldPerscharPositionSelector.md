@@ -8,6 +8,8 @@ confidence: strong
 
 # HoldPerscharPositionSelector
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Requests retention of the persistent character's current selector when a position source exists.
 
 ```lua

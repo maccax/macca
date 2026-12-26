@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14139
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates a player-related flag with inverted polarity. True clears the bit and false sets it.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14271
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates the flags selected by the input mask, setting or clearing each selected bit according to the switch.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14218
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Applies a second component operation to a dynamic entity. Indices above 3 are ignored.
 
 ```lua

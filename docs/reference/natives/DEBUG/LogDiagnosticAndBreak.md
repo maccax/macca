@@ -8,6 +8,8 @@ confidence: verified
 
 # LogDiagnosticAndBreak
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Logs a diagnostic code and immediately triggers a breakpoint. Invoking it can terminate the game session.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14385
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a world object from the supplied reference and reads a 32-bit result from its component.
 
 ```lua

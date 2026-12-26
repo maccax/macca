@@ -8,6 +8,8 @@ confidence: verified
 
 # QueuePlayerModelChange
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Stores a request to change the player model, which nothing reads in this version of the game.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_14611
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Creates a managed record of a second type with cleared initial state and returns its reference.
 
 ```lua

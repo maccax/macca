@@ -8,6 +8,8 @@ confidence: strong
 
 # AddEventGroupsToSet
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Adds event groups to a set. A nonzero key returns true even if nothing was added.
 
 ```lua

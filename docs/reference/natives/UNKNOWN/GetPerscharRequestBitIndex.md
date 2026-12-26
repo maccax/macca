@@ -8,6 +8,8 @@ confidence: strong
 
 # GetPerscharRequestBitIndex
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the request bit index for a persistent character. Zero can also mean a missing key.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14615
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns an entity associated with the ped. It may be the surface supporting the ped.
 
 ```lua

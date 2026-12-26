@@ -8,6 +8,8 @@ confidence: strong
 
 # QueueEntityForOnTheFlyRender
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Queues a character or vehicle under the active preset. Returns false for a missing, already queued or unsupported entity.
 
 ```lua

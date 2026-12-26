@@ -8,6 +8,8 @@ confidence: verified
 
 # SetAudioSceneVariableBits
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets a scene variable from its raw 32-bit representation.
 
 ```lua

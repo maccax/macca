@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14674
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Processes a structured entity descriptor and returns an unsigned value. Several optional fields affect the request.
 
 ```lua

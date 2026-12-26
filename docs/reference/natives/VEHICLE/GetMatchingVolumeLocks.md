@@ -8,6 +8,8 @@ confidence: strong
 
 # GetMatchingVolumeLocks
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Writes the list of matching volume lock IDs and returns true if the list is available.
 
 ```lua

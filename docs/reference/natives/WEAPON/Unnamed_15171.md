@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15171
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests an item against the ped's weapon inventory. A missing item or inventory entry yields false.
 
 ```lua

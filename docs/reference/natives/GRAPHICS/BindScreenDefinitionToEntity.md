@@ -8,6 +8,8 @@ confidence: probable
 
 # BindScreenDefinitionToEntity
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Binds a screen definition to an entity. The call does not return the internal binding result.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14887
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a collectible and converts a stored 32-bit property into the returned value.
 
 ```lua

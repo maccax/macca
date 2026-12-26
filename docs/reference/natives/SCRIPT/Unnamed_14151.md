@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_14151
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Starts a script request and returns the handle used to follow its progress. The request uses the low two mode bits.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15439
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Searches a keyed collection for a ped measurement. A missing entry gives minus one.
 
 ```lua

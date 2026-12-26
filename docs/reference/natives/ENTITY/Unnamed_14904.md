@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14904
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests whether a secondary component resolves for the supplied entity in mode 1.
 
 ```lua

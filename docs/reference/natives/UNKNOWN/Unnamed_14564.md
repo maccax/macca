@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_14564
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Copies fields from a keyed record to caller-owned memory and reports whether the record exists.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: probable
 
 # GetOnTheFlyRenderResult
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the render result reference for a key. Returns zero when no result is available.
 
 ```lua

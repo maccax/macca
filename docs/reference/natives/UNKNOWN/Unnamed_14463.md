@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14463
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests whether a key occurs in the current shared table.
 
 ```lua

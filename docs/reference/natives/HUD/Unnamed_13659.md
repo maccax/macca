@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_13659
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Passes a mode to the interface manager. Modes 4 and 11 have been observed.
 
 ```lua

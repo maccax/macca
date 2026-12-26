@@ -8,6 +8,8 @@ confidence: strong
 
 # SaveScriptRecordGroupSettings
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Creates a settings group for this key pair and returns true if it was added. Leaves an existing group unchanged.
 
 ```lua

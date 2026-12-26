@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15021
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Clears a byte of state in the ped's behavior component.
 
 ```lua

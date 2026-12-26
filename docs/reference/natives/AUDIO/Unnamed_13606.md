@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13606
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Stores a shared audio switch. Its audible effect is not known yet.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13738
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits one key to a statistics-related operation. Its effect on the stored statistic is not known yet.
 
 ```lua

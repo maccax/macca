@@ -8,6 +8,8 @@ confidence: strong
 
 # SetPlayerInteractiveFocusEntity
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets or clears the target entity for player interactions.
 
 ```lua

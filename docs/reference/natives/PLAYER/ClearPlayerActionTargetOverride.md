@@ -8,6 +8,8 @@ confidence: verified
 
 # ClearPlayerActionTargetOverride
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Clears an action's target override for the selected scope.
 
 ```lua

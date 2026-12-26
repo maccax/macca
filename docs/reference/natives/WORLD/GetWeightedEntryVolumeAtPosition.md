@@ -8,6 +8,8 @@ confidence: strong
 
 # GetWeightedEntryVolumeAtPosition
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the volume ID found at this position for weighted entry selection, or zero if none matches.
 
 ```lua

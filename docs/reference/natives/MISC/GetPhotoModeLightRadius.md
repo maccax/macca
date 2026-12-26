@@ -8,6 +8,8 @@ confidence: strong
 
 # GetPhotoModeLightRadius
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads the stored radius of a photo mode light.
 
 ```lua

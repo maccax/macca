@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14406
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Searches definitions by code and reads a property when the matched entry has the expected loaded state.
 
 ```lua

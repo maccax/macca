@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_14298
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Builds a request descriptor and publishes its 16-byte result. The type of the requested target is not known yet.
 
 ```lua

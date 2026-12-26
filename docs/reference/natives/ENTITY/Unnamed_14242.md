@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14242
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up the second entity in the history of the first. Writes a weapon code and returns a value that may measure damage.
 
 ```lua

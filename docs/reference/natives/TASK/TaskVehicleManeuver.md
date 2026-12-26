@@ -8,6 +8,8 @@ confidence: strong
 
 # TaskVehicleManeuver
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Prepares a vehicle task using a reference, a destination-related value, a floating-point setting and selectors.
 
 ```lua

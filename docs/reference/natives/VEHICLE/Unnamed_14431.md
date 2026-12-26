@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14431
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Retrieves the second associated identifier from the same model record.
 
 ```lua

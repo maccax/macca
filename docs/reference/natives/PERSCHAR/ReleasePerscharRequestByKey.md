@@ -8,6 +8,8 @@ confidence: probable
 
 # ReleasePerscharRequestByKey
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Releases a persistent character request by key and code. Writes the lookup context even on failure.
 
 ```lua

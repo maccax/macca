@@ -8,6 +8,8 @@ confidence: strong
 
 # SubmitPedSpeech
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits speech data for the ped. The mode accepts 0-3 and the variant accepts -1 through 7. A non-null managed descriptor supplies additional speech data.
 
 ```lua

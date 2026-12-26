@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14094
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a keyed ped component entry and updates it only when the entry exists.
 
 ```lua

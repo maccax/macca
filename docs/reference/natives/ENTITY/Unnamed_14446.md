@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14446
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Performs a second check on the selected entity bone after an initial validity test.
 
 ```lua

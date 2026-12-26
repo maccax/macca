@@ -8,6 +8,8 @@ confidence: verified
 
 # GetAbsoluteTimestampDifference
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Writes the absolute time difference as five totals in seconds, minutes, hours, days and 365-day years. The difference uses 32-bit arithmetic.
 
 ```lua

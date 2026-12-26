@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14216
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Submits a scenario-related request for a ped. The switch selects request 28 or 39. A position can accompany either request.
 
 ```lua

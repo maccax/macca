@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15437
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks tags, model masks and, in some cases, an instance flag to classify a vehicle.
 
 ```lua

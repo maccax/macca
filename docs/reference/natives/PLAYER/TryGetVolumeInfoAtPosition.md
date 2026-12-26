@@ -8,6 +8,8 @@ confidence: strong
 
 # TryGetVolumeInfoAtPosition
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a volume at a position for a category. The first word in the returned record identifies the volume.
 
 ```lua

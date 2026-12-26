@@ -8,6 +8,8 @@ confidence: probable
 
 # StartPlayerTeleportSwitch
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Starts a change of character with teleportation, from a prepared transition request.
 
 ```lua

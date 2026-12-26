@@ -8,6 +8,8 @@ confidence: guess
 
 # Unnamed_15461
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Counts the valid members of an entity collection that pass a filter and a managed script predicate.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # GetEntitiesFromGlobalLinkGroup
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Fills a managed list with entities from a global group. Tries a second directory if the first lookup fails.
 
 ```lua

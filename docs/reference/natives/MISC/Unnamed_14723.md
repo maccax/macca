@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14723
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks whether the key identifies a record usable as a ped filter. A zero key fails.
 
 ```lua

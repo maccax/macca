@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14015
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests whether the entity is a ped whose model classification equals 0xDBB420EB. Other entities return false.
 
 ```lua

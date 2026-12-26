@@ -8,6 +8,8 @@ confidence: verified
 
 # TryGetLaunchLinkInt
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a launch link integer in decimal or in hexadecimal with the 0x prefix.
 
 ```lua

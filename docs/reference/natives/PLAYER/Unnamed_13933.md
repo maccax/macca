@@ -8,6 +8,8 @@ confidence: probable
 
 # Unnamed_13933
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the low 64 bits of the packed value associated with a fixed player action, or zero when unavailable.
 
 ```lua

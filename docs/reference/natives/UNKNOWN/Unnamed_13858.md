@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_13858
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns the fixed value 0x31B22B23. Its symbolic meaning is unknown.
 
 ```lua

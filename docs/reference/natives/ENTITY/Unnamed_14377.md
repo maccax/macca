@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14377
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Selects one of six modes for entities of supported classes. The meaning of the modes is not known yet. An unsigned mode above 5 selects mode 0.
 
 ```lua

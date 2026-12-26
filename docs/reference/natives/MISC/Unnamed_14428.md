@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14428
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Returns true exactly when a shared floating-point value is strictly positive. Zero returns false.
 
 ```lua

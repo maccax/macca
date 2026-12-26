@@ -8,6 +8,8 @@ confidence: strong
 
 # QueuePlayerActionGroupPropertyAlternate
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Queues an accepted key in the secondary group queue with its option enabled.
 
 ```lua

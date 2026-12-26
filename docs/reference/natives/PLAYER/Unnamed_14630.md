@@ -8,6 +8,8 @@ confidence: verified
 
 # Unnamed_14630
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests the player subsystem using fixed selector 1.
 
 ```lua

@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14043
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Starts a timed state on the selected entry. It stores both the duration and the current game timer and reports success.
 
 ```lua

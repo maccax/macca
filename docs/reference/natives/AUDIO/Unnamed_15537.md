@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15537
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Links an entity to an audio scene by a second path. The exact effect is still to be confirmed.
 
 ```lua

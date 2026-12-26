@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15434
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads an eight-byte property from a persistent-character record selected by key.
 
 ```lua

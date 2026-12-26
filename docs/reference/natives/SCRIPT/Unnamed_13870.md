@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13870
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Resolves a packed reference and submits its identifier together with the two integers.
 
 ```lua

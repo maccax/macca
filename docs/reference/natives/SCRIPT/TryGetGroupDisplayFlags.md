@@ -8,6 +8,8 @@ confidence: verified
 
 # TryGetGroupDisplayFlags
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Looks up a record by its 32-bit key. On success it copies the six low flag bits into the caller's byte and preserves the two high bits. On failure it clears the byte.
 
 ```lua

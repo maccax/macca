@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14001
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Computes an unsigned result from a resolved entity, a code, a ped and an option. A missing primary entity gives zero.
 
 ```lua

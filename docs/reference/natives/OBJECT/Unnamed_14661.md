@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14661
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Selects a component entry with a two-word key and applies a floating-point weight.
 
 ```lua

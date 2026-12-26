@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13915
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Creates a game-script task and returns its identifier. The contents of the request are only partly understood.
 
 ```lua

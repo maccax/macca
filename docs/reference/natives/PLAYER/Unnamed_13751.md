@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13751
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Sets a reference level to the current ped value reduced by the specified percentage. Accepts 0 through 100 inclusive.
 
 ```lua

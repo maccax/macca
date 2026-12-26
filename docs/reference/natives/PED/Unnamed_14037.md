@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14037
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Checks a second character condition. Returns three if the lookup succeeds and the value meets the threshold, otherwise one. The quantity measured is unknown.
 
 ```lua

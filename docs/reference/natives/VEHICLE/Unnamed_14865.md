@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_14865
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests the low state bit returned by the vehicle's damage component.
 
 ```lua

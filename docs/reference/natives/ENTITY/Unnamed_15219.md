@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_15219
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Tests whether a classification value associated with a ped is zero. Returns false for other entity types.
 
 ```lua

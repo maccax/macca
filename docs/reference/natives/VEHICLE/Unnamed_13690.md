@@ -8,6 +8,8 @@ confidence: strong
 
 # Unnamed_13690
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Updates a switch and bit 9 in a vehicle component, using a secondary component when needed.
 
 ```lua

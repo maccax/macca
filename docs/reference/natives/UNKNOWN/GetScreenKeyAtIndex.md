@@ -8,6 +8,8 @@ confidence: strong
 
 # GetScreenKeyAtIndex
 
+> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
+
 Reads a screen key in a definition at index 0 to 3. Returns zero if the lookup fails.
 
 ```lua
