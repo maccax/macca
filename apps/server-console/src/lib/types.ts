@@ -14,8 +14,8 @@ export interface Status {
   shut?: string[] | null;
   /** On a demandé de l'ouvrir : Windows attend un accord (`waiting`), ou pourquoi il est resté fermé. */
   asked?: '' | 'waiting' | 'consent' | 'ruled' | 'other';
-  /** Une version plus récente existe. */
-  newer?: string;
+  /** Une version plus récente est sortie. */
+  newer?: string | null;
   commands: string[];
   /** Ce que ce serveur sait faire en plus : la page ne montre pas le reste. Jamais `players` : la page de la 0.7.2, qui peut regarder un serveur plus récent de loin, montrerait la sienne, qui n'a jamais eu de serveur derrière elle. */
   can?: ('online' | 'history' | 'warn' | 'announce' | 'schedule')[];

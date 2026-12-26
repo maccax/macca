@@ -1,8 +1,8 @@
 //! La liste signée des versions (`crates/macca-versions`), relue au démarrage puis toutes les six heures : la version de ce serveur et celle
 //! du jeu qu'il demande. Dépréciée : l'exploitant est prévenu, avec la date du retrait. Retirée : les nouveaux joueurs sont refusés, avec la
-//! raison ; ceux qui jouent restent. Illisible (CDN en panne, pas d'Internet) : rien ne change.
+//! raison ; ceux qui jouent restent. Plus ancienne que la dernière sortie : la console le dit. Illisible (CDN en panne, pas d'Internet) : rien ne change.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use macca_network::ServerMonitor;
@@ -11,6 +11,13 @@ use macca_versions::{Kind, List, Status};
 use crate::texts;
 
 const AGAIN: Duration = Duration::from_secs(6 * 3600);
+
+/// La version sortie depuis celle de ce serveur.
+static NEWER: Mutex<Option<String>> = Mutex::new(None);
+
+pub fn newer() -> Option<String> {
+    NEWER.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
 
 /// Le dossier d'un miroir local : `file:///G:/…` sous Windows, `file:///mnt/…` sous Linux (la barre du début est celle du chemin).
 fn local(base: &str) -> Option<std::path::PathBuf> {
@@ -71,6 +78,11 @@ pub fn watch(monitor: ServerMonitor, game: String) {
                         }
                     }
                     monitor.refuse_new_players(refusal);
+                    let out = list.newer(Kind::Server, env!("CARGO_PKG_VERSION")).map(str::to_owned);
+                    let before = std::mem::replace(&mut *NEWER.lock().unwrap_or_else(|e| e.into_inner()), out.clone());
+                    if let Some(version) = out.filter(|v| before.as_ref() != Some(v)) {
+                        tracing::info!("{}", texts::tf("server_newer", &[&version, &env!("CARGO_PKG_VERSION")]));
+                    }
                 }
                 // Un miroir choisi (MACCA_UPDATE_URL) qui ne se lit pas se dit ; le CDN muet (pas d'Internet) reste discret.
                 Err(e) if std::env::var_os("MACCA_UPDATE_URL").is_some() => tracing::warn!("{}", texts::tf("versions_unread", &[&e])),

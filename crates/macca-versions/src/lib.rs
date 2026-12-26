@@ -18,6 +18,8 @@ pub const PATH: &str = "files/versions.json";
 pub const PUBLIC_KEY: [u8; 32] = include!("../public_key.in");
 /// La taille lue au plus.
 pub const MAX_BYTES: u64 = 1 << 20;
+/// L'état de la version la plus récente d'un programme : ni retrait, ni raison. Qui ne le connaît pas passe cette ligne.
+const LATEST: &str = "latest";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -138,6 +140,8 @@ struct Entry {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct List {
     entries: Vec<Entry>,
+    /// La plus récente de chaque programme.
+    latest: Vec<(Kind, String)>,
 }
 
 impl List {
@@ -152,6 +156,13 @@ impl List {
             }
         }
         found
+    }
+
+    /// Une version plus récente que celle-ci est sortie : laquelle. `None` : c'est la dernière, ou personne ne le dit. Une version que cette liste déprécie ou retire ne s'annonce jamais.
+    pub fn newer(&self, kind: Kind, version: &str) -> Option<&str> {
+        let ours = numbers(version)?;
+        let good = self.latest.iter().filter(|(k, v)| *k == kind && numbers(v) > Some(ours) && self.status(kind, v) == Status::Accepted);
+        good.map(|(_, v)| v.as_str()).max_by_key(|v| numbers(v))
     }
 
     pub fn len(&self) -> usize {
@@ -188,17 +199,20 @@ pub fn parse(content: &str) -> Result<List, String> {
     if v.get("application").and_then(Value::as_str) != Some(APPLICATION) {
         return Err("liste des versions d'une autre application".into());
     }
-    let mut entries = Vec::new();
+    let (mut entries, mut latest) = (Vec::new(), Vec::new());
     for e in v.get("entries").and_then(Value::as_array).ok_or("liste des versions sans lignes")? {
         let s = |k: &str| e.get(k).and_then(Value::as_str).unwrap_or("");
         let Some(kind) = Kind::parse(s("kind")) else { continue };
+        if s("state") == LATEST && numbers(s("version")).is_some() {
+            latest.push((kind, s("version").to_owned()));
+        }
         if !matches!(s("state"), "deprecated" | "retired") {
             continue;
         }
         let r = |k: &str| e.get("reason").and_then(|r| r.get(k)).and_then(Value::as_str).unwrap_or("").to_owned();
         entries.push(entry(kind, s("version"), s("state"), s("date"), Reason { fr: r("fr"), en: r("en") })?);
     }
-    Ok(List { entries })
+    Ok(List { entries, latest })
 }
 
 fn from_hex<const N: usize>(t: &str) -> Option<[u8; N]> {
@@ -226,7 +240,7 @@ pub fn open(envelope: &[u8], key: &[u8; 32]) -> Result<List, String> {
 
 /// Le contenu à signer, depuis `versions.tsv` : genre (`game`, `launcher`, `server`), version (`dev`, `0.3.17`,
 /// `<0.3.10`), état (`deprecated`, `retired`), date (le retrait prévu, ou fait), raison en français, raison en
-/// anglais. `#` commente. Une ligne fausse arrête tout : rien ne part à moitié.
+/// anglais. `latest` : la plus récente du lanceur ou du serveur, sans date ni raison. `#` commente. Une ligne fausse arrête tout : rien ne part à moitié.
 pub fn content_from_tsv(tsv: &str, published_at: &str) -> Result<String, String> {
     let mut list = Vec::new();
     for (n, line) in tsv.lines().enumerate() {
@@ -239,6 +253,13 @@ pub fn content_from_tsv(tsv: &str, published_at: &str) -> Result<String, String>
             return Err(format!("ligne {} : six colonnes attendues, {} lues", n + 1, c.len()));
         }
         let kind = Kind::parse(c[0]).ok_or(format!("ligne {} : genre « {} » inconnu (game, launcher, server)", n + 1, c[0]))?;
+        if c[2] == LATEST {
+            if kind == Kind::Game || numbers(c[1]).is_none() {
+                return Err(format!("ligne {} : « {LATEST} » veut une version du lanceur ou du serveur, comme 0.8.1", n + 1));
+            }
+            list.push(json!({"kind": kind.name(), "version": c[1], "state": LATEST}));
+            continue;
+        }
         let e = entry(kind, c[1], c[2], c[3], Reason { fr: c[4].to_owned(), en: c[5].to_owned() })
             .map_err(|e| format!("ligne {} : {e}", n + 1))?;
         list.push(json!({"kind": kind.name(), "version": e.target.text(), "state": c[2], "date": c[3], "reason": {"fr": c[4], "en": c[5]}}));
@@ -311,6 +332,8 @@ mod tests {
             "server\t0.3.1\tretired\t2026-12-21\t\tb",
             "client\t0.3.1\tretired\t2026-12-21\ta\tb",
             "server\t0.3.1\tretired\t2026-12-21\ta",
+            "game\tdev\tlatest\t\t\t",
+            "server\t<0.3.1\tlatest\t\t\t",
         ] {
             assert!(content_from_tsv(bad, "0").is_err(), "{bad}");
         }
@@ -326,6 +349,18 @@ mod tests {
         let list = parse(content).unwrap();
         assert_eq!(list.len(), 1);
         assert!(matches!(list.status(Kind::Server, "v0.3.2"), Status::Retired { .. }));
+    }
+
+    /// Dite pour chaque programme à part, elle ne retire rien à personne ; et personne n'a rien à apprendre de sa propre version.
+    #[test]
+    fn a_newer_version_is_told() {
+        let list = parse(&content_from_tsv("server\t0.8.1\tlatest\t\t\t\nserver\t0.10.0\tlatest\t\t\t\nlauncher\t0.8.2\tlatest\t\t\t\n", "0").unwrap()).unwrap();
+        assert_eq!(["0.8.0", "0.9.9", "0.10.0", "0.11.0", "dev"].map(|v| list.newer(Kind::Server, v)), [Some("0.10.0"), Some("0.10.0"), None, None, None]);
+        assert_eq!((list.newer(Kind::Launcher, "0.8.0"), list.newer(Kind::Game, "0.1.0")), (Some("0.8.2"), None));
+        assert!(list.is_empty() && list.status(Kind::Server, "0.8.0") == Status::Accepted);
+        // Retirée depuis : c'est la dernière bonne qui s'annonce.
+        let list = parse(&content_from_tsv("server\t0.8.1\tlatest\t\t\t\nserver\t0.8.2\tlatest\t\t\t\nserver\t0.8.2\tretired\t2026-12-28\tUn défaut.\tA fault.\n", "0").unwrap()).unwrap();
+        assert_eq!(list.newer(Kind::Server, "0.8.0"), Some("0.8.1"));
     }
 
     #[test]

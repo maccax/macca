@@ -152,7 +152,7 @@ fn speak(mut to: PipeWriter, said: &Receiver<Say>, shown: &Shown, snapshot: &Mut
         // Celles des ressources, puis celles du serveur.
         let commands: BTreeSet<&str> = commands.iter().map(String::as_str).chain(COMMANDS).collect();
         let mut news = Vec::new();
-        let now = json!({ "name": shown.name, "version": env!("CARGO_PKG_VERSION"), "slots": shown.slots, "port": shown.port, "shut": shown.firewall.now(), "commands": commands });
+        let now = json!({ "name": shown.name, "version": env!("CARGO_PKG_VERSION"), "slots": shown.slots, "port": shown.port, "shut": shown.firewall.now(), "newer": crate::versions::newer(), "commands": commands });
         if now != hello {
             hello = now;
             news.push(json!({ "hello": hello }));

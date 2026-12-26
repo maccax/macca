@@ -22,7 +22,7 @@ mod tests {
     fn each_text_exists() {
         let keys = [
             "usage", "missing_argument", "unknown_argument", "invalid_argument", "cfg_not_found", "folder_not_found", "startup",
-            "secrets_created", "secrets_read", "secrets_closed", "secrets_open", "console_port_taken", "window_skipped", "gitignore_created", "secret_in_convar", "ready", "stopped", "panic", "help_title", "help_1",
+            "secrets_created", "secrets_read", "secrets_closed", "secrets_open", "server_newer", "console_port_taken", "window_skipped", "gitignore_created", "secret_in_convar", "ready", "stopped", "panic", "help_title", "help_1",
             "help_2", "help_3", "help_4", "help_5", "help_6", "help_7", "help_8", "help_9", "no_resources",
             "resource_line", "console_failed", "dev_active", "dev_new", "dev_restarted", "dev_not_started",
             "dev_cfg", "dev_failed", "snapshot_code", "watchdog_error", "watchdog_gave_up",

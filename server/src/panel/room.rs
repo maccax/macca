@@ -167,7 +167,7 @@ impl Inner {
 
     fn status(&self) -> Value {
         let h = |key: &str| self.hello.get(key).cloned().unwrap_or(Value::Null);
-        json!({ "name": h("name"), "version": h("version"), "slots": h("slots"), "port": h("port"), "shut": h("shut"), "asked": self.asked, "commands": self.hello.get("commands").cloned().unwrap_or(json!([])), "can": self.can, "state": self.state.name(), "since": self.since })
+        json!({ "name": h("name"), "version": h("version"), "slots": h("slots"), "port": h("port"), "shut": h("shut"), "newer": h("newer"), "asked": self.asked, "commands": self.hello.get("commands").cloned().unwrap_or(json!([])), "can": self.can, "state": self.state.name(), "since": self.since })
     }
 
     fn online(&self) -> Vec<Value> {
