@@ -10,7 +10,6 @@ use macca_versions::{Kind, List, Status};
 
 use crate::texts;
 
-const CDN: &str = "https://github.com/maccax/macca-releases/releases/download";
 const AGAIN: Duration = Duration::from_secs(6 * 3600);
 
 /// Le dossier d'un miroir local : `file:///G:/…` sous Windows, `file:///mnt/…` sous Linux (la barre du début est celle du chemin).
@@ -20,7 +19,7 @@ fn local(base: &str) -> Option<std::path::PathBuf> {
 }
 
 fn fetch() -> Result<List, String> {
-    let base = std::env::var("MACCA_UPDATE_URL").unwrap_or_else(|_| CDN.to_owned());
+    let base = std::env::var("MACCA_UPDATE_URL").unwrap_or_else(|_| macca_versions::CDN.to_owned());
     let raw = if let Some(dir) = local(&base) {
         let path = dir.join(macca_versions::PATH);
         std::fs::read(&path).map_err(|e| format!("{} : {e}", path.display()))?

@@ -10,7 +10,9 @@ use serde_json::{Value, json};
 
 pub const FORMAT: u64 = 1;
 pub const APPLICATION: &str = "Macca";
-/// Son chemin, à côté des fichiers de Macca.
+/// L'adresse des fichiers de Macca, écrite ici seulement : le lanceur et le serveur la prennent là.
+pub const CDN: &str = include!("../address.in");
+/// Son chemin, à cette adresse.
 pub const PATH: &str = "files/versions.json";
 /// La clé publique de la plateforme, celle de la mise à jour du lanceur.
 pub const PUBLIC_KEY: [u8; 32] = include!("../public_key.in");
@@ -255,6 +257,13 @@ mod tests {
         launcher\t<0.3.10\tretired\t2026-12-21\tTrop ancienne.\tToo old.\n\
         server\t0.3.12\tdeprecated\t2027-01-15\tUn défaut du réseau.\tA network fault.\n\
         server\t0.3.12\tretired\t2027-01-15\tUn défaut du réseau.\tA network fault.\n";
+
+    /// Chaque programme y ajoute « / » et un chemin : ni barre à la fin, ni autre chose que https.
+    #[test]
+    fn the_address_takes_a_path() {
+        let name = CDN.strip_prefix("https://").expect("https");
+        assert!(name.contains('.') && !name.ends_with('/') && !name.contains(char::is_whitespace), "{CDN}");
+    }
 
     fn envelope(content: &str, key: &SigningKey) -> Vec<u8> {
         let sig = key.sign(content.as_bytes()).to_bytes();
