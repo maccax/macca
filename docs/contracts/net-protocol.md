@@ -15,9 +15,26 @@ What you need to know to work on the network. The exact values and messages are 
 - Too many attempts from one address: the address first proves that it receives (QUIC retry), then it is ignored. Packets
   forged with the address of someone else do not close the door to them. An IPv6 address counts by its /64 block.
 - Port: **30121** when the address says none; otherwise the one of the server, whatever it is.
-- Both sides give their protocol number when they connect. The server refuses a number it does not speak, and says which
-  side is too old. The number is 5 since 0.7.0: a program of 0.7.0 and an older one do not join each other.
+- **The game and the server update on their own** (since 0.8.2). When they connect, each one says what it speaks, and they take
+  what they share: see [below](#what-both-sides-speak). Every version since 0.7.0 joins every other.
 - A player's identity is checked by the server when they arrive.
+
+## What both sides speak
+
+Since 0.8.2, in `server/crates/macca-network/src/agreement.rs`.
+
+- TLS picks `macca/1+announce`, which both offer first. A program before 0.8.2 does not offer it: everything then goes as before, with
+  protocol 5.
+- The player sends an announcement right behind the hello, and the server sends its own before any other answer, a refusal included. No
+  round trip is added. It holds the oldest protocol spoken, the newest one, and 64 bits for what each side can do on top. What follows is
+  skipped: a later version may say more.
+- The connection uses the newest protocol that both speak. When there is none, the server closes and says which side is ahead; the
+  launcher and the game tell the player whether the server is too recent or too old.
+- It is chosen again at each connection, so a player who comes back after an update of either side is fine.
+- **Nothing new is sent to a side that did not announce it.** Something added takes one of the 64 bits. `newest` only goes up when the old
+  language is no longer enough, and `oldest` follows much later: it is the one that leaves players outside.
+- Before each version, the new game joins the servers of every version in service, and the other way round:
+  `server/crates/macca-net/tests/crossing.rs`.
 
 ## The version of the game
 
@@ -55,7 +72,8 @@ list the server signs.
   keys, then answers each request in its order: forty bytes, the fingerprint of a file and the byte where to go on. A server with `web_content 0`, or busy with too many downloads, says so and closes.
 - An older server refuses that option: the launcher then takes the files over HTTP, as in 0.7. The list is at `/content` on the port of the server, a file at `/content/<first two characters>/<fingerprint>`.
   That way stays for players in 0.7 and for file hosts.
-- The list may name file hosts (`web_contentMirrors`), tried first and in order. The server is always the last one.
+- The list may name file hosts (`web_contentMirrors`), tried first and in order, for the files of 64 KiB and more. Since 0.8.2, the small files, and what no
+  host gives, come at the same time through the port of the game. The server is always the last one.
 - A file it could not take before entering comes through the connection of the game, as before 0.7.0.
 - **The keys only go to a player the server has accepted.** When a player connects, the server gives the signed list and the keys of the resource that
   shows the loading screen, and no other. Once they are accepted, just before `Welcome`, it sends all the keys in the event `macca:keys`: one byte (1 for
@@ -123,8 +141,8 @@ per second; the server settings change it.
 ## Changing a message
 
 1. A program of the version before must not break: an unknown message is ignored, never an error.
-2. A change that older programs cannot survive raises the protocol number (`PROTOCOL`, in
-   `server/crates/macca-network/src/lib.rs`). Talk about it in an issue first.
+2. Something new takes a bit of the announcement, and is only sent to a side that has it. A change that older programs cannot
+   survive raises the protocol number (`PROTOCOL`, in `server/crates/macca-network/src/lib.rs`). Talk about it in an issue first.
 3. Add a test: an old message read by the new code, and a broken one refused.
 
 ## Public addresses of a server

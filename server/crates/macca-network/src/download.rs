@@ -11,6 +11,7 @@ use macca_content::Hash;
 use quinn::{ReadExactError, RecvStream, SendStream};
 use tokio::time::timeout;
 
+use crate::agreement::{self, Announcement};
 use crate::identity::PublicKey;
 use crate::server::{FilesBudget, Outage, Shared, next_request, send_object};
 use crate::{Closing, Settings, content, stream};
@@ -125,8 +126,13 @@ impl Download {
         let (connection, requests, answers, list) = runtime.block_on(async {
             let dial = async {
                 let connection = point.connect_with(config, address, crate::TLS_NAME).map_err(|e| e.to_string())?.await.map_err(|e| stream::reason_of(&e).1)?;
-                let (mut requests, answers) = connection.open_bi().await.map_err(|e| stream::reason_of(&e).1)?;
-                requests.write_all(&stream::bonjour_with(stream::DOWNLOAD_OPTION)).await.map_err(|e| e.to_string())?;
+                let (mut requests, mut answers) = connection.open_bi().await.map_err(|e| stream::reason_of(&e).1)?;
+                let announced = agreement::negotiated(&connection);
+                let hello = agreement::opening(announced, stream::bonjour_with(stream::DOWNLOAD_OPTION), &settings.announces);
+                requests.write_all(&hello).await.map_err(|e| e.to_string())?;
+                if announced && let Ok(theirs) = Announcement::receive(&mut answers).await {
+                    agreement::agree(&theirs, &settings.announces)?;
+                }
                 Ok::<_, String>((connection, requests, answers))
             };
             let slow = |_| format!("the server at {address} did not answer in time");

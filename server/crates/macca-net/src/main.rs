@@ -73,6 +73,7 @@ mod program {
     use macca_content::Reserve;
     use macca_link::net::NetLink;
     use macca_link::frames::{self, Step};
+    use macca_link::return_path::server_is_ahead;
     use macca_link::{Kind, Settings as LinkSettings};
     use macca_network::{Caller, ClientEndpoint, ConsoleLink, ConsoleRefusal, PublicKey, Closing, ProbeRefusal, Probing, SEAT_GONE, Seat, Settings, Tracked, Monitor};
     use macca_network::player_identity::{self, PlayerKey};
@@ -256,24 +257,13 @@ mod program {
                     ProbeRefusal::Version(r) => (VERSION_OUTPUT, r),
                     ProbeRefusal::Mute(r) => (REFUSAL_OUTPUT, r),
                 };
-                if let Some(newer) = newer(&reason).filter(|_| code == VERSION_OUTPUT) {
-                    let _ = writeln!(std::io::stdout(), "{{\"newer\":{newer}}}");
+                if code == VERSION_OUTPUT {
+                    let _ = writeln!(std::io::stdout(), "{{\"newer\":{}}}", server_is_ahead(&reason));
                 }
                 eprintln!("macca-net : sonde de {server} : {reason}");
                 code
             }
         }
-    }
-
-    /// Le serveur est-il en avance sur nous ? Son refus porte quatre nombres, dans des mots qui ne changent pas : son protocole et sa trame, puis les nôtres.
-    fn newer(refusal: &str) -> Option<bool> {
-        let (server, ours) = refusal.strip_prefix("version mismatch: ")?.split_once(", the player ")?;
-        let pair = |t: &str| {
-            let mut n = t.split(|c: char| !c.is_ascii_digit()).filter_map(|n| n.parse::<u32>().ok());
-            Some((n.next()?, n.next()?))
-        };
-        let (server, ours) = (pair(server)?, pair(ours)?);
-        (server != ours).then_some(server > ours)
     }
 
     fn console(a: &Arguments) -> u8 {
@@ -402,7 +392,11 @@ mod program {
                 REPLACED => "replaced",
                 _ => macca_link::return_path::name_kind(kind),
             };
-            say(serde_json::json!({ "end": kind, "reason": reason }));
+            let mut said = serde_json::json!({ "end": kind, "reason": reason });
+            if kind == "version" {
+                said["newer"] = server_is_ahead(reason).into();
+            }
+            say(said);
             REFUSAL_OUTPUT
         };
         // Ses ordres s'écoutent d'abord : une annulation compte dès la recherche de l'adresse.
@@ -1017,17 +1011,15 @@ mod program {
             assert_eq!(kind_closing(Some(Closing::Resume), "the session cannot be resumed"), Kind::Lost);
         }
 
-        /// Le refus tel que l'écrit le serveur (`macca-network/src/server.rs`) : ses mots ne changent pas, un serveur d'avant se lit aussi.
+        /// Un vrai serveur refuse, et le lanceur lit lequel des deux est en avance.
         #[test]
         fn a_refusal_tells_who_is_ahead() {
-            let refusal = |server: (u32, u32), ours: (u32, u32)| {
-                format!("version mismatch: the server speaks protocol {} with frames v{}, the player protocol {} with frames v{}", server.0, server.1, ours.0, ours.1)
-            };
-            assert_eq!(newer(&refusal((5, 1), (4, 1))), Some(true));
-            assert_eq!(newer(&refusal((4, 9), (5, 1))), Some(false));
-            assert_eq!(newer(&refusal((5, 2), (5, 1))), Some(true));
-            for said in [refusal((5, 1), (5, 1)), "version mismatch: the server speaks protocol 2 with frames v1, the player protocol 3".to_owned(), "server full".to_owned()] {
-                assert_eq!(newer(&said), None, "{said}");
+            for (oldest, ahead) in [(1, false), (900, true)] {
+                let announces = macca_network::Announcement { oldest, newest: oldest, features: 0 };
+                let key = macca_network::Identity::from_bytes(&[7; 32]).unwrap();
+                let s = macca_network::ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &key, Settings { announces, ..Settings::default() }).unwrap();
+                let Err(ProbeRefusal::Version(said)) = macca_network::probe(s.address(), s.public_key().pinned(), PROBE_DELAY) else { panic!("{oldest}") };
+                assert_eq!((server_is_ahead(&said), classify(&said)), (ahead, Kind::Version), "{said}");
             }
         }
 

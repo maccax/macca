@@ -17,6 +17,7 @@ use macca_sync::SendError;
 use quinn::{ConnectionError, RecvStream, SendStream, VarInt};
 use tokio::sync::{Notify, watch};
 
+use crate::agreement::{self, Announcement};
 use crate::credit::Credit;
 use crate::queues::{Counters, End, OutgoingQueue, QueueRefusal, OutgoingItem};
 use crate::stream::{self, StreamReadError, Network};
@@ -92,6 +93,8 @@ pub(crate) struct ClientShared {
     /// La connexion qui porte la session en ce moment ; une reprise la remplace.
     link: Mutex<ClientLink>,
     limits: frame::Limits,
+    /// Ce que ce bout annonce : redit à chaque reprise.
+    announces: Announcement,
     messages_queue: usize,
     bytes_queue: usize,
     output: OutgoingQueue,
@@ -364,7 +367,7 @@ impl ClientEndpoint {
         let checker = Arc::new(Checker::new(verification));
         let refusal = checker.refusal.clone();
         let presented = checker.presented.clone();
-        let quic = quinn::crypto::rustls::QuicClientConfig::try_from(checker.clone().config_tls(crate::broadcast::protocols("client"))?)
+        let quic = quinn::crypto::rustls::QuicClientConfig::try_from(checker.clone().config_tls(crate::agreement::protocols("client"))?)
             .map_err(|e| format!("TLS: {e}"))?;
         let mut config = quinn::ClientConfig::new(Arc::new(quic));
         config.transport_config(Arc::new(crate::server::transport(&settings, 0)?));
@@ -373,7 +376,7 @@ impl ClientEndpoint {
         let delay = settings.handle_delay;
         let with_content = reserve.is_some();
         let handle = runtime.block_on(async {
-            tokio::time::timeout(delay, connect(&point, config.clone(), address, opening, &presented, with_content)).await
+            tokio::time::timeout(delay, connect(&point, config.clone(), address, opening, &settings.announces, &presented, with_content)).await
         });
         let (connection, welcome, control, scripts, files) = match handle {
             Ok(Ok(done)) => done,
@@ -399,6 +402,7 @@ impl ClientEndpoint {
             checker,
             link: Mutex::new(ClientLink { number: 1, connection: connection.clone(), tasks: Vec::new() }),
             limits: settings.limits,
+            announces: settings.announces,
             messages_queue: settings.messages_queue,
             bytes_queue: settings.bytes_queue,
             output: OutgoingQueue::new(settings.messages_queue, settings.bytes_queue),
@@ -803,6 +807,7 @@ async fn connect(
     config: quinn::ClientConfig,
     address: SocketAddr,
     opening: Opening,
+    ours: &Announcement,
     presented: &Mutex<Option<PublicKey>>,
     with_content: bool,
 ) -> Result<(quinn::Connection, stream::Welcome, Stream, Stream, Option<Stream>), String> {
@@ -817,7 +822,8 @@ async fn connect(
         StreamReadError::Protocol(e) => format!("handshake: {e}"),
     };
     let (mut send, mut reception) = connection.open_bi().await.map_err(|e| stream::reason_of(&e).1)?;
-    send.write_all(&opening.hello).await.map_err(|e| e.to_string())?;
+    let announced = agreement::negotiated(&connection);
+    send.write_all(&agreement::opening(announced, opening.hello, ours)).await.map_err(|e| e.to_string())?;
     if let Some((Seat { player, token }, key)) = opening.seat {
         let server = (*presented.lock().unwrap_or_else(|e| e.into_inner())).ok_or("the server presented no key")?;
         let binding = player_identity::binding(&connection, player_identity::PLAY).ok_or("this connection cannot carry a proof of identity")?;
@@ -825,6 +831,9 @@ async fn connect(
         let written = send.write_all(&wrap_frame).await;
         macca_resources::source::erase(&mut wrap_frame);
         written.map_err(|e| e.to_string())?;
+    }
+    if announced {
+        agreement::agree(&Announcement::receive(&mut reception).await.map_err(reason)?, ours)?;
     }
     let mut buffer = Vec::new();
     stream::read(&mut reception, &mut buffer, stream::MAX_HANDLE).await.map_err(reason)?;
@@ -1195,9 +1204,10 @@ async fn attempt(p: &Arc<ClientShared>) -> Result<(), Failure> {
         received_count: p.sequence.received_count(),
         content: p.ready_content(),
     };
+    let announced = agreement::negotiated(&connection);
     let open = async {
         let (mut send, reception) = connection.open_bi().await?;
-        send.write_all(&stream::bonjour_with(options)).await?;
+        send.write_all(&agreement::opening(announced, stream::bonjour_with(options), &p.announces)).await?;
         let mut wrap_frame = stream::resume(&request);
         let written = send.write_all(&wrap_frame).await;
         macca_resources::source::erase(&mut wrap_frame);
@@ -1215,6 +1225,10 @@ async fn attempt(p: &Arc<ClientShared>) -> Result<(), Failure> {
     };
     let (control, scripts, files) = open.await.map_err(|e| test_or_refusal(&connection, &e.to_string()))?;
     let (send_control, mut reception_control) = control;
+    if announced {
+        let theirs = Announcement::receive(&mut reception_control).await.map_err(|e| test_or_refusal(&connection, &format!("{e:?}")))?;
+        agreement::agree(&theirs, &p.announces).map_err(|e| Failure::Refusal(Some(Closing::Version), e))?;
+    }
     let mut buffer = Vec::new();
     if let Err(e) = stream::read(&mut reception_control, &mut buffer, stream::MAX_HANDLE).await {
         return Err(test_or_refusal(&connection, &format!("{e:?}")));
@@ -1304,11 +1318,16 @@ pub fn discover(address: SocketAddr, delay: Duration) -> Result<(PublicKey, Prob
 
 /// De quoi se connecter une fois sans jouer : la sonde, et le téléchargement avant d'entrer.
 pub(crate) fn dialer(runtime: &tokio::runtime::Runtime, address: SocketAddr, checker: &Arc<Checker>, settings: &Settings) -> Result<(quinn::Endpoint, quinn::ClientConfig), String> {
-    let tls = checker.clone().config_tls(crate::broadcast::protocols("client"))?;
+    let tls = checker.clone().config_tls(crate::agreement::protocols("client"))?;
     let quic = quinn::crypto::rustls::QuicClientConfig::try_from(tls).map_err(|e| format!("TLS: {e}"))?;
     let mut config = quinn::ClientConfig::new(Arc::new(quic));
     config.transport_config(Arc::new(crate::server::transport(settings, 0)?));
     Ok((point_client(runtime, address)?.0, config))
+}
+
+/// Un refus de version se reconnaît à ses premiers mots, que le serveur met d'ordinaire lui-même.
+fn mismatch(reason: String) -> String {
+    if reason.starts_with("version mismatch") { reason } else { format!("version mismatch: {reason}") }
 }
 
 fn probe_as(address: SocketAddr, checker: &Arc<Checker>, delay: Duration) -> Result<Probing, ProbeRefusal> {
@@ -1327,17 +1346,22 @@ fn probe_as(address: SocketAddr, checker: &Arc<Checker>, delay: Duration) -> Res
                 .await
                 .map_err(|e| stream::reason_of(&e))
                 .map_err(|(closing, reason)| match closing {
-                    Some(Closing::Version) => format!("version mismatch: {reason}"),
+                    Some(Closing::Version) => mismatch(reason),
                     _ => reason,
                 })?;
             let (mut send, mut reception) = connection.open_bi().await.map_err(|e| stream::reason_of(&e).1)?;
-            send.write_all(&stream::bonjour_with(stream::PROBE_OPTION)).await.map_err(|e| e.to_string())?;
+            let announced = agreement::negotiated(&connection);
+            let hello = agreement::opening(announced, stream::bonjour_with(stream::PROBE_OPTION), &settings.announces);
+            send.write_all(&hello).await.map_err(|e| e.to_string())?;
+            if announced && let Ok(theirs) = Announcement::receive(&mut reception).await {
+                agreement::agree(&theirs, &settings.announces)?;
+            }
             let mut buffer = Vec::new();
             let read = stream::read(&mut reception, &mut buffer, stream::MAX_HANDLE).await;
             let closing = connection.close_reason().map(|e| stream::reason_of(&e));
             if let Err(e) = read {
                 return Err(match closing {
-                    Some((Some(Closing::Version), reason)) => format!("version mismatch: {reason}"),
+                    Some((Some(Closing::Version), reason)) => mismatch(reason),
                     Some((_, reason)) => reason,
                     None => format!("{e:?}"),
                 });

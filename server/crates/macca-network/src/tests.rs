@@ -6,9 +6,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use macca_resources::transport::{Leaving, Target, Message, Origin, Transport};
+use crate::agreement::{self, Announcement};
 use crate::stream;
 use crate::identity::{PublicKey, Identity, Checker};
-use crate::{ClientEndpoint, ServerEndpoint, Closing, Settings};
+use crate::{ClientEndpoint, ServerEndpoint, Closing, ProbeRefusal, Settings, probe};
 use crate::player_identity::{PROOF_PREFIX, PlayerKey};
 
 fn identity() -> Identity {
@@ -417,26 +418,61 @@ fn wrap_frame(frame: &[u8]) -> Vec<u8> {
     v
 }
 
+/// Un joueur d'avant la 0.8.2, sans annonce, qui dit ce bonjour à ce serveur : la fermeture, ou son entrée.
+fn old_hello(s: &ServerEndpoint, hello: Vec<u8>) -> Result<(), (Option<Closing>, String)> {
+    let raw = Raw::new();
+    let c = raw.connect_with_protocols(s.address(), s.public_key(), crate::broadcast::protocols("client"));
+    assert!(!agreement::negotiated(&c) && crate::broadcast::negotiated(&c));
+    raw.runtime.block_on(async {
+        let (mut send, mut reception) = c.open_bi().await.unwrap();
+        send.write_all(&hello).await.unwrap();
+        let mut buffer = Vec::new();
+        match stream::read(&mut reception, &mut buffer, stream::MAX_HANDLE).await {
+            Ok(()) => stream::read_welcome(&buffer).map(drop).map_err(|e| (None, e)),
+            Err(_) => Err(stream::reason_of(&c.closed().await)),
+        }
+    })
+}
+
+/// Un joueur d'avant l'entente entre comme avant tant que le serveur parle son protocole, et lit sinon le refus de toujours, mot pour mot.
 #[test]
-fn from_versions_different_are_refused_with_message_plain() {
+fn a_player_from_before_the_agreement_enters_or_reads_the_same_refusal() {
     let s = server();
-    // Un joueur d'un protocole plus ancien est refusé avec le message des versions.
-    let current = format!("protocol {}", crate::PROTOCOL);
-    let e = ClientEndpoint::connect_with(s.address(), s.public_key().pinned(), Settings::default(), stream::hello_from(1, 1, 0))
-        .err()
-        .unwrap();
-    assert!(e.contains("version mismatch") && e.contains("protocol 1") && e.contains(&current), "{e}");
-    for old in [2, 3] {
-        let bonjour = stream::hello_from(old, 1, 0);
-        let e = ClientEndpoint::connect_with(s.address(), s.public_key().pinned(), Settings::default(), bonjour)
-            .err()
-            .unwrap();
-        assert!(e.contains("version mismatch") && e.contains(&format!("protocol {old}")), "{e}");
+    let says = |server, player, frames| Err((Some(Closing::Version), format!("version mismatch: the server speaks protocol {server} with frames v1, the player protocol {player} with frames v{frames}")));
+    assert_eq!(old_hello(&s, stream::bonjour()), Ok(()));
+    for old in [1, 2, 3] {
+        assert_eq!(old_hello(&s, stream::hello_from(old, 1, 0)), says(5, old, 1));
     }
-    let e = ClientEndpoint::connect_with(s.address(), s.public_key().pinned(), Settings::default(), stream::hello_from(3, 9, 0))
-        .err()
-        .unwrap();
-    assert!(e.contains("frames v9"), "{e}");
+    assert_eq!(old_hello(&s, stream::hello_from(5, 9, 0)), says(5, 5, 9));
+    let settings = Settings { announces: Announcement { oldest: 7, newest: 9, features: 0 }, ..Settings::default() };
+    let later = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), settings).unwrap();
+    assert_eq!(old_hello(&later, stream::bonjour()), says(7, 5, 1));
+}
+
+/// Chacun se met à jour de son côté : tant qu'un protocole leur est commun, le joueur entre, sonde et reprend ; sinon, chacun sait lequel est en avance.
+#[test]
+fn client_and_server_need_not_be_the_same_version() {
+    let speaks = |oldest, newest| Announcement { oldest, newest, features: 1 << 63 };
+    let bench = |of: Announcement| {
+        let settings = Settings { announces: of, ..Settings::default() };
+        ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), settings).unwrap()
+    };
+    let enter = |s: &ServerEndpoint, player: Announcement| {
+        let settings = Settings { announces: player, ..Settings::default() };
+        ClientEndpoint::connect_with(s.address(), s.public_key().pinned(), settings, stream::bonjour()).map(drop)
+    };
+    // Un serveur plus récent qui parle encore le nôtre, et un plus ancien que nos futurs clients.
+    let (later, ours) = (bench(speaks(5, 9)), bench(agreement::OURS));
+    assert_eq!(enter(&later, agreement::OURS), Ok(()));
+    assert_eq!(enter(&ours, speaks(5, 9)), Ok(()));
+    assert!(probe(later.address(), later.public_key().pinned(), Duration::from_secs(5)).is_ok());
+    // Plus rien en commun.
+    let (ahead, behind) = (bench(speaks(8, 9)), bench(speaks(2, 3)));
+    let said = enter(&ahead, agreement::OURS).unwrap_err();
+    assert_eq!(said, agreement::refusal(8, 1, crate::PROTOCOL, 1));
+    let said = enter(&behind, agreement::OURS).unwrap_err();
+    assert_eq!(said, agreement::refusal(3, 1, crate::PROTOCOL, 1));
+    assert_eq!(probe(ahead.address(), ahead.public_key().pinned(), Duration::from_secs(5)), Err(ProbeRefusal::Version(agreement::refusal(8, 1, crate::PROTOCOL, 1))));
 }
 
 /// Le serveur jette et compte, garde une file bornée, et la connexion reste ouverte.

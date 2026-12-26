@@ -16,6 +16,7 @@ use macca_sync::{BATCH_MAX, SendError, FastLane};
 use quinn::{ReadExactError, RecvStream, SendStream, VarInt};
 use tokio::sync::Notify;
 
+use crate::agreement::{self, Announcement};
 use crate::attempts::{Attempts, Verdict as Attempt};
 use crate::content::{self, ServerContent};
 use crate::credit::Credit;
@@ -770,7 +771,7 @@ impl ServerEndpoint {
             .enable_all()
             .build()
             .map_err(|e| format!("cannot start the network threads: {e}"))?;
-        let quic = quinn::crypto::rustls::QuicServerConfig::try_from(identity.config_tls(crate::broadcast::protocols("server"))?)
+        let quic = quinn::crypto::rustls::QuicServerConfig::try_from(identity.config_tls(crate::agreement::protocols("server"))?)
             .map_err(|e| format!("TLS: {e}"))?;
         let mut config = quinn::ServerConfig::with_crypto(Arc::new(quic));
         // Le contrôle, les scripts et, pour un joueur qui prend ses ressources au serveur, les fichiers.
@@ -1743,7 +1744,7 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
         connection.close(VarInt::from_u32(closing.code()), stream::short_reason(&reason));
         reason
     };
-    let (send, mut reception) = connection.accept_bi().await.map_err(|e| stream::reason_of(&e).1)?;
+    let (mut send, mut reception) = connection.accept_bi().await.map_err(|e| stream::reason_of(&e).1)?;
     let kind = stream::read_kind(&mut reception).await.map_err(|e| format!("{e:?}"))?;
     if kind != stream::CONTROL_STREAM {
         return Err(refuse(Closing::Protocol, format!("protocol error: unexpected first stream ({kind})")));
@@ -1751,18 +1752,16 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
     let mut buffer = Vec::new();
     stream::read(&mut reception, &mut buffer, stream::MAX_HANDLE).await.map_err(|e| format!("{e:?}"))?;
     let (protocol, version, options) = stream::read_bonjour(&buffer).map_err(|e| refuse(Closing::Protocol, e))?;
-    if protocol != crate::PROTOCOL || version != frame::VERSION {
-        // Ce texte est lu par le jeu, qui dit au joueur lequel est le plus ancien : un serveur en service le garde, ne
-        // plus le changer.
-        return Err(refuse(
-            Closing::Version,
-            format!(
-                "version mismatch: the server speaks protocol {} with frames v{}, the player protocol {protocol} with \
-                 frames v{version}",
-                crate::PROTOCOL,
-                frame::VERSION
-            ),
-        ));
+    if agreement::negotiated(&connection) {
+        // Le nôtre part tout de suite : un joueur que l'on refuse sait ainsi pourquoi.
+        send.write_all(&r.announces.frame()).await.map_err(|e| e.to_string())?;
+        let theirs = Announcement::receive(&mut reception).await.map_err(|e| refuse(Closing::Protocol, format!("protocol error: {e:?}")))?;
+        agreement::agree(&r.announces, &theirs).map_err(|e| refuse(Closing::Version, e))?;
+    } else if version != frame::VERSION {
+        return Err(refuse(Closing::Version, agreement::refusal(r.announces.newest, frame::VERSION, protocol, version)));
+    } else {
+        // Un joueur d'avant la 0.8.2 : un seul protocole, celui de son bonjour.
+        agreement::agree(&r.announces, &Announcement::before(protocol)).map_err(|e| refuse(Closing::Version, e))?;
     }
     if options & !stream::OPTIONS != 0 {
         return Err(refuse(Closing::Protocol, format!("protocol error: unknown handshake options ({options})")));
@@ -1780,7 +1779,6 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
         let ((players, waiting), slots) = (shared.crowd(), r.max_players);
         let room = shared.limit().saturating_sub((players + waiting).max(slots));
-        let mut send = send;
         send.write_all(&stream::probe_response(count(players), count(slots))).await.map_err(|e| e.to_string())?;
         // Un lanceur d'avant s'en va après la première trame : l'écriture de la suite peut échouer sans dommage.
         let _ = send.write_all(&stream::probe_game(&r.game_version)).await;
@@ -1868,7 +1866,6 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
             None => shared.number().ok_or_else(|| refuse(Closing::Full, "no player number left".to_owned()))?,
         };
         let token = Token::draw().map_err(|e| refuse(Closing::Stop, e))?;
-        let mut send = send;
         let mut wrap_frame = stream::welcome(id, &token, shared.ms_resume_delay());
         let written = send.write_all(&wrap_frame).await;
         macca_resources::source::erase(&mut wrap_frame);

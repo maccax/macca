@@ -112,7 +112,9 @@ every command. The second line can stay, it says what your team may do. To be in
 
 ## Update
 
-The console of the server, and the home page of its [web console](console.md), say when a newer version is out. The server looks every six hours; nothing updates by itself.
+The home page of the [web console](console.md) says which version your server runs, and whether it is the latest. When a newer one is out, the console of the server says so too. It looks every six hours; nothing updates by itself.
+
+**You do not have to update at the same time as your players.** Each side says what it can do when they connect, and every version since 0.7.0 joins every other.
 
 - **Windows**: `quit`, then run the new installer and keep the same data folder. It only changes the program, and your Desktop shortcut starts the new version from then on. If other PCs join your server, Windows
   asks for your approval once more at the end: it ties its firewall rule to the program, and the program changes folder with each version. Without a window, run PowerShell as administrator and the rule follows by itself; otherwise the

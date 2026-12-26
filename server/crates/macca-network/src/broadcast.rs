@@ -17,9 +17,7 @@ pub(crate) fn protocols(_side: &str) -> Vec<Vec<u8>> {
 }
 
 pub(crate) fn negotiated(connection: &quinn::Connection) -> bool {
-    connection.handshake_data()
-        .and_then(|v| v.downcast::<quinn::crypto::rustls::HandshakeData>().ok())
-        .is_some_and(|data| data.protocol.as_deref() == Some(PROTOCOL))
+    crate::agreement::chosen(connection).is_some_and(|p| p == PROTOCOL || p == crate::agreement::ALPN)
 }
 
 #[derive(Clone, Debug)]

@@ -2,6 +2,7 @@
 //! Trois flux par connexion (contrôle, scripts fiables et ordonnés, fichiers en priorité basse) et les datagrammes de
 //! la voie rapide. Le fil des scripts n'attend jamais le réseau ; un joueur lent ne bloque que lui.
 
+mod agreement;
 mod attempts;
 mod broadcast;
 mod client;
@@ -38,6 +39,7 @@ use std::time::Duration;
 
 /// Le chiffrement du serveur (ring), aussi pour les requêtes HTTP des ressources.
 pub use identity::provider as crypto_provider;
+pub use agreement::Announcement;
 pub use attempts::subscriber;
 pub use client::{ClientEndpoint, ProbeRefusal, Probing, Monitor, PlayerLane, PlayerVoices, Seat, discover, probe};
 pub use console::{Caller, ConsoleEndpoint, ConsoleLines, ConsoleLink, Keeper, Refusal as ConsoleRefusal, Visitor};
@@ -54,7 +56,7 @@ pub use voice_pass::{Invite, VoiceKey};
 
 pub use macca_resources::frame::Limits;
 
-/// La version du protocole de connexion : deux versions différentes ne se parlent pas, avec un message clair.
+/// Le protocole le plus récent que parle ce programme. Deux programmes prennent le plus récent qu'ils partagent (`agreement.rs`).
 pub const PROTOCOL: u16 = 5;
 
 /// Le protocole annoncé dans TLS (ALPN) : une connexion d'un autre protocole échoue dès la poignée de main.
@@ -131,6 +133,8 @@ pub struct Settings {
     pub game_version: String,
     /// Serveur : les actes de sa clé, signés par sa clé de secours (`macca_listing::name_key`). La sonde les montre, sans les vérifier.
     pub succession: Vec<String>,
+    /// Ce que ce bout dit savoir parler ; les essais y mettent d'autres versions que la nôtre.
+    pub announces: Announcement,
 }
 
 /// Le contrôle de congestion de QUIC : il règle le débit sur ce que le chemin laisse passer.
@@ -177,6 +181,7 @@ impl Default for Settings {
             validate_above: 32,
             game_version: macca_resources::game_version::FIRST.to_owned(),
             succession: Vec::new(),
+            announces: agreement::OURS,
         }
     }
 }
@@ -188,7 +193,7 @@ pub enum Closing {
     End,
     /// Le serveur renvoie le joueur (`DropPlayer`).
     Kick,
-    /// Les versions du protocole ou des trames ne sont pas les mêmes.
+    /// Les deux ne partagent aucun protocole, ou ne jouent pas sur la même version du jeu.
     Version,
     /// Le serveur est plein.
     Full,

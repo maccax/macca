@@ -524,25 +524,12 @@ fn on_step(step: &Step) {
     }
 }
 
-/// Les deux protocoles d'un refus de version, lus dans la raison du serveur (« the server speaks protocol N … the
-/// player protocol M »).
-fn refusal_protocols(reason: &str) -> Option<(u32, u32)> {
-    let number = |before: &str| -> Option<u32> {
-        let start = reason.find(before)? + before.len();
-        reason[start..].chars().take_while(char::is_ascii_digit).collect::<String>().parse().ok()
-    };
-    Some((number("the server speaks protocol ")?, number("the player protocol ")?))
-}
-
 fn refusal_text(kind: Kind, reason: &str) -> &'static str {
     macca_locales::text(match kind {
         Kind::ContentKey => "macca.multiplayer.refusal.key",
         Kind::Version if reason.contains(macca_resources::game_version::REFUSAL) => "macca.multiplayer.refusal.game_version",
-        Kind::Version => match refusal_protocols(reason) {
-            Some((server, game)) if server < game => "macca.multiplayer.refusal.version_server_older",
-            Some((server, game)) if server > game => "macca.multiplayer.refusal.version_game_older",
-            _ => "macca.multiplayer.refusal.version",
-        },
+        Kind::Version if macca_link::return_path::server_is_ahead(reason) => "macca.multiplayer.refusal.version_game_older",
+        Kind::Version => "macca.multiplayer.refusal.version_server_older",
         Kind::Unreachable => "macca.multiplayer.refusal.unreachable",
         Kind::Full => "macca.multiplayer.refusal.full",
         Kind::Kicked => "macca.multiplayer.refusal.kicked",

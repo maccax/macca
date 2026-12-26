@@ -101,7 +101,7 @@ pub(crate) fn frame_message(message: &Message, limits: &Limits) -> Result<Arc<[u
     Ok(buffer.into())
 }
 
-fn frame_bytes(bytes: &[u8]) -> Vec<u8> {
+pub(crate) fn frame_bytes(bytes: &[u8]) -> Vec<u8> {
     let mut buffer = Vec::with_capacity(HEADER + bytes.len());
     buffer.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
     buffer.extend_from_slice(bytes);
@@ -185,7 +185,7 @@ pub(crate) fn bonjour() -> Vec<u8> {
 
 /// Le même, avec ces options ([`CONTENT_OPTION`]).
 pub(crate) fn bonjour_with(options: u8) -> Vec<u8> {
-    hello_from(crate::PROTOCOL, frame::VERSION, options)
+    hello_from(crate::agreement::HELLO, frame::VERSION, options)
 }
 
 pub(crate) fn hello_from(protocol: u16, frames_version: u8, options: u8) -> Vec<u8> {

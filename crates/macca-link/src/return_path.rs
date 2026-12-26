@@ -45,6 +45,17 @@ pub fn is_build_refusal(kind: Kind, reason: &str) -> bool {
     kind == Kind::Version && reason.starts_with(BUILD_REFUSAL)
 }
 
+/// Un refus entre deux programmes qui ne partagent aucun protocole : le serveur est-il en avance sur nous ? Sa raison porte quatre nombres, dans des mots qui ne changent pas
+/// (`macca-network/src/agreement.rs`) : son protocole et sa trame, puis les nôtres. Illisible, c'est un vieux serveur : les suivants gardent tous ces mots.
+pub fn server_is_ahead(reason: &str) -> bool {
+    let pair = |after: &str| {
+        let mut n = reason.split_once(after)?.1.split(|c: char| !c.is_ascii_digit()).filter_map(|n| n.parse::<u32>().ok());
+        Some((n.next()?, n.next()))
+    };
+    let (Some(server), Some(ours)) = (pair("the server speaks protocol "), pair("the player protocol ")) else { return false };
+    server > ours
+}
+
 /// Refusé, le jeu se ferme : c'est le lanceur qui parle au joueur, sa raison est dans `file`, et il propose la suite. Sans ce fichier (aucun lanceur, un disque plein), le jeu la dit lui-même et reste ouvert : fermé,
 /// il passerait pour planté. Un retour d'avant, que rien n'a pu remplacer, n'est pas le sien : le lanceur ne le croirait pas non plus.
 pub fn launcher_knows(file: Option<&Path>) -> bool {
@@ -94,6 +105,8 @@ pub struct Return {
     /// Le serveur de la partie : `hôte:port` et sa clé publique (64 chiffres hexadécimaux), tels que le jeu les a reçus.
     pub address: String,
     pub key: String,
+    /// Un refus de version : le serveur est-il en avance sur nous ([`server_is_ahead`]) ? `None` : autre chose.
+    pub newer: Option<bool>,
 }
 
 impl Return {
@@ -108,6 +121,7 @@ impl Return {
             reason: reason.chars().take(MAX_REASON).collect(),
             address: address.to_owned(),
             key: key.to_owned(),
+            newer: (kind == Kind::Version && !build).then(|| server_is_ahead(reason)),
         }
     }
 
@@ -122,20 +136,21 @@ impl Return {
     }
 
     fn from_game(sequence: Sequence, kind: &'static str, reason: &str, address: &str, key: &str) -> Return {
-        Return { pid: std::process::id(), sequence, kind, reason: reason.to_owned(), address: address.to_owned(), key: key.to_owned() }
+        Return { pid: std::process::id(), sequence, kind, reason: reason.to_owned(), address: address.to_owned(), key: key.to_owned(), newer: None }
     }
 
     /// Son texte, en JSON (écrit sans bibliothèque : des nombres et des textes échappés).
     pub fn text(&self) -> String {
         format!(
             "{{\n  \"format\": {FORMAT},\n  \"pid\": {},\n  \"next\": \"{}\",\n  \"kind\": \"{}\",\n  \"reason\": {},\n  \
-             \"server\": {},\n  \"key\": {}\n}}\n",
+             \"server\": {},\n  \"key\": {}{}\n}}\n",
             self.pid,
             self.sequence.name(),
             self.kind,
             string(&self.reason),
             string(&self.address),
-            string(&self.key)
+            string(&self.key),
+            self.newer.map(|n| format!(",\n  \"newer\": {n}")).unwrap_or_default()
         )
     }
 }
@@ -216,6 +231,22 @@ mod tests {
         assert_eq!((r.sequence, r.kind), (Sequence::Reconnect, "build"));
         let protocol = Return::new(Kind::Version, "the server speaks protocol 9, the player protocol 8", "h:1", &"ab".repeat(32));
         assert_eq!((protocol.sequence, protocol.kind), (Sequence::Error, "version"));
+        assert_eq!((r.newer, protocol.newer), (None, Some(true)));
+        assert!(protocol.text().ends_with("\",\n  \"newer\": true\n}\n") && !r.text().contains("newer"));
+    }
+
+    #[test]
+    fn a_refusal_tells_who_is_ahead() {
+        let refusal = |server: (u32, u32), ours: (u32, u32)| {
+            format!("version mismatch: the server speaks protocol {} with frames v{}, the player protocol {} with frames v{}", server.0, server.1, ours.0, ours.1)
+        };
+        for (server, ours, ahead) in [((5, 1), (4, 1), true), ((4, 9), (5, 1), false), ((5, 2), (5, 1), true), ((5, 1), (5, 2), false)] {
+            assert_eq!(server_is_ahead(&refusal(server, ours)), ahead, "{server:?} {ours:?}");
+        }
+        // Un vieux serveur ne parle pas des trames, ou dit autre chose.
+        for said in ["version mismatch: the server speaks protocol 2 with frames v1, the player protocol 3", "server full", ""] {
+            assert!(!server_is_ahead(said), "{said}");
+        }
     }
 
     #[test]
