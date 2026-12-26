@@ -11,6 +11,8 @@ use super::book::{Entry, Known};
 
 /// Les lignes de la console, les gestes, les secondes de mesures qu'une page neuve reçoit.
 pub const LINES: usize = 2_000;
+/// Parmi elles, les erreurs qui restent quand les lignes ordinaires ont défilé : l'accueil les compte sur un jour, la console doit encore les montrer.
+const ERRORS: usize = 200;
 const NUMBERS: usize = 300;
 /// Les nouvelles gardées pour les pages en retard.
 const NEWS: usize = 512;
@@ -458,7 +460,11 @@ impl Room {
         for l in lines {
             inner.line_id += 1;
             let line = json!({ "id": inner.line_id, "at": l.at, "level": l.level, "from": l.from, "text": l.text });
-            push(&mut inner.lines, line.clone(), LINES);
+            if inner.lines.len() >= LINES {
+                let ordinary = inner.lines.iter().take(ERRORS + 1).position(|l| l["level"] != "error");
+                inner.lines.remove(ordinary.unwrap_or(0));
+            }
+            inner.lines.push_back(line.clone());
             said.push(line);
         }
         self.say(inner, json!({ "lines": said }));
@@ -601,6 +607,18 @@ mod tests {
     }
     fn read(news: &[Arc<str>]) -> Vec<Value> {
         news.iter().map(|n| serde_json::from_str(n).unwrap()).collect()
+    }
+
+    /// Une erreur du matin se retrouve le soir ; deux cents au plus, pour que la suite se lise encore.
+    #[test]
+    fn errors_outlive_ordinary_lines() {
+        let room = room();
+        (0..ERRORS + 50).for_each(|n| say(&room, "error", "garage", &format!("erreur {n}")));
+        (0..LINES + 500).for_each(|n| say(&room, "info", "garage", &format!("ligne {n}")));
+        let all = room.watch().news(AT_ONCE);
+        let lines = read(&all)[0]["all"]["lines"].as_array().unwrap().clone();
+        let errors: Vec<&str> = lines.iter().filter(|l| l["level"] == "error").filter_map(|l| l["text"].as_str()).collect();
+        assert_eq!((lines.len(), errors.len(), errors[0], lines[LINES - 1]["text"].as_str()), (LINES, ERRORS, "erreur 50", Some(format!("ligne {}", LINES + 499).as_str())));
     }
 
     #[test]

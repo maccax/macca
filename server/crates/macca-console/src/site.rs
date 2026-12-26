@@ -1,8 +1,8 @@
 //! Le petit serveur de la page, en http, sur 127.0.0.1 seulement. La page elle-même se donne à qui la demande : elle ne dit rien du serveur. Tout le reste veut un jeton ([`Door`]), dans un en-tête et jamais dans un cookie :
 //! un cookie de 127.0.0.1 part vers tous les programmes de la machine, quel que soit leur port.
 
-use std::io::{Read, Write};
-use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
+use std::io::{ErrorKind, Read, Write};
+use std::net::{Ipv4Addr, Ipv6Addr, Shutdown, TcpListener, TcpStream};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
@@ -50,23 +50,39 @@ pub fn listen(port: u16) -> std::io::Result<TcpListener> {
     TcpListener::bind((Ipv4Addr::LOCALHOST, port))
 }
 
-/// Sert la page, sur des fils à part.
-pub fn serve(site: Site, listener: TcpListener) -> std::io::Result<()> {
-    let port = listener.local_addr()?.port();
-    let (site, active) = (Arc::new(site), Arc::new(AtomicUsize::new(0)));
-    std::thread::Builder::new().name("console-web".into()).spawn(move || {
-        for stream in listener.incoming().flatten() {
-            if active.fetch_add(1, Ordering::AcqRel) >= CONNECTIONS_MAX {
-                active.fetch_sub(1, Ordering::AcqRel);
-                continue;
-            }
-            let (site, seat) = (site.clone(), Seat(active.clone()));
-            let _ = std::thread::Builder::new().name("console-page".into()).spawn(move || {
-                let _seat = seat;
-                site.answer(stream, port);
-            });
+/// Un port au choix du système, pour une page ouverte sous un nom en `.localhost` : le même en IPv4 et, si la machine en a, en IPv6. Un navigateur commence parfois par l'IPv6, et un autre programme de la machine y
+/// donnerait sa page pour la nôtre.
+pub fn listen_by_name() -> std::io::Result<Vec<TcpListener>> {
+    for _ in 0..16 {
+        let four = listen(0)?;
+        match TcpListener::bind((Ipv6Addr::LOCALHOST, four.local_addr()?.port())) {
+            Ok(six) => return Ok(vec![four, six]),
+            Err(e) if e.kind() == ErrorKind::AddrInUse => {}
+            Err(_) => return Ok(vec![four]),
         }
-    })?;
+    }
+    Err(ErrorKind::AddrInUse.into())
+}
+
+/// Sert la page, sur des fils à part.
+pub fn serve(site: Site, listeners: impl IntoIterator<Item = TcpListener>) -> std::io::Result<()> {
+    let (site, active) = (Arc::new(site), Arc::new(AtomicUsize::new(0)));
+    for listener in listeners {
+        let (port, site, active) = (listener.local_addr()?.port(), site.clone(), active.clone());
+        std::thread::Builder::new().name("console-web".into()).spawn(move || {
+            for stream in listener.incoming().flatten() {
+                if active.fetch_add(1, Ordering::AcqRel) >= CONNECTIONS_MAX {
+                    active.fetch_sub(1, Ordering::AcqRel);
+                    continue;
+                }
+                let (site, seat) = (site.clone(), Seat(active.clone()));
+                let _ = std::thread::Builder::new().name("console-page".into()).spawn(move || {
+                    let _seat = seat;
+                    site.answer(stream, port);
+                });
+            }
+        })?;
+    }
     Ok(())
 }
 
@@ -185,6 +201,11 @@ fn read(stream: &mut TcpStream) -> Result<Request, &'static str> {
     Ok(r)
 }
 
+/// Ce que le navigateur dit demander est-il à nous ? Il n'écrit pas le port 80.
+fn is_ours(names: &[String], host: &str, port: u16) -> bool {
+    host.strip_suffix(&format!(":{port}")).or((port == 80).then_some(host)).is_some_and(|name| names.iter().any(|n| n == name))
+}
+
 impl Site {
     fn answer(&self, mut stream: TcpStream, port: u16) {
         let _ = stream.set_write_timeout(Some(IO_TIMEOUT));
@@ -194,8 +215,7 @@ impl Site {
             Err(status) => return drop(Answer::refusal(status).send(&mut stream)),
         };
         // Un site qui ferait pointer son nom sur 127.0.0.1 se présente sous ce nom ; un autre site, sous son origine.
-        let ours = |host: &str| host.strip_suffix(&format!(":{port}")).is_some_and(|name| self.names.iter().any(|n| n == name));
-        if !ours(&request.host) || request.origin.as_ref().is_some_and(|o| o.strip_prefix("http://") != Some(request.host.as_str())) {
+        if !is_ours(&self.names, &request.host, port) || request.origin.as_ref().is_some_and(|o| o.strip_prefix("http://") != Some(request.host.as_str())) {
             return drop(Answer::refusal("403 Forbidden").send(&mut stream));
         }
         if !request.post && request.path == "/api/stream" && self.door.known(&request.token, Instant::now()) {
@@ -324,7 +344,7 @@ mod tests {
             let door = Arc::new(Door::new(folder.path(), port).unwrap());
             let machine = crate::left_by_the_door(folder.path()).unwrap().1;
             let far = Box::new(Fake { asked: asked.clone(), said: Mutex::new(Some(said)) });
-            serve(Site { door, names: vec!["127.0.0.1".into(), "localhost".into()], far }, listener).unwrap();
+            serve(Site { door, names: vec!["127.0.0.1".into(), "localhost".into()], far }, [listener]).unwrap();
             Test { port, machine, asked, say, _folder: folder }
         }
 
@@ -404,6 +424,22 @@ mod tests {
         assert!(t.asked().is_empty());
         assert!(ask(&here, &format!("Origin: http://{here}\r\n")).starts_with("HTTP/1.1 200"));
         assert_eq!(t.asked(), [r#"{"do":"stop"}"#]);
+    }
+
+    #[test]
+    fn the_usual_port_is_not_written() {
+        let names = ["127.0.0.1".to_owned()];
+        assert!(is_ours(&names, "127.0.0.1", 80) && is_ours(&names, "127.0.0.1:80", 80) && is_ours(&names, "127.0.0.1:40120", 40120));
+        assert!(!is_ours(&names, "127.0.0.1", 40120) && !is_ours(&names, "autre", 80) && !is_ours(&names, "127.0.0.1:81", 80));
+    }
+
+    /// Le même port en IPv4 et en IPv6 : aucun autre programme de la machine ne peut en prendre une moitié.
+    #[test]
+    fn a_page_opened_by_name_holds_both_addresses() {
+        let all = listen_by_name().unwrap();
+        let port = all[0].local_addr().unwrap().port();
+        assert!(all.iter().all(|l| l.local_addr().unwrap().port() == port));
+        assert!(all.len() == 1 || TcpListener::bind((Ipv6Addr::LOCALHOST, port)).is_err());
     }
 
     #[test]

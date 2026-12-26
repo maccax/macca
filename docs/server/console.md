@@ -52,6 +52,12 @@ Never give `console` to `builtin.everyone`: from afar, that is anybody on the In
 `add_ace console.password console allow`. After five wrong tries, an address waits five minutes; after sixty from anywhere, everybody does, so somebody who insists from many addresses
 can keep it closed. Somebody whose own identity has the right never waits, and the password they typed is not even read. Everybody else gets the same refusal, whether the password is wrong, right but too soon, or
 does not exist: strangers learn nothing. Give the right to people first: the password is the spare key, for the day you are on another PC.
+Change it whenever you like, without restarting: the old one opens nothing more, and the pages it had opened close within seconds.
+
+**Banned, somebody loses the console too**, whatever their rights, until the ban ends. On the machine itself, the console never asks who you are: nobody can lock you out of your own server.
+
+**Who did it.** The journal and every kick or ban name a person as your server knows them: the name they last played under, with their Macca identifier. Nobody chooses the name you read there. Somebody who
+never joined shows as a shortened identifier.
 
 **Someone who has never joined your server** has no button. Give them this link: `macca://console/<your address>:40120/<key of your server>`. `macca-server.exe --key` prints the key.
 

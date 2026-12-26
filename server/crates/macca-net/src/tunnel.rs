@@ -207,12 +207,12 @@ impl Page {
 }
 
 pub fn serve(tunnel: Tunnel, key: &PublicKey) -> Result<Page, String> {
-    let listener = macca_console::listen(0).map_err(|e| e.to_string())?;
-    let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    let listeners = macca_console::listen_by_name().map_err(|e| e.to_string())?;
+    let port = listeners[0].local_addr().map_err(|e| e.to_string())?.port();
     let door = Arc::new(Door::afar()?);
     // Le nom sous lequel le navigateur voit cette console : un par serveur, pour que la page de l'un ne lise jamais le jeton de l'autre.
     let name = format!("s{}.localhost", &key.to_string()[..16]);
     let page = Page { door: door.clone(), at: format!("http://{name}:{port}/") };
-    macca_console::serve(Site { door, names: vec![name], far: Box::new(tunnel) }, listener).map_err(|e| e.to_string())?;
+    macca_console::serve(Site { door, names: vec![name], far: Box::new(tunnel) }, listeners).map_err(|e| e.to_string())?;
     Ok(page)
 }

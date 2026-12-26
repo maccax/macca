@@ -157,7 +157,7 @@ const fr = {
   typed_by: '{0} a lancé',
 
   // Le journal
-  journal_intro: 'Ce qui s’est fait depuis cette page, et ce qui est arrivé au serveur. Gardé trente jours.',
+  journal_intro: 'Ce qui s’est fait depuis cette page, et ce qui est arrivé au serveur : les 200 dernières lignes, sur trente jours au plus.',
   did_entry: 'a ouvert la console',
   did_command: 'a lancé',
   did_restart: 'a redémarré le serveur',
@@ -410,7 +410,7 @@ const en: typeof fr = {
   console_empty: 'Nothing yet.',
   typed_by: '{0} ran',
 
-  journal_intro: 'What was done from this page, and what happened to the server. Kept for thirty days.',
+  journal_intro: 'What was done from this page, and what happened to the server: the last 200 entries, thirty days at most.',
   did_entry: 'opened the console',
   did_command: 'ran',
   did_restart: 'restarted the server',

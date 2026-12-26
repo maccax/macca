@@ -53,6 +53,8 @@
     if (!first && rows.length) first = whose(rows[0]);
   });
   const item = $derived(view.item || first);
+  /** La seule ligne où Tab s'arrête ; de là, les flèches vont aux autres. */
+  const stop = $derived(Math.max(0, rows.findIndex((p) => whose(p) === item)));
   let told = $state<{ who: string; found: One } | null>(null);
   let opened = 0;
   $effect(() => {
@@ -109,7 +111,7 @@
       <tbody>
         {#each rows as p, i (p.id ?? whose(p))}
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-          <tr class:on={item === whose(p)} tabindex="0" onclick={() => go('players', whose(p))} onkeydown={(e) => key(e, i)}>
+          <tr class:on={item === whose(p)} tabindex={i === stop ? 0 : -1} onclick={() => go('players', whose(p))} onkeydown={(e) => key(e, i)}>
             {#if only === 'online'}<td class="id num dim">{p.id}</td>{/if}
             <td class="name">{p.name || p.who}{#if p.banned}<span class="dot bad"></span>{/if}</td>
             <td class="num">{p.since === undefined ? '–' : only === 'online' ? since(p.since, time.now) : when(p.since)}</td>
@@ -191,6 +193,6 @@
   .line :global(svg) { margin-top: 3px; }
   .line b, .ban b { font-weight: 500; color: var(--ink); }
   small { display: block; font-size: var(--size-note); line-height: 1.4; }
-  @media (max-width: 1280px) { .list { grid-template-columns: minmax(0, 1fr); } .one { grid-row: 1; position: static; max-height: none; } }
+  @media (max-width: 1280px) { .list { grid-template-columns: minmax(0, 1fr); } .one { grid-row: 1; z-index: 1; top: 12px; max-height: 45vh; } }
   @media (max-width: 760px) { .filter { width: 100%; margin: 0; } .trip, .id { display: none; } .name { width: 44%; } }
 </style>

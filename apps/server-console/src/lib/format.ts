@@ -3,8 +3,20 @@ import { language, say } from './texts';
 
 const NARROW = '\u00a0';
 
+/** Fabriquer un formateur coûte bien plus que s'en servir : un par forme, gardé. */
+const kept = new Map<string, Intl.NumberFormat>();
+function written(n: number, digits: number, style: 'decimal' | 'percent'): string {
+  let format = kept.get(style + digits);
+  if (!format) kept.set(style + digits, (format = new Intl.NumberFormat(language, { style, minimumFractionDigits: digits, maximumFractionDigits: digits })));
+  return format.format(n);
+}
+const minute = { hour: '2-digit', minute: '2-digit', hour12: false } as const;
+const [toMinute, toSecond, elsewhere, shortDay, longDay] = [minute, { ...minute, second: '2-digit' }, { ...minute, timeZone: 'UTC' }, { day: 'numeric', month: 'short' }, { weekday: 'long', day: 'numeric', month: 'long' }].map(
+  (form) => new Intl.DateTimeFormat(language, form as Intl.DateTimeFormatOptions),
+);
+
 export function number(n: number, digits = 0): string {
-  return n.toLocaleString(language, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return written(n, digits, 'decimal');
 }
 
 /** 5,12 ; 48,3 ; 812 */
@@ -13,7 +25,7 @@ function three(n: number): string {
 }
 
 export function percent(share: number, digits = 0): string {
-  return share.toLocaleString(language, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return written(share, digits, 'percent');
 }
 
 export function millis(us: number): string {
@@ -37,19 +49,23 @@ export function rate(n: number): string {
 }
 
 export function clock(at: number, seconds = false): string {
-  return new Date(at).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', second: seconds ? '2-digit' : undefined, hour12: false });
+  return (seconds ? toSecond : toMinute).format(at);
 }
 
 /** L'heure qu'il est là-bas à ce moment : la machine du serveur est peut-être dans un autre pays. */
 export function clockAt(at: number, offset = -new Date(at).getTimezoneOffset()): string {
-  return new Date(at + offset * 60_000).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
+  return elsewhere.format(at + offset * 60_000);
+}
+
+/** jeudi 25 décembre */
+export function day(at: number): string {
+  return longDay.format(at);
 }
 
 /** Le jour, seulement quand ce n'est pas aujourd'hui. */
 export function when(at: number): string {
-  const day = new Date(at).toDateString();
-  if (day === new Date().toDateString()) return clock(at);
-  return `${new Date(at).toLocaleDateString(language, { day: 'numeric', month: 'short' })} ${clock(at)}`;
+  if (new Date(at).toDateString() === new Date().toDateString()) return clock(at);
+  return `${shortDay.format(at)} ${clock(at)}`;
 }
 
 /** Qui l'a décidé, par son nom : l'identifiant prouvé qui le suit se lit en passant dessus. */

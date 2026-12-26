@@ -23,7 +23,8 @@
   const crash = $derived(server.deeds.find((d) => d.what === 'crash' && time.now - d.at < 86_400_000));
   /** Il s'est arrêté seul, et il attend quelqu'un. */
   const held = $derived.by(() => {
-    const what = s.state === 'stopped' ? server.deeds.find((d) => d.what !== 'entry')?.what : undefined;
+    // Seulement ce qui fait tourner ou s'arrêter le serveur : une entrée, une heure changée ou un mot de passe faux ne cachent pas pourquoi il attend.
+    const what = s.state === 'stopped' ? server.deeds.find((d) => ['start', 'restart', 'stop', 'planned', 'crash', 'stuck', 'frozen', 'settings', 'gave_up'].includes(d.what))?.what : undefined;
     return what === 'settings' || what === 'gave_up' ? what : undefined;
   });
   /** Le pare-feu de Windows ferme la porte aux joueurs, ou seulement aux fichiers. */

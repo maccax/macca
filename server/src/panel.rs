@@ -183,7 +183,7 @@ impl Panel {
             // Le port d'abord : lancé deux fois, le second ne prend pas la clé du premier.
             let door = Arc::new(Door::new(data, port).map_err(|e| texts::tf("console_unavailable", &[&e]))?);
             let site = Site { door, names: vec!["127.0.0.1".into(), "localhost".into()], far: Box::new(here.clone()) };
-            macca_console::serve(site, listener).map_err(|e| texts::tf("console_unavailable", &[&e]))
+            macca_console::serve(site, [listener]).map_err(|e| texts::tf("console_unavailable", &[&e]))
         };
         if let Err(why) = serve() {
             journal.note(&why);

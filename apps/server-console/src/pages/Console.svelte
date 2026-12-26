@@ -66,7 +66,7 @@
 <section class="plate">
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="lines" bind:this={box} onscroll={scrolled} tabindex="0" role="log" aria-label={say('console')}>
-    {#if shown.length}<Lines lines={shown} />{:else}<p class="dim">{say('console_empty')}</p>{/if}
+    {#if shown.length}<Lines lines={shown} />{:else}<p class="dim">{say(words ? 'find_nothing' : 'console_empty')}</p>{/if}
   </div>
   <button class="button small follow" class:shown={!follow} onclick={() => { follow = true; box.scrollTo({ top: box.scrollHeight }); }}><Icon name="bottom" size={16} />{say('to_bottom')}</button>
   <form onsubmit={send}>

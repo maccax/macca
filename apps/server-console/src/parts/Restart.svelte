@@ -9,13 +9,25 @@
   let dialog: HTMLDialogElement;
   let hours = $state<string[]>([]);
   let more = $state('06:00');
+  /** Une heure tapée, pas encore ajoutée. */
+  let typed = false;
   const next = $derived(server.schedule.next);
   function open() {
     hours = [...server.schedule.hours];
+    typed = false;
     dialog.showModal();
   }
-  const add = () => (hours = [...new Set([...hours, more])].sort());
+  function add() {
+    if (more) hours = [...new Set([...hours, more])].sort();
+    typed = false;
+  }
+  function enter(e: KeyboardEvent) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    add();
+  }
   function send() {
+    if (typed) add();
     void ask({ do: 'schedule', hours });
     dialog.close();
   }
@@ -37,7 +49,7 @@
     <div class="hours">
       {#each hours as h (h)}<span class="hour num">{h}<button type="button" onclick={() => (hours = hours.filter((x) => x !== h))} aria-label={say('remove_hour', h)}><Icon name="close" size={15} /></button></span>{:else}<span class="dim">{say('no_restart')}</span>{/each}
     </div>
-    <div class="add"><input type="time" bind:value={more} aria-label={say('add_hour')} /><button type="button" class="button" onclick={add} disabled={!more}>{say('add_hour')}</button></div>
+    <div class="add"><input type="time" bind:value={more} oninput={() => (typed = true)} onkeydown={enter} aria-label={say('add_hour')} /><button type="button" class="button" onclick={add} disabled={!more}>{say('add_hour')}</button></div>
     {#if server.schedule.offset !== undefined && server.schedule.offset !== -new Date(time.now).getTimezoneOffset()}<p class="dim note">{say('hours_there', clockAt(time.now, server.schedule.offset))}</p>{/if}
     <div class="end"><button type="button" class="button" onclick={() => dialog.close()}>{say('cancel')}</button><button class="button main">{say('save')}</button></div>
   </form>

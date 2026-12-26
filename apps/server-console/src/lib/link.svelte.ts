@@ -4,10 +4,16 @@ import type { Day, Deed, Found, Line, Me, Numbers, One, Past, Player, Resource, 
 
 /** Ce que la page garde : les lignes de la console, les gestes, et cinq minutes de mesures. */
 const LINES_MAX = 2_000;
+/** Parmi elles, les erreurs qui restent quand les lignes ordinaires ont défilé, comme chez le serveur (`room.rs`). */
+const ERRORS_MAX = 200;
 const DEEDS_MAX = 200;
+/** Parmi eux, les mots de passe faux : un inconnu ne chasse pas du journal ce qu'ont fait les administrateurs. */
+const WRONG_MAX = 20;
 const NUMBERS_MAX = 300;
 /** Le serveur dit quelque chose au moins toutes les dix secondes ; au-delà, le fil est mort sans l'avoir dit. */
 const SILENCE = 25_000;
+/** Un onglet que personne ne regarde depuis ce temps lâche le fil : le serveur ne mesure plus rien pour lui. Il le reprend dès qu'on y revient. Pas de loin : sans page, le tunnel du lanceur se ferme pour de bon. */
+const HIDDEN = 60_000;
 
 interface All {
   me?: Me | null;
@@ -79,6 +85,15 @@ export const players = () => (can('online') ? server.online.length : (latest()?.
 /** `all` : tout, à chaque connexion ; le reste, au fil de l'eau. */
 export type News = { all: All } | { why: Why } | { numbers: Numbers } | Happened | { trips: [number, number][] } | Partial<Omit<All, 'numbers'>>;
 
+/** Les dernières lignes. Trop nombreuses, les plus vieilles ordinaires sortent d'abord : une erreur comptée se retrouve. */
+function last(lines: Line[]): Line[] {
+  for (let over = lines.length - LINES_MAX; over > 0; over--) {
+    const out = lines.findIndex((l, i) => i > ERRORS_MAX || l.level !== 'error');
+    lines.splice(out > ERRORS_MAX ? 0 : out, 1);
+  }
+  return lines;
+}
+
 export function told(n: News): void {
   if ('all' in n) {
     const { whys = [], ...all } = n.all;
@@ -106,8 +121,11 @@ export function told(n: News): void {
     const { lines, deeds, ...rest } = n;
     // Il s'arrête : tous ceux qui étaient là sont maintenant déjà venus.
     if (rest.online) server.moves += 1;
-    if (lines) server.lines = [...server.lines, ...lines].slice(-LINES_MAX);
-    if (deeds) server.deeds = [...deeds, ...server.deeds].slice(0, DEEDS_MAX);
+    if (lines) server.lines = last([...server.lines, ...lines]);
+    if (deeds) {
+      let wrong = 0;
+      server.deeds = [...deeds, ...server.deeds].filter((d) => d.what !== 'wrong_password' || ++wrong <= WRONG_MAX).slice(0, DEEDS_MAX);
+    }
     Object.assign(server, rest);
     // Ceux d'avant l'arrêt ne valent rien pour le suivant.
     if (rest.status && !alive()) server.numbers = [];
@@ -138,10 +156,17 @@ export interface Wire {
   report(name: string): Promise<string>;
 }
 
-/** Un fil, jusqu'à ce qu'il casse. `gone` : plus aucun programme à cette adresse. */
-async function listen(): Promise<'out' | 'denied' | 'lost' | 'gone'> {
+/** Dès que quelqu'un regarde cet onglet. */
+const seen = () => new Promise<void>((done) => (document.hidden ? document.addEventListener('visibilitychange', () => done(), { once: true }) : done()));
+
+/** Un fil, jusqu'à ce qu'il casse. `gone` : plus aucun programme à cette adresse ; `hidden` : lâché, personne ne regarde. */
+async function listen(): Promise<'out' | 'denied' | 'lost' | 'gone' | 'hidden'> {
   const end = new AbortController();
-  let silence = 0;
+  let [silence, hidden, forgotten] = [0, 0, false];
+  const looked = () => {
+    clearTimeout(hidden);
+    if (document.hidden && !afar) hidden = window.setTimeout(() => ((forgotten = true), end.abort()), HIDDEN);
+  };
   const heard = () => {
     clearTimeout(silence);
     silence = window.setTimeout(() => end.abort(), SILENCE);
@@ -149,6 +174,8 @@ async function listen(): Promise<'out' | 'denied' | 'lost' | 'gone'> {
   let answer: Response | undefined;
   try {
     heard();
+    looked();
+    document.addEventListener('visibilitychange', looked);
     answer = await fetch('./api/stream', { headers: pass(), cache: 'no-store', signal: end.signal });
     if (answer.status === 401) return 'out';
     if (answer.status === 403) return 'denied';
@@ -164,9 +191,11 @@ async function listen(): Promise<'out' | 'denied' | 'lost' | 'gone'> {
       for (const line of lines) if (line) told(JSON.parse(line) as News);
     }
   } catch {
-    return answer || end.signal.aborted ? 'lost' : 'gone';
+    return forgotten ? 'hidden' : answer || end.signal.aborted ? 'lost' : 'gone';
   } finally {
     clearTimeout(silence);
+    clearTimeout(hidden);
+    document.removeEventListener('visibilitychange', looked);
   }
 }
 
@@ -177,6 +206,10 @@ const real: Wire = {
       for (let wait = 500, gone = 0; ; wait = server.lost ? Math.min(wait * 2, 5_000) : 500) {
         const end = await listen();
         gone = end === 'gone' ? gone + 1 : 0;
+        if (end === 'hidden') {
+          await seen();
+          continue;
+        }
         // De loin, le lanceur s'est fermé et le suivant aura une autre adresse : celle-ci ne répondra plus jamais.
         if (end === 'out' || end === 'denied' || (afar && gone > 3)) {
           if (end === 'out') forget();

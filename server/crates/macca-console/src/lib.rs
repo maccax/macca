@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 pub use door::{Door, FILE, left_by_the_door, same};
-pub use site::{Site, listen, serve};
+pub use site::{Site, listen, listen_by_name, serve};
 
 use serde_json::Value;
 

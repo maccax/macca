@@ -13,7 +13,7 @@
 
 <nav class="plate" aria-label="Macca">
   {#each shown as p (p)}
-    <a href={link(p)} aria-current={view.page === p ? 'page' : undefined}>
+    <a href={link(p)} title={say(p)} aria-label={say(p)} aria-current={view.page === p ? 'page' : undefined}>
       <Icon name={icons[p]} /><span class="name">{say(p)}</span>
       {#if p === 'players'}<span class="count num">{players()}</span>{/if}
       {#if p === 'resources' && looks}<span class="count num"><span class="dot look"></span>{looks}</span>{/if}

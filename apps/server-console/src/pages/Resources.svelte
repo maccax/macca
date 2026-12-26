@@ -50,6 +50,8 @@
   });
 
   const chosen = $derived(server.resources.find((r) => r.name === view.item) ?? server.resources.find((r) => r.name === places[0]));
+  /** La seule ligne où Tab s'arrête ; de là, les flèches vont aux autres. */
+  const stop = $derived(Math.max(0, rows.findIndex((r) => r.name === chosen?.name)));
   function sort(c: Column) {
     if (by === c) up = !up;
     else [by, up] = [c, false];
@@ -113,7 +115,7 @@
       <tbody>
         {#each rows as r, i (r.name)}
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-          <tr class:on={chosen?.name === r.name} class:off={r.state !== 'started'} tabindex="0" onclick={() => go('resources', r.name)} onkeydown={(e) => key(e, i)}>
+          <tr class:on={chosen?.name === r.name} class:off={r.state !== 'started'} tabindex={i === stop ? 0 : -1} onclick={() => go('resources', r.name)} onkeydown={(e) => key(e, i)}>
             <td class="name"><span class="dot" class:look={looks.has(r.name)} class:none={!looks.has(r.name)}></span>{r.name}</td>
             {#if r.state === 'started'}
               <td class="mean num"><span>{millis(r.mean)}</span><Meter bare share={r.mean / BUDGET} loud={r.mean > BUDGET / 4} /></td>
@@ -185,7 +187,7 @@
   tbody tr:focus-visible { outline-offset: -2px; border-radius: var(--radius-small); }
   .empty { padding: 18px 33px; border-top: 1px solid var(--line); }
 
-  @media (max-width: 1280px) { .list { grid-template-columns: minmax(0, 1fr); } .list :global(.why) { grid-row: 1; position: static; max-height: none; } }
+  @media (max-width: 1280px) { .list { grid-template-columns: minmax(0, 1fr); } .list :global(.why) { grid-row: 1; z-index: 1; top: 12px; max-height: 45vh; } }
   @media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) { .memory, .longest, .errors { display: none; } th.name { width: 40%; } .table { padding: 12px 4px 4px; } td { padding: 0 8px; } th button { padding: 0 8px; } .way:not(.on) { display: none; } }
 </style>
