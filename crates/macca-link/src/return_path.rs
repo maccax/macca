@@ -45,6 +45,13 @@ pub fn is_build_refusal(kind: Kind, reason: &str) -> bool {
     kind == Kind::Version && reason.starts_with(BUILD_REFUSAL)
 }
 
+/// Refusé, le jeu se ferme : c'est le lanceur qui parle au joueur, sa raison est dans `file`, et il propose la suite. Sans ce fichier (aucun lanceur, un disque plein), le jeu la dit lui-même et reste ouvert : fermé,
+/// il passerait pour planté. Un retour d'avant, que rien n'a pu remplacer, n'est pas le sien : le lanceur ne le croirait pas non plus.
+pub fn launcher_knows(file: Option<&Path>) -> bool {
+    let ours = format!("\"pid\": {},", std::process::id());
+    file.and_then(|f| std::fs::read_to_string(f).ok()).is_some_and(|text| text.contains(&ours))
+}
+
 /// La suite d'une coupure de ce genre.
 pub fn sequence_of(kind: Kind) -> Sequence {
     match kind {
@@ -228,6 +235,10 @@ mod tests {
         write(&path, &left).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(text.contains("\"next\": \"left\"") && text.contains("\"kind\": \"left\"") && text.contains("\"reason\": \"\""));
+        // Le jeu ne se ferme sur un refus que si le lanceur lira le sien : pas celui d'une partie d'avant, resté là.
+        assert!(launcher_knows(Some(&path)) && !launcher_knows(None) && !launcher_knows(Some(&d.join("absent"))));
+        std::fs::write(&path, Return { pid: std::process::id() + 1, reason: format!("\"pid\": {},", std::process::id()), ..left }.text()).unwrap();
+        assert!(!launcher_knows(Some(&path)));
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

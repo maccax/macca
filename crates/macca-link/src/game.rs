@@ -774,8 +774,7 @@ struct ScriptThread {
 
 impl ScriptThread {
     fn tell(&self, e: Step) {
-        // La suite est laissée au lanceur d'abord : le jeu, qui va se fermer, la sait écrite. Un refus aussi : le jeu le dit et reste ouvert, et une fois fermé, le lanceur l'explique ou redemande
-        // une place, au lieu de se fermer avec lui.
+        // La suite est laissée au lanceur d'abord : le jeu, qui va se fermer, la sait écrite. Un refus aussi : le lanceur l'explique ou redemande (`launch.md`).
         if let Step::Cut { kind, reason } | Step::Refusal { kind, reason } = &e {
             self.leave_at_launcher(*kind, reason);
         }
