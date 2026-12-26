@@ -750,6 +750,31 @@ fn a_game_script_stays_off_until_its_resource_stops() {
     assert!(b.host.programs().is_empty());
 }
 
+/// Un texte du jeu changé par une ressource : rendu quand elle le dit ou s'arrête.
+#[test]
+fn a_text_of_the_game_changes_until_its_resource_stops() {
+    let mut b = bench();
+    b.simple(
+        "sp-brand",
+        r#"
+        print(SetGameText('blip_store_gun', 'Chez Lucky'), SetGameText(0x9EDAAB12, 'Carte'), SetGameText(1, 'inconnue'))
+        print(SetGameText(0x9EDAAB12, nil), SetGameText(1))
+        print(pcall(SetGameText, 'blip_store_gun', {}))
+        print(pcall(SetGameText))
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    let l = b.lines();
+    assert_eq!(l[0], "[sp-brand] true\ttrue\tfalse", "{l:?}");
+    assert!(l.iter().any(|l| l.contains("a text, or nil to give back the one of the game")), "{l:?}");
+    assert!(l.iter().any(|l| l.contains("the label of a text of the game is expected")), "{l:?}");
+    assert_eq!(b.host.game_texts(), [("sp-brand".to_owned(), crate::hash::joaat(b"blip_store_gun"), "Chez Lucky".to_owned())]);
+    b.command("stop sp-brand");
+    b.rounds(2);
+    assert!(b.host.game_texts().is_empty());
+}
+
 /// Les natives que la couche appelle par leur numéro portent bien ces noms.
 #[test]
 fn the_layer_calls_the_natives_it_names() {

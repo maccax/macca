@@ -365,6 +365,10 @@ pub mod game {
         pub use super::super::raw::settings_keys::*;
     }
 
+    pub mod texts {
+        pub use super::super::raw::texts::*;
+    }
+
     pub mod prompts {
         pub use super::super::raw::prompts::*;
     }

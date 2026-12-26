@@ -159,6 +159,7 @@ fn arguments(p: &Page, server: bool) -> String {
     let given = match p.name.as_str() {
         "SetRoutingBucketEntityLockdownMode" => "1, 'strict'",
         "SetGameScriptEnabled" => "'acthub', false",
+        "SetGameText" => "'blip_store_gun', 'Lucky Guns'",
         "GetGamePool" => "'CPed'",
         "CreatePedPortrait" => "PlayerPedId(), 'friendly'",
         "GetClothesCatalog" => "'hats'",

@@ -32,6 +32,7 @@ pub mod overlay;
 mod programs;
 mod stream;
 mod sync;
+mod texts;
 mod lips;
 mod voice;
 

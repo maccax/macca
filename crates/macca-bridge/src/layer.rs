@@ -186,6 +186,14 @@ impl Host for GameHost {
         crate::programs::release(resource);
     }
 
+    fn game_text(&self, resource: &str, label: u32, text: Option<&str>) -> Result<bool, String> {
+        crate::texts::set(resource, label, text)
+    }
+
+    fn game_text_release(&self, resource: &str) {
+        crate::texts::release(resource);
+    }
+
     fn world_shapes(&self, vertices: &[macca_resources::host::ShapeVertex]) {
         crate::host_api::world_shapes(vertices);
     }
@@ -642,6 +650,7 @@ fn turn() {
         crate::hud::turn();
         crate::programs::turn(EXPLORATION.load(Acquire));
         crate::ground::turn();
+        crate::texts::turn();
     });
 }
 

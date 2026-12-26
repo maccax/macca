@@ -423,6 +423,10 @@ macro_rules! contract {
         mod prompts {
             fn handled(native: u32, arguments: &[u64]) -> bool;
         }
+        mod texts {
+            fn change(key: u32, text: Option<&str>) -> bool;
+            fn shown() -> Vec<u32>;
+        }
         mod labels {
             fn name_blip(blip: i32, text: &str) -> bool;
             fn prompt_text(prompt: i32, text: &str) -> bool;

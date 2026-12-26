@@ -563,6 +563,8 @@
     "macca.page.not_copied": "the page wanted to copy a text: only while the game is in front of the player",
     "macca.page.long": "the page calls '{0}' with more than 16 MB: {1} did not receive it",
     "macca.page.file": "the page calls '{0}' with a file or a Blob, and {1} did not receive it: send text (JSON, or base64)",
+    "macca.console.gametexts_none": "gametexts: the game has shown no text with these words. Open its screen first.",
+    "macca.console.gametexts_more": "({0} more: add a word to sort them)",
     "macca.console.nuidev_usage": "nuidev <resource> http://localhost:5173/ (no address: its own files again)",
     "macca.console.nuidev_on": "nuidev: the page of {0} now comes from {1}",
     "macca.console.nuidev_off": "nuidev: the page of {0} comes from its own files again",

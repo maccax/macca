@@ -339,7 +339,7 @@ fn word_after(s: &[char], mut i: usize) -> usize {
 /// Les commandes de la console : celles de la couche, et les nôtres.
 fn completions() -> (Vec<String>, Vec<String>) {
     let (mut commands, resources) = macca_resources::completions();
-    commands.extend(["disconnect", "nuidev", "quit"].into_iter().chain(Tool::ALL.map(Tool::command)).map(String::from));
+    commands.extend(["disconnect", "gametexts", "nuidev", "quit"].into_iter().chain(Tool::ALL.map(Tool::command)).map(String::from));
     commands.sort_unstable();
     commands.dedup();
     (commands, resources)
@@ -366,6 +366,8 @@ enum Order {
     Page(String, Option<String>),
     /// Le panneau d'un outil, ouvert ou fermé.
     Show(Tool, bool),
+    /// Les textes du jeu à l'écran, ceux qui ont ces mots.
+    Texts(String),
 }
 
 /// Ce que demande cette ligne ; ce que la console en dit aussitôt s'ajoute à `lines`.
@@ -386,6 +388,7 @@ fn entered(text: &str, lines: &mut VecDeque<String>) -> Order {
             (None, Order::Page(words.next().unwrap_or_default(), words.next()))
         }
         [w, ..] if w == "nuidev" => (Some(macca_locales::text("macca.console.nuidev_usage").to_owned()), Order::None),
+        [w, asked @ ..] if w == "gametexts" => (None, Order::Texts(asked.join(" "))),
         // La couche écrit « > texte » au journal, puis l'exécute.
         _ => return Order::Send(text.to_owned()),
     };
@@ -402,6 +405,7 @@ impl Order {
             Order::Disconnect => crate::multiplayer::disconnect(),
             Order::Page(resource, url) => macca_resources::console::add(&super::pages::dev(&resource, url.as_deref())),
             Order::Show(tool, on) => tools::show(tool, on),
+            Order::Texts(words) => crate::texts::look(&words),
             Order::None => {}
         }
     }

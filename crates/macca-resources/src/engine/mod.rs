@@ -2730,6 +2730,7 @@ impl Engine {
             host.gps_release(name);
             host.music_release(name);
             host.game_script_release(name);
+            host.game_text_release(name);
         }
         if let Some(s) = res.tracked.get() {
             s.close();

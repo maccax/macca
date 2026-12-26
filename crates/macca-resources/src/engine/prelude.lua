@@ -1595,6 +1595,9 @@ if not IS_SERVER then
         return true
     end
 
+    -- Un texte du jeu (un onglet du menu pause, un repère, une consigne) changé pour ce joueur, jusqu'à ce qu'on le rende (nil) ou que la ressource s'arrête.
+    function SetGameText(label, text) return report(M.game_text(label, text)) end
+
     -- Les couches du monde par leur nom, ; leur numéro se calcule du nom. Un numéro en texte ('0x…') passe tel quel.
     local function layer(name, what)
         expect_text(name, what)

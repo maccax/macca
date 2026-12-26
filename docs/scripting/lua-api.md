@@ -228,7 +228,7 @@ resource, not a crash.
 |---|---|---|
 | `GetServerTick()` | both | the number of the server's last tick (60 per second by default: `set scripting_serverTickRate` in `config_sv.cfg`, from 30 to 120); on the client, the one received, extended with the clock; `nil` before the first answer |
 | `GetNetworkTime()` | both | the session's shared time, in milliseconds (on the client: estimated with the server, monotonic); `nil` before the first answer |
-| `GetNetworkTimeStatus()` | both | returns `nowMs, ageMs, rttMs, uncertaintyMs, live, correctionMs` from one clock reading, or a single `nil` on a client without a session or a valid first reply |
+| `GetNetworkTimeStatus()` | both | returns `nowMs, ageMs, rttMs, uncertaintyMs, live, correctionMs` from one clock reading, or only `nil` on a client without a session or a valid first reply |
 | `GetPlayerRoutingBucket(player)` | server | the player's current instance, or `0` for an unknown player |
 | `SetPlayerRoutingBucket(player, instance)` | server | moves a connected player and the entities they simulate to the given instance (an integer from 0 through 4294967295) |
 | `TriggerClientEventNear(name, instance, x, y, z, radius, ...)` | server | the event, only to the players of the instance within `radius` meters of the point (a grid of 64 m cells, no Lua loop) |
@@ -324,8 +324,8 @@ their turn, and the next slot is theirs.
 
 
 A complete queue to copy: [`macca-example-queue`](<../../server/resources/[examples]/macca-example-queue/modules/queue/sv_queue.lua>), in order of
-arrival, with priorities by right (`IsPlayerAceAllowed` already answers here), a place kept for a minute after a lost connection, and a text in the
-language of each player ([`GetPlayerLanguage`](../reference/functions/GetPlayerLanguage.md)).
+arrival, with priorities by right (`IsPlayerAceAllowed` already answers here), a place kept for a minute after a lost connection or a
+restart of the server, and a text in the language of each player ([`GetPlayerLanguage`](../reference/functions/GetPlayerLanguage.md)).
 
 After a `DropPlayer`, the player does not come back before the game is launched again.
 
@@ -1697,6 +1697,27 @@ end)
 Every component, its number, its name and what it shows: the table in
 [HideHudComponentThisFrame](../reference/functions/HideHudComponentThisFrame.md) (the same in
 [SetHudComponentHidden](../reference/functions/SetHudComponentHidden.md) and [DisplayRadar](../reference/functions/DisplayRadar.md)).
+
+### Changing the texts of the game (client)
+
+Every text the game shows has a label: a line of the pause menu, a place on the map, a prompt. [`SetGameText`](../reference/functions/SetGameText.md)
+puts yours in its place, for this player, for as long as the resource runs.
+
+1. Open the screen you want to change, then the F8 console, and type `gametexts`: it lists the last texts the game showed, the newest first, each with its
+   hash. `gametexts garage` keeps those that say "garage".
+2. Give that hash to `SetGameText`:
+
+```lua
+SetGameText(0x1A2B3C4D, 'LUCKY CITY')       -- a hash given by gametexts
+SetGameText('blip_store_gun', 'Lucky Guns') -- a label whose name is known
+SetGameText('blip_store_gun', nil)          -- the one of the game is back
+```
+
+- It shows everywhere the game uses this label. The game asks for a text when it builds a screen: set yours when your resource starts, a menu already open
+  keeps the old one until it opens again.
+- [`GetLabelText`](../reference/compat/GetLabelText.md) reads yours while it is there.
+- Your text is the same in every language: [`GetPlayerLanguage`](../reference/functions/GetPlayerLanguage.md) tells the one of the player.
+- To write something new on the screen instead, see [Your own texts in the display of the game](#your-own-texts-in-the-display-of-the-game-client).
 
 ## 11. Web interface (NUI)
 

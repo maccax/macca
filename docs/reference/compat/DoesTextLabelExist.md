@@ -29,7 +29,7 @@ Client only. From macca-compat.dll: the game has nothing for it.
 ## Example
 
 ```lua
-if DoesTextLabelExist('blip_garage') then print(GetLabelText('blip_garage')) end
+if DoesTextLabelExist('blip_store_gun') then print(GetLabelText('blip_store_gun')) end
 ```
 
 See also: GetLabelText

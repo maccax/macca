@@ -442,6 +442,14 @@ pub trait Host: Send + Sync {
     /// La ressource s'arrête : les programmes du jeu qu'elle coupait reprennent.
     fn game_script_release(&self, _resource: &str) {}
 
+    /// `SetGameText` : ce texte à la place de celui du jeu, ou le sien de nouveau. Vrai si le jeu connaît cette étiquette en ce moment.
+    fn game_text(&self, _resource: &str, _label: u32, _text: Option<&str>) -> Result<bool, String> {
+        Err("no game host available".to_owned())
+    }
+
+    /// La ressource s'arrête : ses textes redeviennent ceux du jeu.
+    fn game_text_release(&self, _resource: &str) {}
+
     /// `IsModelValid` : le registre des modèles du jeu a-t-il ce modèle (son empreinte joaat) ? Par défaut : non.
     /// Pendant l'appel qui suit, les commandes se lisent même coupées (`IsDisabledControlPressed`).
     fn read_disabled_controls(&self, _on: bool) {}
@@ -763,6 +771,8 @@ pub struct FakeHost {
     game_events: Mutex<Vec<GameEvent>>,
     /// Les programmes du jeu coupés : (ressource, programme).
     programs: Mutex<Vec<(String, u32)>>,
+    /// Les textes du jeu changés : par qui, lequel, en quoi.
+    game_texts: Mutex<Vec<(String, u32, String)>>,
     /// La ressource dont le trajet est sur la carte.
     route: Mutex<Option<String>>,
     /// La ressource dont le volume de la musique vaut.
@@ -846,6 +856,10 @@ impl FakeHost {
     /// Les programmes du jeu coupés, et par qui.
     pub fn programs(&self) -> Vec<(String, u32)> {
         self.programs.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    pub fn game_texts(&self) -> Vec<(String, u32, String)> {
+        self.game_texts.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// Les événements du jeu que la couche demande : leurs noms, et s'il les faut tous.
@@ -1031,6 +1045,17 @@ impl Host for FakeHost {
 
     fn game_script_release(&self, resource: &str) {
         self.programs.lock().unwrap_or_else(|e| e.into_inner()).retain(|p| p.0 != resource);
+    }
+
+    fn game_text(&self, resource: &str, label: u32, text: Option<&str>) -> Result<bool, String> {
+        let mut texts = self.game_texts.lock().unwrap_or_else(|e| e.into_inner());
+        texts.retain(|t| (t.0.as_str(), t.1) != (resource, label));
+        texts.extend(text.map(|t| (resource.to_owned(), label, t.to_owned())));
+        Ok(label != 1)
+    }
+
+    fn game_text_release(&self, resource: &str) {
+        self.game_texts.lock().unwrap_or_else(|e| e.into_inner()).retain(|t| t.0 != resource);
     }
 
     fn listen_game_events(&self, names: &[String], every: bool) {

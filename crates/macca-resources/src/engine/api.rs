@@ -1424,6 +1424,19 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             Ok(Vec::new())
         })?,
     )?;
+    // Un texte du jeu changé ou rendu (`SetGameText`) : son étiquette, par son nom ou son empreinte.
+    m.set(
+        "game_text",
+        links.report(lua, |_, m, r, a| {
+            let label = a.first().and_then(model_hash).ok_or("the label of a text of the game is expected: its name or its hash")?;
+            let text = match a.get(1) {
+                None | Some(Value::Nil) => None,
+                Some(_) => Some(text(&a, 1, "a text, or nil to give back the one of the game")?),
+            };
+            let Some(host) = m.host.as_deref() else { return Err("no game host available".into()) };
+            Ok(vec![Value::Boolean(host.game_text(&r.name, label, text.as_deref())?)])
+        })?,
+    )?;
     // Le numéro d'une couche du monde (`RequestIpl`), de son nom : MurmurHash3 de 128 bits, sa moitié basse.
     m.set(
         "layer_id",
