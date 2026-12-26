@@ -6,6 +6,8 @@
 local EVERY_MS = 1000
 -- A text is said again at least every minute: after five without news, the server would send the player away.
 local AGAIN_MS = 60000
+-- A game went down while it was loading: the launcher starts it again by itself, in a few seconds. Its slot waits that long.
+local BACK_SECONDS = 20
 -- The slots of the server (config_sv.cfg). Those who wait take none: network_maxWaiting says how many more may wait.
 local SLOTS = GetConvarInt('network_maxPlayers', 64)
 
@@ -44,18 +46,23 @@ local function keepTicket(entry)
     if entry.identity then tickets[entry.identity] = { number = entry.number, till = os.time() + Config.KeepSeconds } end
 end
 
--- The slots taken: the players, those who are getting in, and the ones we keep.
-local function placesTaken()
-    local taken = GetNumPlayerIndices()
+-- Those whose game went down while it was loading: their slot waits a moment, then their place in line. A game that never came already had network_arrivalSeconds: its slot goes to the next one.
+local function settle()
+    local now, arrival = os.time(), GetConvarInt('network_arrivalSeconds', 180)
     for player, e in pairs(entering) do
-        if GetPlayerName(player) then
-            taken = taken + 1
-        else
-            -- Their game went down while it was loading: they come back first in line, not last.
+        if not GetPlayerName(player) then
             entering[player] = nil
             keepTicket(e.entry)
+            if e.entry.identity and now - e.since < arrival then seats[e.entry.identity] = now + BACK_SECONDS end
         end
     end
+end
+
+-- The slots taken: the players, those who are getting in, and the ones we keep.
+local function placesTaken()
+    settle()
+    local taken = GetNumPlayerIndices()
+    for _ in pairs(entering) do taken = taken + 1 end
     for _ in pairs(seats) do taken = taken + 1 end
     return taken
 end
@@ -86,6 +93,7 @@ end
 
 local function turn()
     forget()
+    settle()
     -- Gone while they were waiting.
     for i = #line, 1, -1 do
         local entry = line[i]
@@ -101,8 +109,8 @@ local function turn()
             entry.number = math.min(entry.number, ticket.number)
             tickets[entry.identity] = nil
         end
-        -- Their slot was waiting for them: they take it back, even when the server is full.
-        if entry.identity and seats[entry.identity] then letIn(table.remove(line, i)) end
+        -- Their slot was waiting for them: they take it back before anyone else. Someone may have taken it while the queue was stopped: then they wait for the next one, and it stays theirs.
+        if entry.identity and seats[entry.identity] and placesTaken() <= SLOTS then letIn(table.remove(line, i)) end
     end
     table.sort(line, function(a, b)
         if a.priority ~= b.priority then return a.priority > b.priority end
@@ -136,8 +144,8 @@ AddEventHandler('playerConnecting', function(name, _, deferrals)
         since = GetGameTimer(),
         deferrals = deferrals,
     }
-    -- A free slot and nobody ahead: they get in at once.
-    turn()
+    -- Nobody ahead: they get in at once, or learn their place. Behind others, the next turn tells them, in a second at most.
+    if #line == 1 then turn() end
     if #line > 0 and not moving then
         moving = true
         SetTimeout(EVERY_MS, move)
@@ -146,6 +154,8 @@ end)
 
 AddEventHandler('playerJoining', function()
     entering[source] = nil
+    local identity = GetPlayerIdentifierByType(source, 'macca')
+    if identity then seats[identity] = nil end
 end)
 
 AddEventHandler('playerDropped', function(_, _, why)
@@ -154,10 +164,13 @@ AddEventHandler('playerDropped', function(_, _, why)
     if identity then seats[identity] = os.time() + Config.KeepSeconds end
 end)
 
--- The queue restarts: those who wait knock at the door again, and find their place in line.
+-- The queue restarts: those who wait knock at the door again, and find their place in line. The slot of those whose game is starting stays theirs.
 AddEventHandler('onResourceStop', function(name)
     if name ~= GetCurrentResourceName() then return end
     for _, entry in ipairs(line) do keepTicket(entry) end
+    for _, e in pairs(entering) do
+        if e.entry.identity then seats[e.entry.identity] = e.since + GetConvarInt('network_arrivalSeconds', 180) end
+    end
     SetResourceKvp('line', json.encode({ lastNumber = lastNumber, seats = seats, tickets = tickets }))
 end)
 
