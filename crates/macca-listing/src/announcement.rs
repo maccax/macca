@@ -92,8 +92,8 @@ impl Announcement {
     }
 }
 
-/// Une ligne de `max` caractères au plus.
-fn line(text: &str, max: usize) -> String {
+/// Une ligne de `max` caractères au plus, sans rien d'invisible ni de quoi déborder : ce qu'un serveur dit se montre toujours ainsi.
+pub fn line(text: &str, max: usize) -> String {
     let mut out = String::new();
     let (mut count, mut marks) = (0, 0);
     let mut chars = text.chars().peekable();

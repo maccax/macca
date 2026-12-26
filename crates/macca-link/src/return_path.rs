@@ -141,7 +141,7 @@ impl Return {
 }
 
 /// Un texte en chaîne JSON, entre guillemets et échappé.
-fn string(t: &str) -> String {
+pub fn string(t: &str) -> String {
     let mut s = String::with_capacity(t.len() + 2);
     s.push('"');
     for c in t.chars() {

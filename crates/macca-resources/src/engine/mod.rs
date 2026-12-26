@@ -1968,9 +1968,10 @@ impl Engine {
         }
     }
 
-    /// Dit à ce joueur les outils de F8 que ses droits lui ouvrent, même quand ils sont ouverts à tous : le réglage peut changer en route.
+    /// Dit à ce joueur les outils de F8 que ses droits lui ouvrent, même quand ils sont ouverts à tous : le réglage peut changer en route. Et le nom du serveur, pour son lanceur.
     fn tell_tools(&self, player: u32) {
-        let payload = Arc::from(crate::reserved::told(|command| self.allowed_command(player, command, true), self.console_for(player)));
+        let name = self.convar("server_name").unwrap_or_default();
+        let payload = Arc::from(crate::reserved::told(|command| self.allowed_command(player, command, true), self.console_for(player), &name));
         self.send(Target::Player(player), Message::Event { name: crate::reserved::EVENT.into(), payload });
     }
 

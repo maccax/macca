@@ -227,7 +227,7 @@ fn main() -> ExitCode {
         // Ce que le vrai jeu laisse à son lanceur, qui montre alors le bouton de la console.
         let port = macca_resources::reserved::console_port();
         if std::mem::replace(&mut console, port) != port {
-            println!("[{:8.3} s] console web : {}", start.elapsed().as_secs_f64(), port.unwrap_or(0));
+            println!("[{:8.3} s] console web : {}, sur « {} »", start.elapsed().as_secs_f64(), port.unwrap_or(0), macca_resources::reserved::server_name());
         }
         for said in std::mem::take(&mut *host.waits.lock().unwrap_or_else(|e| e.into_inner())) {
             match said {

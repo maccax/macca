@@ -8,7 +8,7 @@ mod list;
 mod succession;
 
 pub use address::{Address, DEFAULT_PORT, Host, ParseError, best_service, is_public, parse_name, service_name};
-pub use announcement::{Announcement, GAME_TYPES, Refusal, Reply, State};
+pub use announcement::{Announcement, GAME_TYPES, Refusal, Reply, State, line};
 pub use code::Code;
 pub use envelope::{Broken, Purpose, key_bytes, key_text, open, open_any, seal};
 pub use list::{Found, List, Listed};

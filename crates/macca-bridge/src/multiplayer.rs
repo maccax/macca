@@ -395,16 +395,22 @@ fn say_joined() {
     }
 }
 
-/// Le serveur dit si sa console web est ouverte à ce joueur : `<MACCA_RETURN_FILE>.console`, avec son port, 0 si elle lui est fermée. Le lanceur en montre le bouton.
+/// Le serveur dit si sa console web est ouverte à ce joueur, et son nom : `<MACCA_RETURN_FILE>.console`, avec son port, 0 si elle lui est fermée. Le lanceur en montre le bouton, et écrit ce nom à la place de l'adresse.
 fn say_console() {
-    static TOLD: AtomicU32 = AtomicU32::new(u32::MAX);
+    use macca_resources::reserved::{console_port, heard, server_name};
+    static TOLD: AtomicU32 = AtomicU32::new(0);
     static TRIES: AtomicU32 = AtomicU32::new(0);
+    static LAST: Mutex<String> = Mutex::new(String::new());
+    let now = heard();
+    if now == TOLD.load(Ordering::Relaxed) {
+        return;
+    }
+    let text = format!(", \"port\": {}, \"name\": {}", console_port().unwrap_or(0), macca_link::return_path::string(&server_name()));
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
     // Un fichier que le lanceur lit au même instant refuse parfois l'écriture : trois essais, pas un de plus.
-    if let Some(port) = macca_resources::reserved::console_port()
-        && TOLD.load(Ordering::Relaxed) != u32::from(port)
-        && (tell_launcher(".console", "la console du serveur", &format!(", \"port\": {port}")) || TRIES.fetch_add(1, Ordering::Relaxed) >= 2)
-    {
-        TOLD.store(port.into(), Ordering::Relaxed);
+    if *last == text || tell_launcher(".console", "la console et le nom du serveur", &text) || TRIES.fetch_add(1, Ordering::Relaxed) >= 2 {
+        *last = text;
+        TOLD.store(now, Ordering::Relaxed);
         TRIES.store(0, Ordering::Relaxed);
     }
 }
