@@ -2,13 +2,11 @@
 name: AddToGameTimestamp
 kind: native
 category: CLOCK
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # AddToGameTimestamp
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Adds the time of day offset, then days, months and years to the supplied timestamp in place.
 
@@ -28,14 +26,14 @@ AddToGameTimestamp(timestamp: integer, secondsDelta: integer, minutesDelta: inte
 
 ## Returns
 
-Adds the time of day offset, then days, months and years to the supplied timestamp in place.
+The timestamp after adding the time offset, then days, months and years.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-AddToGameTimestamp(timestamp, secondsDelta, minutesDelta, hoursDelta, daysDelta, monthsDelta, yearsDelta)
+print(AddToGameTimestamp(0, 0, 0, 0, 0, 0, 0))
 ```

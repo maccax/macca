@@ -2,13 +2,11 @@
 name: ReleasePackedRequest
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # ReleasePackedRequest
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Requests removal of a request using its three-part ID and reports the result.
 
@@ -22,15 +20,14 @@ ReleasePackedRequest(packedId: integer): boolean
 
 ## Returns
 
-Requests removal of a request using its three-part ID and reports the result.
+True if the removal request for the three-part ID succeeded.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- packedId: composite ID supplied by the manager
-print(ReleasePackedRequest(packedId))
+print(ReleasePackedRequest(0))
 ```

@@ -2,13 +2,11 @@
 name: GetPlayerVehicleCandidate
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetPlayerVehicleCandidate
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the vehicle selected for the local player or a null handle.
 
@@ -23,11 +21,11 @@ GetPlayerVehicleCandidate(allowSearch: boolean, restrictSearch: boolean): Entity
 
 ## Returns
 
-Returns the vehicle selected for the local player or a null handle.
+The vehicle selected for the local player, or a null handle.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

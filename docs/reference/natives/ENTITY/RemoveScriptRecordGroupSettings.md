@@ -21,7 +21,7 @@ RemoveScriptRecordGroupSettings(recordId: uint32, groupId: integer): boolean
 
 ## Returns
 
-Removes the specified group settings and returns true if the key pair existed.
+True if the key pair existed before removal of the group settings.
 
 ## Notes
 

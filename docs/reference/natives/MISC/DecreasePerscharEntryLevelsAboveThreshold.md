@@ -2,13 +2,11 @@
 name: DecreasePerscharEntryLevelsAboveThreshold
 kind: native
 category: MISC
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # DecreasePerscharEntryLevelsAboveThreshold
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Decreases each default entry level above the threshold by one for this persistent character. Returns true if any level changed.
 
@@ -23,16 +21,14 @@ DecreasePerscharEntryLevelsAboveThreshold(characterHash: Hash, threshold: intege
 
 ## Returns
 
-Decreases each default entry level above the threshold by one for this persistent character. Returns true if any level changed.
+True if at least one default entry level above the threshold decreased by one.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- characterHash: persistent character key
--- threshold: levels must exceed this threshold, zero observed
-print(DecreasePerscharEntryLevelsAboveThreshold(characterHash, threshold))
+print(DecreasePerscharEntryLevelsAboveThreshold(characterHash, 0))
 ```

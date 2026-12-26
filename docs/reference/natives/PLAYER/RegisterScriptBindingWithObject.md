@@ -2,13 +2,11 @@
 name: RegisterScriptBindingWithObject
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # RegisterScriptBindingWithObject
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Registers a binding for the current owner with an ID, a lookup code and an optional object.
 
@@ -28,10 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-RegisterScriptBindingWithObject(newBindingId, bindingCode, newBindingObject)
+RegisterScriptBindingWithObject(0, 0, 0)
 ```

@@ -23,7 +23,7 @@ HasBulletImpactedInArea(center: vector3, radius: number, filterA: boolean, filte
 
 ## Returns
 
-Checks for bullet impacts in a region around the supplied point.
+True if a bullet has struck within the area around the point.
 
 ## Notes
 

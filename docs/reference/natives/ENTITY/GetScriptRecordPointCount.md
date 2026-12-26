@@ -20,7 +20,7 @@ GetScriptRecordPointCount(recordId: uint32): integer
 
 ## Returns
 
-Returns the number of points in the record, or zero if it is missing.
+The record's point count, or 0 if the record is missing.
 
 ## Notes
 

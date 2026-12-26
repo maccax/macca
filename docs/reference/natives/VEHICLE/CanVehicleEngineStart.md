@@ -20,7 +20,7 @@ CanVehicleEngineStart(vehicle: Vehicle): boolean
 
 ## Returns
 
-Checks whether the vehicle appears able to start.
+True if the vehicle's engine appears able to start.
 
 ## Notes
 

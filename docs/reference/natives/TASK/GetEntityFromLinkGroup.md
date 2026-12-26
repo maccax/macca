@@ -2,13 +2,11 @@
 name: GetEntityFromLinkGroup
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # GetEntityFromLinkGroup
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Gets a member entity from a local link group or a null handle if unavailable.
 
@@ -24,14 +22,15 @@ GetEntityFromLinkGroup(linkOwner: Entity, linkedGroup: integer, linkedMember: in
 
 ## Returns
 
-Gets a member entity from a local link group or a null handle if unavailable.
+The member entity of the local link group, or a null handle if unavailable.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetEntityFromLinkGroup(linkOwner, linkedGroup, linkedMember)
+-- crate: an object of your script
+print(GetEntityFromLinkGroup(crate, 0, 0))
 ```

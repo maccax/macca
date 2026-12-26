@@ -20,7 +20,7 @@ IsSelectedRadioActive(skipExtraCheck: boolean): boolean
 
 ## Returns
 
-Checks whether the selected radio is active. An additional check of unknown purpose can be required.
+True if the selected radio is active and any required additional check passes.
 
 ## Notes
 

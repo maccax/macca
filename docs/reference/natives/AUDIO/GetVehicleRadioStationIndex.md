@@ -20,7 +20,7 @@ GetVehicleRadioStationIndex(vehicle: Vehicle): integer
 
 ## Returns
 
-Returns the vehicle's radio station index. Returns 255 for an inactive radio or an unlisted station and minus one on lookup failure.
+The vehicle's station index, 255 for an inactive radio or unlisted station, or -1 on lookup failure.
 
 ## Notes
 

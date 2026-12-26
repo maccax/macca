@@ -2,13 +2,11 @@
 name: CreateInventoryRequestSlot
 kind: native
 category: INVENTORY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # CreateInventoryRequestSlot
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Prepares a request using six references. Returns a slot from 0 to 19 or -1 on failure.
 
@@ -28,14 +26,14 @@ CreateInventoryRequestSlot(inventoryId: integer, requestPartA: int64, requestPar
 
 ## Returns
 
-Prepares a request using six references. Returns a slot from 0 to 19 or -1 on failure.
+The prepared request's slot from 0 to 19, or -1 on failure.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-CreateInventoryRequestSlot(inventoryId, requestPartA, requestPartB, requestPartC, requestPartD, requestPartE, requestPartF)
+print(CreateInventoryRequestSlot(0, 0, 0, 0, 0, 0, 0))
 ```

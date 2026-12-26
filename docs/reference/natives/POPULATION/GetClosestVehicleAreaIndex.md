@@ -22,7 +22,7 @@ GetClosestVehicleAreaIndex(position: vector3, radius: number, areaRestrict: bool
 
 ## Returns
 
-Returns the nearest eligible vehicle area index by horizontal distance, or -1 if none qualifies.
+The index of the horizontally nearest eligible vehicle area, or -1 if none qualifies.
 
 ## Notes
 

@@ -2,13 +2,11 @@
 name: GetFishingRodReadings
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetFishingRodReadings
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads three numbers of a fishing rod in use, and tells whether the game runs one for that object or that ped.
 
@@ -27,10 +25,11 @@ GetFishingRodReadings(rodOrPed: Ped): (boolean, bytes[16])
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetFishingRodReadings(rodOrPed)
+local result, readings = GetFishingRodReadings(PlayerPedId())
+print(result, readings)
 ```

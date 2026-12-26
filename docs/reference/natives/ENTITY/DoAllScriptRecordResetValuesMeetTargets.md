@@ -20,7 +20,7 @@ DoAllScriptRecordResetValuesMeetTargets(recordId: uint32): boolean
 
 ## Returns
 
-Checks whether the record has counters and all reset values meet their targets.
+True if the record has counters and every reset value meets its target.
 
 ## Notes
 

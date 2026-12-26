@@ -20,7 +20,7 @@ IsVehicleReversing(vehicle: Vehicle): boolean
 
 ## Returns
 
-Detects likely reversing from motion or driving state.
+True if the vehicle's motion or driving state suggests reversing.
 
 ## Notes
 

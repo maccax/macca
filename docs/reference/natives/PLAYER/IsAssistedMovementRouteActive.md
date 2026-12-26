@@ -16,7 +16,7 @@ IsAssistedMovementRouteActive(): boolean
 
 ## Returns
 
-Checks whether the local player has an active assisted route with points.
+True if the local player has an active assisted route containing points.
 
 ## Notes
 

@@ -2,13 +2,11 @@
 name: GetEntityDecalCount
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetEntityDecalCount
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Counts decals on the entity using an optional type and a threshold. Consecutive fragments of the same decal may count as one.
 
@@ -24,14 +22,14 @@ GetEntityDecalCount(entity: Entity, decalTypeOrAll: Hash, decalMinimum: number):
 
 ## Returns
 
-Counts decals on the entity using an optional type and a threshold. Consecutive fragments of the same decal may count as one.
+The filtered decal count on the entity, possibly grouping consecutive fragments of the same decal.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetEntityDecalCount(entity, decalTypeOrAll, decalMinimum)
+print(GetEntityDecalCount(PlayerPedId(), decalTypeOrAll, 1.0))
 ```

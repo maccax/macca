@@ -20,7 +20,7 @@ IsAudioDepotSetReady(audioSet: uint32): boolean
 
 ## Returns
 
-Checks whether the reserved audio set has content for the selected depot.
+True if the reserved audio set has content for the selected depot.
 
 ## Notes
 

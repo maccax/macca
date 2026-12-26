@@ -20,7 +20,7 @@ GetItemInteractionAmount(entity: Entity): uint32
 
 ## Returns
 
-Reads the current amount associated with an interaction item, or zero if unavailable.
+The interaction item's current amount, or 0 if unavailable.
 
 ## Notes
 

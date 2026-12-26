@@ -21,7 +21,7 @@ IsVehicleNodeFlagSet(nodeId: integer, nodeFlag: integer): boolean
 
 ## Returns
 
-Checks a flag on a road node. Returns false for an invalid node or index.
+True if the road node flag is set, false for an invalid node or index.
 
 ## Notes
 

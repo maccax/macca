@@ -20,7 +20,7 @@ HasVehicleLinkedEntity(vehicle: Vehicle): boolean
 
 ## Returns
 
-Checks whether the vehicle has a link to another entity.
+True if the vehicle is linked to another entity.
 
 ## Notes
 

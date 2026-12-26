@@ -21,7 +21,7 @@ GetPedInfiniteAmmo(ped: Ped, weaponHash: Hash): boolean
 
 ## Returns
 
-Checks whether this ped has unlimited ammunition for the weapon.
+True if the ped has unlimited ammunition for this weapon.
 
 ## Notes
 

@@ -20,7 +20,7 @@ DoesCombatBehaviourExist(behaviourKey: Hash): boolean
 
 ## Returns
 
-Checks whether a combat behaviour can be resolved by key.
+True if the key identifies a combat behavior.
 
 ## Notes
 

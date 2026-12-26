@@ -2,13 +2,11 @@
 name: SubmitPlayerActionForEntityByDefinition
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # SubmitPlayerActionForEntityByDefinition
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Submits a keyed action on an entity for the player. The other target may be a point or a second entity.
 
@@ -31,10 +29,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-SubmitPlayerActionForEntityByDefinition(player, target, actionDefinition, secondaryPoint, secondaryEntity, actionChannel)
+SubmitPlayerActionForEntityByDefinition(0, PlayerPedId(), actionDefinition, GetEntityCoords(PlayerPedId()), PlayerPedId(), 0)
 ```

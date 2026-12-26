@@ -2,13 +2,11 @@
 name: CapturePartialVehicleConfiguration
 kind: native
 category: VOLUME
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # CapturePartialVehicleConfiguration
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Requests a partial vehicle configuration capture. Returns zero for an invalid vehicle.
 
@@ -22,14 +20,14 @@ CapturePartialVehicleConfiguration(vehicleLive: Vehicle): uint32
 
 ## Returns
 
-Requests a partial vehicle configuration capture. Returns zero for an invalid vehicle.
+The partial configuration capture request result, or 0 for an invalid vehicle.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-CapturePartialVehicleConfiguration(vehicleLive)
+print(CapturePartialVehicleConfiguration(GetVehiclePedIsUsing(PlayerPedId())))
 ```

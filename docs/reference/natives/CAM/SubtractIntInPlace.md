@@ -2,13 +2,11 @@
 name: SubtractIntInPlace
 kind: native
 category: CAM
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # SubtractIntInPlace
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Subtracts an integer from the supplied value and stores the result in place.
 
@@ -23,14 +21,14 @@ SubtractIntInPlace(value: integer, amount: integer): integer
 
 ## Returns
 
-Subtracts an integer from the supplied value and stores the result in place.
+The supplied value minus the integer, stored in place.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-SubtractIntInPlace(value, amount)
+print(SubtractIntInPlace(0, 0))
 ```

@@ -2,13 +2,11 @@
 name: IsVehicleInPlayerTargetingList
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsVehicleInPlayerTargetingList
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether a vehicle is in the player's vehicle targeting list.
 
@@ -23,15 +21,14 @@ IsVehicleInPlayerTargetingList(playerIndex: uint32, vehicle: Vehicle): boolean
 
 ## Returns
 
-Checks whether a vehicle is in the player's vehicle targeting list.
+True if the vehicle appears in the player's vehicle targeting list.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- playerIndex: local player index
-print(IsVehicleInPlayerTargetingList(playerIndex, GetVehiclePedIsUsing(PlayerPedId())))
+print(IsVehicleInPlayerTargetingList(0, GetVehiclePedIsUsing(PlayerPedId())))
 ```

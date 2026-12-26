@@ -2,13 +2,11 @@
 name: GetVolumePositionById
 kind: native
 category: VOLUME
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetVolumePositionById
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the position of the volume shape. A failed lookup returns the zero vector.
 
@@ -22,15 +20,14 @@ GetVolumePositionById(volumeId: integer): vector3
 
 ## Returns
 
-Returns the position of the volume shape. A failed lookup returns the zero vector.
+The volume shape's position, or the zero vector if lookup fails.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- volumeId: identifier of an existing volume
-print(GetVolumePositionById(volumeId))
+print(GetVolumePositionById(0))
 ```

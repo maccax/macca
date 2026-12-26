@@ -20,7 +20,7 @@ GetPedFacingHeading(ped: Ped): number
 
 ## Returns
 
-Reads the facing angle used by the ped heading test in degrees. Returns -1000 for a missing ped.
+The ped's facing angle in degrees for the heading test, or -1000 if the ped is missing.
 
 ## Notes
 

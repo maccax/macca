@@ -2,13 +2,11 @@
 name: SetAudioSceneVariableBits
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # SetAudioSceneVariableBits
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Sets a scene variable from its raw 32-bit representation.
 
@@ -28,13 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- sceneIndex: scene returned by RequestAudioScene, from 0 to 15
--- variableHash: scene variable hash
--- valueBits: 32-bit word passed without numeric conversion
-SetAudioSceneVariableBits(sceneIndex, variableHash, valueBits)
+SetAudioSceneVariableBits(0, variableHash, 0)
 ```

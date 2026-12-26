@@ -20,7 +20,7 @@ IsVehicleInCarrierSlot(load: Entity): boolean
 
 ## Returns
 
-Checks whether the vehicle is assigned to a carrier slot.
+True if the vehicle is assigned to a carrier slot.
 
 ## Notes
 

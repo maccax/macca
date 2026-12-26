@@ -2,36 +2,34 @@
 name: AppendEntityDamageSources
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # AppendEntityDamageSources
 
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
-
-Adds identifiable sources of damage to the victim to a list. Skips duplicates and can filter older damage.
+Lists who and what damaged an entity, each once. Older damage can be left out.
 
 ```lua
-AppendEntityDamageSources(victim: Entity, damageSources: int64, maxAge: uint32): int64
+AppendEntityDamageSources(victim: Entity, damageSources: integer, maxAge: uint32): table
 ```
 
 ## Parameters
 
 - `victim` (Entity): Entity whose damage history is checked.
-- `damageSources` (int64): Address of a managed entity list reference. A null reference requests a new list.
+- `damageSources` (integer): 0. The game makes the list itself: you receive it.
 - `maxAge` (uint32): Inclusive age limit in game timer units, or zero for all retained history.
 
 ## Returns
 
-Adds identifiable sources of damage to the victim to a list. Skips duplicates and can filter older damage.
+- `list` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-AppendEntityDamageSources(victim, damageSources, maxAge)
+for _, entity in ipairs(AppendEntityDamageSources(PlayerPedId(), 0, 0)) do print(entity) end
 ```

@@ -20,7 +20,7 @@ IsEntityListedByAttachmentParent(entity: Entity): boolean
 
 ## Returns
 
-Checks whether the entity appears in its attachment parent's list.
+True if the entity appears in its attachment parent's list.
 
 ## Notes
 

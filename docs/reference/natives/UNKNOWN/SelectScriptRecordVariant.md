@@ -2,13 +2,11 @@
 name: SelectScriptRecordVariant
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # SelectScriptRecordVariant
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Selects a defined variant if its priority is at least as high as the current variant's priority.
 
@@ -27,12 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- recordId: identifier of an existing script record
--- variantKey: key of a variant defined for this record
-SelectScriptRecordVariant(recordId, variantKey)
+SelectScriptRecordVariant(0, 0)
 ```

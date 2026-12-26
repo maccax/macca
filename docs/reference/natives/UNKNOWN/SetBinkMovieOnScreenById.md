@@ -2,13 +2,11 @@
 name: SetBinkMovieOnScreenById
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # SetBinkMovieOnScreenById
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Assigns a movie to a screen by identifier or detaches it with -1. The result reports whether the request could be submitted.
 
@@ -24,17 +22,14 @@ SetBinkMovieOnScreenById(targetId: int64, screen: integer, movie: integer): bool
 
 ## Returns
 
-Assigns a movie to a screen by identifier or detaches it with -1. The result reports whether the request could be submitted.
+True if the screen assignment or detachment request could be submitted.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- targetId: display target identifier
--- screen: screen index on the target, 0 observed
--- movie: valid movie handle or -1 to detach it
-print(SetBinkMovieOnScreenById(targetId, screen, movie))
+print(SetBinkMovieOnScreenById(0, 0, 0))
 ```

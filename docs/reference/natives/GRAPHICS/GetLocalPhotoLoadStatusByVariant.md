@@ -2,13 +2,11 @@
 name: GetLocalPhotoLoadStatusByVariant
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetLocalPhotoLoadStatusByVariant
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads photo variant loading status. Zero means ready, 1 means pending and 2 means missing or unavailable.
 
@@ -23,15 +21,14 @@ GetLocalPhotoLoadStatusByVariant(photoId: integer, alternate: boolean): integer
 
 ## Returns
 
-Reads photo variant loading status. Zero means ready, 1 means pending and 2 means missing or unavailable.
+0 for a ready variant, 1 for pending loading, or 2 for a missing or unavailable variant.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- photoId: identifier from the sorted photo list
-print(GetLocalPhotoLoadStatusByVariant(photoId, true))
+print(GetLocalPhotoLoadStatusByVariant(0, true))
 ```

@@ -20,7 +20,7 @@ CountScriptRecordCountersAtTarget(recordId: uint32): uint32
 
 ## Returns
 
-Counts record counters that have reached or exceeded their targets.
+The number of record counters at or above their targets.
 
 ## Notes
 

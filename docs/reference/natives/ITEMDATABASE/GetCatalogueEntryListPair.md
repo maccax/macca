@@ -2,13 +2,11 @@
 name: GetCatalogueEntryListPair
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetCatalogueEntryListPair
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads a catalogue record with two views of lists of eight-byte entries.
 
@@ -28,12 +26,11 @@ GetCatalogueEntryListPair(recordKey: Hash, reserved: integer): (boolean, bytes[4
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- recordKey: key of the record to look up
--- reserved: reserved argument, pass zero
-print(GetCatalogueEntryListPair(recordKey, reserved))
+local result, listsOut = GetCatalogueEntryListPair(recordKey, 0)
+print(result, listsOut)
 ```

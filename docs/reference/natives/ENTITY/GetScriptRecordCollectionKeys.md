@@ -2,13 +2,11 @@
 name: GetScriptRecordCollectionKeys
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetScriptRecordCollectionKeys
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns a managed list of registered collection keys. The order is not guaranteed.
 
@@ -18,14 +16,14 @@ GetScriptRecordCollectionKeys(): int64
 
 ## Returns
 
-Returns a managed list of registered collection keys. The order is not guaranteed.
+A managed list of registered collection keys in unspecified order.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetScriptRecordCollectionKeys()
+print(GetScriptRecordCollectionKeys())
 ```

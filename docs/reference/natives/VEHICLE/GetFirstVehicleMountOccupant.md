@@ -20,7 +20,7 @@ GetFirstVehicleMountOccupant(carrier: Entity): Entity
 
 ## Returns
 
-Returns the first mounted entity found on the vehicle or an empty handle.
+The first mounted entity found on the vehicle, or an empty handle.
 
 ## Notes
 

@@ -2,13 +2,11 @@
 name: GetPlayerFreeAimClosestBone
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetPlayerFreeAimClosestBone
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Looks up a bone hash for the nearby free aim target. Returns false if no key is available.
 
@@ -27,11 +25,11 @@ GetPlayerFreeAimClosestBone(player: uint32): (boolean, Hash)
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-local found, bone = GetPlayerFreeAimClosestBone(PlayerId())
-if found then print(bone) end
+local result, aimBoneOut = GetPlayerFreeAimClosestBone(0)
+print(result, aimBoneOut)
 ```

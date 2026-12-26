@@ -2,13 +2,11 @@
 name: FindEntityScreenTargetIndexByKey
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # FindEntityScreenTargetIndexByKey
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Computes an entity's display target index from a screen key. Returns -1 if no match is found.
 
@@ -23,15 +21,14 @@ FindEntityScreenTargetIndexByKey(entity: Entity, screenKey: uint32): integer
 
 ## Returns
 
-Computes an entity's display target index from a screen key. Returns -1 if no match is found.
+The entity's display target index for the screen key, or -1 if none matches.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- screenKey: screen key to look up in the active definition
-print(FindEntityScreenTargetIndexByKey(PlayerPedId(), screenKey))
+print(FindEntityScreenTargetIndexByKey(PlayerPedId(), 0))
 ```

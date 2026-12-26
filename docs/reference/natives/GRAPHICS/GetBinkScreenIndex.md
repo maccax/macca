@@ -2,13 +2,11 @@
 name: GetBinkScreenIndex
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetBinkScreenIndex
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Looks up a video screen key and returns its first index from 0 to 7, or -1 for zero or a missing key.
 
@@ -22,15 +20,14 @@ GetBinkScreenIndex(screen: Hash): integer
 
 ## Returns
 
-Looks up a video screen key and returns its first index from 0 to 7, or -1 for zero or a missing key.
+The first matching screen index (0 to 7), or -1 for a zero or missing key.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- screen: nonzero video screen hash
 print(GetBinkScreenIndex(screen))
 ```

@@ -2,13 +2,11 @@
 name: GetMatchingEntitiesByVolumeId
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetMatchingEntitiesByVolumeId
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Adds matching entities to an item set and returns the number added. The options control whether to use the volume ID.
 
@@ -27,14 +25,14 @@ GetMatchingEntitiesByVolumeId(volumeId: integer, itemSet: integer, matchClass: i
 
 ## Returns
 
-Adds matching entities to an item set and returns the number added. The options control whether to use the volume ID.
+The number of matching entities added to the item set under the selected volume options.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetMatchingEntitiesByVolumeId(volumeId, itemSet, matchClass, matchFlags, matchModel, decorFilter)
+print(GetMatchingEntitiesByVolumeId(0, 0, 0, 0, 0, 0))
 ```

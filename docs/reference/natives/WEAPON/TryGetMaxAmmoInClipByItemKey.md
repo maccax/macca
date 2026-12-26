@@ -2,13 +2,11 @@
 name: TryGetMaxAmmoInClipByItemKey
 kind: native
 category: WEAPON
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # TryGetMaxAmmoInClipByItemKey
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Computes clip capacity from the item configuration and reports success.
 
@@ -27,10 +25,11 @@ TryGetMaxAmmoInClipByItemKey(itemKey: Hash): (boolean, integer)
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-TryGetMaxAmmoInClipByItemKey(itemKey)
+local found, rounds = TryGetMaxAmmoInClipByItemKey(itemKey)
+if found then print(rounds) end
 ```

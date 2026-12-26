@@ -20,7 +20,7 @@ IsThisModelAQuadbike(modelId: Model): boolean
 
 ## Returns
 
-Returns true for a vehicle model in the quadbike class.
+True if the model belongs to the quadbike class.
 
 ## Notes
 

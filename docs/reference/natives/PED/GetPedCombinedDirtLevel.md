@@ -20,7 +20,7 @@ GetPedCombinedDirtLevel(ped: Ped): number
 
 ## Returns
 
-Adds two separately capped dirt levels. The result may exceed one.
+The sum of two individually capped dirt levels, possibly greater than 1.
 
 ## Notes
 

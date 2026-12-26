@@ -20,7 +20,7 @@ HaveVehicleModsStreamedIn(vehicle: Vehicle): boolean
 
 ## Returns
 
-Tells whether the parts asked for the vehicle are loaded and fitted.
+True if the requested vehicle parts are loaded and fitted.
 
 ## Notes
 

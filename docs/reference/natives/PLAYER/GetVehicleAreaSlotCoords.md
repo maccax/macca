@@ -22,7 +22,7 @@ GetVehicleAreaSlotCoords(areaSlot: integer, areaGroupOrDefault: integer, areaPoi
 
 ## Returns
 
-Returns the slot position, the group position if the slot is missing, or the area origin if the group is missing. An invalid area returns zero.
+Slot position, group position without a slot, area origin without a group, or the zero vector for an invalid area.
 
 ## Notes
 

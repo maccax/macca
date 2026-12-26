@@ -2,13 +2,11 @@
 name: GetVolumeGroupEntryCount
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetVolumeGroupEntryCount
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Counts entries in a volume group. Returns zero if the volume or group is missing.
 
@@ -23,16 +21,14 @@ GetVolumeGroupEntryCount(volumeId: integer, group: integer): integer
 
 ## Returns
 
-Counts entries in a volume group. Returns zero if the volume or group is missing.
+The volume group's entry count, or 0 if the volume or group is missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- volumeId: identifier of an existing volume
--- group: group from 0 to 2, groups 0 and 2 observed
-print(GetVolumeGroupEntryCount(volumeId, group))
+print(GetVolumeGroupEntryCount(0, 0))
 ```

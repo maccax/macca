@@ -20,7 +20,7 @@ DoesVehicleHaveStuckVehicleCheck(vehicle: Vehicle): boolean
 
 ## Returns
 
-Checks whether the vehicle is registered for a stuck or rollover check.
+True if the vehicle is registered for a stuck or rollover check.
 
 ## Notes
 

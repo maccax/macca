@@ -2,13 +2,11 @@
 name: GetPlayerTargetDescriptor
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetPlayerTargetDescriptor
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Copies the player's target data when available.
 
@@ -27,11 +25,11 @@ GetPlayerTargetDescriptor(playerIndex: uint32): (boolean, bytes[64])
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- playerIndex: local player index
-print(GetPlayerTargetDescriptor(playerIndex))
+local result, targetOut = GetPlayerTargetDescriptor(0)
+print(result, targetOut)
 ```

@@ -2,13 +2,11 @@
 name: SetScriptRecordDeadline
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # SetScriptRecordDeadline
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Sets the record deadline in seconds since the base year.
 
@@ -27,12 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- recordId: identifier of an existing script record
--- deadline: deadline in seconds since the game's base year
-SetScriptRecordDeadline(recordId, deadline)
+SetScriptRecordDeadline(0, 0)
 ```

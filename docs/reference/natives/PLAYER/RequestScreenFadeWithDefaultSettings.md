@@ -2,13 +2,11 @@
 name: RequestScreenFadeWithDefaultSettings
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # RequestScreenFadeWithDefaultSettings
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Requests a screen fade using the dedicated channel's default settings.
 
@@ -26,10 +24,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-RequestScreenFadeWithDefaultSettings(requestId)
+RequestScreenFadeWithDefaultSettings(0)
 ```

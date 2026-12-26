@@ -16,7 +16,7 @@ IsSelectedMetroTrainAtAssignedPoint(): boolean
 
 ## Returns
 
-Checks that the train is present and its route index matches the selected point. No distance is computed.
+True if the train is present and its route index matches the selected point regardless of distance.
 
 ## Notes
 

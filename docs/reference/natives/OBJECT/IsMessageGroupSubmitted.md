@@ -2,13 +2,11 @@
 name: IsMessageGroupSubmitted
 kind: native
 category: OBJECT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsMessageGroupSubmitted
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the message group's ID submission was recorded. It does not guarantee all messages are available.
 
@@ -22,14 +20,14 @@ IsMessageGroupSubmitted(messageGroup: Hash): boolean
 
 ## Returns
 
-Checks whether the message group's ID submission was recorded. It does not guarantee all messages are available.
+True if submission of the message group ID was recorded, even if some messages are unavailable.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-IsMessageGroupSubmitted(messageGroup)
+print(IsMessageGroupSubmitted(messageGroup))
 ```

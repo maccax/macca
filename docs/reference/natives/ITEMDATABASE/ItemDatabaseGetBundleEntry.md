@@ -2,13 +2,11 @@
 name: ItemDatabaseGetBundleEntry
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # ItemDatabaseGetBundleEntry
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads a bundle definition entry, its index and two lists of related data. Returns false for an invalid index.
 
@@ -29,10 +27,11 @@ ItemDatabaseGetBundleEntry(bundleHash: Hash, bundleIndex: integer, reserved: int
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-ItemDatabaseGetBundleEntry(bundleHash, bundleIndex)
+local result, bundleRecord = ItemDatabaseGetBundleEntry(bundleHash, 0)
+print(result, bundleRecord)
 ```

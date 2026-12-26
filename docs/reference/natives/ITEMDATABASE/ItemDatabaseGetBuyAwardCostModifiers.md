@@ -2,13 +2,11 @@
 name: ItemDatabaseGetBuyAwardCostModifiers
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # ItemDatabaseGetBuyAwardCostModifiers
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Gets a list of modifiers for a purchasable award. Returns false if its record cannot be found.
 
@@ -28,10 +26,11 @@ ItemDatabaseGetBuyAwardCostModifiers(buyAwardHash: Hash, reserved: integer = 0):
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-ItemDatabaseGetBuyAwardCostModifiers(buyAwardHash)
+local result, modifiersOut = ItemDatabaseGetBuyAwardCostModifiers(buyAwardHash)
+print(result, modifiersOut)
 ```

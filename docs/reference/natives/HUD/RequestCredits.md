@@ -20,7 +20,7 @@ RequestCredits(key: integer): boolean
 
 ## Returns
 
-Requests the credits and reports whether its result code is zero.
+True if the credits request returned code 0.
 
 ## Notes
 

@@ -2,13 +2,11 @@
 name: IsStatKeyUpdateRegistered
 kind: native
 category: STATS
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsStatKeyUpdateRegistered
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether a key is registered for stat updates.
 
@@ -22,15 +20,14 @@ IsStatKeyUpdateRegistered(statKey: Hash): boolean
 
 ## Returns
 
-Checks whether a key is registered for stat updates.
+True if the key is registered for stat updates.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- statKey: stat key for the current tracking session
 print(IsStatKeyUpdateRegistered(statKey))
 ```

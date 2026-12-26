@@ -2,13 +2,11 @@
 name: RegisterVehicleEntityAssociation
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # RegisterVehicleEntityAssociation
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Registers an association between the vehicle and another entity with a relationship code.
 
@@ -28,11 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- associationCode: association code, 9 and 10 observed
-RegisterVehicleEntityAssociation(GetVehiclePedIsUsing(PlayerPedId()), PlayerPedId(), associationCode)
+RegisterVehicleEntityAssociation(GetVehiclePedIsUsing(PlayerPedId()), PlayerPedId(), 0)
 ```

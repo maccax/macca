@@ -2,13 +2,11 @@
 name: GetEntityRotationVelocity
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetEntityRotationVelocity
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns angular velocity in world axes, or a zero vector without physics data.
 
@@ -22,14 +20,15 @@ GetEntityRotationVelocity(entity: Entity): vector3
 
 ## Returns
 
-Returns angular velocity in world axes, or a zero vector without physics data.
+Angular velocity in radians per second, as in the previous game, or a zero vector without physics data.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-print(GetEntityRotationVelocity(PlayerPedId()))
+local car = GetVehiclePedIsUsing(PlayerPedId())
+if car ~= 0 then print(GetEntityRotationVelocity(car).z) end -- how fast it spins
 ```

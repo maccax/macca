@@ -20,7 +20,7 @@ GetPedLookAtRequestStatus(ped: Ped): Hash
 
 ## Returns
 
-Returns a status code for the character's look-at request, including when there is no valid request.
+The status code of the character's gaze request, even without a valid request.
 
 ## Notes
 

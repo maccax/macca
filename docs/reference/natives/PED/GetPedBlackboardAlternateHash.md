@@ -21,7 +21,7 @@ GetPedBlackboardAlternateHash(ped: Ped, key: Hash): Hash
 
 ## Returns
 
-Reads a hash from an alternate blackboard channel, or zero for a missing ped.
+The hash stored on the alternate memory channel, or 0 if the ped is missing.
 
 ## Notes
 

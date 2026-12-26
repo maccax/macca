@@ -2,13 +2,11 @@
 name: RegisterScriptOwnerForKeyPair
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # RegisterScriptOwnerForKeyPair
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Registers the current owner under a shared pair of keys.
 
@@ -27,10 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-RegisterScriptOwnerForKeyPair(bindingFirst, bindingSecond)
+RegisterScriptOwnerForKeyPair(0, 0)
 ```

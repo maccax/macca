@@ -20,7 +20,7 @@ GetPedCurrentIncidentKey(ped: Ped): integer
 
 ## Returns
 
-Reads the ped's incident-related identifier, also used as the key in an incident update.
+The ped's incident ID used as the incident update key.
 
 ## Notes
 

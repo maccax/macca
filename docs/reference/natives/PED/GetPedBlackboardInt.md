@@ -21,7 +21,7 @@ GetPedBlackboardInt(ped: Ped, key: Hash): integer
 
 ## Returns
 
-Reads an integer from the ped's blackboard, or zero for a missing ped.
+The integer stored in the ped's behavior memory, or 0 if the ped is missing.
 
 ## Notes
 

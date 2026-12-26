@@ -22,7 +22,7 @@ GetPlayerCharacterNameByDiscovery(nameModel: Model, outfitSelector: Hash, nameCh
 
 ## Returns
 
-Returns a name key based on the local player's discoveries, with a fallback for an unknown character.
+The name key based on local discoveries, or a fallback key for an unknown character.
 
 ## Notes
 

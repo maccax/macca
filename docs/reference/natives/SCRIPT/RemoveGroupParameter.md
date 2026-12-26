@@ -2,13 +2,11 @@
 name: RemoveGroupParameter
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # RemoveGroupParameter
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Removes the keyed parameter from its group and may also discard the group when empty.
 
@@ -27,4 +25,10 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+RemoveGroupParameter(0, 0)
+```

@@ -2,13 +2,11 @@
 name: SetEntityAudioLevel
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # SetEntityAudioLevel
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Applies a level to audio component for the entity and reports whether the operation was accepted.
 
@@ -24,11 +22,11 @@ SetEntityAudioLevel(entity: Entity, level: number, option: boolean): boolean
 
 ## Returns
 
-Applies a level to audio component for the entity and reports whether the operation was accepted.
+True if the entity's audio component accepted the level setting.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

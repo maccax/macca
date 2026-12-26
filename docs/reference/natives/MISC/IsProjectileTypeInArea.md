@@ -23,7 +23,7 @@ IsProjectileTypeInArea(lowerCorner: vector3, upperCorner: vector3, projectileHas
 
 ## Returns
 
-Checks for a specified projectile type inside a world-space box.
+True if the box contains a projectile of the specified type.
 
 ## Notes
 

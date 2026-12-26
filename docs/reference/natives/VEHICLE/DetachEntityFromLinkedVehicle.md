@@ -2,13 +2,11 @@
 name: DetachEntityFromLinkedVehicle
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # DetachEntityFromLinkedVehicle
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns true if a release request was sent to the linked vehicle.
 
@@ -22,14 +20,14 @@ DetachEntityFromLinkedVehicle(otherEntity: Entity): boolean
 
 ## Returns
 
-Returns true if a release request was sent to the linked vehicle.
+True if a release request was sent to the linked vehicle.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-DetachEntityFromLinkedVehicle(otherEntity)
+print(DetachEntityFromLinkedVehicle(PlayerPedId()))
 ```

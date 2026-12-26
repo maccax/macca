@@ -21,7 +21,7 @@ GetVehicleIndividualDoorLockStatus(vehicle: Vehicle, doorIndex: integer): intege
 
 ## Returns
 
-Returns the lock status of this door, or zero if it cannot be found.
+The door's lock status, or 0 if the door cannot be found.
 
 ## Notes
 

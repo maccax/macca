@@ -2,13 +2,11 @@
 name: DoesContextExistForThisPed
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # DoesContextExistForThisPed
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether a ped has the requested speech context. Returns false if the voice component is missing.
 
@@ -24,15 +22,14 @@ DoesContextExistForThisPed(ped: Ped, speechHash: Hash, option: boolean): boolean
 
 ## Returns
 
-Checks whether a ped has the requested speech context. Returns false if the voice component is missing.
+True if the ped has the requested speech context, false without a voice component.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- speechHash: speech context hash
 print(DoesContextExistForThisPed(PlayerPedId(), speechHash, true))
 ```

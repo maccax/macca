@@ -2,36 +2,34 @@
 name: AppendEntityScenarioPoints
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # AppendEntityScenarioPoints
 
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
-
-Appends scenario points associated with the entity and returns the number actually added.
+Lists the scenario points of an entity, and tells how many there are.
 
 ```lua
-AppendEntityScenarioPoints(entity: Entity, pointList: int64): (integer, int64)
+AppendEntityScenarioPoints(entity: Entity): (integer, table)
 ```
 
 ## Parameters
 
 - `entity` (Entity): Live entity handle.
-- `pointList` (int64): Managed scenario point list reference. New entries are appended.
 
 ## Returns
 
-- `result` (integer): Appends scenario points associated with the entity and returns the number actually added.
-- `pointList` (int64): Managed scenario point list reference. New entries are appended.
+- `count` (integer): How many points there are.
+- `list` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-AppendEntityScenarioPoints(entity, pointList)
+local count, points = AppendEntityScenarioPoints(PlayerPedId())
+print(count, #points)
 ```

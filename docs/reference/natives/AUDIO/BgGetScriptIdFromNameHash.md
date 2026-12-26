@@ -20,7 +20,7 @@ BgGetScriptIdFromNameHash(scriptName: Hash): integer
 
 ## Returns
 
-Finds a background script by name hash and returns its index or -1.
+The background script index matching the name hash, or -1.
 
 ## Notes
 

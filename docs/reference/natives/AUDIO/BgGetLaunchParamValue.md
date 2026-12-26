@@ -21,7 +21,7 @@ BgGetLaunchParamValue(scriptIndex: integer, paramKey: Hash): integer
 
 ## Returns
 
-Reads an integer launch parameter or returns zero if missing or incompatible.
+The launch parameter's integer value, or 0 if missing or incompatible.
 
 ## Notes
 

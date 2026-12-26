@@ -21,7 +21,7 @@ IsVehicleLinkedToVehicle(carrier: Entity, load: Entity): boolean
 
 ## Returns
 
-Checks whether the second vehicle is linked to the first as a load.
+True if the second vehicle is attached to the first as a load.
 
 ## Notes
 

@@ -16,7 +16,7 @@ GetCurrentRadioGenreHash(): Hash
 
 ## Returns
 
-Returns the track genre hash, falling back to the station genre. Returns the unspecified genre without a controller and zero if the record is missing.
+Track genre hash, otherwise station genre hash, unspecified genre without a controller, or 0 without a record.
 
 ## Notes
 

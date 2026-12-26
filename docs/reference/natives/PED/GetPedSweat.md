@@ -20,7 +20,7 @@ GetPedSweat(ped: Ped): number
 
 ## Returns
 
-Reads the stored sweat value, or zero if unavailable.
+The stored sweat level, or 0 if unavailable.
 
 ## Notes
 

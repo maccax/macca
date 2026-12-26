@@ -20,7 +20,7 @@ GetPedFallDamageScale(ped: Ped): number
 
 ## Returns
 
-Reads the fall damage scale capped by the shared setting. Returns zero without a ped.
+The fall damage multiplier capped by the shared setting, or 0 if the ped is missing.
 
 ## Notes
 

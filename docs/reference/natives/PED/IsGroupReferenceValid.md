@@ -2,13 +2,11 @@
 name: IsGroupReferenceValid
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsGroupReferenceValid
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the handle still resolves to an existing group.
 
@@ -22,14 +20,15 @@ IsGroupReferenceValid(group: Entity): boolean
 
 ## Returns
 
-Checks whether the handle still resolves to an existing group.
+True if the handle still identifies an existing group.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-IsGroupReferenceValid(group)
+-- group: the handle of a group
+print(IsGroupReferenceValid(group))
 ```

@@ -20,7 +20,7 @@ GetLastEntityToDamageEntity(victim: Entity): Entity
 
 ## Returns
 
-Returns the last entity to damage the victim, or an empty reference.
+The last entity that damaged the victim, or an empty reference.
 
 ## Notes
 

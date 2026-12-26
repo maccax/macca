@@ -2,13 +2,11 @@
 name: IsConditionSatisfied
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsConditionSatisfied
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads the result of a registered condition. Returns false if it is missing.
 
@@ -22,15 +20,14 @@ IsConditionSatisfied(conditionKey: uint32): boolean
 
 ## Returns
 
-Reads the result of a registered condition. Returns false if it is missing.
+True if the condition is registered and satisfied.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- conditionKey: individual condition key
-print(IsConditionSatisfied(conditionKey))
+print(IsConditionSatisfied(0))
 ```

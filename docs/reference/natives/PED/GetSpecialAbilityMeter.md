@@ -2,13 +2,11 @@
 name: GetSpecialAbilityMeter
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetSpecialAbilityMeter
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads the special ability meter. The value may be expressed in points.
 
@@ -23,15 +21,14 @@ GetSpecialAbilityMeter(playerPed: Ped, abilitySlot: integer): number
 
 ## Returns
 
-Reads the special ability meter. The value may be expressed in points.
+The current special ability meter reading, possibly in points.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- abilitySlot: special ability slot, 0 observed
-print(GetSpecialAbilityMeter(PlayerPedId(), abilitySlot))
+print(GetSpecialAbilityMeter(PlayerPedId(), 0))
 ```

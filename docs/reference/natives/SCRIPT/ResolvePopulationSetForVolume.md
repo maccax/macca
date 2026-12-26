@@ -2,13 +2,11 @@
 name: ResolvePopulationSetForVolume
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # ResolvePopulationSetForVolume
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Resolves a population set key for a volume or keeps the input key if no mapping is found.
 
@@ -23,16 +21,14 @@ ResolvePopulationSetForVolume(volumeId: uint32, setHash: Hash): Hash
 
 ## Returns
 
-Resolves a population set key for a volume or keeps the input key if no mapping is found.
+The volume's population set key, or the input key if no mapping exists.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- volumeId: identifier of an existing volume
--- setHash: original population set hash
-print(ResolvePopulationSetForVolume(volumeId, setHash))
+print(ResolvePopulationSetForVolume(0, setHash))
 ```

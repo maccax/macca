@@ -2,13 +2,11 @@
 name: ParsedDataReleaseFileReference
 kind: native
 category: DATAFILE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # ParsedDataReleaseFileReference
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Requests release of a remaining reference to a parsed data file.
 
@@ -26,11 +24,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- fileId: identifier returned by ParsedDataLoadFileHash
-ParsedDataReleaseFileReference(fileId)
+ParsedDataReleaseFileReference(0)
 ```

@@ -22,7 +22,7 @@ LaunchEntityTowardsPoint(entity: Entity, landingPoint: vector3, elevationDegrees
 
 ## Returns
 
-Tries to launch the entity toward the point and returns the calculated speed. Returns -1 for a missing entity. The result does not guarantee movement.
+The calculated launch speed without guaranteed movement, or -1 if the entity is missing.
 
 ## Notes
 

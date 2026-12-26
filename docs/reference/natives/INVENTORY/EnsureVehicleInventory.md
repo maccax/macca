@@ -20,7 +20,7 @@ EnsureVehicleInventory(vehicleLive: Vehicle): boolean
 
 ## Returns
 
-Tries to add an inventory component to the vehicle if needed. Reports whether it is present afterwards.
+True if the vehicle has an inventory component after the request.
 
 ## Notes
 

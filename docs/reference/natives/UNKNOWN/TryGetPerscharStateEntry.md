@@ -2,13 +2,11 @@
 name: TryGetPerscharStateEntry
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # TryGetPerscharStateEntry
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Copies a persistent character state entry if found. The record includes a time value and a weight.
 
@@ -28,12 +26,11 @@ TryGetPerscharStateEntry(characterKey: Hash, entryKey: Hash): (boolean, bytes[16
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- characterKey: persistent character hash
--- entryKey: nonzero character entry key
-print(TryGetPerscharStateEntry(characterKey, entryKey))
+local result, record = TryGetPerscharStateEntry(characterKey, entryKey)
+print(result, record)
 ```

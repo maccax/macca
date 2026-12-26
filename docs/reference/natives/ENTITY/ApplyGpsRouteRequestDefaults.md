@@ -22,14 +22,14 @@ ApplyGpsRouteRequestDefaults(gpsRequestRef: int64): int64
 
 ## Returns
 
-Applies default settings to an existing route request. Options are added to the existing mask.
+The route request reference with default options added to the existing mask.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026, but a script has no route request to give it yet.
 
 ## Example
 
 ```lua
-ApplyGpsRouteRequestDefaults(gpsRequestRef)
+print(ApplyGpsRouteRequestDefaults(0))
 ```

@@ -2,13 +2,11 @@
 name: GetEventGroupPropertyByKey
 kind: native
 category: MISC
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetEventGroupPropertyByKey
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads a numeric event group property, or zero if the key is missing.
 
@@ -23,16 +21,14 @@ GetEventGroupPropertyByKey(groupId: integer, propertyKey: Hash): uint32
 
 ## Returns
 
-Reads a numeric event group property, or zero if the key is missing.
+The event group's numeric property value, or 0 if the key is missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- groupId: group identifier
--- propertyKey: nonzero property key
-print(GetEventGroupPropertyByKey(groupId, propertyKey))
+print(GetEventGroupPropertyByKey(0, propertyKey))
 ```

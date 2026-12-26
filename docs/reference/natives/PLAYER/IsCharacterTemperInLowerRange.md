@@ -2,13 +2,11 @@
 name: IsCharacterTemperInLowerRange
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsCharacterTemperInLowerRange
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the character's temper level is below four. Returns false for a missing character.
 
@@ -22,14 +20,14 @@ IsCharacterTemperInLowerRange(temperHash: Hash): boolean
 
 ## Returns
 
-Checks whether the character's temper level is below four. Returns false for a missing character.
+True if the character exists and has a temper level below 4.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-IsCharacterTemperInLowerRange(temperHash)
+print(IsCharacterTemperInLowerRange(temperHash))
 ```

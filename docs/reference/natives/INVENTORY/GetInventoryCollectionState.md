@@ -2,13 +2,11 @@
 name: GetInventoryCollectionState
 kind: native
 category: INVENTORY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetInventoryCollectionState
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads the state of the collection in its slot. Zero can also mean an empty or invalid slot.
 
@@ -22,15 +20,14 @@ GetInventoryCollectionState(collectionIndex: integer): integer
 
 ## Returns
 
-Reads the state of the collection in its slot. Zero can also mean an empty or invalid slot.
+The collection state, with 0 also possible for an empty or invalid slot.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- collectionIndex: slot reserved for this collection, from 0 to 14
-print(GetInventoryCollectionState(collectionIndex))
+print(GetInventoryCollectionState(0))
 ```

@@ -2,13 +2,11 @@
 name: DoesScriptKeyListContainValue
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # DoesScriptKeyListContainValue
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the list selected by two keys in the current context contains the requested value.
 
@@ -24,17 +22,14 @@ DoesScriptKeyListContainValue(firstKey: uint32, secondKey: uint32, value: uint32
 
 ## Returns
 
-Checks whether the list selected by two keys in the current context contains the requested value.
+True if the list selected by both keys in the current context contains the value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- firstKey: first lookup key
--- secondKey: second lookup key
--- value: 32-bit value to find
-print(DoesScriptKeyListContainValue(firstKey, secondKey, value))
+print(DoesScriptKeyListContainValue(0, 0, 0))
 ```

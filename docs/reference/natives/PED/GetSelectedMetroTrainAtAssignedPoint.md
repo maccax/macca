@@ -2,13 +2,11 @@
 name: GetSelectedMetroTrainAtAssignedPoint
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetSelectedMetroTrainAtAssignedPoint
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the selected metro train at its assigned route point or a null handle otherwise.
 
@@ -18,11 +16,11 @@ GetSelectedMetroTrainAtAssignedPoint(): Entity
 
 ## Returns
 
-Returns the selected metro train at its assigned route point or a null handle otherwise.
+The selected metro train if at its assigned route point, or a null handle otherwise.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

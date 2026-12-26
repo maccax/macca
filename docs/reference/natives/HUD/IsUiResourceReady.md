@@ -2,13 +2,11 @@
 name: IsUiResourceReady
 kind: native
 category: HUD
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsUiResourceReady
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether a requested interface resource is ready. Its exact kind is not confirmed yet.
 
@@ -22,15 +20,14 @@ IsUiResourceReady(resourceKey: integer): boolean
 
 ## Returns
 
-Checks whether a requested interface resource is ready. Its exact kind is not confirmed yet.
+True if the requested interface resource is ready.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- resourceKey: key of the requested resource
-print(IsUiResourceReady(resourceKey))
+print(IsUiResourceReady(0))
 ```

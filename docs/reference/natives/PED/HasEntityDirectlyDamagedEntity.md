@@ -21,7 +21,7 @@ HasEntityDirectlyDamagedEntity(source: Entity, victim: Entity): boolean
 
 ## Returns
 
-Checks whether the first entity is recorded as a direct source of damage to the second.
+True if the first entity is recorded as directly damaging the second.
 
 ## Notes
 

@@ -22,7 +22,7 @@ IsBulletInArea(center: vector3, radius: number, playerOnly: boolean): boolean
 
 ## Returns
 
-Checks for bullets in a spherical region with an optional ownership filter.
+True if the sphere contains a bullet matching the optional ownership filter.
 
 ## Notes
 

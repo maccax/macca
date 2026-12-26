@@ -2,13 +2,11 @@
 name: IsAnyScriptedConversationPaused
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # IsAnyScriptedConversationPaused
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether any scripted conversation in the selected scope has reached paused playback status.
 
@@ -22,14 +20,14 @@ IsAnyScriptedConversationPaused(currentScriptOnly: boolean): boolean
 
 ## Returns
 
-Checks whether any scripted conversation in the selected scope has reached paused playback status.
+True if at least one scripted conversation is paused within the selected scope.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-IsAnyScriptedConversationPaused(currentScriptOnly)
+print(IsAnyScriptedConversationPaused(true))
 ```

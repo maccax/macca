@@ -2,13 +2,11 @@
 name: DoesUnlockExist
 kind: native
 category: UNLOCK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # DoesUnlockExist
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether an unlock definition is recognised, even if still locked.
 
@@ -23,16 +21,14 @@ DoesUnlockExist(unlockHash: Hash, reserved: integer): boolean
 
 ## Returns
 
-Checks whether an unlock definition is recognised, even if still locked.
+True if the unlock definition is recognized, even if the content remains locked.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- unlockHash: unlock definition key
--- reserved: reserved, zero observed and ignored by the handler
-print(DoesUnlockExist(unlockHash, reserved))
+print(DoesUnlockExist(unlockHash, 0))
 ```

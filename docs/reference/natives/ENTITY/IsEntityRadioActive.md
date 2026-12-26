@@ -2,13 +2,11 @@
 name: IsEntityRadioActive
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsEntityRadioActive
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks activity of the entity's radio. The option changes the check performed.
 
@@ -23,11 +21,11 @@ IsEntityRadioActive(entity: Entity, alternate: boolean): boolean
 
 ## Returns
 
-Checks activity of the entity's radio. The option changes the check performed.
+True if the entity's radio is active according to the selected check.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

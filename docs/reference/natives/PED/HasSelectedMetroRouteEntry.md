@@ -16,7 +16,7 @@ HasSelectedMetroRouteEntry(): boolean
 
 ## Returns
 
-Checks whether the selected metro entry exists. The train may still be missing from the world.
+True if the selected metro entry exists, even if the train is absent from the world.
 
 ## Notes
 

@@ -2,13 +2,11 @@
 name: GetAwardEntryCount
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetAwardEntryCount
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Counts entries in an award. A missing record returns zero.
 
@@ -23,16 +21,14 @@ GetAwardEntryCount(awardKey: Hash, option: integer): integer
 
 ## Returns
 
-Counts entries in an award. A missing record returns zero.
+The award's entry count, or 0 if the record is missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- awardKey: award key
--- option: lookup selector, 0 observed
-print(GetAwardEntryCount(awardKey, option))
+print(GetAwardEntryCount(awardKey, 0))
 ```

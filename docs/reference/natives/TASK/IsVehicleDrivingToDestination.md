@@ -2,13 +2,11 @@
 name: IsVehicleDrivingToDestination
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsVehicleDrivingToDestination
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks for a drive to destination task on the vehicle.
 
@@ -22,11 +20,11 @@ IsVehicleDrivingToDestination(vehicle: Vehicle): boolean
 
 ## Returns
 
-Checks for a drive to destination task on the vehicle.
+True if the vehicle has a task to drive to a destination.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

@@ -24,7 +24,7 @@ GetClosestVehicleByRearPoint(position: vector3, radius: number, modelId: int64, 
 
 ## Returns
 
-Finds the closest vehicle by its rear point while excluding one vehicle.
+The vehicle with the nearest rear point, excluding the specified vehicle.
 
 ## Notes
 

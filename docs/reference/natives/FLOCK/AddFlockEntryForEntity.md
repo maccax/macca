@@ -2,13 +2,11 @@
 name: AddFlockEntryForEntity
 kind: native
 category: FLOCK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # AddFlockEntryForEntity
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Adds a spatial entry tied to the entity to the flock and returns its ID, or -1 on failure.
 
@@ -30,15 +28,14 @@ AddFlockEntryForEntity(flockId: integer, entity: Entity, settingA: number, setti
 
 ## Returns
 
-Adds a spatial entry tied to the entity to the flock and returns its ID, or -1 on failure.
+The ID of the entity's spatial entry in the flock, or -1 on failure.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- flockId: existing flock ID
-print(AddFlockEntryForEntity(flockId, PlayerPedId(), 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, true))
+print(AddFlockEntryForEntity(0, PlayerPedId(), 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, true))
 ```

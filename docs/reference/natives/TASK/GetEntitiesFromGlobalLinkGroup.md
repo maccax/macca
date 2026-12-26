@@ -2,36 +2,34 @@
 name: GetEntitiesFromGlobalLinkGroup
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetEntitiesFromGlobalLinkGroup
 
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
-
-Fills a managed list with entities from a global group. Tries a second directory if the first lookup fails.
+Lists the entities of a link group shared by the whole game.
 
 ```lua
-GetEntitiesFromGlobalLinkGroup(linkedGroup: integer, linksOut: int64): (boolean, int64)
+GetEntitiesFromGlobalLinkGroup(linkedGroup: integer): (boolean, table)
 ```
 
 ## Parameters
 
 - `linkedGroup` (integer): Integer key of an existing link group.
-- `linksOut` (int64): Address of an initialized managed list reference. The engine can replace the list.
 
 ## Returns
 
-- `result` (boolean): Fills a managed list with entities from a global group. Tries a second directory if the first lookup fails.
-- `linksOut` (int64): Address of an initialized managed list reference. The engine can replace the list.
+- `found` (boolean): True when the group exists.
+- `list` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetEntitiesFromGlobalLinkGroup(linkedGroup, linksOut)
+local found, linked = GetEntitiesFromGlobalLinkGroup(0)
+if found then for _, entity in ipairs(linked) do print(entity) end end
 ```

@@ -20,7 +20,7 @@ GetEntityRadioGenreHash(entity: Entity): Hash
 
 ## Returns
 
-Returns the genre hash of the radio associated with the entity, or the unspecified genre.
+The genre hash for the entity's radio, or the unspecified genre hash.
 
 ## Notes
 

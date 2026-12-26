@@ -2,13 +2,11 @@
 name: ClearEventGroupPointPositionOverride
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # ClearEventGroupPointPositionOverride
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Clears an event group point's position override and restores its original position when available.
 
@@ -26,11 +24,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- packedPoint: entry key in the low 32 bits and point index in the high 32 bits
-ClearEventGroupPointPositionOverride(packedPoint)
+ClearEventGroupPointPositionOverride(0)
 ```

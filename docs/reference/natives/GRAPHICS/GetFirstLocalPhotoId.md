@@ -2,13 +2,11 @@
 name: GetFirstLocalPhotoId
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetFirstLocalPhotoId
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the first photo identifier matching the current local filter or zero when there is no match.
 
@@ -18,11 +16,11 @@ GetFirstLocalPhotoId(): integer
 
 ## Returns
 
-Returns the first photo identifier matching the current local filter or zero when there is no match.
+The first photo ID matching the local filter, or 0 if none matches.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

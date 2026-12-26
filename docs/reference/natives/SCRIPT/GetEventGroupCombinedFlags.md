@@ -2,13 +2,11 @@
 name: GetEventGroupCombinedFlags
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetEventGroupCombinedFlags
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the effective group flags as a mask, taking the active context into account.
 
@@ -22,15 +20,14 @@ GetEventGroupCombinedFlags(groupId: uint32): uint32
 
 ## Returns
 
-Returns the effective group flags as a mask, taking the active context into account.
+The group's effective flag mask for the active context.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- groupId: event group identifier
-print(GetEventGroupCombinedFlags(groupId))
+print(GetEventGroupCombinedFlags(0))
 ```

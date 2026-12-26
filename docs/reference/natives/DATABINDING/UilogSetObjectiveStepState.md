@@ -2,13 +2,11 @@
 name: UilogSetObjectiveStepState
 kind: native
 category: DATABINDING
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # UilogSetObjectiveStepState
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Changes the state of an existing objective step. An out-of-range index is ignored.
 
@@ -27,12 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- index: zero-based index below the entry count
--- state: state code, 0 and 2 observed, appearance unconfirmed
-UilogSetObjectiveStepState(index, state)
+UilogSetObjectiveStepState(0, 0)
 ```

@@ -2,13 +2,11 @@
 name: GetContextEntryCountByType
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetContextEntryCountByType
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the number of entries of the selected type in the context, or zero for a missing context or unknown type.
 
@@ -23,16 +21,14 @@ GetContextEntryCountByType(contextId: integer, entryType: integer): uint32
 
 ## Returns
 
-Returns the number of entries of the selected type in the context, or zero for a missing context or unknown type.
+The context's entry count for that type, or 0 for a missing context or unknown type.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- contextId: identifier of the context to inspect
--- entryType: entry type from 0 to 16, types 1 and 2 observed
-print(GetContextEntryCountByType(contextId, entryType))
+print(GetContextEntryCountByType(0, 0))
 ```

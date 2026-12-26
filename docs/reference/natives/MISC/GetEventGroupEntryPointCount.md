@@ -2,13 +2,11 @@
 name: GetEventGroupEntryPointCount
 kind: native
 category: MISC
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetEventGroupEntryPointCount
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the number of points defined for this event group entry or zero for a missing record.
 
@@ -22,15 +20,14 @@ GetEventGroupEntryPointCount(eventEntry: uint32): uint32
 
 ## Returns
 
-Returns the number of points defined for this event group entry or zero for a missing record.
+The number of points defined for the group entry, or 0 if the record is missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- eventEntry: event group entry key
-print(GetEventGroupEntryPointCount(eventEntry))
+print(GetEventGroupEntryPointCount(0))
 ```

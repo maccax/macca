@@ -2,13 +2,11 @@
 name: SetPerscharStateEntryWeight
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # SetPerscharStateEntryWeight
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Sets the weight of an existing persistent character state entry. Values outside the allowed range are ignored.
 
@@ -28,12 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- characterKey: persistent character hash
--- entryKey: nonzero character entry key
 SetPerscharStateEntryWeight(characterKey, entryKey, 1.0)
 ```

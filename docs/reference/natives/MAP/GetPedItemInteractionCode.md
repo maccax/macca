@@ -22,7 +22,7 @@ GetPedItemInteractionCode(ped: Ped, interaction: Hash, itemKey: Hash): uint32
 
 ## Returns
 
-Returns the result code for a ped and item interaction check.
+The result code of the ped's interaction check for the item.
 
 ## Notes
 

@@ -16,7 +16,7 @@ IsRelationshipAtFullPoints(): boolean
 
 ## Returns
 
-Checks whether the relationship has reached one hundred points, regardless of a lower temporary cap.
+True if the relationship has reached 100 points regardless of a lower temporary cap.
 
 ## Notes
 

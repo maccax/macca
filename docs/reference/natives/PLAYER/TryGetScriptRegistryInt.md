@@ -2,13 +2,11 @@
 name: TryGetScriptRegistryInt
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # TryGetScriptRegistryInt
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Copies a 32-bit value from the record and returns true if found. The meaning of this value is unknown.
 
@@ -27,10 +25,11 @@ TryGetScriptRegistryInt(registryKey: uint32): (boolean, integer)
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-TryGetScriptRegistryInt(registryKey)
+local result, signedOut = TryGetScriptRegistryInt(0)
+print(result, signedOut)
 ```

@@ -2,13 +2,11 @@
 name: GetScriptRegistryAlternateFieldValueCount
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetScriptRegistryAlternateFieldValueCount
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Counts values in a registry field's alternate list. Returns zero if missing.
 
@@ -23,16 +21,14 @@ GetScriptRegistryAlternateFieldValueCount(registryKey: uint32, fieldKey: Hash): 
 
 ## Returns
 
-Counts values in a registry field's alternate list. Returns zero if missing.
+The value count in the registry field's alternate list, or 0 if missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- registryKey: registry record key
--- fieldKey: requested field key
-print(GetScriptRegistryAlternateFieldValueCount(registryKey, fieldKey))
+print(GetScriptRegistryAlternateFieldValueCount(0, fieldKey))
 ```

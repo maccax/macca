@@ -2,13 +2,11 @@
 name: IsPedEntryFlagSet
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsPedEntryFlagSet
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Looks up an entry by code and tests the specified bit of its flag set for the character.
 
@@ -24,16 +22,14 @@ IsPedEntryFlagSet(ped: Ped, entryCode: uint32, bitIndex: uint32): boolean
 
 ## Returns
 
-Looks up an entry by code and tests the specified bit of its flag set for the character.
+True if the specified bit is set in the ped's entry for that code.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- entryCode: key of the entry to check
--- bitIndex: position from 0 to 31 in the first word
-print(IsPedEntryFlagSet(PlayerPedId(), entryCode, bitIndex))
+print(IsPedEntryFlagSet(PlayerPedId(), 0, 0))
 ```

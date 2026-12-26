@@ -20,7 +20,7 @@ AreVehiclePropSetsReady(vehicle: Vehicle): boolean
 
 ## Returns
 
-Checks whether all requested vehicle prop sets are ready. May return true if there is nothing to wait for.
+True if all requested vehicle prop sets are ready, possibly also when none are pending.
 
 ## Notes
 

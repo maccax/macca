@@ -2,13 +2,11 @@
 name: IsTextBlockLoading
 kind: native
 category: MAP
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsTextBlockLoading
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether a request is pending for a text block that is not ready yet.
 
@@ -22,15 +20,14 @@ IsTextBlockLoading(blockHash: Hash): boolean
 
 ## Returns
 
-Checks whether a request is pending for a text block that is not ready yet.
+True if the text block has a pending request and is still unavailable.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- blockHash: hash of the localized text block
 print(IsTextBlockLoading(blockHash))
 ```

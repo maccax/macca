@@ -20,7 +20,7 @@ GetVehicleCarrierSlotCount(carrier: Entity): integer
 
 ## Returns
 
-Returns the total number of carrier slots, including occupied slots.
+The total number of carrier slots, occupied ones included.
 
 ## Notes
 

@@ -2,13 +2,11 @@
 name: TaskForceFireAtCoordWhileAiming
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # TaskForceFireAtCoordWhileAiming
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Requests that an already aiming character fire at fixed coordinates for the specified duration.
 
@@ -30,10 +28,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-TaskForceFireAtCoordWhileAiming(ped, aimPoint, fireDurationMs, firingPattern, fireOption)
+TaskForceFireAtCoordWhileAiming(PlayerPedId(), GetEntityCoords(PlayerPedId()), 0, firingPattern, true)
 ```

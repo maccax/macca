@@ -21,7 +21,7 @@ GetWorldEventGroupCodeAtIndex(groupId: integer, index: integer): integer
 
 ## Returns
 
-Returns a group code or zero for a missing group or invalid index.
+The group code at that index, or 0 for a missing group or invalid index.
 
 ## Notes
 

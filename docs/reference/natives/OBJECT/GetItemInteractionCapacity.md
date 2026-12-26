@@ -20,7 +20,7 @@ GetItemInteractionCapacity(entity: Entity): uint32
 
 ## Returns
 
-Reads an interaction item's reference capacity, or zero if unavailable.
+The interaction item's reference capacity, or 0 if unavailable.
 
 ## Notes
 

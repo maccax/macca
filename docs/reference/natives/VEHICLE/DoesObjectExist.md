@@ -20,7 +20,7 @@ DoesObjectExist(object: Entity): boolean
 
 ## Returns
 
-Checks whether the handle resolves to a live world object.
+True if the handle refers to an existing world object.
 
 ## Notes
 

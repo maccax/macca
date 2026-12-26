@@ -21,7 +21,7 @@ DoesScriptRecordCounterExist(recordId: uint32, counterKey: Hash): boolean
 
 ## Returns
 
-Checks whether this record contains the counter, even if its value is zero.
+True if the record contains the counter, even with a value of 0.
 
 ## Notes
 

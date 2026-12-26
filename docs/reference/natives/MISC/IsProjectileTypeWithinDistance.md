@@ -23,7 +23,7 @@ IsProjectileTypeWithinDistance(center: vector3, projectileHash: Hash, radius: nu
 
 ## Returns
 
-Checks for projectiles of a given type within a radius.
+True if a projectile of that type lies within the radius.
 
 ## Notes
 

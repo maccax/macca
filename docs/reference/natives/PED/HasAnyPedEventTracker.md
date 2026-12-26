@@ -2,13 +2,11 @@
 name: HasAnyPedEventTracker
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # HasAnyPedEventTracker
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether any of four ped tracking references is set.
 
@@ -22,11 +20,11 @@ HasAnyPedEventTracker(ped: Ped): boolean
 
 ## Returns
 
-Checks whether any of four ped tracking references is set.
+True if at least one of the ped's four tracking references is set.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

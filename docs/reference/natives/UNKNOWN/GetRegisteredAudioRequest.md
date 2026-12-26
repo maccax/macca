@@ -2,13 +2,11 @@
 name: GetRegisteredAudioRequest
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetRegisteredAudioRequest
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Retrieves a registered audio request as a managed reference. Check that it is still valid.
 
@@ -22,15 +20,14 @@ GetRegisteredAudioRequest(requestKey: Hash): int64
 
 ## Returns
 
-Retrieves a registered audio request as a managed reference. Check that it is still valid.
+A managed reference to the registered audio request, subject to a validity check.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- requestKey: audio request key
 print(GetRegisteredAudioRequest(requestKey))
 ```

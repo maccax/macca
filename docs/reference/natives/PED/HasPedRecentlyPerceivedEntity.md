@@ -2,13 +2,11 @@
 name: HasPedRecentlyPerceivedEntity
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # HasPedRecentlyPerceivedEntity
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the ped has a recent perception record for the entity.
 
@@ -23,17 +21,15 @@ HasPedRecentlyPerceivedEntity(ped: Ped, entity: Entity): boolean
 
 ## Returns
 
-Checks whether the ped has a recent perception record for the entity.
+True if the ped has a recent record of perceiving the entity.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-local me = PlayerPedId()
-local other = CreatePed(4, 's_m_x_di_privatesecurity_00', GetEntityCoords(me) + vector3(2.0, 0.0, 0.0), 0.0)
-Wait(1000)
-print(HasPedRecentlyPerceivedEntity(other, me))
+-- guard: a ped of your script
+print(HasPedRecentlyPerceivedEntity(guard, PlayerPedId()))
 ```

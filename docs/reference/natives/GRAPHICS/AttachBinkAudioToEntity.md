@@ -2,13 +2,11 @@
 name: AttachBinkAudioToEntity
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # AttachBinkAudioToEntity
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Makes the sound of a movie of the game come from an entity.
 
@@ -28,15 +26,12 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- client: the sound comes from this television
-local function from(movie, tv)
-    AttachBinkAudioToEntity(movie, tv, 0x05D79562)
-end
+AttachBinkAudioToEntity(0, PlayerPedId(), speaker)
 ```
 
 See also: SetBinkMovie, PlayBinkMovie, DrawRectRt, GetBinkMovieState, GetBinkMovieTime, SetBinkMovieTime, StopBinkMovie, ReleaseBinkMovie

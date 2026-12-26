@@ -2,13 +2,11 @@
 name: GetPedItemInteractionAmount
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetPedItemInteractionAmount
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads the quantity of the item used in the interaction. Returns -1 without an eligible task and may return zero without an object.
 
@@ -27,10 +25,10 @@ Reads the item amount associated with the interaction. Returns -1 without an eli
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetPedItemInteractionAmount(ped, taskOption)
+print(GetPedItemInteractionAmount(PlayerPedId(), true))
 ```

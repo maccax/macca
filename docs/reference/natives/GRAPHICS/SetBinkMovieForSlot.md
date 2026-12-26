@@ -2,13 +2,11 @@
 name: SetBinkMovieForSlot
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # SetBinkMovieForSlot
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Prepares a Bink movie for a slot. Returns a playback handle or -1 on failure.
 
@@ -27,17 +25,14 @@ SetBinkMovieForSlot(slot: integer, movie: Hash, variant: integer, startSeconds: 
 
 ## Returns
 
-Prepares a Bink movie for a slot. Returns a playback handle or -1 on failure.
+The video playback handle for the slot, or -1 on failure.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- slot: reserved slot from 0 to 7
--- movie: hash of the movie to prepare
--- variant: variant passed to movie creation
-print(SetBinkMovieForSlot(slot, movie, variant, 1.0, 1.0, true))
+print(SetBinkMovieForSlot(0, movie, 0, 1.0, 1.0, true))
 ```

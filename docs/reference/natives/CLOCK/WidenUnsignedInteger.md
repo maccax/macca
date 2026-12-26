@@ -20,7 +20,7 @@ WidenUnsignedInteger(unsignedValue: uint32): int64
 
 ## Returns
 
-Widens an unsigned 32-bit integer to 64 bits without changing its value.
+The same unsigned 32-bit value expressed as a 64-bit integer.
 
 ## Notes
 

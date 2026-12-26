@@ -20,7 +20,7 @@ GetPedInfiniteAmmoAllWeapons(ped: Ped): boolean
 
 ## Returns
 
-Checks whether the ped has unlimited ammo for all weapons.
+True if the ped has unlimited ammunition for every weapon.
 
 ## Notes
 

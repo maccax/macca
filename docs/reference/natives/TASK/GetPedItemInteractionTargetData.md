@@ -2,13 +2,11 @@
 name: GetPedItemInteractionTargetData
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetPedItemInteractionTargetData
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Copies the available data for the current item interaction target. The populated fields depend on the target type. Returns false without a valid target.
 
@@ -27,11 +25,11 @@ GetPedItemInteractionTargetData(ped: Ped): (boolean, bytes[64])
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-local found, data = GetPedItemInteractionTargetData(PlayerPedId())
-if found then print(#data) end
+local result, interactionTargetData = GetPedItemInteractionTargetData(PlayerPedId())
+print(result, interactionTargetData)
 ```

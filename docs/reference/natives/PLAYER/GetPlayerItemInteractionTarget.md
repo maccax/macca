@@ -2,13 +2,11 @@
 name: GetPlayerItemInteractionTarget
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetPlayerItemInteractionTarget
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Looks up a target during selected item interactions. Also check that the returned entity is valid.
 
@@ -27,11 +25,11 @@ GetPlayerItemInteractionTarget(player: uint32): (boolean, Entity)
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-local found, target = GetPlayerItemInteractionTarget(PlayerId())
-if found and DoesEntityExist(target) then print(GetEntityModel(target)) end
+local result, interactionTargetOut = GetPlayerItemInteractionTarget(0)
+print(result, interactionTargetOut)
 ```

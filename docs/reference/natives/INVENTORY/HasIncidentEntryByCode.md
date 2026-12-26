@@ -21,7 +21,7 @@ HasIncidentEntryByCode(incidentId: integer, entryCode: integer): boolean
 
 ## Returns
 
-Checks for an incident entry by code. Zero and a missing incident return false.
+True if the incident exists and contains an entry matching the nonzero code.
 
 ## Notes
 

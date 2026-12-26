@@ -2,13 +2,11 @@
 name: TryGetScriptRecordPoint
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # TryGetScriptRecordPoint
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads a record position. On failure, writes a zero vector and returns false.
 
@@ -28,10 +26,11 @@ TryGetScriptRecordPoint(recordId: uint32, index: uint32): (boolean, vector3)
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-TryGetScriptRecordPoint(recordId, index)
+local result, pointOut = TryGetScriptRecordPoint(0, 0)
+print(result, pointOut)
 ```

@@ -2,13 +2,11 @@
 name: DoesInventoryEntryMatchType
 kind: native
 category: INVENTORY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # DoesInventoryEntryMatchType
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the inventory entry has the requested type. A missing entry returns false.
 
@@ -24,17 +22,14 @@ DoesInventoryEntryMatchType(inventoryId: uint32, entryKey: integer, typeKey: Has
 
 ## Returns
 
-Checks whether the inventory entry has the requested type. A missing entry returns false.
+True if the inventory entry exists and has the requested type.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- inventoryId: iD of the inventory to inspect
--- entryKey: entry key within this inventory
--- typeKey: expected type key, 0xA9CC1A47 for a parent with child entries
-print(DoesInventoryEntryMatchType(inventoryId, entryKey, typeKey))
+print(DoesInventoryEntryMatchType(0, 0, typeKey))
 ```

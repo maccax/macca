@@ -20,7 +20,7 @@ GetVehicleArticulationEntity(vehicle: Vehicle): Entity
 
 ## Returns
 
-Returns the entity linked to the first matching joint or a null reference.
+The entity linked to the first matching joint, or a null reference.
 
 ## Notes
 

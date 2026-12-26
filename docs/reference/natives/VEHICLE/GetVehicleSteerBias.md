@@ -20,7 +20,7 @@ GetVehicleSteerBias(vehicle: Vehicle): number
 
 ## Returns
 
-Reads the steering input setting. Returns zero if it is absent.
+The steering input setting, or 0 if absent.
 
 ## Notes
 

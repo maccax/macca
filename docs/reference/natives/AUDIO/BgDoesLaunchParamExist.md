@@ -21,7 +21,7 @@ BgDoesLaunchParamExist(scriptIndex: integer, paramKey: Hash): boolean
 
 ## Returns
 
-Checks whether a background script has a launch parameter.
+True if the background script has the launch parameter.
 
 ## Notes
 

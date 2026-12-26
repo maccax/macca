@@ -21,7 +21,7 @@ GetPedBlackboardAlternateBool(ped: Ped, key: Hash): boolean
 
 ## Returns
 
-Reads a boolean from an alternate blackboard channel. A missing ped returns false.
+True if the stored boolean on the alternate channel is true, false if the ped is missing.
 
 ## Notes
 

@@ -2,13 +2,11 @@
 name: QueuePlayerActionGroupCode
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # QueuePlayerActionGroupCode
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Queues a validated key for the action group in normal mode.
 
@@ -27,12 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- groupId: action group ID
--- actionHash: key of the action in this group
-QueuePlayerActionGroupCode(groupId, actionHash)
+QueuePlayerActionGroupCode(0, actionHash)
 ```

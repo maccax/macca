@@ -16,7 +16,7 @@ GetPlayerRadioStationNameHash(): Hash
 
 ## Returns
 
-Returns the name hash of the player's selected radio station or zero if no station record is available.
+The name hash of the player's selected station, or 0 without a station record.
 
 ## Notes
 

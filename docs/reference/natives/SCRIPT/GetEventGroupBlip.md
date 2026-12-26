@@ -2,13 +2,11 @@
 name: GetEventGroupBlip
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetEventGroupBlip
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Finds the entry's map blip, following a linked group if present. Returns zero if no blip is available.
 
@@ -23,16 +21,14 @@ GetEventGroupBlip(groupId: uint32, index: integer): integer
 
 ## Returns
 
-Finds the entry's map blip, following a linked group if present. Returns zero if no blip is available.
+The entry's map marker via the linked group if present, or 0 if unavailable.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- groupId: event group identifier
--- index: zero-based index or -1 for the first available blip
-print(GetEventGroupBlip(groupId, index))
+print(GetEventGroupBlip(0, 0))
 ```

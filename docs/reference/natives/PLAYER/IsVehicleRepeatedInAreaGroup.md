@@ -20,7 +20,7 @@ IsVehicleRepeatedInAreaGroup(vehicleLive: Vehicle): boolean
 
 ## Returns
 
-Checks whether a group in the vehicle's zone contains at least two references to that vehicle.
+True if a group in the vehicle's zone references that vehicle at least twice.
 
 ## Notes
 

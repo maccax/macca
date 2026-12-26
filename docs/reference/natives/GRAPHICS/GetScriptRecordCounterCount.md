@@ -20,7 +20,7 @@ GetScriptRecordCounterCount(recordId: uint32): uint32
 
 ## Returns
 
-Returns the number of counters defined for the record, or zero if its definition is missing.
+The record's counter count, or 0 if the definition is missing.
 
 ## Notes
 

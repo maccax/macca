@@ -2,13 +2,11 @@
 name: GetVehicleModelFromRecipe
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetVehicleModelFromRecipe
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the model for a vehicle recipe, or zero for an unknown recipe.
 
@@ -22,15 +20,14 @@ GetVehicleModelFromRecipe(recipeHash: Hash): Model
 
 ## Returns
 
-Returns the model for a vehicle recipe, or zero for an unknown recipe.
+The vehicle model specified by the recipe, or 0 for an unknown recipe.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- recipeHash: configuration recipe hash
 print(GetVehicleModelFromRecipe(recipeHash))
 ```

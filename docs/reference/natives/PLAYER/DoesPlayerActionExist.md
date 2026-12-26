@@ -20,7 +20,7 @@ DoesPlayerActionExist(actionId: integer): boolean
 
 ## Returns
 
-Checks whether the ID still refers to a player action. Does not check whether it can be used now.
+True if the ID still identifies a player action, regardless of current usability.
 
 ## Notes
 

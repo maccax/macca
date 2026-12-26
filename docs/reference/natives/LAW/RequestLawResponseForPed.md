@@ -2,13 +2,11 @@
 name: RequestLawResponseForPed
 kind: native
 category: LAW
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # RequestLawResponseForPed
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Requests a law response for the specified character. Returns the response ID or -1 on failure.
 
@@ -24,14 +22,14 @@ RequestLawResponseForPed(ped: Ped, lawKey: integer, responseKey: integer): integ
 
 ## Returns
 
-Requests a law response for the specified character. Returns the response ID or -1 on failure.
+The law response ID for this character, or -1 on failure.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-RequestLawResponseForPed(ped, lawKey, responseKey)
+print(RequestLawResponseForPed(PlayerPedId(), 0, 0))
 ```

@@ -21,7 +21,7 @@ IsExplosionInVolumeShape(explosionType: integer, volumeId: integer): boolean
 
 ## Returns
 
-Checks whether the center of a matching explosion lies inside the volume shape.
+True if a matching explosion is centered inside the volume shape.
 
 ## Notes
 

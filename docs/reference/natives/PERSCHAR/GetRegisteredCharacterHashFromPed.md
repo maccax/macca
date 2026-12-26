@@ -2,13 +2,11 @@
 name: GetRegisteredCharacterHashFromPed
 kind: native
 category: PERSCHAR
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetRegisteredCharacterHashFromPed
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Gets the registered character key for this ped. Returns zero if no record matches.
 
@@ -22,11 +20,11 @@ GetRegisteredCharacterHashFromPed(ped: Ped): Hash
 
 ## Returns
 
-Gets the registered character key for this ped. Returns zero if no record matches.
+The registered character key for this ped, or 0 if no record matches.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

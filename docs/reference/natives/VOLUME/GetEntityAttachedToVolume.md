@@ -2,13 +2,11 @@
 name: GetEntityAttachedToVolume
 kind: native
 category: VOLUME
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetEntityAttachedToVolume
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the entity linked to the volume or an empty reference when no link is found.
 
@@ -22,14 +20,14 @@ GetEntityAttachedToVolume(volumeId: integer): Entity
 
 ## Returns
 
-Returns the entity linked to the volume or an empty reference when no link is found.
+The entity attached to the volume, or an empty reference if no link exists.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetEntityAttachedToVolume(volumeId)
+print(GetEntityAttachedToVolume(0))
 ```

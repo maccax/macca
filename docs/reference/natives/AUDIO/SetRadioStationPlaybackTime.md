@@ -21,7 +21,7 @@ SetRadioStationPlaybackTime(stationKey: Hash, targetTime: number): boolean
 
 ## Returns
 
-Requests an absolute playback position on the station. A target outside its duration is rejected. The unit is unknown.
+True if the absolute playback position request was accepted, false outside the station's playback duration.
 
 ## Notes
 

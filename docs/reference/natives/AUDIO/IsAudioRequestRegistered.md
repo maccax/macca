@@ -2,13 +2,11 @@
 name: IsAudioRequestRegistered
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsAudioRequestRegistered
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the audio request key is registered. Returns false if the service is unavailable.
 
@@ -22,15 +20,14 @@ IsAudioRequestRegistered(requestKey: Hash): boolean
 
 ## Returns
 
-Checks whether the audio request key is registered. Returns false if the service is unavailable.
+True if the audio request key is registered, false if the service is unavailable.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- requestKey: audio request key
 print(IsAudioRequestRegistered(requestKey))
 ```

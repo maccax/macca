@@ -2,13 +2,11 @@
 name: SetMinimapFowRevealVolume
 kind: native
 category: MAP
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # SetMinimapFowRevealVolume
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reveals the volume's sectors on the selected minimap fog of war layer.
 
@@ -27,12 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- volumeId: identifier of an existing volume
--- layerHash: map discovery layer hash
-SetMinimapFowRevealVolume(volumeId, layerHash)
+SetMinimapFowRevealVolume(0, layerHash)
 ```

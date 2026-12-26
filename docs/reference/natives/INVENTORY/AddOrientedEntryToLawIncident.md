@@ -2,13 +2,11 @@
 name: AddOrientedEntryToLawIncident
 kind: native
 category: INVENTORY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # AddOrientedEntryToLawIncident
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Adds an entry with a position, direction and key to the player's law incident. Rejects a zero direction.
 
@@ -27,14 +25,15 @@ AddOrientedEntryToLawIncident(reportPosition: vector3, reportDirection: vector3,
 
 ## Returns
 
-Adds an entry with a position, direction and key to the player's law incident. Rejects a zero direction.
+True if the entry was added to the player's incident, false for a zero direction.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-AddOrientedEntryToLawIncident(reportPosition, reportDirection, reportKey, playerPed, incidentKey, reportOption)
+local me = PlayerPedId()
+print(AddOrientedEntryToLawIncident(GetEntityCoords(me), GetEntityForwardVector(me), reportKey, me, 0, false))
 ```

@@ -20,7 +20,7 @@ IsSpecialInventoryBatchPending(specialInventory: integer): boolean
 
 ## Returns
 
-Checks for a queued request matching the special ID and its current inventory.
+True if a queued request matches both the special ID and its current inventory.
 
 ## Notes
 

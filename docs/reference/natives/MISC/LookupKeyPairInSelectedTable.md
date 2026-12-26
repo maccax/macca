@@ -2,13 +2,11 @@
 name: LookupKeyPairInSelectedTable
 kind: native
 category: MISC
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # LookupKeyPairInSelectedTable
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Looks up a key pair in table 1, 2 or 3. Any other selector returns 4294967295.
 
@@ -24,17 +22,14 @@ LookupKeyPairInSelectedTable(firstKey: uint32, secondKey: integer, selector: int
 
 ## Returns
 
-Looks up a key pair in table 1, 2 or 3. Any other selector returns 4294967295.
+The key pair lookup result in table 1, 2 or 3, or 4294967295 for any other selector.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- firstKey: first lookup key
--- secondKey: second lookup key
--- selector: table number from 1 to 3
-print(LookupKeyPairInSelectedTable(firstKey, secondKey, selector))
+print(LookupKeyPairInSelectedTable(0, 0, 0))
 ```

@@ -22,7 +22,7 @@ GetVehicleAreaSlotDirection(areaSlot: integer, areaGroup: integer, areaPointOrDe
 
 ## Returns
 
-Returns a slot direction or a group direction when the slot is missing. An invalid area or group returns zero.
+Slot direction, group direction without a slot, or the zero vector for an invalid area or group.
 
 ## Notes
 

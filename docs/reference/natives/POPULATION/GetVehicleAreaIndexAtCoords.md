@@ -2,13 +2,11 @@
 name: GetVehicleAreaIndexAtCoords
 kind: native
 category: POPULATION
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetVehicleAreaIndexAtCoords
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the vehicle area index at the position or -1 if no area qualifies.
 
@@ -23,11 +21,11 @@ GetVehicleAreaIndexAtCoords(position: vector3, alternate: boolean): integer
 
 ## Returns
 
-Returns the vehicle area index at the position or -1 if no area qualifies.
+The vehicle area index at that position, or -1 if no area qualifies.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

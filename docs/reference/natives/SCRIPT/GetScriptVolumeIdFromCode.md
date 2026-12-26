@@ -2,13 +2,11 @@
 name: GetScriptVolumeIdFromCode
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetScriptVolumeIdFromCode
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Looks up a volume ID by code in the current context. Returns zero if there is no match.
 
@@ -22,15 +20,14 @@ GetScriptVolumeIdFromCode(volumeCode: uint32): integer
 
 ## Returns
 
-Looks up a volume ID by code in the current context. Returns zero if there is no match.
+The matching volume ID in the current context, or 0 if none matches.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- volumeCode: volume code defined in the current context
-print(GetScriptVolumeIdFromCode(volumeCode))
+print(GetScriptVolumeIdFromCode(0))
 ```

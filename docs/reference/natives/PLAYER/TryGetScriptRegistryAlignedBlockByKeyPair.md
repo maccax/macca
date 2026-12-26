@@ -2,13 +2,11 @@
 name: TryGetScriptRegistryAlignedBlockByKeyPair
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # TryGetScriptRegistryAlignedBlockByKeyPair
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads an aligned sixteen-byte block by field and key pair. Returns false and leaves the output unchanged if missing.
 
@@ -29,10 +27,11 @@ TryGetScriptRegistryAlignedBlockByKeyPair(scopeKey: integer, subKey: integer, fi
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-TryGetScriptRegistryAlignedBlockByKeyPair(scopeKey, subKey, fieldKey)
+local result, alignedOut = TryGetScriptRegistryAlignedBlockByKeyPair(0, 0, fieldKey)
+print(result, alignedOut)
 ```

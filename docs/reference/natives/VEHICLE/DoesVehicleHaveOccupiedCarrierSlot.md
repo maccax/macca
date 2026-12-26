@@ -2,13 +2,11 @@
 name: DoesVehicleHaveOccupiedCarrierSlot
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # DoesVehicleHaveOccupiedCarrierSlot
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether any vehicle carrier slot is occupied.
 
@@ -22,11 +20,11 @@ DoesVehicleHaveOccupiedCarrierSlot(vehicle: Vehicle): boolean
 
 ## Returns
 
-Checks whether any vehicle carrier slot is occupied.
+True if at least one of the vehicle's carrier slots is occupied.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

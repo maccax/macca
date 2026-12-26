@@ -2,13 +2,11 @@
 name: GetLaunchLinkTargetAndAction
 kind: native
 category: CLOCK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetLaunchLinkTargetAndAction
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads the target and action codes of the launch link. Without a link, writes -1 to the first output only and returns false.
 
@@ -24,10 +22,11 @@ GetLaunchLinkTargetAndAction(): (boolean, integer, Hash)
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetLaunchLinkTargetAndAction()
+local result, launchTargetOut, launchActionOut = GetLaunchLinkTargetAndAction()
+print(result, launchTargetOut, launchActionOut)
 ```

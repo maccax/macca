@@ -2,13 +2,11 @@
 name: AddGlobalScriptRecordFlags
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # AddGlobalScriptRecordFlags
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Adds flags shared by all records and notifies listeners only when they change.
 
@@ -26,11 +24,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- mask: flags to add to the global setting
-AddGlobalScriptRecordFlags(mask)
+AddGlobalScriptRecordFlags(0)
 ```

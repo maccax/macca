@@ -21,7 +21,7 @@ IsVehicleIndicatorLightOn(vehicle: Vehicle, side: boolean): boolean
 
 ## Returns
 
-Checks whether the selected turn signal group is active.
+True if the selected turn signal group is active.
 
 ## Notes
 

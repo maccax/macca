@@ -2,13 +2,11 @@
 name: TryGetGroupDisplayVariant
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # TryGetGroupDisplayVariant
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Looks up the group display variant and writes its code to the first byte. Writes zero on failure.
 
@@ -27,11 +25,11 @@ TryGetGroupDisplayVariant(displayKey: uint32): (boolean, bytes[8])
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- displayKey: group display key
-print(TryGetGroupDisplayVariant(displayKey))
+local result, variantOut = TryGetGroupDisplayVariant(0)
+print(result, variantOut)
 ```

@@ -2,13 +2,11 @@
 name: SetObjectIsStolen
 kind: native
 category: OBJECT
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # SetObjectIsStolen
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Marks an eligible object as stolen or clears that mark. Some objects ignore the command.
 
@@ -27,10 +25,11 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-SetObjectIsStolen(object, stolen)
+-- crate: an object of your script
+SetObjectIsStolen(crate, true)
 ```

@@ -2,35 +2,32 @@
 name: AppendCategoryKeysForCollection
 kind: native
 category: OBJECT
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # AppendCategoryKeysForCollection
 
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
-
-Appends category keys for either of two supported collections. Keeps existing list entries.
+Lists the category keys of one of the two collections the game knows here.
 
 ```lua
-AppendCategoryKeysForCollection(categoryListKey: Hash, messageList: int64): int64
+AppendCategoryKeysForCollection(categoryListKey: Hash): table
 ```
 
 ## Parameters
 
 - `categoryListKey` (Hash): Collection key accepted by this command. Two keys are supported.
-- `messageList` (int64): Address of an existing managed list reference compatible with the results. New entries are appended.
 
 ## Returns
 
-Appends category keys for either of two supported collections. Keeps existing list entries.
+- `list` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-AppendCategoryKeysForCollection(categoryListKey, messageList)
+for _, key in ipairs(AppendCategoryKeysForCollection(categoryListKey)) do print(key) end
 ```

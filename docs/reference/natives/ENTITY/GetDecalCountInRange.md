@@ -22,7 +22,7 @@ GetDecalCountInRange(decalType: Hash, position: vector3, radius: number): uint32
 
 ## Returns
 
-Counts decals of the selected type that roughly overlap the sphere. Decal size extends the test range.
+The count of selected decals roughly overlapping the sphere, accounting for decal size.
 
 ## Notes
 

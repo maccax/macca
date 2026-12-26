@@ -2,13 +2,11 @@
 name: SetVariableOnSound
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # SetVariableOnSound
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Sets a floating-point variable on a sound instance.
 
@@ -28,12 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- soundId: sound returned by CreateSound, from 0 to 99
--- parameterHash: hash of a parameter supported by this sound
-SetVariableOnSound(soundId, parameterHash, 1.0)
+SetVariableOnSound(0, parameterHash, 1.0)
 ```

@@ -2,13 +2,11 @@
 name: GetHoursFromTimestamp
 kind: native
 category: CLOCK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetHoursFromTimestamp
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Extracts the hour of day, from 0 through 23, from a nonnegative timestamp in seconds since 1 January 1970.
 
@@ -26,6 +24,12 @@ Hour of day, 0 through 23.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetHoursFromTimestamp(0))
+```
 
 See also: GetMinutesFromTimestamp

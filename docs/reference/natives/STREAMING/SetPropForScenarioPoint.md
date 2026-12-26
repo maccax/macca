@@ -2,13 +2,11 @@
 name: SetPropForScenarioPoint
 kind: native
 category: STREAMING
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # SetPropForScenarioPoint
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Tries to assign an object to a scenario point link.
 
@@ -26,14 +24,15 @@ SetPropForScenarioPoint(pointId: int64, reserved: int64, object: Entity, linkKey
 
 ## Returns
 
-Tries to assign an object to a scenario point link.
+True if the object was assigned to the scenario point link.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-SetPropForScenarioPoint(pointId, reserved, object, linkKey, option)
+-- crate: an object of your script
+print(SetPropForScenarioPoint(0, 0, crate, 0, true))
 ```

@@ -2,13 +2,11 @@
 name: GetCharacterRelationshipPointLimit
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetCharacterRelationshipPointLimit
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the calculated cap for individual relationship points. Returns zero outside state 2.
 
@@ -18,14 +16,14 @@ GetCharacterRelationshipPointLimit(): integer
 
 ## Returns
 
-Returns the calculated cap for individual relationship points. Returns zero outside state 2.
+The calculated individual relationship point cap, or 0 outside state 2.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetCharacterRelationshipPointLimit()
+print(GetCharacterRelationshipPointLimit())
 ```

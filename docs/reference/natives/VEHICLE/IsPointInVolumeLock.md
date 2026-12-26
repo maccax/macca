@@ -2,13 +2,11 @@
 name: IsPointInVolumeLock
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # IsPointInVolumeLock
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks if a sphere of radius 0.01 overlaps a volume lock that matches the filters.
 
@@ -25,14 +23,14 @@ IsPointInVolumeLock(position: vector3, useContext: boolean, matchCode: integer, 
 
 ## Returns
 
-Checks if a sphere of radius 0.01 overlaps a volume lock that matches the filters.
+True if a sphere of radius 0.01 at the point overlaps a volume lock matching the filters.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-IsPointInVolumeLock(position, useContext, matchCode, excludeCode)
+print(IsPointInVolumeLock(GetEntityCoords(PlayerPedId()), true, 0, 0))
 ```

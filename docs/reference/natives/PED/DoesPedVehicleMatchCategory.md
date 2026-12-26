@@ -21,7 +21,7 @@ DoesPedVehicleMatchCategory(ped: Ped, transportTest: integer): boolean
 
 ## Returns
 
-Tests the ped's associated vehicle against a category. Some checks also depend on the ped.
+True if the ped's associated vehicle matches the category, accounting for any conditions on the ped.
 
 ## Notes
 

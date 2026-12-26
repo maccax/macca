@@ -2,13 +2,11 @@
 name: QueuePlayerModelChange
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # QueuePlayerModelChange
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Stores a request to change the player model, which nothing reads in this version of the game.
 
@@ -28,13 +26,12 @@ No return value.
 
 ## Notes
 
-Does nothing: the queue holds 16 requests and is never emptied. Use SetPlayerModel.
+Client only. Does nothing: the queue holds 16 requests and is never emptied. Use SetPlayerModel. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- use SetPlayerModel instead
-SetPlayerModel(PlayerId(), GetHashKey("cs_noah"))
+QueuePlayerModelChange(0, 'akane', true)
 ```
 
 See also: SetPlayerModel

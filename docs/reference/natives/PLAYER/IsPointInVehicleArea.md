@@ -21,7 +21,7 @@ IsPointInVehicleArea(position: vector3, areaOptFlat: boolean): boolean
 
 ## Returns
 
-Checks whether a point is in an eligible vehicle area. Can ignore the height difference before projection.
+True if the point lies in an eligible vehicle area under the chosen height option.
 
 ## Notes
 

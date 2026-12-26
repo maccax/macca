@@ -2,13 +2,11 @@
 name: HasPedEventTimestamp
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # HasPedEventTimestamp
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether an event has a recorded timestamp on the ped.
 
@@ -23,15 +21,14 @@ HasPedEventTimestamp(ped: Ped, eventId: uint32): boolean
 
 ## Returns
 
-Checks whether an event has a recorded timestamp on the ped.
+True if the ped has a timestamp for the event.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- eventId: event index from 0 to 291, including observed value 162
-print(HasPedEventTimestamp(PlayerPedId(), eventId))
+print(HasPedEventTimestamp(PlayerPedId(), 0))
 ```

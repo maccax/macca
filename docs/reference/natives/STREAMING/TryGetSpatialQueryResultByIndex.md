@@ -2,13 +2,11 @@
 name: TryGetSpatialQueryResultByIndex
 kind: native
 category: STREAMING
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # TryGetSpatialQueryResultByIndex
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Copies a spatial result with position, heading in degrees and attributes. Clears the whole output first.
 
@@ -28,10 +26,11 @@ TryGetSpatialQueryResultByIndex(queryId: integer, index: integer): (boolean, byt
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-TryGetSpatialQueryResultByIndex(queryId, index)
+local found, data = TryGetSpatialQueryResultByIndex(queryId, 0)
+print(found, data)
 ```

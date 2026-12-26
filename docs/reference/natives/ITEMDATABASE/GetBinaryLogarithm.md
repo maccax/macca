@@ -20,7 +20,7 @@ GetBinaryLogarithm(positiveValue: number): number
 
 ## Returns
 
-Returns the base-two logarithm of a positive number.
+The positive input's logarithm to base 2.
 
 ## Notes
 

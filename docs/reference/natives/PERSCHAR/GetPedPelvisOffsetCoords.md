@@ -21,7 +21,7 @@ GetPedPelvisOffsetCoords(ped: Ped, pelvisOffset: number): vector3
 
 ## Returns
 
-Returns a point offset horizontally from the pelvis. Zero offset gives its position when the bone exists.
+The horizontally offset point, equal to the pelvis position for zero offset when the bone exists.
 
 ## Notes
 

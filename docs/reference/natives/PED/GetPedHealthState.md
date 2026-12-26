@@ -2,13 +2,11 @@
 name: GetPedHealthState
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetPedHealthState
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the health severity level from 0 to 6. A missing ped also returns 6.
 
@@ -22,11 +20,11 @@ GetPedHealthState(ped: Ped): integer
 
 ## Returns
 
-Returns the health severity level from 0 to 6. A missing ped also returns 6.
+The health severity level from 0 to 6, with 6 also indicating a missing ped.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

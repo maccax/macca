@@ -20,7 +20,7 @@ GetGpsRoutePointCountInSlot(slot: integer): integer
 
 ## Returns
 
-Returns the number of GPS route points in the selected slot.
+The route point count in the selected slot.
 
 ## Notes
 

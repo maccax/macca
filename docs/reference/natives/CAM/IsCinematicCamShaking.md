@@ -16,7 +16,7 @@ IsCinematicCamShaking(): boolean
 
 ## Returns
 
-Checks whether the cinematic camera is shaking.
+True if the cinematic camera is shaking.
 
 ## Notes
 

@@ -16,7 +16,7 @@ IsPrimaryRadioActive(): boolean
 
 ## Returns
 
-Checks whether the primary radio controller is active. Another radio can still be selected if this returns false.
+True if the primary radio controller is active, with another radio still possible when false.
 
 ## Notes
 

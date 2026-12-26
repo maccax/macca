@@ -22,7 +22,7 @@ HasEntityBeenDamagedBySourceType(entity: Entity, sourceFlags: uint32, causeMode:
 
 ## Returns
 
-Checks whether recorded damage matches any selected source or the additional cause group.
+True if recorded damage matches a selected source or the additional cause group.
 
 ## Notes
 

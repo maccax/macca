@@ -20,7 +20,7 @@ GetCurrentDefenseAgainstPlayersModifier(ped: Ped): number
 
 ## Returns
 
-Reads the defense multiplier against players, defaulting to one.
+The defense multiplier against players, or 1 by default.
 
 ## Notes
 

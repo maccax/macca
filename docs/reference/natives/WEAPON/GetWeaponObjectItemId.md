@@ -20,7 +20,7 @@ GetWeaponObjectItemId(object: Entity): uint32
 
 ## Returns
 
-Reads the weapon code stored on the object or zero if absent.
+The weapon code stored on the object, or 0 if absent.
 
 ## Notes
 

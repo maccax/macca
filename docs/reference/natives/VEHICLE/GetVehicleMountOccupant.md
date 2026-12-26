@@ -21,7 +21,7 @@ GetVehicleMountOccupant(carrier: Entity, mountIndex: integer): Entity
 
 ## Returns
 
-Returns the entity on the selected mount or an empty handle.
+The entity on the selected mount, or an empty handle.
 
 ## Notes
 

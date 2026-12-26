@@ -2,13 +2,11 @@
 name: UpdatePlayerActionTarget
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # UpdatePlayerActionTarget
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Updates an active action target. A valid entity takes priority over the position. When actionScalar is outside the range from -π to π, the default of the definition is used.
 
@@ -32,10 +30,11 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-UpdatePlayerActionTarget(player, position, relatedEntity, followTarget, actionChannel, actionScalar, trackingOffset)
+-- guard: a ped of your script
+UpdatePlayerActionTarget(0, GetEntityCoords(guard), guard, true, 0, 0.0, vector3(0.0, 0.0, 0.0))
 ```

@@ -2,13 +2,11 @@
 name: GetVehicleWheelCount
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetVehicleWheelCount
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the number of registered wheels, or zero without a wheel component.
 
@@ -22,11 +20,11 @@ GetVehicleWheelCount(vehicle: Vehicle): integer
 
 ## Returns
 
-Returns the number of registered wheels, or zero without a wheel component.
+The registered wheel count, or 0 without a wheel component.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

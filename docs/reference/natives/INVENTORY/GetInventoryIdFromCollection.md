@@ -20,7 +20,7 @@ GetInventoryIdFromCollection(inventoryCollection: integer): integer
 
 ## Returns
 
-Returns the inventory ID stored for a collection. Returns -1 for a released or out-of-range collection.
+The collection's inventory ID, or -1 for a released or out-of-range collection.
 
 ## Notes
 

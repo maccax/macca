@@ -24,7 +24,7 @@ GetClosestVehicleByFrontPoint(position: vector3, radius: number, modelId: int64,
 
 ## Returns
 
-Finds the closest vehicle by its front point while excluding one vehicle.
+The vehicle with the nearest front point, excluding the specified vehicle.
 
 ## Notes
 

@@ -2,13 +2,11 @@
 name: GetEventGroupUnsignedValueByKey
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetEventGroupUnsignedValueByKey
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads the unsigned value for a group key or zero if it is missing.
 
@@ -23,16 +21,14 @@ GetEventGroupUnsignedValueByKey(groupId: uint32, key: uint32): uint32
 
 ## Returns
 
-Reads the unsigned value for a group key or zero if it is missing.
+The group key's unsigned value, or 0 if the key is missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- groupId: event group identifier
--- key: property key in the group definition
-print(GetEventGroupUnsignedValueByKey(groupId, key))
+print(GetEventGroupUnsignedValueByKey(0, 0))
 ```

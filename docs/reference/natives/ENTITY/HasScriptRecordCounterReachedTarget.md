@@ -21,7 +21,7 @@ HasScriptRecordCounterReachedTarget(recordId: uint32, counterKey: Hash): boolean
 
 ## Returns
 
-Checks whether the counter has reached or exceeded its target. Returns false if the counter or its definition is missing.
+True if the counter and definition exist and the counter has reached or exceeded its target.
 
 ## Notes
 

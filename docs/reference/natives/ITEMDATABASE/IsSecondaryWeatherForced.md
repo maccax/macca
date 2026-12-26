@@ -16,7 +16,7 @@ IsSecondaryWeatherForced(): boolean
 
 ## Returns
 
-Checks whether a secondary weather type is forced.
+True if a secondary weather type is forced.
 
 ## Notes
 

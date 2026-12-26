@@ -2,13 +2,11 @@
 name: GetLocalPhotoDeletionStatus
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # GetLocalPhotoDeletionStatus
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks local photo removal. 1 means pending, 0 means absent and 2 means still present with no pending request.
 
@@ -22,15 +20,14 @@ GetLocalPhotoDeletionStatus(photoId: integer): uint32
 
 ## Returns
 
-Checks local photo removal. 1 means pending, 0 means absent and 2 means still present with no pending request.
+0 if absent, 1 if deletion is pending, or 2 if present with no pending request.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- photoId: identifier from the sorted photo list
-print(GetLocalPhotoDeletionStatus(photoId))
+print(GetLocalPhotoDeletionStatus(0))
 ```

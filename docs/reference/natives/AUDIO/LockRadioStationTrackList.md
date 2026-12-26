@@ -2,13 +2,11 @@
 name: LockRadioStationTrackList
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # LockRadioStationTrackList
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Locks a track list on a radio station.
 
@@ -27,12 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- stationHash: radio station hash
--- trackListHash: hash of a track list on this station
 LockRadioStationTrackList(stationHash, trackListHash)
 ```

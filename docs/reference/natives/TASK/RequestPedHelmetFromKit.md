@@ -23,7 +23,7 @@ RequestPedHelmetFromKit(ped: Ped, helmetOption: boolean, helmetKit: Hash, firstK
 
 ## Returns
 
-Requests a helmet if the ped's transport and outfit allow it. True means the initial checks passed. Fitting may still fail.
+True if the initial transport and outfit checks passed, even if fitting the helmet later fails.
 
 ## Notes
 

@@ -2,13 +2,11 @@
 name: GetVehicleAreaGroupAtCoords
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetVehicleAreaGroupAtCoords
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Finds a group in a vehicle area at the position. Returns -1 on failure.
 
@@ -23,15 +21,14 @@ GetVehicleAreaGroupAtCoords(position: vector3, areaIndex: integer): integer
 
 ## Returns
 
-Finds a group in a vehicle area at the position. Returns -1 on failure.
+The vehicle area group at that position, or -1 on failure.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- areaIndex: index of an existing vehicle area
-print(GetVehicleAreaGroupAtCoords(GetEntityCoords(PlayerPedId()), areaIndex))
+print(GetVehicleAreaGroupAtCoords(GetEntityCoords(PlayerPedId()), 0))
 ```

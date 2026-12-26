@@ -2,13 +2,11 @@
 name: GetArmourZoneHealth
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetArmourZoneHealth
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads the remaining armour points for a body zone. Returns -1 if unavailable.
 
@@ -23,15 +21,14 @@ GetArmourZoneHealth(ped: Ped, zoneIndex: integer): number
 
 ## Returns
 
-Reads the remaining armour points for a body zone. Returns -1 if unavailable.
+The remaining armour points for the body zone, or -1 if the zone is unavailable.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- zoneIndex: body armour zone from 0 to 5
-print(GetArmourZoneHealth(PlayerPedId(), zoneIndex))
+print(GetArmourZoneHealth(PlayerPedId(), 0))
 ```

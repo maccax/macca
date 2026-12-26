@@ -20,7 +20,7 @@ IsThisModelACar(modelId: Model): boolean
 
 ## Returns
 
-Returns true for a vehicle model in the car class.
+True if the model belongs to the car class.
 
 ## Notes
 

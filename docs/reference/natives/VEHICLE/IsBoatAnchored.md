@@ -20,7 +20,7 @@ IsBoatAnchored(boat: Entity): boolean
 
 ## Returns
 
-Checks whether the boat anchor is engaged.
+True if the boat's anchor is engaged.
 
 ## Notes
 

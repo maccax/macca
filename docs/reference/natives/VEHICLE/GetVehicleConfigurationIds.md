@@ -2,35 +2,33 @@
 name: GetVehicleConfigurationIds
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetVehicleConfigurationIds
 
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
-
 Lists vehicle configuration IDs for the selected category.
 
 ```lua
-GetVehicleConfigurationIds(ids: int64, excludeCaptured: boolean): int64
+GetVehicleConfigurationIds(ids: integer, excludeCaptured: boolean): table
 ```
 
 ## Parameters
 
-- `ids` (int64): Empty or valid managed list reference replaced with the IDs.
+- `ids` (integer): 0. The game makes the list itself: you receive it.
 - `excludeCaptured` (boolean): True excludes the directly captured category. False selects it.
 
 ## Returns
 
-Lists vehicle configuration IDs for the selected category.
+- `list` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetVehicleConfigurationIds(ids, excludeCaptured)
+for _, id in ipairs(GetVehicleConfigurationIds(0, true)) do print(id) end
 ```

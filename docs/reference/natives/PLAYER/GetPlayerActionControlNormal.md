@@ -21,7 +21,7 @@ GetPlayerActionControlNormal(actionId: integer, actionControl: Hash): number
 
 ## Returns
 
-Reads the normalized control value for an action. Returns zero when the control is missing.
+The action's normalized control value, or 0 if the control is missing.
 
 ## Notes
 

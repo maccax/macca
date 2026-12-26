@@ -23,7 +23,7 @@ BlipAddForRadiusWithOptions(styleHash: Hash, position: vector3, radius: number, 
 
 ## Returns
 
-Creates a circular blip with the selected style and returns its ID.
+The ID of the circular map marker with the selected style.
 
 ## Notes
 

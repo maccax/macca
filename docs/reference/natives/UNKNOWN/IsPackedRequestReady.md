@@ -2,13 +2,11 @@
 name: IsPackedRequestReady
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsPackedRequestReady
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the identified request has reached the state expected before removal.
 
@@ -22,15 +20,14 @@ IsPackedRequestReady(packedId: integer): boolean
 
 ## Returns
 
-Checks whether the identified request has reached the state expected before removal.
+True if the request has reached the state required for removal.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- packedId: composite ID supplied by the manager
-print(IsPackedRequestReady(packedId))
+print(IsPackedRequestReady(0))
 ```

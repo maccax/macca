@@ -34,7 +34,7 @@ AddShockingEventForEntity(eventType: integer, entity: Entity, duration: number, 
 
 ## Returns
 
-Creates a shocking event tied to an entity and returns its ID or zero on failure.
+The ID of the shocking event linked to the entity, or 0 on failure.
 
 ## Notes
 

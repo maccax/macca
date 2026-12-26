@@ -2,13 +2,11 @@
 name: GetBestPedWeaponGuidInGroup
 kind: native
 category: WEAPON
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # GetBestPedWeaponGuidInGroup
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Writes the inventory ID of the best weapon in the group. Leaves it untouched on failure.
 
@@ -25,14 +23,14 @@ GetBestPedWeaponGuidInGroup(ped: Ped, group: Hash, ignoreEmptyAmmo: boolean, sel
 
 ## Returns
 
-Writes the inventory ID of the best weapon in the group. Leaves it untouched on failure.
+The inventory ID of the group's best weapon, unchanged on failure.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetBestPedWeaponGuidInGroup(ped, group, ignoreEmptyAmmo, selectionMode)
+print(GetBestPedWeaponGuidInGroup(PlayerPedId(), group, true, true))
 ```

@@ -28,7 +28,7 @@ IsAreaOccupied(lowerCorner: vector3, upperCorner: vector3, filterA: boolean, che
 
 ## Returns
 
-Checks whether a box contains an entity matching the filters. One entity can be excluded.
+True if the box contains a matching entity after any exclusion.
 
 ## Notes
 

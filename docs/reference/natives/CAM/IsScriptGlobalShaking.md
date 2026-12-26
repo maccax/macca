@@ -16,7 +16,7 @@ IsScriptGlobalShaking(): boolean
 
 ## Returns
 
-Checks whether a global script camera shake is active.
+True if a global scripted camera shake is active.
 
 ## Notes
 

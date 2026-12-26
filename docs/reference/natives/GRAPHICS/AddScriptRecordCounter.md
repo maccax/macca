@@ -2,13 +2,11 @@
 name: AddScriptRecordCounter
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # AddScriptRecordCounter
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Adds a defined counter to the record if it is not already present.
 
@@ -27,12 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- recordId: identifier of an existing script record
--- counterKey: hash of a counter declared in the record definition
-AddScriptRecordCounter(recordId, counterKey)
+AddScriptRecordCounter(0, counterKey)
 ```

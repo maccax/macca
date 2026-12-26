@@ -20,7 +20,7 @@ GetPerscharHeading(perschar: Entity): number
 
 ## Returns
 
-Reads the persistent character's stored heading in degrees. Returns zero when unavailable.
+The persistent character's stored heading in degrees, or 0 if unavailable.
 
 ## Notes
 

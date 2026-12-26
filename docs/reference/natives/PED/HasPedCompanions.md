@@ -2,13 +2,11 @@
 name: HasPedCompanions
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # HasPedCompanions
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the ped has at least one other linked companion.
 
@@ -22,11 +20,11 @@ HasPedCompanions(ped: Ped): boolean
 
 ## Returns
 
-Checks whether the ped has at least one other linked companion.
+True if the ped has at least one other linked companion.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

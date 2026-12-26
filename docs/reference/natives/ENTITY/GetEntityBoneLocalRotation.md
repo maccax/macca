@@ -23,7 +23,7 @@ GetEntityBoneLocalRotation(entity: Entity, boneIndex: integer, alternatePose: bo
 
 ## Returns
 
-Returns the three bone angles in model space in the selected rotation order. An alternate pose can be requested.
+The bone's three model-space angles in the selected rotation order for the requested pose.
 
 ## Notes
 

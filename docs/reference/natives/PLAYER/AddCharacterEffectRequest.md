@@ -2,13 +2,11 @@
 name: AddCharacterEffectRequest
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # AddCharacterEffectRequest
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Adds an effect request for a persistent character. Each distinct request can keep the effect active.
 
@@ -28,10 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-AddCharacterEffectRequest(characterHash, effectType, requestKey)
+AddCharacterEffectRequest(characterHash, 0, 0)
 ```

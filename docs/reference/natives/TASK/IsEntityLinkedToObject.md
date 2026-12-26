@@ -21,7 +21,7 @@ IsEntityLinkedToObject(linkOwner: Entity, target: Entity): boolean
 
 ## Returns
 
-Checks whether the target is in the supported object's direct link list.
+True if the supported object lists the target as a direct link.
 
 ## Notes
 

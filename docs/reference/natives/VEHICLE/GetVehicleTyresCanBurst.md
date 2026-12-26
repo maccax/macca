@@ -20,7 +20,7 @@ GetVehicleTyresCanBurst(vehicle: Vehicle): boolean
 
 ## Returns
 
-Checks whether the vehicle's tyres can burst.
+True if the vehicle's tyres can burst.
 
 ## Notes
 

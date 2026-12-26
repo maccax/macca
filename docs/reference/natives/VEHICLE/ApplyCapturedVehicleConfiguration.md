@@ -22,7 +22,7 @@ ApplyCapturedVehicleConfiguration(vehicle: Vehicle, snapshotId: integer, flags: 
 
 ## Returns
 
-Applies a saved configuration to the vehicle. True means the request was accepted.
+True if the request to apply the saved vehicle configuration was accepted.
 
 ## Notes
 

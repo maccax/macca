@@ -2,13 +2,11 @@
 name: GetUnixTimeMilliseconds
 kind: native
 category: MISC
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # GetUnixTimeMilliseconds
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the Unix time in milliseconds as a 64-bit integer.
 
@@ -18,11 +16,11 @@ GetUnixTimeMilliseconds(): int64
 
 ## Returns
 
-Returns the Unix time in milliseconds as a 64-bit integer.
+The current timestamp in milliseconds since the epoch, as a 64-bit integer.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

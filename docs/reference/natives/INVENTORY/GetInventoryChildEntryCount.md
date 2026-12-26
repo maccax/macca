@@ -2,13 +2,11 @@
 name: GetInventoryChildEntryCount
 kind: native
 category: INVENTORY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetInventoryChildEntryCount
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Counts child entries under an inventory parent. Returns zero for a missing or incompatible parent.
 
@@ -23,16 +21,14 @@ GetInventoryChildEntryCount(inventoryId: uint32, entryKey: integer): integer
 
 ## Returns
 
-Counts child entries under an inventory parent. Returns zero for a missing or incompatible parent.
+The inventory parent's child count, or 0 for a missing or incompatible parent.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- inventoryId: iD of the inventory to inspect
--- entryKey: entry key within this inventory
-print(GetInventoryChildEntryCount(inventoryId, entryKey))
+print(GetInventoryChildEntryCount(0, 0))
 ```

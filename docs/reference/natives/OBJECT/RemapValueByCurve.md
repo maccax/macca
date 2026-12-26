@@ -2,13 +2,11 @@
 name: RemapValueByCurve
 kind: native
 category: OBJECT
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # RemapValueByCurve
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Maps a value from one range to another along a curve. The fraction is clamped before and after applying the curve.
 
@@ -27,14 +25,14 @@ RemapValueByCurve(curveIndex: integer, inputValue: number, inputMin: number, inp
 
 ## Returns
 
-Maps a value from one range to another along a curve. The fraction is clamped before and after applying the curve.
+The value in the destination range, with the fraction clamped before and after applying the curve.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-RemapValueByCurve(curveIndex, inputValue, inputMin, inputMax, outputMin, outputMax)
+print(RemapValueByCurve(0, 1.0, 1.0, 1.0, 1.0, 1.0))
 ```

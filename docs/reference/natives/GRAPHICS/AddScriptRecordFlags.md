@@ -2,13 +2,11 @@
 name: AddScriptRecordFlags
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # AddScriptRecordFlags
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Adds flags to a record without clearing existing ones and reports actual changes.
 
@@ -27,10 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-AddScriptRecordFlags(recordId, mask)
+AddScriptRecordFlags(0, 0)
 ```

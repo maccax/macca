@@ -2,13 +2,11 @@
 name: GetPerscharVehicle
 kind: native
 category: PERSCHAR
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # GetPerscharVehicle
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the vehicle linked to a persistent character, or an empty reference.
 
@@ -22,14 +20,15 @@ GetPerscharVehicle(perschar: Entity): Entity
 
 ## Returns
 
-Returns the vehicle linked to a persistent character, or an empty reference.
+The persistent character's linked vehicle, or an empty reference.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetPerscharVehicle(perschar)
+-- perschar: one of the persistent characters of the game
+print(GetPerscharVehicle(perschar))
 ```

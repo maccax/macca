@@ -20,7 +20,7 @@ GetVehicleExteriorDirtLevel(vehicle: Vehicle): number
 
 ## Returns
 
-Returns the vehicle's exterior dirt level. The setting ranges from 0 to 1.
+The vehicle's exterior dirt level from 0 to 1.
 
 ## Notes
 

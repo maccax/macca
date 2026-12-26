@@ -2,13 +2,11 @@
 name: GetAssociatedEntityBySelector
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetAssociatedEntityBySelector
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the linked entity for a selector, or an empty reference.
 
@@ -23,15 +21,14 @@ GetAssociatedEntityBySelector(entity: Entity, selector: integer): Entity
 
 ## Returns
 
-Returns the linked entity for a selector, or an empty reference.
+The entity linked to the selector, or an empty reference.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- selector: operation selector, exact meaning unconfirmed
-print(GetAssociatedEntityBySelector(PlayerPedId(), selector))
+print(GetAssociatedEntityBySelector(PlayerPedId(), 0))
 ```

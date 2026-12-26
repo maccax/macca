@@ -21,7 +21,7 @@ GetEntityDamageFromEntity(victim: Entity, source: Entity): number
 
 ## Returns
 
-Adds up damage still recorded on the victim for the given source. Returns zero if there is no match.
+The total damage still recorded for this source on the victim, or 0 if none matches.
 
 ## Notes
 

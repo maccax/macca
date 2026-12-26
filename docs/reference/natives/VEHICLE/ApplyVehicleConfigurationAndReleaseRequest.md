@@ -2,13 +2,11 @@
 name: ApplyVehicleConfigurationAndReleaseRequest
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # ApplyVehicleConfigurationAndReleaseRequest
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Tries to apply a configuration and releases the request even on failure. True only confirms a resolved vehicle.
 
@@ -25,14 +23,14 @@ ApplyVehicleConfigurationAndReleaseRequest(vehicle: Vehicle, snapshotId: integer
 
 ## Returns
 
-Tries to apply a configuration and releases the request even on failure. True only confirms a resolved vehicle.
+True if the vehicle was found, regardless of whether the configuration was applied.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-ApplyVehicleConfigurationAndReleaseRequest(vehicle, snapshotId, requestId, flags)
+print(ApplyVehicleConfigurationAndReleaseRequest(GetVehiclePedIsUsing(PlayerPedId()), 0, 0, 0))
 ```

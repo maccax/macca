@@ -2,13 +2,11 @@
 name: GetVehicleComponentDamage
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetVehicleComponentDamage
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads raw damage for a component, or zero when missing.
 
@@ -23,15 +21,14 @@ GetVehicleComponentDamage(vehicle: Vehicle, componentKey: Hash): number
 
 ## Returns
 
-Reads raw damage for a component, or zero when missing.
+The component's raw damage value, or 0 if missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- componentKey: vehicle damage component key
 print(GetVehicleComponentDamage(GetVehiclePedIsUsing(PlayerPedId()), componentKey))
 ```

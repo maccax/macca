@@ -2,13 +2,11 @@
 name: IsAsyncQueryFinished
 kind: native
 category: PATH
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsAsyncQueryFinished
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns true when the query has finished or no longer exists. Results are not guaranteed.
 
@@ -22,15 +20,14 @@ IsAsyncQueryFinished(queryId: integer): boolean
 
 ## Returns
 
-Returns true when the query has finished or no longer exists. Results are not guaranteed.
+True if the query has finished or no longer exists, even without results.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- queryId: iD of the asynchronous query being tracked
-print(IsAsyncQueryFinished(queryId))
+print(IsAsyncQueryFinished(0))
 ```

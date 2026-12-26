@@ -21,7 +21,7 @@ SetAssistedMovementRouteWeights(amount: number, amountB: number): boolean
 
 ## Returns
 
-Sets two assisted route weights. Returns true if the route component was found.
+True if the assisted route component was found.
 
 ## Notes
 

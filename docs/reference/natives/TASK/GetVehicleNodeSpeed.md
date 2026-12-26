@@ -2,13 +2,11 @@
 name: GetVehicleNodeSpeed
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetVehicleNodeSpeed
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the speed associated with a road node, or -1 if unavailable. It may differ from the posted limit.
 
@@ -23,14 +21,14 @@ GetVehicleNodeSpeed(nodeId: integer, useMph: boolean): number
 
 ## Returns
 
-Returns the speed associated with a road node, or -1 if unavailable. It may differ from the posted limit.
+The road node's speed, possibly different from the posted limit, or -1 if unavailable.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetVehicleNodeSpeed(nodeId, useMph)
+print(GetVehicleNodeSpeed(0, true))
 ```

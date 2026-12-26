@@ -2,13 +2,11 @@
 name: GetMessageGroupEntry
 kind: native
 category: OBJECT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetMessageGroupEntry
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Copies the requested message data into the output block and reports success.
 
@@ -29,12 +27,11 @@ GetMessageGroupEntry(messageGroup: Hash, index: integer, option: boolean): (bool
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- messageGroup: message group hash
--- index: zero-based message index, strictly below the message count
-print(GetMessageGroupEntry(messageGroup, index, true))
+local result, output = GetMessageGroupEntry(messageGroup, 0, true)
+print(result, output)
 ```

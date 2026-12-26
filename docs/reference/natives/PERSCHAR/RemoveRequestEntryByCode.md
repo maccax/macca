@@ -2,13 +2,11 @@
 name: RemoveRequestEntryByCode
 kind: native
 category: PERSCHAR
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # RemoveRequestEntryByCode
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Attempts to remove an entry from the request and reports success.
 
@@ -23,16 +21,14 @@ RemoveRequestEntryByCode(requestId: integer, lookupCode: uint32): boolean
 
 ## Returns
 
-Attempts to remove an entry from the request and reports success.
+True if the entry was removed from the request.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- requestId: active request token
--- lookupCode: nonzero entry code
-print(RemoveRequestEntryByCode(requestId, lookupCode))
+print(RemoveRequestEntryByCode(0, 0))
 ```

@@ -20,7 +20,7 @@ GetVehicleModelRoadOrWaterMask(modelId: Model): uint32
 
 ## Returns
 
-Returns 1 for a car, quad or two-wheeler, 4 for a boat and 0 for other models.
+1 for cars, quads or two-wheelers, 4 for boats, or 0 for other models.
 
 ## Notes
 

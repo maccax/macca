@@ -20,7 +20,7 @@ IsDoorIdNonZero(doorId: int64): boolean
 
 ## Returns
 
-Checks only whether the supplied ID is nonzero. A missing door may still return true.
+True if the ID is nonzero, even if the door is missing.
 
 ## Notes
 

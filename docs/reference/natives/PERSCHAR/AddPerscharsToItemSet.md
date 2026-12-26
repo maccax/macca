@@ -2,13 +2,11 @@
 name: AddPerscharsToItemSet
 kind: native
 category: PERSCHAR
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # AddPerscharsToItemSet
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Adds persistent character handles to an existing item set up to its available capacity.
 
@@ -26,10 +24,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-AddPerscharsToItemSet(itemSet)
+AddPerscharsToItemSet(0)
 ```

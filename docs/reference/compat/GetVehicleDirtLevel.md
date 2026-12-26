@@ -20,14 +20,14 @@ GetVehicleDirtLevel(vehicle: Vehicle): number
 
 ## Returns
 
-From 0 (clean) to 1, as SetVehicleDirtLevel takes it in the game.
+From 0 (clean) to 15, as in the previous game.
 
 ## Notes
 
-Client only. From macca-compat.dll, for converted scripts: the game has nothing for it. The previous game goes from 0 to 15. Seen in game on 20/12/2026.
+Client only. From macca-compat.dll, for converted scripts: the game has nothing for it. SetVehicleDirtLevel is the game's own and takes 0 to 1: divide by 15. Seen in game on 505 vehicles on 26/12/2026.
 
 ## Example
 
 ```lua
-SetVehicleDirtLevel(vehicle, GetVehicleDirtLevel(vehicle) * 0.5)
+SetVehicleDirtLevel(vehicle, GetVehicleDirtLevel(vehicle) / 15 * 0.5) -- half as dirty
 ```

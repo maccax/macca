@@ -2,13 +2,11 @@
 name: GetVolumePedEntryCount
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetVolumePedEntryCount
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Counts entries that can be checked for a ped in this volume. Returns zero if the component is missing.
 
@@ -22,15 +20,14 @@ GetVolumePedEntryCount(volumeId: integer): uint32
 
 ## Returns
 
-Counts entries that can be checked for a ped in this volume. Returns zero if the component is missing.
+The count of entries testable for a ped in this volume, or 0 if the component is missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- volumeId: identifier of an existing volume
-print(GetVolumePedEntryCount(volumeId))
+print(GetVolumePedEntryCount(0))
 ```

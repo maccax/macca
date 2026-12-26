@@ -22,7 +22,7 @@ SetBlipScale2D(blip: integer, xScale: number, yScale: number): boolean
 
 ## Returns
 
-Sets horizontal and vertical blip scale separately. Returns false for a missing blip.
+True if both map marker scales were set, false for a missing marker.
 
 ## Notes
 

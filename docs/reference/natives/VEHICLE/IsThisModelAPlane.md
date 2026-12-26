@@ -2,13 +2,11 @@
 name: IsThisModelAPlane
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # IsThisModelAPlane
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Tests whether a model belongs to the plane vehicle class.
 
@@ -26,6 +24,12 @@ True if a model belongs to the plane vehicle class.
 
 ## Notes
 
-Experimental client call.
+Client only. Checked in game on 26/12/2026, on the 327 vehicles: 216cstreamer, dodo, duster, duster2, jet, jet2, lazer, mallard, mammatus, nimbus and shamal.
 
-See also: IsThisModelAHelicopter, IsThisModelABicycle
+## Example
+
+```lua
+print(IsThisModelAPlane('shamal')) -- true
+```
+
+See also: IsThisModelAHeli, GetVehicleClass

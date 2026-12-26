@@ -2,13 +2,11 @@
 name: GetDoorLinkedEntity
 kind: native
 category: CLOCK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetDoorLinkedEntity
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Looks for an entity linked to the door and returns an empty reference if none is found.
 
@@ -22,14 +20,14 @@ GetDoorLinkedEntity(doorId: int64): Entity
 
 ## Returns
 
-Looks for an entity linked to the door and returns an empty reference if none is found.
+The entity linked to the door, or an empty reference if none is linked.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-print(GetDoorLinkedEntity(GetDoorIdFromHash(0x0001776E)))
+print(GetDoorLinkedEntity(0))
 ```

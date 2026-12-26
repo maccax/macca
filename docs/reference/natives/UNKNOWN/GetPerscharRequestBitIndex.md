@@ -2,13 +2,11 @@
 name: GetPerscharRequestBitIndex
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetPerscharRequestBitIndex
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads the request bit index for a persistent character. Zero can also mean a missing key.
 
@@ -23,16 +21,14 @@ GetPerscharRequestBitIndex(characterKey: Hash, entryKey: Hash): uint32
 
 ## Returns
 
-Reads the request bit index for a persistent character. Zero can also mean a missing key.
+The persistent character's request bit index, with 0 also possible for a missing key.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- characterKey: persistent character hash
--- entryKey: nonzero character entry key
 print(GetPerscharRequestBitIndex(characterKey, entryKey))
 ```

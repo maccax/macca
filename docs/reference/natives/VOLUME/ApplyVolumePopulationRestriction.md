@@ -2,13 +2,11 @@
 name: ApplyVolumePopulationRestriction
 kind: native
 category: VOLUME
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # ApplyVolumePopulationRestriction
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Submits a population restriction for a volume and reports whether the request was prepared.
 
@@ -23,16 +21,14 @@ ApplyVolumePopulationRestriction(volume: integer, flags: uint32): boolean
 
 ## Returns
 
-Submits a population restriction for a volume and reports whether the request was prepared.
+True if the volume's population restriction request was prepared.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- volume: existing volume handle
--- flags: restriction flags applied to the volume
-print(ApplyVolumePopulationRestriction(volume, flags))
+print(ApplyVolumePopulationRestriction(0, 0))
 ```

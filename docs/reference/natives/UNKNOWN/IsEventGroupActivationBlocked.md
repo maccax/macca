@@ -2,13 +2,11 @@
 name: IsEventGroupActivationBlocked
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsEventGroupActivationBlocked
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the record blocks activation. Also returns false for a missing group.
 
@@ -22,15 +20,14 @@ IsEventGroupActivationBlocked(groupId: uint32): boolean
 
 ## Returns
 
-Checks whether the record blocks activation. Also returns false for a missing group.
+True if the record blocks activation, false if the group is missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- groupId: event group identifier
-print(IsEventGroupActivationBlocked(groupId))
+print(IsEventGroupActivationBlocked(0))
 ```

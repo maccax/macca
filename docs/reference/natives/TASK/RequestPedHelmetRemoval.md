@@ -20,7 +20,7 @@ RequestPedHelmetRemoval(ped: Ped): boolean
 
 ## Returns
 
-Requests helmet removal. It can return true for a ped who is already bareheaded.
+True if the removal request was accepted, possibly even for a bareheaded ped.
 
 ## Notes
 

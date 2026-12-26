@@ -2,13 +2,11 @@
 name: CreateMarkerFromDescriptor
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # CreateMarkerFromDescriptor
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Creates a marker from a recognized managed descriptor and returns its ID. A null reference returns zero.
 
@@ -22,14 +20,14 @@ CreateMarkerFromDescriptor(markerSource: int64): integer
 
 ## Returns
 
-Creates a marker from a recognized managed descriptor and returns its ID. A null reference returns zero.
+The marker ID for the recognized descriptor, or 0 for a null reference.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-CreateMarkerFromDescriptor(markerSource)
+print(CreateMarkerFromDescriptor(0))
 ```

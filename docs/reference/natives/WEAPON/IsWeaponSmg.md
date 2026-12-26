@@ -20,7 +20,7 @@ IsWeaponSmg(weaponHash: Hash): boolean
 
 ## Returns
 
-Checks whether the weapon belongs to the submachine gun group.
+True if the weapon belongs to the submachine gun group.
 
 ## Notes
 

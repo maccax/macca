@@ -2,13 +2,11 @@
 name: GetCatalogueFilterData
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetCatalogueFilterData
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Copies a catalogue filter record and its associated lists.
 
@@ -28,12 +26,11 @@ GetCatalogueFilterData(itemKey: Hash, reserved: integer): (boolean, bytes[24])
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- itemKey: item database key
--- reserved: reserved argument, pass zero
-print(GetCatalogueFilterData(itemKey, reserved))
+local result, filterOut = GetCatalogueFilterData(itemKey, 0)
+print(result, filterOut)
 ```

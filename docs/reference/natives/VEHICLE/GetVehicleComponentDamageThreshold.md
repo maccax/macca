@@ -2,13 +2,11 @@
 name: GetVehicleComponentDamageThreshold
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # GetVehicleComponentDamageThreshold
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the part damage threshold, or zero if the part cannot be found.
 
@@ -23,14 +21,14 @@ GetVehicleComponentDamageThreshold(vehicle: Vehicle, componentKey: Hash): number
 
 ## Returns
 
-Returns the part damage threshold, or zero if the part cannot be found.
+The part's damage threshold, or 0 if the part cannot be found.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetVehicleComponentDamageThreshold(vehicle, componentKey)
+print(GetVehicleComponentDamageThreshold(GetVehiclePedIsUsing(PlayerPedId()), componentKey))
 ```

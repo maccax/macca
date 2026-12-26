@@ -2,13 +2,11 @@
 name: GetScenarioPointCollectableKey
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetScenarioPointCollectableKey
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads a scenario point's base collectible key, or zero.
 
@@ -22,15 +20,14 @@ GetScenarioPointCollectableKey(scenarioPoint: int64): integer
 
 ## Returns
 
-Reads a scenario point's base collectible key, or zero.
+The scenario point's base collectible key, or 0.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- scenarioPoint: scenario point ID
-print(GetScenarioPointCollectableKey(scenarioPoint))
+print(GetScenarioPointCollectableKey(0))
 ```

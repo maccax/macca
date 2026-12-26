@@ -16,7 +16,7 @@ GetFinalRenderedCamNearClip(): number
 
 ## Returns
 
-Returns the near clipping distance of the final rendered view.
+The near clipping distance in the final rendered view.
 
 ## Notes
 

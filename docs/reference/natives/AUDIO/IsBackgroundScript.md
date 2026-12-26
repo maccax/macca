@@ -20,7 +20,7 @@ IsBackgroundScript(threadId: integer): boolean
 
 ## Returns
 
-Checks whether a thread belongs to a background script.
+True if the thread belongs to a background script.
 
 ## Notes
 

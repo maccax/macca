@@ -2,13 +2,11 @@
 name: IsScriptGroupEnabled
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsScriptGroupEnabled
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads the state set by SetScriptGroupEnabled. A missing group returns false.
 
@@ -22,15 +20,14 @@ IsScriptGroupEnabled(groupId: integer): boolean
 
 ## Returns
 
-Reads the state set by SetScriptGroupEnabled. A missing group returns false.
+True if the script group exists and is enabled.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- groupId: event group identifier
-print(IsScriptGroupEnabled(groupId))
+print(IsScriptGroupEnabled(0))
 ```

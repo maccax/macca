@@ -21,7 +21,7 @@ DoesScriptRecordCounterResetValueMeetTarget(recordId: uint32, counterKey: Hash):
 
 ## Returns
 
-Checks whether the counter's reset value meets its target. Returns false if the counter or definition is missing.
+True if the counter and definition exist and its reset value meets the target.
 
 ## Notes
 

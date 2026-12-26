@@ -2,13 +2,11 @@
 name: WriteScriptRecordInt32
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # WriteScriptRecordInt32
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Writes a 32-bit integer to an indexed field when its descriptor declares integer type 4.
 
@@ -28,4 +26,10 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+WriteScriptRecordInt32(0, 0, 0)
+```

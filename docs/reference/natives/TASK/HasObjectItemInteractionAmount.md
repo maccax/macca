@@ -20,7 +20,7 @@ HasObjectItemInteractionAmount(object: Entity): boolean
 
 ## Returns
 
-Checks whether the object has a nonzero interaction amount.
+True if the object's interaction amount is nonzero.
 
 ## Notes
 

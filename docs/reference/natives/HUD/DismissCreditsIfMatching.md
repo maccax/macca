@@ -20,7 +20,7 @@ DismissCreditsIfMatching(key: integer): boolean
 
 ## Returns
 
-Requests dismissal of the credits on a match and returns whether the key matched.
+True if the key matched the credits requested for dismissal.
 
 ## Notes
 

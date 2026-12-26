@@ -2,13 +2,11 @@
 name: GetScriptRecordProgress
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetScriptRecordProgress
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads stored progress on channel 0 or 1. A missing record returns zero.
 
@@ -23,16 +21,14 @@ GetScriptRecordProgress(entryId: integer, selector: uint32): uint32
 
 ## Returns
 
-Reads stored progress on channel 0 or 1. A missing record returns zero.
+The progress stored on channel 0 or 1, or 0 if the record is missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- entryId: progress record ID
--- selector: progress channel, 0 or 1
-print(GetScriptRecordProgress(entryId, selector))
+print(GetScriptRecordProgress(0, 0))
 ```

@@ -2,13 +2,11 @@
 name: FindScriptBindingOwnerByCodeAndObject
 kind: native
 category: PHYSICS
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # FindScriptBindingOwnerByCodeAndObject
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Finds a binding owner by code and exact reference. On failure, returns zero and writes -1.
 
@@ -28,10 +26,11 @@ FindScriptBindingOwnerByCodeAndObject(bindingCode: integer, bindingObject: int64
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-FindScriptBindingOwnerByCodeAndObject(bindingCode, bindingObject)
+local result, bindingOut = FindScriptBindingOwnerByCodeAndObject(0, 0)
+print(result, bindingOut)
 ```

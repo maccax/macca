@@ -2,13 +2,11 @@
 name: SetIncidentResponseFlags
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # SetIncidentResponseFlags
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Adds or removes flags on an active incident response. Only the low eight bits are used.
 
@@ -29,10 +27,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-SetIncidentResponseFlags(incidentId, responseMask, enabled, bypassCheck)
+SetIncidentResponseFlags(0, 0, true, true)
 ```

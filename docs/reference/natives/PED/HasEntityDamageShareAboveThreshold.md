@@ -23,7 +23,7 @@ HasEntityDamageShareAboveThreshold(victim: Entity, source: Entity, maxAge: uint3
 
 ## Returns
 
-Checks if a source exceeds a share of the damage taken. A zero threshold checks for its presence.
+True if the source's damage share exceeds the threshold, with presence alone sufficient at zero.
 
 ## Notes
 

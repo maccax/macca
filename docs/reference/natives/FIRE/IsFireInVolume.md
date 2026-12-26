@@ -21,7 +21,7 @@ IsFireInVolume(volumeId: integer, strict: boolean): boolean
 
 ## Returns
 
-Checks whether the volume contains an active fire. The option applies an extra filter.
+True if the volume contains an active fire matching any additional filter.
 
 ## Notes
 

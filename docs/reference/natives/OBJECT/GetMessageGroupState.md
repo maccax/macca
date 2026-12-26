@@ -2,13 +2,11 @@
 name: GetMessageGroupState
 kind: native
 category: OBJECT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetMessageGroupState
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads the message group state. A missing key returns zero.
 
@@ -22,15 +20,14 @@ GetMessageGroupState(messageGroup: Hash): uint32
 
 ## Returns
 
-Reads the message group state. A missing key returns zero.
+The message group's state, or 0 if the key is missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- messageGroup: message group hash
 print(GetMessageGroupState(messageGroup))
 ```

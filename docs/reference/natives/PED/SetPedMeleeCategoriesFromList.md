@@ -2,13 +2,11 @@
 name: SetPedMeleeCategoriesFromList
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # SetPedMeleeCategoriesFromList
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Enables the selected melee categories without clearing existing ones.
 
@@ -27,11 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- meleeCategories: managed list reference with melee indices from 0 to 63
-SetPedMeleeCategoriesFromList(PlayerPedId(), meleeCategories)
+SetPedMeleeCategoriesFromList(PlayerPedId(), 0)
 ```

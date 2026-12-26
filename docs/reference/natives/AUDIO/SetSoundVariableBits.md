@@ -2,13 +2,11 @@
 name: SetSoundVariableBits
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # SetSoundVariableBits
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Passes the raw 32-bit representation of a sound variable.
 
@@ -28,13 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- soundId: sound returned by CreateSound, from 0 to 99
--- parameterHash: hash of a parameter supported by this sound
--- valueBits: 32-bit word passed without numeric conversion
-SetSoundVariableBits(soundId, parameterHash, valueBits)
+SetSoundVariableBits(0, parameterHash, 0)
 ```

@@ -2,13 +2,11 @@
 name: IsEventGroupActive
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsEventGroupActive
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the event group is active in the manager.
 
@@ -22,15 +20,14 @@ IsEventGroupActive(groupId: uint32): boolean
 
 ## Returns
 
-Checks whether the event group is active in the manager.
+True if the manager lists the event group as active.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- groupId: event group identifier
-print(IsEventGroupActive(groupId))
+print(IsEventGroupActive(0))
 ```

@@ -2,38 +2,36 @@
 name: AppendScenarioPointsInVolume
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # AppendScenarioPointsInVolume
 
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
-
-Appends scenario points in a volume to a managed list with optional type filtering and sorting.
+Lists the scenario points inside a volume. Can filter and sort them.
 
 ```lua
-AppendScenarioPointsInVolume(volumeId: integer, pointList: int64, scenarioType: Hash, applyFilter: boolean, sortPoints: boolean): int64
+AppendScenarioPointsInVolume(volumeId: integer, pointList: integer, scenarioType: Hash, applyFilter: boolean, sortPoints: boolean): table
 ```
 
 ## Parameters
 
 - `volumeId` (integer): Existing volume ID.
-- `pointList` (int64): Managed scenario point list reference. New entries are appended.
+- `pointList` (integer): 0. The game makes the list itself: you receive it.
 - `scenarioType` (Hash): Scenario type hash to match. Zero allows a search without a type restriction.
 - `applyFilter` (boolean): Enables an additional candidate filter. Its exact criteria are not confirmed yet.
 - `sortPoints` (boolean): Sorts new points by descending X, then Y, then Z.
 
 ## Returns
 
-Appends scenario points in a volume to a managed list with optional type filtering and sorting.
+- `list` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-AppendScenarioPointsInVolume(volumeId, pointList, scenarioType, applyFilter, sortPoints)
+for _, point in ipairs(AppendScenarioPointsInVolume(volume, 0, 0, false, true)) do print(point) end
 ```

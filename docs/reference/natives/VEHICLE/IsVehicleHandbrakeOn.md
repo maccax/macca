@@ -20,7 +20,7 @@ IsVehicleHandbrakeOn(vehicle: Vehicle): boolean
 
 ## Returns
 
-Checks whether the handbrake input is active.
+True if the handbrake control is active.
 
 ## Notes
 

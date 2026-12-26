@@ -2,13 +2,11 @@
 name: SetMapModeEnabled
 kind: native
 category: HUD
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # SetMapModeEnabled
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Enables or removes a map mode by key. Another mode may retain priority.
 
@@ -27,11 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- modeHash: map mode key, 1762596571 observed with an area
 SetMapModeEnabled(modeHash, true)
 ```

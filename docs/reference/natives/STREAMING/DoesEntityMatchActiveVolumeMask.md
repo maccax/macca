@@ -2,13 +2,11 @@
 name: DoesEntityMatchActiveVolumeMask
 kind: native
 category: STREAMING
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # DoesEntityMatchActiveVolumeMask
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the entity matches any requested condition in an active volume.
 
@@ -23,14 +21,14 @@ DoesEntityMatchActiveVolumeMask(entity: Entity, mask: uint32): boolean
 
 ## Returns
 
-Checks whether the entity matches any requested condition in an active volume.
+True if the entity meets at least one requested condition in an active volume.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-DoesEntityMatchActiveVolumeMask(entity, mask)
+print(DoesEntityMatchActiveVolumeMask(PlayerPedId(), 0))
 ```

@@ -2,13 +2,11 @@
 name: TaskVehicleDriveTowardsCoord
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # TaskVehicleDriveTowardsCoord
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Requests that the vehicle drive toward a point. The zero point is ignored.
 
@@ -31,10 +29,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-TaskVehicleDriveTowardsCoord(taskVehicle, destination, driveSpeed, drivingStyle, driveMode, driveRange)
+TaskVehicleDriveTowardsCoord(GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0, 0, 1.0)
 ```

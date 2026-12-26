@@ -21,7 +21,7 @@ SetOwnedBlipPosition(blip: integer, position: vector3): boolean
 
 ## Returns
 
-Changes the coordinates of a blip component owned by the current thread. Returns false if rejected.
+True if the position change was accepted for the current thread's marker.
 
 ## Notes
 

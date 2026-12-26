@@ -20,7 +20,7 @@ GetNumberOfVehicleDoors(vehicle: Vehicle): integer
 
 ## Returns
 
-Returns the number of registered vehicle doors, or zero if the list is missing.
+The registered door count, or 0 if the list is missing.
 
 ## Notes
 

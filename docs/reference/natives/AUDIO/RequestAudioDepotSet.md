@@ -2,13 +2,11 @@
 name: RequestAudioDepotSet
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # RequestAudioDepotSet
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Requests an audio set and returns its index. An existing set can be reused.
 
@@ -24,16 +22,14 @@ RequestAudioDepotSet(depotIndex: uint32, setHash: Hash, option: boolean): intege
 
 ## Returns
 
-Requests an audio set and returns its index. An existing set can be reused.
+The index of the requested audio set, possibly an existing one.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- depotIndex: depot selector, 2 observed
--- setHash: hash of the requested set
-print(RequestAudioDepotSet(depotIndex, setHash, true))
+print(RequestAudioDepotSet(0, setHash, true))
 ```

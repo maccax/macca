@@ -2,13 +2,11 @@
 name: AddCoverPointWithReference
 kind: native
 category: MAP
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # AddCoverPointWithReference
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Creates a cover point with an optional reference and returns its ID.
 
@@ -20,7 +18,7 @@ AddCoverPointWithReference(coverId: integer, position: vector3, direction: numbe
 
 - `coverId` (integer): Reference cover point or minus one.
 - `position` (vector3): World point to check.
-- `direction` (number): Orientation passed without local conversion.
+- `direction` (number): Heading of the cover point, in degrees.
 - `usage` (integer): Mode code to apply.
 - `height` (integer): Height category from 0 to 2.
 - `arc` (integer): Mode code to apply.
@@ -28,14 +26,15 @@ AddCoverPointWithReference(coverId: integer, position: vector3, direction: numbe
 
 ## Returns
 
-Creates a cover point with an optional reference and returns its ID.
+The ID of the new cover point.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-AddCoverPointWithReference(coverId, position, direction, usage, height, arc, priority)
+local me = PlayerPedId()
+print(AddCoverPointWithReference(-1, GetEntityCoords(me), GetEntityHeading(me), 0, 0, 0, false))
 ```

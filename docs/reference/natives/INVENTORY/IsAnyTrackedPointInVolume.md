@@ -22,7 +22,7 @@ IsAnyTrackedPointInVolume(volumeId: integer, restrictToPlayer: boolean, skipSeco
 
 ## Returns
 
-Checks for a tracked point inside the volume. The search can be limited to the local player and can skip the second list. The source of the points is unknown.
+True if at least one tracked point in the selected search scope lies inside the volume.
 
 ## Notes
 

@@ -2,13 +2,11 @@
 name: PassesInventoryCatalogueFilter
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # PassesInventoryCatalogueFilter
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether a record passes the inventory filter. Missing data can let a record pass.
 
@@ -24,17 +22,14 @@ PassesInventoryCatalogueFilter(itemKey: Hash, filterKey: Hash, inventoryId: uint
 
 ## Returns
 
-Checks whether a record passes the inventory filter. Missing data can let a record pass.
+True if the record passes the inventory filter, possibly because data is missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- itemKey: item database key
--- filterKey: filter key tested against the record's list
--- inventoryId: iD of the inventory to inspect
-print(PassesInventoryCatalogueFilter(itemKey, filterKey, inventoryId))
+print(PassesInventoryCatalogueFilter(itemKey, filterKey, 0))
 ```

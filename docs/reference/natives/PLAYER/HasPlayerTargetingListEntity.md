@@ -2,13 +2,11 @@
 name: HasPlayerTargetingListEntity
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # HasPlayerTargetingListEntity
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks membership in the player's targeting list. More than one entity can be listed.
 
@@ -23,15 +21,14 @@ HasPlayerTargetingListEntity(playerIndex: uint32, entity: Entity): boolean
 
 ## Returns
 
-Checks membership in the player's targeting list. More than one entity can be listed.
+True if the entity is among the player's listed targets.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- playerIndex: local player index
-print(HasPlayerTargetingListEntity(playerIndex, PlayerPedId()))
+print(HasPlayerTargetingListEntity(0, PlayerPedId()))
 ```

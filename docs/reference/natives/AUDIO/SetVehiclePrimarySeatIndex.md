@@ -2,13 +2,11 @@
 name: SetVehiclePrimarySeatIndex
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # SetVehiclePrimarySeatIndex
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Changes the primary vehicle seat if both the old and new seats are empty. Positive values are ignored.
 
@@ -27,10 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-SetVehiclePrimarySeatIndex(vehicle, seatIndex)
+SetVehiclePrimarySeatIndex(GetVehiclePedIsUsing(PlayerPedId()), 0)
 ```

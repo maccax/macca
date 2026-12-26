@@ -2,36 +2,35 @@
 name: TryGetAsyncQueryResults
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # TryGetAsyncQueryResults
 
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
-
-Copies available asynchronous query results into a managed list. Returns false if the query is missing or has no results.
+Gives the results of an asynchronous query, once there are some.
 
 ```lua
-TryGetAsyncQueryResults(asyncQueryId: integer, queryList: int64): (boolean, int64)
+TryGetAsyncQueryResults(asyncQueryId: integer): (boolean, table)
 ```
 
 ## Parameters
 
 - `asyncQueryId` (integer): Existing asynchronous query ID, before release.
-- `queryList` (int64): Writable reference to a compatible managed list, initialized to zero or already valid.
 
 ## Returns
 
-- `result` (boolean): True when results were copied; false when the query is missing or has none.
-- `queryList` (int64): Writable reference to a compatible managed list, initialized to zero or already valid.
+- `ready` (boolean): True when there are results; false when the query is missing or has none.
+- `list` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-TryGetAsyncQueryResults(asyncQueryId, queryList)
+-- query: the ID of an asynchronous query
+local ready, results = TryGetAsyncQueryResults(query)
+if ready then print(#results) end
 ```

@@ -2,13 +2,11 @@
 name: GetPlayerActionPrimaryControlNormal
 kind: native
 category: PAD
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetPlayerActionPrimaryControlNormal
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads the normalized input of the action's own control. Returns zero if unavailable.
 
@@ -22,15 +20,14 @@ GetPlayerActionPrimaryControlNormal(actionId: integer): number
 
 ## Returns
 
-Reads the normalized input of the action's own control. Returns zero if unavailable.
+The normalized input value of the action's own control, or 0 if unavailable.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- actionId: player action ID in the current context
-print(GetPlayerActionPrimaryControlNormal(actionId))
+print(GetPlayerActionPrimaryControlNormal(0))
 ```

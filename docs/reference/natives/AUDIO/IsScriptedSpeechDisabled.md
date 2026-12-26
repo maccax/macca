@@ -20,7 +20,7 @@ IsScriptedSpeechDisabled(ped: Ped): boolean
 
 ## Returns
 
-Checks whether scripted speech is disabled for the ped. Also returns true if the ped or its speech data is missing.
+True if scripted speech is disabled or the ped or its speech data is missing.
 
 ## Notes
 

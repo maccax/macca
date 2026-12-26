@@ -2,13 +2,11 @@
 name: SetPedDefensiveAreaFromVolume
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # SetPedDefensiveAreaFromVolume
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Sets the ped's defensive area from an existing volume and updates behaviour.
 
@@ -29,11 +27,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- volumeId: live world volume ID
-SetPedDefensiveAreaFromVolume(PlayerPedId(), volumeId, true, true)
+SetPedDefensiveAreaFromVolume(PlayerPedId(), 0, true, true)
 ```

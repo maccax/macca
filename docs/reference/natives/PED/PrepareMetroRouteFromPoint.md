@@ -2,13 +2,11 @@
 name: PrepareMetroRouteFromPoint
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # PrepareMetroRouteFromPoint
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Prepares one point for the metro route. A zero vector is rejected.
 
@@ -22,11 +20,11 @@ PrepareMetroRouteFromPoint(position: vector3): boolean
 
 ## Returns
 
-Prepares one point for the metro route. A zero vector is rejected.
+True if the metro route point was prepared, false for the zero vector.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

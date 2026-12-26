@@ -2,13 +2,11 @@
 name: SetPerscharVehicle
 kind: native
 category: PERSCHAR
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # SetPerscharVehicle
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Links a vehicle to the persistent character. An empty reference does not remove the link.
 
@@ -27,10 +25,11 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-SetPerscharVehicle(perschar, vehicleLive)
+-- perschar: one of the persistent characters of the game
+SetPerscharVehicle(perschar, GetVehiclePedIsUsing(PlayerPedId()))
 ```

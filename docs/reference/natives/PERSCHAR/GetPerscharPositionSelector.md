@@ -2,13 +2,11 @@
 name: GetPerscharPositionSelector
 kind: native
 category: PERSCHAR
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetPerscharPositionSelector
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads the persistent character's current position selector. Zero if the context is unavailable.
 
@@ -22,15 +20,15 @@ GetPerscharPositionSelector(perschar: Entity): integer
 
 ## Returns
 
-Reads the persistent character's current position selector. Zero if the context is unavailable.
+The persistent character's current position selector, or 0 if the context is unavailable.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- perschar: persistent character handle
+-- perschar: one of the persistent characters of the game
 print(GetPerscharPositionSelector(perschar))
 ```

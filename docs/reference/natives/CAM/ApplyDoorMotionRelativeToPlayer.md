@@ -2,13 +2,11 @@
 name: ApplyDoorMotionRelativeToPlayer
 kind: native
 category: CAM
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # ApplyDoorMotionRelativeToPlayer
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Applies door motion using the player's side of the door.
 
@@ -28,10 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-ApplyDoorMotionRelativeToPlayer(doorId, value, option)
+ApplyDoorMotionRelativeToPlayer(0, 1.0, true)
 ```

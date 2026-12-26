@@ -20,7 +20,7 @@ CanCreateAdditionalVehicles(extraVehicles: integer): boolean
 
 ## Returns
 
-Checks whether the tracked total including pending requests and additional vehicles would stay at or below one hundred.
+True if the tracked vehicle total would remain at most 100 including pending requests and proposed additions.
 
 ## Notes
 

@@ -2,13 +2,11 @@
 name: IsThisModelAJetski
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsThisModelAJetski
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the model is a personal watercraft.
 
@@ -22,14 +20,16 @@ IsThisModelAJetski(modelId: Model): boolean
 
 ## Returns
 
-Checks whether the model is a personal watercraft.
+True if the model represents a personal watercraft.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Checked in game on 26/12/2026, on the 327 vehicles: azure, seashark and sedna. IsThisModelABoat answers true for them too: ask this one first.
 
 ## Example
 
 ```lua
-print(IsThisModelAJetski('akane'))
+print(IsThisModelAJetski('seashark')) -- true
 ```
+
+See also: IsThisModelABoat, GetVehicleClass

@@ -2,37 +2,36 @@
 name: GetEntitiesFromLinkGroup
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetEntitiesFromLinkGroup
 
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
-
-Fills a managed list with entities in the local group. Eligible links may outnumber copied handles.
+Lists the entities linked to this one in a group.
 
 ```lua
-GetEntitiesFromLinkGroup(linkOwner: Entity, linkedGroup: integer, linksOut: int64): (boolean, int64)
+GetEntitiesFromLinkGroup(linkOwner: Entity, linkedGroup: integer): (boolean, table)
 ```
 
 ## Parameters
 
 - `linkOwner` (Entity): Entity whose links are being queried or changed.
 - `linkedGroup` (integer): Integer key of an existing link group.
-- `linksOut` (int64): Address of an initialized managed list reference. The engine can replace the list.
 
 ## Returns
 
-- `result` (boolean): Fills a managed list with entities in the local group. Eligible links may outnumber copied handles.
-- `linksOut` (int64): Address of an initialized managed list reference. The engine can replace the list.
+- `found` (boolean): True when the group exists for this entity.
+- `list` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetEntitiesFromLinkGroup(linkOwner, linkedGroup, linksOut)
+-- crate: an object of your script
+local found, linked = GetEntitiesFromLinkGroup(crate, 0)
+if found then for _, entity in ipairs(linked) do print(entity) end end
 ```

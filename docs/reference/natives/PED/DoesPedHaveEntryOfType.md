@@ -21,7 +21,7 @@ DoesPedHaveEntryOfType(ped: Ped, linkedType: integer): boolean
 
 ## Returns
 
-Checks up to six entries associated with the ped for a matching type.
+True if one of up to six entries associated with the ped has the requested type.
 
 ## Notes
 

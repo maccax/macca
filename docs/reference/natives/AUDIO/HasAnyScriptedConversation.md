@@ -20,7 +20,7 @@ HasAnyScriptedConversation(currentScriptOnly: boolean): boolean
 
 ## Returns
 
-Checks whether at least one scripted conversation is registered, regardless of playback state.
+True if at least one scripted conversation is registered, regardless of playback.
 
 ## Notes
 

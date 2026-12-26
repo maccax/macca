@@ -2,13 +2,11 @@
 name: TryGetLaunchLinkBool
 kind: native
 category: CLOCK
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # TryGetLaunchLinkBool
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads a boolean from the active launch link. Accepts true, yes, 1, false, no and 0. Returns false if parsing fails.
 
@@ -27,10 +25,11 @@ TryGetLaunchLinkBool(launchKey: Hash): (boolean, boolean)
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-TryGetLaunchLinkBool(launchKey)
+local result, boolOut = TryGetLaunchLinkBool(launchKey)
+print(result, boolOut)
 ```

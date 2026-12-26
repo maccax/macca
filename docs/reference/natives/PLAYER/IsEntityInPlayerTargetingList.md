@@ -21,7 +21,7 @@ IsEntityInPlayerTargetingList(player: uint32, target: Entity): boolean
 
 ## Returns
 
-Checks whether an entity belongs to a player targeting list. It can contain several entities.
+True if the entity appears among the player's targets.
 
 ## Notes
 

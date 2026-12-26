@@ -2,13 +2,11 @@
 name: DoesScriptRecordValueMatch
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # DoesScriptRecordValueMatch
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether a stored record value matches the supplied integer. A missing record returns false.
 
@@ -23,16 +21,14 @@ DoesScriptRecordValueMatch(recordId: integer, expectedValue: integer): boolean
 
 ## Returns
 
-Checks whether a stored record value matches the supplied integer. A missing record returns false.
+True if the record exists and its stored value equals the supplied integer.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- recordId: record ID
--- expectedValue: integer to compare
-print(DoesScriptRecordValueMatch(recordId, expectedValue))
+print(DoesScriptRecordValueMatch(0, 0))
 ```

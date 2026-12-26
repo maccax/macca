@@ -2,13 +2,11 @@
 name: ScheduleVolumeWorldEventDeadline
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # ScheduleVolumeWorldEventDeadline
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Records a deadline for an event volume. A volume delay takes precedence over the definition and then the rule.
 
@@ -27,10 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-ScheduleVolumeWorldEventDeadline(volumeId, delayRule)
+ScheduleVolumeWorldEventDeadline(0, 0)
 ```

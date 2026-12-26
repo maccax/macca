@@ -2,13 +2,11 @@
 name: IsConditionGroupSatisfied
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsConditionGroupSatisfied
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads the combined result of a condition group. Returns false for a missing group.
 
@@ -22,15 +20,14 @@ IsConditionGroupSatisfied(groupKey: uint32): boolean
 
 ## Returns
 
-Reads the combined result of a condition group. Returns false for a missing group.
+True if the group's combined condition holds, false if the group is missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- groupKey: condition group key
-print(IsConditionGroupSatisfied(groupKey))
+print(IsConditionGroupSatisfied(0))
 ```

@@ -21,7 +21,7 @@ GetEntityBoneIndexByHash(entity: Entity, boneKey: Hash): integer
 
 ## Returns
 
-Returns the bone index in the queried skeleton, or -1 for a zero or unknown key.
+The bone index in the queried skeleton, or -1 for a zero or unknown key.
 
 ## Notes
 

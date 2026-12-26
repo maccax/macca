@@ -2,13 +2,11 @@
 name: GetPedBlackboardScriptHash
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetPedBlackboardScriptHash
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads a hash from the script channel of the ped's behaviour memory. Returns zero on failure.
 
@@ -23,15 +21,14 @@ GetPedBlackboardScriptHash(ped: Ped, key: Hash): Hash
 
 ## Returns
 
-Reads a hash from the script channel of the ped's behaviour memory. Returns zero on failure.
+The hash in the script channel of the ped's behavior memory, or 0 on failure.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- key: behaviour memory key
 print(GetPedBlackboardScriptHash(PlayerPedId(), key))
 ```

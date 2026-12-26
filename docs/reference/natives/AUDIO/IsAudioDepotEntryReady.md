@@ -20,7 +20,7 @@ IsAudioDepotEntryReady(audioEntry: uint32): boolean
 
 ## Returns
 
-Checks whether an audio entry and its parent set are ready.
+True if both the audio entry and its parent set are ready.
 
 ## Notes
 

@@ -16,7 +16,7 @@ GetPedPopulationBudgetScaleOverride(): number
 
 ## Returns
 
-Reads the override for the character population budget. One means the normal calculation is used.
+The character population budget override factor, with 1 indicating normal calculation.
 
 ## Notes
 

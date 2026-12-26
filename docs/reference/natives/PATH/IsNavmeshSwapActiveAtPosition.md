@@ -2,13 +2,11 @@
 name: IsNavmeshSwapActiveAtPosition
 kind: native
 category: PATH
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # IsNavmeshSwapActiveAtPosition
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the navigation mesh swap is active in this cell. Height is ignored.
 
@@ -23,14 +21,14 @@ IsNavmeshSwapActiveAtPosition(swapId: int64, position: vector3): boolean
 
 ## Returns
 
-Checks whether the navigation mesh swap is active in this cell. Height is ignored.
+True if the navigation mesh swap is active in the cell regardless of height.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-IsNavmeshSwapActiveAtPosition(swapId, position)
+print(IsNavmeshSwapActiveAtPosition(0, GetEntityCoords(PlayerPedId())))
 ```

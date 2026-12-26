@@ -2,13 +2,11 @@
 name: IsModelInDefinitionGroup
 kind: native
 category: STREAMING
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsModelInDefinitionGroup
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether a group of definitions contains the model as a primary model or a variant.
 
@@ -23,15 +21,14 @@ IsModelInDefinitionGroup(groupKey: Hash, model: Model): boolean
 
 ## Returns
 
-Checks whether a group of definitions contains the model as a primary model or a variant.
+True if the group includes the model as a primary model or variant.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- groupKey: key of the group to search
 print(IsModelInDefinitionGroup(groupKey, 'akane'))
 ```

@@ -2,13 +2,11 @@
 name: GetLinkedEventGroupId
 kind: native
 category: CAMERA
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetLinkedEventGroupId
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the linked group identifier or zero if there is no link.
 
@@ -22,15 +20,14 @@ GetLinkedEventGroupId(groupId: integer): uint32
 
 ## Returns
 
-Returns the linked group identifier or zero if there is no link.
+The linked group's ID, or 0 if there is no link.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- groupId: event group identifier
-print(GetLinkedEventGroupId(groupId))
+print(GetLinkedEventGroupId(0))
 ```

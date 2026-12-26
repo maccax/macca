@@ -2,13 +2,11 @@
 name: SetTimedPlayerFlag
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # SetTimedPlayerFlag
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Sets or renews a timed flag for the local player. The duration and options determine when it expires.
 
@@ -28,13 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- key: temporary flag key
--- duration: delay added to the game timer, 16000 observed
--- flags: early removal mask
-SetTimedPlayerFlag(key, duration, flags)
+SetTimedPlayerFlag(0, 0, 0)
 ```

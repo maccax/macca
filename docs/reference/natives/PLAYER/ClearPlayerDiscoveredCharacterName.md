@@ -2,13 +2,11 @@
 name: ClearPlayerDiscoveredCharacterName
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # ClearPlayerDiscoveredCharacterName
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Clears a discovered character name in the selected category. A linked key may also be affected.
 
@@ -28,10 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-ClearPlayerDiscoveredCharacterName(player, discoveryType, discoveryHash)
+ClearPlayerDiscoveredCharacterName(0, 0, discoveryHash)
 ```

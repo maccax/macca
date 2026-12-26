@@ -2,13 +2,11 @@
 name: GetEntityFromGlobalLinkGroup
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # GetEntityFromGlobalLinkGroup
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Gets a member entity from a global link group or returns a null handle.
 
@@ -23,14 +21,14 @@ GetEntityFromGlobalLinkGroup(linkedGroup: integer, linkedMember: integer): Entit
 
 ## Returns
 
-Gets a member entity from a global link group or returns a null handle.
+The member entity of the global link group, or a null handle.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetEntityFromGlobalLinkGroup(linkedGroup, linkedMember)
+print(GetEntityFromGlobalLinkGroup(0, 0))
 ```

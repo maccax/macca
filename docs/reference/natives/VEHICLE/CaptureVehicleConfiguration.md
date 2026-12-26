@@ -20,7 +20,7 @@ CaptureVehicleConfiguration(vehicle: Vehicle): uint32
 
 ## Returns
 
-Saves a vehicle configuration and returns its ID, or zero if rejected.
+The saved vehicle configuration ID, or 0 if rejected.
 
 ## Notes
 

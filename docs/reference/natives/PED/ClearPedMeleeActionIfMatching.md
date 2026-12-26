@@ -2,13 +2,11 @@
 name: ClearPedMeleeActionIfMatching
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # ClearPedMeleeActionIfMatching
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Clears the current melee action if its hash matches and returns true on a match.
 
@@ -23,14 +21,14 @@ ClearPedMeleeActionIfMatching(ped: Ped, actionHash: Hash): boolean
 
 ## Returns
 
-Clears the current melee action if its hash matches and returns true on a match.
+True if the current melee action's hash matches the supplied hash.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-ClearPedMeleeActionIfMatching(ped, actionHash)
+print(ClearPedMeleeActionIfMatching(PlayerPedId(), actionHash))
 ```

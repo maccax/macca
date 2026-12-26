@@ -20,7 +20,7 @@ GetPedInfiniteAmmoClip(ped: Ped): boolean
 
 ## Returns
 
-Checks whether the ped has an unlimited clip.
+True if the ped's magazine holds unlimited ammunition.
 
 ## Notes
 

@@ -20,7 +20,7 @@ GetEventGroupEntryKeyPair(recordId: integer): int64
 
 ## Returns
 
-Returns a compound identifier made from two 32-bit words for the selected record.
+The selected record's compound ID consisting of two 32-bit words.
 
 ## Notes
 

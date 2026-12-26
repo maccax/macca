@@ -2,13 +2,11 @@
 name: GetWeightedEntryVolumeAtPosition
 kind: native
 category: WORLD
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetWeightedEntryVolumeAtPosition
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the volume ID found at this position for weighted entry selection, or zero if none matches.
 
@@ -22,11 +20,11 @@ GetWeightedEntryVolumeAtPosition(position: vector3): uint32
 
 ## Returns
 
-Returns the volume ID found at this position for weighted entry selection, or zero if none matches.
+The volume ID for weighted selection at this position, or 0 if no volume matches.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

@@ -22,7 +22,7 @@ AddVolumeEntryInt(volumeId: integer, entryKey: Hash, value: integer): boolean
 
 ## Returns
 
-Adds a 32-bit volume property without overwriting an existing value. Signed interpretation is not confirmed yet.
+True if the 32-bit property was added to the volume without replacing an existing value.
 
 ## Notes
 

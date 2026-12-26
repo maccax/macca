@@ -2,13 +2,11 @@
 name: CreatePickupRotate
 kind: native
 category: OBJECT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # CreatePickupRotate
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Creates a rotated pickup and returns its handle.
 
@@ -20,7 +18,7 @@ CreatePickupRotate(pickupType: Hash, position: vector3, rotation: vector3, picku
 
 - `pickupType` (Hash): Registered pickup type.
 - `position` (vector3): World position.
-- `rotation` (vector3): Three rotation angles in radians.
+- `rotation` (vector3): Rotation around x, y and z, in degrees.
 - `pickupFlags` (integer): Pickup creation flags.
 - `quantity` (integer): Amount for this pickup.
 - `rotationOrder` (integer): Rotation order from 0 through 5.
@@ -33,14 +31,15 @@ CreatePickupRotate(pickupType: Hash, position: vector3, rotation: vector3, picku
 
 ## Returns
 
-Creates a rotated pickup and returns its handle.
+The handle of the rotated pickup.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-CreatePickupRotate(pickupType, position, rotation, pickupFlags, quantity, rotationOrder, scriptCheck, modelId, pickupOption, pickupValue, relatedEntity, pickupMode)
+local place = GetEntityCoords(PlayerPedId())
+print(CreatePickupRotate(pickupType, place, vector3(0.0, 0.0, 90.0), 0, 1, 2, true, modelId, 0, 0.0, 0, 0))
 ```

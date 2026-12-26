@@ -23,7 +23,7 @@ GetClosestVehicleInSphere(position: vector3, radius: number, modelId: int64, sea
 
 ## Returns
 
-Finds the nearest eligible vehicle origin within the given radius.
+The eligible vehicle whose origin is nearest within the specified radius.
 
 ## Notes
 

@@ -16,7 +16,7 @@ IsMusicPlaying(): boolean
 
 ## Returns
 
-Checks whether the music manager reports active playback.
+True if the music manager reports active playback.
 
 ## Notes
 

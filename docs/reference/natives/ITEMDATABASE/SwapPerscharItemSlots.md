@@ -2,13 +2,11 @@
 name: SwapPerscharItemSlots
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # SwapPerscharItemSlots
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Swaps two persistent character item slots or moves the item to an empty slot. The source must be occupied.
 
@@ -24,17 +22,14 @@ SwapPerscharItemSlots(characterHash: Hash, sourceSlot: integer, destinationSlot:
 
 ## Returns
 
-Swaps two persistent character item slots or moves the item to an empty slot. The source must be occupied.
+True if the item in the occupied source slot was swapped or moved to an empty slot.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- characterHash: persistent character key
--- sourceSlot: occupied source slot from 0 to 22
--- destinationSlot: different destination slot, occupied or empty, from 0 to 22
-print(SwapPerscharItemSlots(characterHash, sourceSlot, destinationSlot))
+print(SwapPerscharItemSlots(characterHash, 0, 0))
 ```

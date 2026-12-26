@@ -24,7 +24,7 @@ BlipAddForVolumeAtCoords(styleHash: Hash, volumeId: integer, position: vector3, 
 
 ## Returns
 
-Creates a volume blip at the requested position and returns its ID.
+The ID of the volume's map marker at the requested position.
 
 ## Notes
 

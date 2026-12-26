@@ -2,13 +2,11 @@
 name: InventoryRemoveItemFromDescriptor
 kind: native
 category: INVENTORY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # InventoryRemoveItemFromDescriptor
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Submits a removal request by item reference. An existing record can supply the key. Returns a transaction ID or the failure value.
 
@@ -23,14 +21,14 @@ InventoryRemoveItemFromDescriptor(inventoryId: integer, inventoryRequest: int64)
 
 ## Returns
 
-Submits a removal request by item reference. An existing record can supply the key. Returns a transaction ID or the failure value.
+The inventory removal transaction ID, or the failure value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-InventoryRemoveItemFromDescriptor(inventoryId, inventoryRequest)
+print(InventoryRemoveItemFromDescriptor(0, 0))
 ```

@@ -2,13 +2,11 @@
 name: HasPedEventTracker
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # HasPedEventTracker
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the character has an event tracker in the specified slot.
 
@@ -23,14 +21,14 @@ HasPedEventTracker(ped: Ped, trackerSlot: integer): boolean
 
 ## Returns
 
-Checks whether the character has an event tracker in the specified slot.
+True if the character has an event tracker in that slot.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-HasPedEventTracker(ped, trackerSlot)
+print(HasPedEventTracker(PlayerPedId(), 0))
 ```

@@ -2,13 +2,11 @@
 name: GetScriptedConversationTimeRemaining
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetScriptedConversationTimeRemaining
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Estimates the time left to the last line. Returns zero when unavailable. Units are not confirmed yet.
 
@@ -22,15 +20,14 @@ GetScriptedConversationTimeRemaining(conversation: Hash): integer
 
 ## Returns
 
-Estimates the time left to the last line. Returns zero when unavailable. Units are not confirmed yet.
+The estimated time until the last line, or 0 if unavailable.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- conversation: hash of the created conversation
 print(GetScriptedConversationTimeRemaining(conversation))
 ```

@@ -20,7 +20,7 @@ GetObjectTintIndex(object: Entity): integer
 
 ## Returns
 
-Returns the object's tint index. Zero can also mean an invalid object.
+The object's tint index, with 0 also possible for an invalid object.
 
 ## Notes
 

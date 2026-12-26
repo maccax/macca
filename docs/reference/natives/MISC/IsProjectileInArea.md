@@ -22,7 +22,7 @@ IsProjectileInArea(lowerCorner: vector3, upperCorner: vector3, playerOnly: boole
 
 ## Returns
 
-Checks for projectiles within the specified world-space bounds.
+True if the specified bounds enclose a projectile.
 
 ## Notes
 

@@ -2,13 +2,11 @@
 name: IsPlayerUsingMissionInventory
 kind: native
 category: INVENTORY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsPlayerUsingMissionInventory
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the local player is currently using a mission inventory.
 
@@ -18,11 +16,11 @@ IsPlayerUsingMissionInventory(): boolean
 
 ## Returns
 
-Checks whether the local player is currently using a mission inventory.
+True if the local player is using a mission inventory.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

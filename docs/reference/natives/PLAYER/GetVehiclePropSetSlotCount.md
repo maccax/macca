@@ -20,7 +20,7 @@ GetVehiclePropSetSlotCount(vehicle: Vehicle): uint32
 
 ## Returns
 
-Returns the capacity of eight prop set slots if the vehicle has the component, otherwise zero.
+8 prop set slots if the vehicle has the component, otherwise 0.
 
 ## Notes
 

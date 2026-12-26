@@ -2,13 +2,11 @@
 name: GetScriptRecordState
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetScriptRecordState
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads the record state, or zero if missing.
 
@@ -22,15 +20,14 @@ GetScriptRecordState(recordId: integer): uint32
 
 ## Returns
 
-Reads the record state, or zero if missing.
+The script record's state, or 0 if the record is missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- recordId: record ID
-print(GetScriptRecordState(recordId))
+print(GetScriptRecordState(0))
 ```

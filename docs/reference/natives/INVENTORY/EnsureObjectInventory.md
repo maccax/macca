@@ -2,13 +2,11 @@
 name: EnsureObjectInventory
 kind: native
 category: INVENTORY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # EnsureObjectInventory
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Tries to add an inventory component to the object if needed. Reports whether the component exists after the request.
 
@@ -22,17 +20,15 @@ EnsureObjectInventory(object: Entity): boolean
 
 ## Returns
 
-Tries to add an inventory component to the object if needed. Reports whether the component exists after the request.
+True if the object has an inventory component after the request.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- a box that can hold things
-local function asContainer(box)
-    return EnsureObjectInventory(box)
-end
+-- crate: an object of your script
+print(EnsureObjectInventory(crate))
 ```

@@ -20,7 +20,7 @@ IsScriptBindingCountPositive(bindingId: uint32): boolean
 
 ## Returns
 
-Returns true if the binding exists and its signed reference count is strictly positive.
+True if the binding exists and its signed reference count exceeds zero.
 
 ## Notes
 

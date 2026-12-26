@@ -2,13 +2,11 @@
 name: ResolveRegisteredCharacterHash
 kind: native
 category: PERSCHAR
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # ResolveRegisteredCharacterHash
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Resolves the registered character key. An unmatched key returns zero.
 
@@ -22,15 +20,14 @@ ResolveRegisteredCharacterHash(characterHash: Hash): Hash
 
 ## Returns
 
-Resolves the registered character key. An unmatched key returns zero.
+The registered character key, or 0 if no key matches.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- characterHash: persistent character key
 print(ResolveRegisteredCharacterHash(characterHash))
 ```

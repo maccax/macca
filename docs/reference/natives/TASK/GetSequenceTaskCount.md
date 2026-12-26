@@ -20,7 +20,7 @@ GetSequenceTaskCount(sequenceId: integer): integer
 
 ## Returns
 
-Counts recorded tasks in a sequence. Returns -1 for an invalid sequence.
+The recorded task count, or -1 for an invalid sequence.
 
 ## Notes
 

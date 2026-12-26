@@ -20,7 +20,7 @@ GetVehicleWheelsCanBreak(vehicleLive: Vehicle): boolean
 
 ## Returns
 
-Checks whether the vehicle's wheels can break. Returns false if the vehicle or component is missing.
+True if the wheels can break, false if the vehicle or component is missing.
 
 ## Notes
 

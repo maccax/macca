@@ -2,13 +2,11 @@
 name: QueueAudioDepotEntryEntity
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # QueueAudioDepotEntryEntity
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Adds an entity to the audio entry queue if space is available.
 
@@ -27,11 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- audioEntry: entry returned by RequestAudioDepotEntry, from 0 to 31
-QueueAudioDepotEntryEntity(audioEntry, PlayerPedId())
+QueueAudioDepotEntryEntity(0, PlayerPedId())
 ```

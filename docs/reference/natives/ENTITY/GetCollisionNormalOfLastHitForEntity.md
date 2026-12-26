@@ -20,7 +20,7 @@ GetCollisionNormalOfLastHitForEntity(entity: Entity): vector3
 
 ## Returns
 
-Appears to return the last contact normal on the entity's side, or a zero vector if no contact is available.
+Apparently the last contact normal on the entity's side, or the zero vector without contact data.
 
 ## Notes
 

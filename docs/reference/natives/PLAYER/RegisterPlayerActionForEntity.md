@@ -2,13 +2,11 @@
 name: RegisterPlayerActionForEntity
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # RegisterPlayerActionForEntity
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Registers an action for an entity, or counts one more reference to that action.
 
@@ -28,10 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-RegisterPlayerActionForEntity(actionCode, entity, actionOptions)
+RegisterPlayerActionForEntity(actionCode, PlayerPedId(), 0)
 ```

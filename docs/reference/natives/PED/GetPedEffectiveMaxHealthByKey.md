@@ -21,7 +21,7 @@ GetPedEffectiveMaxHealthByKey(ped: Ped, healthKey: Hash): number
 
 ## Returns
 
-Reads the effective maximum for a health entry. Returns -1 if the ped or key is missing.
+The health entry's effective maximum, or -1 if the ped or key is missing.
 
 ## Notes
 

@@ -2,13 +2,11 @@
 name: GetPlayerTargetVehicle
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetPlayerTargetVehicle
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Looks for a vehicle among the player's targets. Writes its handle only when an eligible vehicle is found.
 
@@ -27,11 +25,11 @@ GetPlayerTargetVehicle(player: uint32): (boolean, Vehicle)
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-local found, car = GetPlayerTargetVehicle(PlayerId())
-if found then print(car) end
+local result, vehicleOut = GetPlayerTargetVehicle(0)
+print(result, vehicleOut)
 ```

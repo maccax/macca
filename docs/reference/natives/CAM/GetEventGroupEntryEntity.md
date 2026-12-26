@@ -20,7 +20,7 @@ GetEventGroupEntryEntity(entryKey: int64): Entity
 
 ## Returns
 
-Finds the entity linked to a world event group entry.
+The entity linked to the world event group entry.
 
 ## Notes
 

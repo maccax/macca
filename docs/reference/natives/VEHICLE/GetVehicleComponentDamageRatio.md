@@ -2,13 +2,11 @@
 name: GetVehicleComponentDamageRatio
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # GetVehicleComponentDamageRatio
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns damage as a fraction of the part threshold, clamped to 0-1. An unknown part returns 0.
 
@@ -23,14 +21,14 @@ GetVehicleComponentDamageRatio(vehicle: Vehicle, componentKey: Hash): number
 
 ## Returns
 
-Returns damage as a fraction of the part threshold, clamped to 0-1. An unknown part returns 0.
+Damage divided by the part's threshold and clamped to 0-1, or 0 for an unknown part.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetVehicleComponentDamageRatio(vehicle, componentKey)
+print(GetVehicleComponentDamageRatio(GetVehiclePedIsUsing(PlayerPedId()), componentKey))
 ```

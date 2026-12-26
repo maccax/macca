@@ -2,13 +2,11 @@
 name: UnregisterScenarioVolume
 kind: native
 category: STREAMING
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # UnregisterScenarioVolume
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Removes the first matching scenario registration for this volume ID. The volume itself remains available.
 
@@ -26,11 +24,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- volumeId: identifier of an existing volume
-UnregisterScenarioVolume(volumeId)
+UnregisterScenarioVolume(0)
 ```

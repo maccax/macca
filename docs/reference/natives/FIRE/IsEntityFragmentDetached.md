@@ -2,13 +2,11 @@
 name: IsEntityFragmentDetached
 kind: native
 category: FIRE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsEntityFragmentDetached
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the physical fragment mapped to an entity link is already detached.
 
@@ -23,14 +21,14 @@ IsEntityFragmentDetached(entity: Entity, fragmentIndex: integer): boolean
 
 ## Returns
 
-Checks whether the physical fragment mapped to an entity link is already detached.
+True if the physical fragment associated with the entity link is already detached.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-IsEntityFragmentDetached(entity, fragmentIndex)
+print(IsEntityFragmentDetached(PlayerPedId(), 0))
 ```

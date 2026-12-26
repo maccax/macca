@@ -2,13 +2,11 @@
 name: GetEntityDamageByCause
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetEntityDamageByCause
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns a matching damage value within the age limit, or zero.
 
@@ -24,16 +22,14 @@ GetEntityDamageByCause(entity: Entity, damageKey: Hash, maxAge: integer): number
 
 ## Returns
 
-Returns a matching damage value within the age limit, or zero.
+The damage value matching the cause and age limit, or 0.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- damageKey: damage cause hash to match
--- maxAge: maximum age, zero removes the limit
-print(GetEntityDamageByCause(PlayerPedId(), damageKey, maxAge))
+print(GetEntityDamageByCause(PlayerPedId(), damageKey, 0))
 ```

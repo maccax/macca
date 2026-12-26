@@ -21,7 +21,7 @@ IsNavmeshLoadedInArea(lowerCorner: vector3, upperCorner: vector3): boolean
 
 ## Returns
 
-Checks navigation mesh coverage between two world-space bounds.
+True if the navigation mesh covers the specified area.
 
 ## Notes
 

@@ -2,13 +2,11 @@
 name: BlipAddFromDefinition
 kind: native
 category: MAP
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # BlipAddFromDefinition
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Creates a blip from a definition containing a style and settings.
 
@@ -22,14 +20,14 @@ BlipAddFromDefinition(key: Hash): integer
 
 ## Returns
 
-Creates a blip from a definition containing a style and settings.
+The ID of the map marker created from the definition.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-BlipAddFromDefinition(key)
+print(BlipAddFromDefinition(key))
 ```

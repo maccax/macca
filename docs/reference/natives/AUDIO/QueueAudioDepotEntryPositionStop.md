@@ -2,13 +2,11 @@
 name: QueueAudioDepotEntryPositionStop
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # QueueAudioDepotEntryPositionStop
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Queues a request to stop an audio entry at a position.
 
@@ -27,11 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- audioEntry: entry returned by RequestAudioDepotEntry, from 0 to 31
-QueueAudioDepotEntryPositionStop(audioEntry, GetEntityCoords(PlayerPedId()))
+QueueAudioDepotEntryPositionStop(0, GetEntityCoords(PlayerPedId()))
 ```

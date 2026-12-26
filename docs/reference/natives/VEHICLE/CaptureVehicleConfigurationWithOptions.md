@@ -2,13 +2,11 @@
 name: CaptureVehicleConfigurationWithOptions
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # CaptureVehicleConfigurationWithOptions
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Saves the vehicle configuration and returns its ID or zero on failure.
 
@@ -23,11 +21,11 @@ CaptureVehicleConfigurationWithOptions(vehicle: Vehicle, full: boolean): uint32
 
 ## Returns
 
-Saves the vehicle configuration and returns its ID or zero on failure.
+The saved vehicle configuration ID, or 0 on failure.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

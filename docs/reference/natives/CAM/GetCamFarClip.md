@@ -20,7 +20,7 @@ GetCamFarClip(camera: integer): number
 
 ## Returns
 
-Reads the camera far clipping distance or returns zero for a missing camera.
+The camera's far clipping distance, or 0 if the camera is missing.
 
 ## Notes
 

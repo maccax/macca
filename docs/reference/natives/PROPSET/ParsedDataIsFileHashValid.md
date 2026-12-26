@@ -2,13 +2,11 @@
 name: ParsedDataIsFileHashValid
 kind: native
 category: PROPSET
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # ParsedDataIsFileHashValid
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether a file hash resolves to a usable identifier regardless of load state.
 
@@ -22,15 +20,14 @@ ParsedDataIsFileHashValid(fileHash: Hash): boolean
 
 ## Returns
 
-Checks whether a file hash resolves to a usable identifier regardless of load state.
+True if the file hash identifies a usable file ID regardless of loading state.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- fileHash: data file hash
 print(ParsedDataIsFileHashValid(fileHash))
 ```

@@ -23,7 +23,7 @@ DoesPedMatchAnyTrackerCategory(ped: Ped, targetPed: Ped, trackerMask: int64, tra
 
 ## Returns
 
-Checks whether the target matches any selected tracking category for the ped. An empty mask returns false.
+True if the target matches a selected tracking category for the ped, false for an empty mask.
 
 ## Notes
 

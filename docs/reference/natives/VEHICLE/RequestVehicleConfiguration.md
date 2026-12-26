@@ -2,13 +2,11 @@
 name: RequestVehicleConfiguration
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # RequestVehicleConfiguration
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reserves a temporary request for a saved vehicle configuration.
 
@@ -22,14 +20,14 @@ RequestVehicleConfiguration(snapshotId: integer): uint32
 
 ## Returns
 
-Reserves a temporary request for a saved vehicle configuration.
+The reservation result for the temporary vehicle configuration request.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-RequestVehicleConfiguration(snapshotId)
+print(RequestVehicleConfiguration(0))
 ```

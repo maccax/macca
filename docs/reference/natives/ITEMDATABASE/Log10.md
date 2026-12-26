@@ -20,7 +20,7 @@ Log10(positiveValue: number): number
 
 ## Returns
 
-Returns the base-ten logarithm of a positive number.
+The positive input's logarithm to base 10.
 
 ## Notes
 

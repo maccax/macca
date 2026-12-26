@@ -20,7 +20,7 @@ GetBoatModelLengthClass(modelId: Model): uint32
 
 ## Returns
 
-Returns 1, 2 or 3 by boat length. Returns 0 for unsupported model types.
+Length class 1, 2 or 3 for a boat, or 0 for unsupported model types.
 
 ## Notes
 

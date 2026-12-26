@@ -2,13 +2,11 @@
 name: GetEntitiesInVolumeById
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetEntitiesInVolumeById
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Adds matching entities inside the specified volume to an item set and returns the count.
 
@@ -24,17 +22,14 @@ GetEntitiesInVolumeById(volumeId: integer, itemSet: integer, matchClass: integer
 
 ## Returns
 
-Adds matching entities inside the specified volume to an item set and returns the count.
+The number of matching entities added to the item set from the volume.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- volumeId: valid volume ID
--- itemSet: writable item set receiving the entities
--- matchClass: class to match, 2 used for vehicles
-print(GetEntitiesInVolumeById(volumeId, itemSet, matchClass))
+print(GetEntitiesInVolumeById(0, 0, 0))
 ```

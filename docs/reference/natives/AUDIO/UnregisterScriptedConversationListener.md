@@ -2,13 +2,11 @@
 name: UnregisterScriptedConversationListener
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # UnregisterScriptedConversationListener
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Removes a conversation listener by ID. Returns false for a missing conversation or an ID of minus one. A previously removed ID may still return true.
 
@@ -23,14 +21,14 @@ UnregisterScriptedConversationListener(conversation: Hash, listenerId: integer):
 
 ## Returns
 
-Removes a conversation listener by ID. Returns false for a missing conversation or an ID of minus one. A previously removed ID may still return true.
+True if the listener ID is accepted even after removal, false for a missing conversation or ID -1.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-UnregisterScriptedConversationListener(conversation, listenerId)
+print(UnregisterScriptedConversationListener(conversation, 0))
 ```

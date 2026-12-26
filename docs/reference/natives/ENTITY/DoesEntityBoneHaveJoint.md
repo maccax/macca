@@ -2,13 +2,11 @@
 name: DoesEntityBoneHaveJoint
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # DoesEntityBoneHaveJoint
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the entity bone has a usable joint.
 
@@ -23,15 +21,14 @@ DoesEntityBoneHaveJoint(entity: Entity, boneIndex: integer): boolean
 
 ## Returns
 
-Checks whether the entity bone has a usable joint.
+True if the entity's bone has a usable joint.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- boneIndex: jointed bone index from 1 to the bone count minus one
-print(DoesEntityBoneHaveJoint(PlayerPedId(), boneIndex))
+print(DoesEntityBoneHaveJoint(PlayerPedId(), 0))
 ```

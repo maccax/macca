@@ -2,13 +2,11 @@
 name: GetGroupParameterArray
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetGroupParameterArray
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads a group parameter as a managed array. Returns a null reference for a missing or empty entry or an unavailable context.
 
@@ -23,14 +21,14 @@ GetGroupParameterArray(groupKey: integer, entryKey: integer): int64
 
 ## Returns
 
-Reads a group parameter as a managed array. Returns a null reference for a missing or empty entry or an unavailable context.
+A managed array reference, null for a missing or empty entry or unavailable context.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetGroupParameterArray(groupKey, entryKey)
+print(GetGroupParameterArray(0, 0))
 ```

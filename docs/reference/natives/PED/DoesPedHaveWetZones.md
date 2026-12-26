@@ -20,7 +20,7 @@ DoesPedHaveWetZones(ped: Ped): boolean
 
 ## Returns
 
-Checks whether any ped wetness zone has a positive value.
+True if at least one of the ped's wetness zones has a positive value.
 
 ## Notes
 

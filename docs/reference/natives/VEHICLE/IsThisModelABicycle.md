@@ -2,13 +2,11 @@
 name: IsThisModelABicycle
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # IsThisModelABicycle
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Tests whether a model belongs to the bicycle vehicle class.
 
@@ -26,6 +24,12 @@ True if a model belongs to the bicycle vehicle class.
 
 ## Notes
 
-Experimental client call.
+Client only. Checked in game on 26/12/2026, on the 327 vehicles: bmx, cruiser, crusher, erode, lombike, scorcher and tribike. IsThisModelABike answers true for them too: ask this one first.
 
-See also: IsThisModelAHelicopter, IsThisModelAPlane
+## Example
+
+```lua
+print(IsThisModelABicycle('bmx')) -- true
+```
+
+See also: IsThisModelABike, GetVehicleClass

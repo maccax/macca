@@ -16,7 +16,7 @@ IsRelationshipProgressionLocked(): boolean
 
 ## Returns
 
-Checks whether the progression lock is set. A breakdown can also prevent changes.
+True if the relationship progression lock is set.
 
 ## Notes
 

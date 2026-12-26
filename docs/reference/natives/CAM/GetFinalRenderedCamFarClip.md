@@ -16,7 +16,7 @@ GetFinalRenderedCamFarClip(): number
 
 ## Returns
 
-Returns the far clipping distance of the final rendered view.
+The far clipping distance in the final rendered view.
 
 ## Notes
 

@@ -2,15 +2,13 @@
 name: SetHelicopterTaskOrientationAngle
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # SetHelicopterTaskOrientationAngle
 
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
-
-Enables orientation control for a helicopter task and replaces its angle in radians.
+Enables orientation control for a helicopter task and replaces its angle.
 
 ```lua
 SetHelicopterTaskOrientationAngle(helicopter: Entity, flightAngle: number): void
@@ -19,7 +17,7 @@ SetHelicopterTaskOrientationAngle(helicopter: Entity, flightAngle: number): void
 ## Parameters
 
 - `helicopter` (Entity): Valid helicopter controlled by a flight task.
-- `flightAngle` (number): Angle in radians wrapped to one turn around zero.
+- `flightAngle` (number): Angle in degrees, brought back to one turn around zero.
 
 ## Returns
 
@@ -27,10 +25,11 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-SetHelicopterTaskOrientationAngle(helicopter, flightAngle)
+-- heli: a helicopter that follows a flight task
+SetHelicopterTaskOrientationAngle(heli, 90.0)
 ```

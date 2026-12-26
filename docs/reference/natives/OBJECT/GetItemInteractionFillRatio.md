@@ -20,7 +20,7 @@ GetItemInteractionFillRatio(entity: Entity): number
 
 ## Returns
 
-Returns the fraction of the interaction item that is full, capped at one. Missing or zero capacity returns zero.
+The item's fill fraction capped at 1, or 0 for missing or zero capacity.
 
 ## Notes
 

@@ -16,7 +16,7 @@ IsRelationshipInInitialState(): boolean
 
 ## Returns
 
-Checks for relationship state zero. Returns false if the manager is unavailable.
+True if the manager is available and the relationship is in state 0.
 
 ## Notes
 

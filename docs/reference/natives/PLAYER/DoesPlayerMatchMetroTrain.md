@@ -20,7 +20,7 @@ DoesPlayerMatchMetroTrain(metroFallback: boolean): boolean
 
 ## Returns
 
-Compares the current train with the local player's metro reference. Returns the fallback if comparison is unavailable.
+True if the train matches the local player's metro reference, with the fallback value if comparison is unavailable.
 
 ## Notes
 

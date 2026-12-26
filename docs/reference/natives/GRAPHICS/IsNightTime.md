@@ -2,13 +2,11 @@
 name: IsNightTime
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # IsNightTime
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns true when the current day phase is at most 0.25 or at least 0.75.
 
@@ -18,11 +16,11 @@ IsNightTime(): boolean
 
 ## Returns
 
-Returns true when the current day phase is at most 0.25 or at least 0.75.
+True if the current day phase is at most 0.25 or at least 0.75.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

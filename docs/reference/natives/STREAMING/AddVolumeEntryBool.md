@@ -22,7 +22,7 @@ AddVolumeEntryBool(volumeId: integer, entryKey: Hash, enabled: boolean): boolean
 
 ## Returns
 
-Adds a boolean property to the volume. Refuses to overwrite an existing property.
+True if the boolean property was added to the volume without replacing an existing property.
 
 ## Notes
 

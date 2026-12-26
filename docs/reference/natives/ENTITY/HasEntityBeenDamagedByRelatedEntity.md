@@ -2,13 +2,11 @@
 name: HasEntityBeenDamagedByRelatedEntity
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # HasEntityBeenDamagedByRelatedEntity
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks damage from a source with optional related entity checks.
 
@@ -25,16 +23,15 @@ HasEntityBeenDamagedByRelatedEntity(first: Entity, second: Entity, firstOption: 
 
 ## Returns
 
-Checks damage from a source with optional related entity checks.
+True if the source damaged the entity, taking any requested checks on related entities into account.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- first: entity whose damage is checked
--- second: possible source of damage
-print(HasEntityBeenDamagedByRelatedEntity(first, second, true, true))
+-- car: a vehicle of your script
+print(HasEntityBeenDamagedByRelatedEntity(car, PlayerPedId(), true, false))
 ```

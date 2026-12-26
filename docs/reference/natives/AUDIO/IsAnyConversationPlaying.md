@@ -20,7 +20,7 @@ IsAnyConversationPlaying(currentScriptOnly: boolean): boolean
 
 ## Returns
 
-Tests for a playing conversation, optionally restricted to the current script.
+True if a conversation is playing, restricted to the current script if requested.
 
 ## Notes
 

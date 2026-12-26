@@ -2,13 +2,11 @@
 name: TryGetVolumeEntryVector
 kind: native
 category: STREAMING
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # TryGetVolumeEntryVector
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads a vector volume property and reports success.
 
@@ -28,10 +26,11 @@ TryGetVolumeEntryVector(volumeId: integer, entryKey: Hash): (boolean, vector3)
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-TryGetVolumeEntryVector(volumeId, entryKey)
+local found, value = TryGetVolumeEntryVector(volume, entryKey)
+print(found, value)
 ```

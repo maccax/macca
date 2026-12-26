@@ -2,13 +2,11 @@
 name: GetEventGroupIntByKey
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetEventGroupIntByKey
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Returns the signed integer for a key in the group definition. Zero can also mean no match.
 
@@ -23,16 +21,14 @@ GetEventGroupIntByKey(groupId: uint32, key: uint32): integer
 
 ## Returns
 
-Returns the signed integer for a key in the group definition. Zero can also mean no match.
+The signed integer for the group definition key, or 0 if unmatched.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- groupId: event group identifier
--- key: property key in the group definition
-print(GetEventGroupIntByKey(groupId, key))
+print(GetEventGroupIntByKey(0, 0))
 ```

@@ -2,13 +2,11 @@
 name: TryGetPedLeftHandItem
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # TryGetPedLeftHandItem
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Tries to read the record for the item held in the ped's left hand.
 
@@ -27,10 +25,11 @@ TryGetPedLeftHandItem(ped: Ped): (boolean, bytes[40])
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-print(TryGetPedLeftHandItem(PlayerPedId()))
+local result, record = TryGetPedLeftHandItem(PlayerPedId())
+print(result, record)
 ```

@@ -2,13 +2,11 @@
 name: SetVehicleControlInt
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # SetVehicleControlInt
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Sends an integer to a vehicle control.
 
@@ -29,13 +27,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- controlId: unmodified 64-bit control ID
--- value: value to send to the control
--- flags: control options, zero observed
-SetVehicleControlInt(GetVehiclePedIsUsing(PlayerPedId()), controlId, value, flags)
+SetVehicleControlInt(GetVehiclePedIsUsing(PlayerPedId()), 0, 0, 0)
 ```

@@ -2,13 +2,11 @@
 name: GetPlayerActionByGroupAndHash
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetPlayerActionByGroupAndHash
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Finds an action ID by its key within a group. Returns zero if missing.
 
@@ -23,16 +21,14 @@ GetPlayerActionByGroupAndHash(groupId: integer, actionHash: Hash): integer
 
 ## Returns
 
-Finds an action ID by its key within a group. Returns zero if missing.
+The matching action ID in the group, or 0 if absent.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- groupId: action group ID
--- actionHash: key of the action in this group
-print(GetPlayerActionByGroupAndHash(groupId, actionHash))
+print(GetPlayerActionByGroupAndHash(0, actionHash))
 ```

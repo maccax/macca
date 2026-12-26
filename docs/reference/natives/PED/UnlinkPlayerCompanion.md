@@ -2,13 +2,11 @@
 name: UnlinkPlayerCompanion
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # UnlinkPlayerCompanion
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Requests removal of a companion link between the player and another ped.
 
@@ -29,13 +27,11 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-local me = PlayerPedId()
-local other = CreatePed(4, 's_m_x_di_privatesecurity_00', GetEntityCoords(me) + vector3(2.0, 0.0, 0.0), 0.0)
-LinkPlayerCompanion(me, other, true, true)
-UnlinkPlayerCompanion(me, other, true, true)
+-- friend: a ped of your script
+UnlinkPlayerCompanion(PlayerPedId(), friend, true, false)
 ```

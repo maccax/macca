@@ -2,13 +2,11 @@
 name: RemoveIncidentEntryByCode
 kind: native
 category: INVENTORY
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # RemoveIncidentEntryByCode
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Removes the first matching incident entry. Returns false if none matches.
 
@@ -23,14 +21,14 @@ RemoveIncidentEntryByCode(incidentId: integer, entryCode: integer): boolean
 
 ## Returns
 
-Removes the first matching incident entry. Returns false if none matches.
+True if the first matching incident entry was removed, false if none matched.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-RemoveIncidentEntryByCode(incidentId, entryCode)
+print(RemoveIncidentEntryByCode(0, 0))
 ```

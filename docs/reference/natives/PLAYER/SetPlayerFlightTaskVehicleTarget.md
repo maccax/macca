@@ -24,7 +24,7 @@ SetPlayerFlightTaskVehicleTarget(player: uint32, flightVehicle: Vehicle, targetO
 
 ## Returns
 
-Passes a vehicle target to a player flight task or stores it for later. Returns whether the request was accepted.
+True if the flight task's vehicle target request was accepted for immediate or later use.
 
 ## Notes
 

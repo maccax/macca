@@ -2,13 +2,11 @@
 name: IsPedBoneSphereVisible
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # IsPedBoneSphereVisible
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks a sphere centered on a ped bone for visibility. A missing bone returns false.
 
@@ -24,14 +22,14 @@ IsPedBoneSphereVisible(ped: Ped, boneId: integer, size: number): boolean
 
 ## Returns
 
-Checks a sphere centered on a ped bone for visibility. A missing bone returns false.
+True if the bone exists and the sphere centered on it is visible.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-IsPedBoneSphereVisible(ped, boneId, size)
+print(IsPedBoneSphereVisible(PlayerPedId(), 0, 1.0))
 ```

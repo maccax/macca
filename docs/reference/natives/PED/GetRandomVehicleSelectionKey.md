@@ -2,13 +2,11 @@
 name: GetRandomVehicleSelectionKey
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetRandomVehicleSelectionKey
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Picks a random key from a selection built for the vehicle. Returns zero if the vehicle or candidates are missing.
 
@@ -22,14 +20,14 @@ GetRandomVehicleSelectionKey(vehicleLive: Vehicle): Hash
 
 ## Returns
 
-Picks a random key from a selection built for the vehicle. Returns zero if the vehicle or candidates are missing.
+A random key from the vehicle's selection, or 0 if the vehicle or candidates are missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetRandomVehicleSelectionKey(vehicleLive)
+print(GetRandomVehicleSelectionKey(GetVehiclePedIsUsing(PlayerPedId())))
 ```

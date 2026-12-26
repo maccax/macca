@@ -20,7 +20,7 @@ HaveAllScriptRecordCountersReachedTarget(recordId: uint32): boolean
 
 ## Returns
 
-Checks whether the record defines at least one counter and all counters have reached their targets.
+True if the record defines at least one counter and every counter has reached its target.
 
 ## Notes
 

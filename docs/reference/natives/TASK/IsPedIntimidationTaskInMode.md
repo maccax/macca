@@ -2,13 +2,11 @@
 name: IsPedIntimidationTaskInMode
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # IsPedIntimidationTaskInMode
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether the character has an intimidation task in the requested mode.
 
@@ -23,14 +21,14 @@ IsPedIntimidationTaskInMode(ped: Ped, intimidationMode: integer): boolean
 
 ## Returns
 
-Checks whether the character has an intimidation task in the requested mode.
+True if the character has an intimidation task in the requested mode.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-IsPedIntimidationTaskInMode(ped, intimidationMode)
+print(IsPedIntimidationTaskInMode(PlayerPedId(), 0))
 ```

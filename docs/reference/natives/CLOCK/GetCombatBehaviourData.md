@@ -2,13 +2,11 @@
 name: GetCombatBehaviourData
 kind: native
 category: CLOCK
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetCombatBehaviourData
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Copies combat behaviour data into the supplied buffer. Returns false and leaves the buffer untouched for an unknown key.
 
@@ -27,10 +25,11 @@ GetCombatBehaviourData(behaviourKey: Hash): (boolean, bytes[128])
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-GetCombatBehaviourData(behaviourKey)
+local result, behaviourOut = GetCombatBehaviourData(behaviourKey)
+print(result, behaviourOut)
 ```

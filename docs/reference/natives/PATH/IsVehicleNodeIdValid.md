@@ -20,7 +20,7 @@ IsVehicleNodeIdValid(nodeId: integer): boolean
 
 ## Returns
 
-Tests the node identifier's low 16 bits. The value with all 16 bits set is invalid.
+True if at least one of the node ID's low 16 bits is zero.
 
 ## Notes
 

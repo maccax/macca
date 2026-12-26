@@ -2,13 +2,11 @@
 name: SetGameTimestampFromParts
 kind: native
 category: CAM
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # SetGameTimestampFromParts
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Writes a game timestamp from six date and time components.
 
@@ -27,14 +25,14 @@ SetGameTimestampFromParts(seconds: integer, minutes: integer, hours: integer, da
 
 ## Returns
 
-Writes a game timestamp from six date and time components.
+The game timestamp formed from the six date and time components.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-SetGameTimestampFromParts(seconds, minutes, hours, dayOfMonth, month, year)
+print(SetGameTimestampFromParts(0, 0, 0, 0, 0, 0))
 ```

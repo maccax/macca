@@ -2,13 +2,11 @@
 name: GetScriptRecordDeadline
 kind: native
 category: UNKNOWN
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetScriptRecordDeadline
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Reads the record deadline in seconds since the base year. Returns zero for a missing record.
 
@@ -22,15 +20,14 @@ GetScriptRecordDeadline(recordId: uint32): integer
 
 ## Returns
 
-Reads the record deadline in seconds since the base year. Returns zero for a missing record.
+The record deadline in seconds since the base year, or 0 if the record is missing.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- recordId: identifier of an existing script record
-print(GetScriptRecordDeadline(recordId))
+print(GetScriptRecordDeadline(0))
 ```

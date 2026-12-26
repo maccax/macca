@@ -2,13 +2,11 @@
 name: ReplaceEntityFlagMask
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # ReplaceEntityFlagMask
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Replaces the entity flag mask with the supplied low 60 bits.
 
@@ -27,10 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-ReplaceEntityFlagMask(entity, mask)
+ReplaceEntityFlagMask(PlayerPedId(), 0)
 ```

@@ -2,13 +2,11 @@
 name: DoesEntityTextEntryExist
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # DoesEntityTextEntryExist
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Checks whether a text entry exists at this index on the entity.
 
@@ -23,15 +21,14 @@ DoesEntityTextEntryExist(entity: Entity, index: uint32): boolean
 
 ## Returns
 
-Checks whether a text entry exists at this index on the entity.
+True if the entity has a text entry at that index.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- index: zero-based index to test
-print(DoesEntityTextEntryExist(PlayerPedId(), index))
+print(DoesEntityTextEntryExist(PlayerPedId(), 0))
 ```

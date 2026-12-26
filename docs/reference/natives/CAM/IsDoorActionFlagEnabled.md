@@ -21,7 +21,7 @@ IsDoorActionFlagEnabled(doorId: int64, actionFlag: int64): boolean
 
 ## Returns
 
-Tests a door action using a single flag mask.
+True if the specified flag enables the door action.
 
 ## Notes
 

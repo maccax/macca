@@ -2,13 +2,11 @@
 name: RotateObject
 kind: native
 category: OBJECT
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # RotateObject
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Turns the object one step toward the target heading along the shorter arc. Returns true if the current or updated heading equals the target.
 
@@ -19,19 +17,20 @@ RotateObject(object: Entity, targetHeading: number, headingStep: number): boolea
 ## Parameters
 
 - `object` (Entity): World object to check.
-- `targetHeading` (number): Target heading in radians, from zero inclusive to two pi exclusive.
-- `headingStep` (number): Positive angular step in radians per call.
+- `targetHeading` (number): Target heading in degrees, from 0 to 360, 360 excluded.
+- `headingStep` (number): Positive step in degrees, at each call.
 
 ## Returns
 
-Turns the object one step toward the target heading along the shorter arc. Returns true if the current or updated heading equals the target.
+True if the heading equals the target before or after the rotation step.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-RotateObject(object, targetHeading, headingStep)
+-- crate: an object of your script; it turns by one degree at each frame, until it faces west
+while not RotateObject(crate, 90.0, 1.0) do Wait(0) end
 ```

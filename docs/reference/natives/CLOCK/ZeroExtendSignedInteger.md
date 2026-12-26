@@ -20,7 +20,7 @@ ZeroExtendSignedInteger(signedValue: integer): int64
 
 ## Returns
 
-Keeps the low 32 bits of the signed integer and fills the upper 32 bits with zeros.
+The input's low 32 bits with the upper 32 bits set to zero.
 
 ## Notes
 

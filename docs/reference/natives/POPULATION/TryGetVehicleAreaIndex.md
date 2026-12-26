@@ -2,13 +2,11 @@
 name: TryGetVehicleAreaIndex
 kind: native
 category: POPULATION
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # TryGetVehicleAreaIndex
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Looks for the vehicle's associated area. Writes an integer on success. The result may not be ready immediately.
 
@@ -27,10 +25,11 @@ TryGetVehicleAreaIndex(vehicleLive: Vehicle): (boolean, integer)
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-TryGetVehicleAreaIndex(vehicleLive)
+local result, areaResult = TryGetVehicleAreaIndex(GetVehiclePedIsUsing(PlayerPedId()))
+print(result, areaResult)
 ```

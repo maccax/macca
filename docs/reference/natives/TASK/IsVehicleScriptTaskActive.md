@@ -21,7 +21,7 @@ IsVehicleScriptTaskActive(vehicle: Vehicle, vehicleTask: integer): boolean
 
 ## Returns
 
-Checks whether the vehicle is running the requested task after translating the task ID.
+True if the vehicle is running the task identified by the translated ID.
 
 ## Notes
 

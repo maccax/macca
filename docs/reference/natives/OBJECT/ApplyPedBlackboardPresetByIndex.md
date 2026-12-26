@@ -2,13 +2,11 @@
 name: ApplyPedBlackboardPresetByIndex
 kind: native
 category: OBJECT
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # ApplyPedBlackboardPresetByIndex
-
-> **Not open yet.** Macca knows this native, but a script cannot call it by its name: [how to try it](../../README.md#natives-to-find).
 
 Applies a four-byte preset to the ped's blackboard if its condition passes. A missing key uses the default key. An invalid index writes zero to that key.
 
@@ -27,10 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game, not tried yet.
+Client only. Called in game without error on 26/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-ApplyPedBlackboardPresetByIndex(ped, entryIndex)
+ApplyPedBlackboardPresetByIndex(PlayerPedId(), 0)
 ```
