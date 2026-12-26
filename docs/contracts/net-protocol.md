@@ -25,10 +25,20 @@ The server chooses the version of the game it plays on (`server_gameVersion`). T
 
 - Before a session, the launcher asks the server (`macca-net --probe`): the server answers, then says its version in a second
   frame. An older program reads the first frame only; an older server does not send the second. Since 0.5.8, a third one says how many players wait
-  for a place, and how many more may.
+  for a place, and how many more may. Since 0.8.0, a fourth one says that a resource looks at who arrives, and that a launcher may wait at the door with the game closed.
 - The player's program says its own version when it arrives. With another one, the connection is closed with the reason
   `game version mismatch`, before anything is downloaded.
 - A program older than 0.3.16 says nothing: it counts as the first version. The protocol number did not change.
+
+## Waiting at the door, the game closed
+
+Since 0.8.0. The protocol number is still 5, and nothing of this is sent to a server that did not say it knows it: there, the game starts first, as before.
+
+- `macca-net --wait` arrives for the player as the game would, with the proof of their identity: same number, same `playerConnecting`, same place among `network_maxWaiting`. It receives no file, no key and nothing of
+  the world. What the server writes for them (`deferrals.update`) is one line of its output, for the launcher to show.
+- When nothing holds them back any more, the server says for how many seconds their slot is kept (`network_arrivalSeconds`): from then on, it counts as taken. The game comes with `--seat`.
+- The game shows the token its launcher was given, and its own proof of the **same identity**, made on its own connection. The token alone is worth nothing, and it serves once. Refused, the game arrives like any other.
+- An identity waits once: the last one replaces the other. Somebody who already plays there does not wait.
 
 ## What lasts about a character
 

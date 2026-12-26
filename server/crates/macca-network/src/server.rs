@@ -6,12 +6,12 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, AtomicUsize, Ordering, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
 use macca_content::{Hash, Preparation};
 use macca_resources::frame::{self, Direction, Limits};
-use macca_resources::transport::{KEYS_EVENT, Target, Message, Origin, Wake, SERVER_SOURCE, Transport};
+use macca_resources::transport::{ALREADY_HERE, KEYS_EVENT, Target, Message, Origin, REPLACED, Wake, SERVER_SOURCE, Transport};
 use macca_sync::{BATCH_MAX, SendError, FastLane};
 use quinn::{ReadExactError, RecvStream, SendStream, VarInt};
 use tokio::sync::Notify;
@@ -44,8 +44,20 @@ pub(crate) const PENDING_BROADCASTS: usize = 4096;
 const IN_PLACE: usize = 16;
 
 /// La raison donnée au joueur dont la reprise est refusée : la même pour tous les cas (un jeton faux, périmé, d'un
-/// autre joueur, une session finie), pour ne rien apprendre à qui essaie.
-const REFUSED_RESUME: &str = "the session cannot be resumed";
+/// autre joueur, une session finie), pour ne rien apprendre à qui essaie. Le jeu la reconnaît quand la place de son lanceur n'est plus gardée ([`crate::SEAT_GONE`]) : ne plus la changer.
+pub const REFUSED_RESUME: &str = "the session cannot be resumed";
+
+/// Ce que lit le lanceur qui attendait, quand le jeu a pris sa place.
+const TAKEN: &str = "the game took the slot";
+
+/// Ce que lit celui dont le jeu, admis, n'a jamais fini de charger.
+const NEVER_READY: &str = "your game took too long to load, and your slot was given back";
+
+/// Ce que lit celui qui attend dans son lanceur sans jamais dire qui il est.
+const SILENT: &str = "nobody said who is waiting";
+
+/// Ce que lit celui qui veut attendre dans son lanceur sans prouver qui il est : sa place ne pourrait passer à son jeu.
+const NO_IDENTITY: &str = "waiting without the game needs a Macca identity";
 
 /// Pourquoi finit la partie perdue d'un joueur qui revient, telle que `playerDropped` la dit ; et ce qu'on laisse au serveur pour l'apprendre avant de lui dire le retour.
 const CAME_BACK: &str = "the player came back after losing their connection";
@@ -132,6 +144,10 @@ struct Shared {
     admitted: AtomicUsize,
     /// Une ressource fait patienter à l'entrée : un serveur plein laisse encore frapper ([`Transport::door`]).
     door: AtomicBool,
+    /// Une ressource regarde qui arrive : un lanceur frappe avant de démarrer le jeu.
+    filtered: AtomicBool,
+    /// Ceux qu'elle retient à l'entrée : admis, ils ne jouent pas encore.
+    held: AtomicUsize,
     stop: AtomicBool,
     /// Les fils du réseau, pour y lancer une tâche depuis le fil des scripts.
     threads: tokio::runtime::Handle,
@@ -208,6 +224,8 @@ struct Player {
     counters: Counters,
     /// Il prend ses ressources au serveur (l'option de son bonjour).
     with_content: bool,
+    /// Il attend dans son lanceur, le jeu fermé ; le jeu prendra sa place ([`Shared::hand_over`]).
+    away: bool,
     /// Le dernier contenu remis à ce joueur : ses demandes de fichiers se jugent sur lui seul.
     restored: Mutex<Option<Arc<Preparation>>>,
     /// La demande de contenu ([`restore`]) sortie de sa file, tant que la marque n'est pas notée : la connexion tombée entre les deux, la reprise la refait.
@@ -338,19 +356,90 @@ impl Shared {
         }
     }
 
-    /// Le même joueur revient : celle de ses parties dont la connexion est tenue pour perdue finit tout de suite. Son jeu est tombé, elle ne reprendra pas, et elle garderait sa place jusqu'à la
-    /// fin du délai de reprise. Rend celles qu'il laisse ainsi.
-    fn end_lost(&self, player: &Player) -> Vec<Arc<Player>> {
-        let Some(mine) = player.identity().clone() else { return Vec::new() };
+    /// Celui dont le jeu vient prendre la place, ou pourquoi il ne la prend pas. Le jeton seul ne vaut rien : le jeu prouve, sur sa propre connexion, l'identité que son lanceur a prouvée.
+    fn waiter(&self, connection: &quinn::Connection, request: &stream::SeatRequest) -> Result<Arc<Player>, &'static str> {
+        let waiter = self.player(request.player).filter(|p| !p.gone()).ok_or("unknown or finished session")?;
+        if !waiter.away {
+            return Err("nobody waits in a launcher under this number");
+        }
+        if !waiter.just_token(&request.token) {
+            return Err("wrong or expired token");
+        }
+        let proven = player_identity::binding(connection, player_identity::PLAY)
+            .map(|binding| player_identity::verify(std::slice::from_ref(&request.proof), self.key.bytes(), &binding));
+        match (proven, waiter.identity().as_deref()) {
+            (Some(Verdict::Valid(his)), Some(expected)) if his == expected => {}
+            _ => return Err("not the identity of who waits"),
+        }
+        Ok(waiter)
+    }
+
+    /// Le jeu prend la place de `waiter` : le même numéro, une session neuve. Celle du lanceur finit sans être un départ, et leur place n'est comptée qu'une fois. Faux : il est parti entre-temps.
+    fn hand_over(&self, waiter: &Player, player: &Arc<Player>) -> bool {
+        {
+            let mut players = self.players();
+            if !players.get(&waiter.id).is_some_and(|p| std::ptr::eq(&**p, waiter)) {
+                return false;
+            }
+            let mut e = waiter.input();
+            if e.departure.is_some() || e.finished {
+                return false;
+            }
+            (e.finished, e.deaf, e.bytes) = (true, true, 0);
+            e.queue.clear();
+            drop(e);
+            players.insert(waiter.id, player.clone());
+        }
+        let connection = {
+            // Toujours `past` d'abord, puis la liaison.
+            let mut past = self.past();
+            let mut link = waiter.link();
+            if !std::mem::replace(&mut link.counted, true) {
+                past.add(&link.connection);
+            }
+            // Sa veille et son attente ne comptent plus.
+            link.number += 1;
+            link.connection.clone()
+        };
+        waiter.place.notify_one();
+        waiter.output.finish(End { closing: Closing::End, reason: TAKEN.to_owned(), clear: false });
+        connection.close(VarInt::from_u32(Closing::End.code()), TAKEN.as_bytes());
+        tracing::info!("{}", macca_locales::say("player_takes_place", &[&waiter.id]));
+        true
+    }
+
+    /// Une identité, une place. Celui qui revient ne laisse derrière lui ni une partie dont la connexion est tenue pour perdue (son jeu est tombé, elle ne reprendra pas), ni une attente dans un
+    /// autre lanceur : elles finissent tout de suite. Rend celles qu'il laisse, ou pourquoi il ne peut pas attendre dans son lanceur. Il peut encore jouer ailleurs avec la même identité.
+    fn one_place(&self, player: &Player) -> Result<Vec<Arc<Player>>, &'static str> {
+        let Some(mine) = player.identity().clone() else {
+            return if player.away { Err(NO_IDENTITY) } else { Ok(Vec::new()) };
+        };
         let others: Vec<Arc<Player>> = self.players().values().filter(|p| p.id != player.id).cloned().collect();
-        let lost = others.into_iter().filter(|p| p.identity().as_deref() == Some(mine.as_str()) && p.wait().is_some() && !p.gone());
-        lost.inspect(|p| p.close(self, Closing::Kick, CAME_BACK, CAME_BACK.to_owned())).collect()
+        let mut left = Vec::new();
+        for other in others.into_iter().filter(|p| p.identity().as_deref() == Some(mine.as_str()) && !p.gone()) {
+            // Le dernier lanceur venu reste ; deux au même instant : un seul des deux s'en va.
+            if other.wait().is_some() || (other.away && other.id < player.id) {
+                let why = if other.away { REPLACED } else { CAME_BACK };
+                other.close(self, Closing::Kick, why, why.to_owned());
+                left.push(other);
+            } else if player.away {
+                return Err(if other.away { REPLACED } else { ALREADY_HERE });
+            }
+        }
+        Ok(left)
     }
 
     /// Combien de sessions au plus : les places, et la salle d'attente si une ressource y fait patienter.
     fn limit(&self) -> usize {
         let waiting = if self.door.load(Relaxed) { self.settings.max_waiting } else { 0 };
         self.settings.max_players.saturating_add(waiting)
+    }
+
+    /// Ceux qui jouent ou qui chargent, et ceux qui attendent à l'entrée : une ressource les retient, ou ils sont venus en plus des places.
+    fn crowd(&self) -> (usize, usize) {
+        let admitted = self.admitted.load(Relaxed);
+        let players = admitted.saturating_sub(self.held.load(Relaxed)).min(self.settings.max_players);
+        (players, admitted - players)
     }
 
     /// Le délai de reprise, tel que l'accueil le donne au joueur (en millisecondes).
@@ -383,6 +472,11 @@ impl Player {
 
     fn identity(&self) -> MutexGuard<'_, Option<String>> {
         self.identity.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Il a dit qui il est : son lanceur, ou son jeu une fois le monde chargé.
+    fn introduced(&self) -> bool {
+        self.arrival_identifiers.lock().unwrap_or_else(|e| e.into_inner()).is_some()
     }
 
     /// Le départ du joueur est décidé (il sera remis au serveur, ou l'est déjà) : la session est finie.
@@ -563,9 +657,9 @@ impl Player {
         match player_identity::binding(&connection, player_identity::PLAY)
             .map(|binding| player_identity::verify(declared, shared.key.bytes(), &binding))
         {
+            // Celle qui a pris la place d'un lanceur, prouvée sur cette même connexion, ne change plus.
             Some(Verdict::Valid(macca)) => {
-                *self.identity() = Some(macca.clone());
-                identifiers.push(macca);
+                self.identity().get_or_insert(macca);
             }
             Some(Verdict::Absent) => tracing::info!("{}", macca_locales::say("player_no_identity", &[&id])),
             Some(Verdict::Invalid(why)) => {
@@ -573,6 +667,7 @@ impl Player {
             }
             None => tracing::warn!("{}", macca_locales::say("player_key_export", &[&id])),
         }
+        identifiers.extend(self.identity().clone());
         identifiers.push(format!("ip:{}", address.ip().to_canonical()));
         // Sa langue passe à la couche, qui la range à part.
         identifiers.extend(macca_resources::player_language::declared(declared));
@@ -681,6 +776,9 @@ impl ServerEndpoint {
             next: AtomicU32::new(1),
             admitted: AtomicUsize::new(0),
             door: AtomicBool::new(false),
+            // Tant que les ressources n'ont rien dit, le lanceur frappe : le jeu ne s'ouvre pas devant un serveur qui démarre.
+            filtered: AtomicBool::new(true),
+            held: AtomicUsize::new(0),
             stop: AtomicBool::new(false),
             threads: runtime.handle().clone(),
             content,
@@ -774,9 +872,9 @@ impl ServerMonitor {
         self.0.address
     }
 
-    /// Ceux qui attendent une place, toutes prises.
+    /// Ceux qui attendent à l'entrée.
     pub fn waiting(&self) -> usize {
-        self.0.admitted.load(Relaxed).saturating_sub(self.0.settings.max_players)
+        self.0.crowd().1
     }
 
     /// Refuse les nouveaux joueurs avec ce message (`None` : ils reviennent). Ceux qui jouent et leurs reprises restent ; la sonde répond.
@@ -884,8 +982,14 @@ impl Transport for ServerEndpoint {
         banned.extend(list.into_iter().map(|(ip, expires, message)| (ip, (expires, message))));
     }
 
-    fn door(&mut self, open: bool) {
+    fn door(&mut self, open: bool, filtered: bool, held: usize) {
+        self.shared.held.store(held, Relaxed);
         self.shared.door.store(open, Relaxed);
+        self.shared.filtered.store(filtered, Relaxed);
+    }
+
+    fn away(&self, player: u32) -> bool {
+        self.shared.player(player).is_some_and(|p| p.away)
     }
 
     fn send_entities(&mut self, messages: Vec<(u32, Arc<[u8]>)>) -> Vec<(u32, String)> {
@@ -1273,15 +1377,38 @@ async fn connection(arrival: quinn::Incoming, shared: Arc<Shared>) {
             let id = player.id;
             if files.is_some() {
                 tracing::info!("{}", macca_locales::say("player_loading", &[&id, &address]));
+            } else if player.away {
+                tracing::info!("{}", macca_locales::say("player_knocks", &[&id, &address]));
             } else {
                 tracing::info!("{}", macca_locales::say("player_connected", &[&id, &address]));
             }
             start_link(&player, &shared, connection, control, scripts, files, Start::First);
+            let most = if player.away { shared.settings.handle_delay } else { shared.settings.loading_delay };
+            if !most.is_zero() {
+                tokio::spawn(expect_a_name(Arc::downgrade(&player), shared, most));
+            }
         }
         Admission::Resume { player, connection, control, scripts, files, request } => {
             resume(player, shared, connection, control, scripts, files, request).await;
         }
     }
+}
+
+/// Un joueur admis dit qui il est : son lanceur aussitôt, son jeu une fois le monde chargé. Sans un mot ni un morceau de fichier pris pendant `most`, il rend sa place.
+async fn expect_a_name(player: Weak<Player>, shared: Arc<Shared>, most: Duration) {
+    const STEPS: u32 = 10;
+    let silent = || player.upgrade().filter(|p| !p.gone() && !p.introduced());
+    let (mut taken, mut idle) = (0, 0);
+    while idle < STEPS {
+        tokio::time::sleep(most / STEPS).await;
+        let Some(p) = silent() else { return };
+        let now = p.counters.chunks.load(Relaxed);
+        idle = if std::mem::replace(&mut taken, now) == now { idle + 1 } else { 0 };
+    }
+    let Some(p) = silent() else { return };
+    let reason = if p.away { SILENT } else { NEVER_READY };
+    tracing::info!("{}", macca_locales::say("player_never_ready", &[&p.id, &most.as_secs(), &reason]));
+    p.close(&shared, Closing::Kick, reason, reason.to_owned());
 }
 
 /// Ce que l'écrivain d'une connexion fait d'abord.
@@ -1311,11 +1438,12 @@ fn start_link(
     let writer =
         tokio::spawn(write(player.clone(), shared.clone(), connection.clone(), send_control, scripts.0, start));
     let reader = tokio::spawn(read(player.clone(), shared.clone(), number, scripts.1));
-    let datagrams = tokio::spawn(read_datagrams(player.clone(), shared.clone(), number, connection.clone()));
+    // Celui qui attend dans son lanceur n'a ni voix ni pose à donner.
+    let datagrams = (!player.away).then(|| tokio::spawn(read_datagrams(player.clone(), shared.clone(), number, connection.clone())));
     {
         let mut link = player.link();
         if link.number == number {
-            link.tasks.extend([writer, reader, datagrams]);
+            link.tasks.extend([writer, reader].into_iter().chain(datagrams));
         }
     }
     tokio::spawn(watch(player.clone(), shared.clone(), number, connection, reception_control));
@@ -1327,13 +1455,20 @@ async fn watch(player: Arc<Player>, shared: Arc<Shared>, number: u64, connection
     // Le flux de contrôle reste ouvert pour la suite : il vit avec la connexion.
     let error = connection.closed().await;
     drop(control);
-    if player.link().number != number {
-        return;
-    }
     let (_, reason) = stream::reason_of(&error);
     let delay = shared.settings.resume_delay;
-    if !delay.is_zero() && stream::resumable(&error) && !player.gone() && !shared.stop.load(Relaxed) {
-        *player.wait() = Some(Instant::now());
+    let resumable = !delay.is_zero() && stream::resumable(&error) && !player.gone() && !shared.stop.load(Relaxed);
+    {
+        // Une reprise au même instant : la session rétablie ne doit pas repasser pour perdue.
+        let link = player.link();
+        if link.number != number {
+            return;
+        }
+        if resumable {
+            *player.wait() = Some(Instant::now());
+        }
+    }
+    if resumable {
         tracing::info!("{}", macca_locales::say("player_cut", &[&player.id, &reason, &format_args!("{:.0}", delay.as_secs_f64())]));
         tokio::spawn(expire(player, shared, number, reason));
         return;
@@ -1492,14 +1627,16 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
     // Une sonde reçoit sa réponse et s'en va, sans place ni numéro.
     if options & stream::PROBE_OPTION != 0 {
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
-        let admitted = shared.admitted.load(Relaxed);
-        let (players, slots) = (admitted.min(r.max_players), r.max_players);
-        let (waiting, room) = (admitted - players, shared.limit().saturating_sub(admitted.max(slots)));
+        let ((players, waiting), slots) = (shared.crowd(), r.max_players);
+        let room = shared.limit().saturating_sub((players + waiting).max(slots));
         let mut send = send;
         send.write_all(&stream::probe_response(count(players), count(slots))).await.map_err(|e| e.to_string())?;
         // Un lanceur d'avant s'en va après la première trame : l'écriture de la suite peut échouer sans dommage.
         let _ = send.write_all(&stream::probe_game(&r.game_version)).await;
         let _ = send.write_all(&stream::probe_waiting(count(waiting), count(room))).await;
+        if shared.filtered.load(Relaxed) {
+            let _ = send.write_all(&stream::probe_filtered()).await;
+        }
         let _ = send.write_all(&stream::probe_succession(&r.succession)).await;
         let _ = send.finish();
         let _ = tokio::time::timeout(Duration::from_secs(1), send.stopped()).await;
@@ -1507,6 +1644,12 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
         return Ok(Admission::Probe);
     }
     let with_content = options & stream::CONTENT_OPTION != 0;
+    let away = options & stream::WAIT_OPTION != 0;
+    // Attendre se demande seul ; prendre la place d'un lanceur, avec les fichiers.
+    let seated = options & stream::SEAT_OPTION != 0;
+    if (away && options != stream::WAIT_OPTION) || (seated && options != stream::SEAT_OPTION | stream::CONTENT_OPTION) {
+        return Err(refuse(Closing::Protocol, format!("protocol error: unexpected handshake options ({options})")));
+    }
     if with_content && shared.content.is_none() {
         return Err(refuse(
             Closing::Protocol,
@@ -1543,12 +1686,33 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
         tracing::info!("{}", macca_locales::say("network_retired", &[&connection.remote_address(), &message]));
         return Err(refuse(Closing::Kick, message));
     }
-    let mut place = Place { admitted: &shared.admitted, kept: false };
-    if shared.admitted.fetch_add(1, Relaxed) >= shared.limit() {
-        return Err(refuse(Closing::Full, macca_resources::transport::full(r.max_players)));
+    // Le jeu de celui qui attendait dans son lanceur : il prend sa place, déjà comptée.
+    let waiter = if seated {
+        stream::read(&mut reception, &mut buffer, stream::MAX_SEAT).await.map_err(|e| format!("{e:?}"))?;
+        let request = stream::read_seat(&buffer).map_err(|e| refuse(Closing::Protocol, e))?;
+        macca_resources::source::erase(&mut buffer);
+        match shared.waiter(&connection, &request) {
+            Ok(waiter) => Some(waiter),
+            Err(why) => {
+                tracing::info!("{}", macca_locales::say("resume_refused", &[&request.player, &connection.remote_address(), &why]));
+                return Err(refuse(Closing::Resume, REFUSED_RESUME.to_owned()));
+            }
+        }
+    } else {
+        None
+    };
+    let mut place = None;
+    if waiter.is_none() {
+        place = Some(Place { admitted: &shared.admitted, kept: false });
+        if shared.admitted.fetch_add(1, Relaxed) >= shared.limit() {
+            return Err(refuse(Closing::Full, macca_resources::transport::full(r.max_players)));
+        }
     }
     let admitted = async {
-        let id = shared.number().ok_or_else(|| refuse(Closing::Full, "no player number left".to_owned()))?;
+        let id = match &waiter {
+            Some(waiter) => waiter.id,
+            None => shared.number().ok_or_else(|| refuse(Closing::Full, "no player number left".to_owned()))?,
+        };
         let token = Token::draw().map_err(|e| refuse(Closing::Stop, e))?;
         let mut send = send;
         let mut wrap_frame = stream::welcome(id, &token, shared.ms_resume_delay());
@@ -1585,6 +1749,7 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
             welcomed: AtomicBool::new(false),
             counters: Counters::default(),
             with_content,
+            away,
             restored: Mutex::new(None),
             owed: Mutex::new(None),
             sequence: Sequence::new(r.messages_queue, reliable_bytes),
@@ -1593,18 +1758,30 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
             wait: Mutex::new(None),
             resume: tokio::sync::Mutex::new(()),
             resumes: AtomicU64::new(0),
-            identity: Mutex::new(None),
+            // Prouvée en prenant la place : elle compte dès le chargement.
+            identity: Mutex::new(waiter.as_ref().and_then(|w| w.identity().clone())),
             arrival_identifiers: Mutex::new(None),
             credit: Credit::new(r.bytes_per_second, r.burst),
             arrivals: Mutex::new(Arrivals::new(r.bytes_per_second, fast_lane::SERVER_QUEUE)),
             fast: FastLaneCounters::default(),
             reads_stop: AtomicU8::new(0),
         });
-        shared.players().insert(id, player.clone());
+        match &waiter {
+            Some(waiter) => {
+                // Le lanceur revient peut-être d'une coupure au même instant : sa reprise passe avant, ou plus du tout.
+                let _resume_lock = waiter.resume.lock().await;
+                if !shared.hand_over(waiter, &player) {
+                    return Err(refuse(Closing::Resume, REFUSED_RESUME.to_owned()));
+                }
+            }
+            None => drop(shared.players().insert(id, player.clone())),
+        }
         Ok(Admission::New { player, connection: connection.clone(), control: (send, reception), scripts, files })
     }
     .await;
-    place.kept = admitted.is_ok();
+    if let Some(place) = &mut place {
+        place.kept = admitted.is_ok();
+    }
     admitted
 }
 
@@ -1920,7 +2097,7 @@ async fn serve_files(player: Arc<Player>, shared: Arc<Shared>, (mut send, mut re
         let written = match open {
             Some(Ok((file, size))) => {
                 let sent =
-                    send_object(&mut send, &mut bucket, shared.files.as_ref(), &request, file, size).await;
+                    send_object(&mut send, &mut bucket, (shared.files.as_ref(), &player.counters.chunks), &request, file, size).await;
                 if sent.is_ok() {
                     player.counters.object(size);
                     shared.files_sent.fetch_add(size, Relaxed);
@@ -1976,7 +2153,7 @@ enum Outage {
 async fn send_object(
     send: &mut SendStream,
     bucket: &mut Bucket,
-    shared: Option<&Mutex<Bucket>>,
+    (shared, chunks): (Option<&Mutex<Bucket>>, &AtomicU64),
     hash: &[u8; 32],
     file: std::fs::File,
     size: u64,
@@ -2001,6 +2178,7 @@ async fn send_object(
         bucket.pay(n).await;
         pay_all(shared, n).await;
         send.write_all(&chunk).await.map_err(network)?;
+        chunks.fetch_add(1, Relaxed);
         rest -= n as u64;
     }
     Ok(())
@@ -2064,15 +2242,24 @@ async fn read(player: Arc<Player>, shared: Arc<Shared>, number: u64, mut scripts
                     player.close(&shared, Closing::Version, &reason, reason.clone());
                     return;
                 }
-                let identifiers = {
+                let (identifiers, again) = {
                     let mut first = player.arrival_identifiers.lock().unwrap_or_else(|e| e.into_inner());
-                    first.get_or_insert_with(|| player.verified_identifiers(&shared, &declared)).clone()
+                    let again = first.is_some();
+                    (first.get_or_insert_with(|| player.verified_identifiers(&shared, &declared)).clone(), again)
+                };
+                // Ses autres places se regardent une fois, à la première présentation.
+                let left = match if again { Ok(Vec::new()) } else { shared.one_place(&player) } {
+                    Ok(left) => left,
+                    Err(reason) => {
+                        tracing::info!("{}", macca_locales::say("player_sent_away", &[&player.id, &reason]));
+                        player.close(&shared, Closing::Kick, reason, reason.to_owned());
+                        return;
+                    }
                 };
                 // Le départ d'abord, l'arrivée ensuite : un script qui enregistre un joueur à son départ écraserait sinon ce que son retour vient de charger.
-                let lost = shared.end_lost(&player);
-                if !lost.is_empty() {
+                if !left.is_empty() {
                     let told = async {
-                        while lost.iter().any(|p| shared.player(p.id).is_some()) {
+                        while left.iter().any(|p| shared.player(p.id).is_some_and(|now| Arc::ptr_eq(&now, p))) {
                             tokio::time::sleep(Duration::from_millis(2)).await;
                         }
                     };

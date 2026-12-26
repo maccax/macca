@@ -61,8 +61,11 @@ A server that is still preparing its files says so: the launcher waits for them 
 
 The launcher says so before starting the game, and offers to wait: the player gets in as soon as a slot frees up. There is nothing to set up. Slots are `network_maxPlayers`.
 
-With a queue, such as [`macca-example-queue`](<../../server/resources/[examples]/macca-example-queue/modules/queue/sv_queue.lua>), the launcher offers to join it instead:
-the game starts, and the player reads their place on the loading screen. `network_maxWaiting` says how many may wait, 64 by default.
+With a queue, such as [`macca-example-queue`](<../../server/resources/[examples]/macca-example-queue/modules/queue/sv_queue.lua>), the player waits in the launcher, with the game closed, and reads there
+what your resource writes: their place in line, for example. Your files download meanwhile. When their turn comes, the game starts by itself, and their slot is kept for them:
+`network_arrivalSeconds` says for how long, three minutes by default. `network_maxWaiting` says how many may wait, 64 by default.
+
+The same goes for any resource that listens to [`playerConnecting`](../reference/events/playerConnecting.md): somebody your allow list refuses reads why in the launcher, without having started the game.
 
 ## Changing machine
 

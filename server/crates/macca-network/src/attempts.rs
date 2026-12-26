@@ -144,6 +144,15 @@ mod tests {
         assert!((0..20).all(|k| visit(&mut a, ip("203.0.113.7"), t0 + Duration::from_secs(3 * k)) == Verdict::Allow));
     }
 
+    /// Attendre dans son lanceur ne coûte pas une tentative de plus : la sonde, l'attente, puis le jeu qui prend la place. Cinq joueurs d'une même box arrivent au même instant, et l'un d'eux
+    /// frappe six fois de plus, son jeu venant de tomber.
+    #[test]
+    fn a_family_that_waits_together_gets_in() {
+        let mut a = Attempts::new(30, 60);
+        let t0 = Instant::now();
+        assert!((0..5 * 3 + 6).all(|_| visit(&mut a, ip("203.0.113.7"), t0) == Verdict::Allow));
+    }
+
     /// Une adresse qui n'a rien prouvé n'use la part de personne : celui dont on emprunte l'adresse entre toujours, d'un aller-retour de plus.
     #[test]
     fn a_forged_address_uses_nobodys_share() {

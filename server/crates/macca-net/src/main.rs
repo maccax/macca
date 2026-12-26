@@ -4,16 +4,18 @@
 //!
 //! ```text
 //! macca-net.exe --server <hôte:port> --key <clé publique du serveur, 64 chiffres hexadécimaux>
-//!               --cache <dossier de la réserve> --link <nom de la liaison> [--game <version du jeu>]
+//!               --cache <dossier de la réserve> --link <nom de la liaison> [--game <version du jeu>] [--seat <place>]
 //! macca-net.exe --probe --server <hôte:port> [--key <clé publique du serveur>]
 //! macca-net.exe --fetch --server <hôte:port> --key <clé publique du serveur> --cache <dossier de la réserve>
+//! macca-net.exe --wait --server <hôte:port> --key <clé publique du serveur> [--name <pseudo>] [--game <version du jeu>] [--language <code>]
 //! macca-net.exe --console --server <hôte:port de sa console> --key <clé publique du serveur> [--name <pseudo>]
 //! ```
 //!
 //! Sortie : 0 partie finie, 1 erreur de la liaison, 2 arguments faux ou liaison introuvable, 3 connexion refusée. La
 //! sonde du lanceur : 0 répond avec cette clé, 3 ne répond pas, 4 autre clé, 5 autre version, 2 arguments faux ; à 0, une ligne
 //! sur la sortie : `{"players":64,"slots":64,"game":"dev","waiting":6,"room":58}` (`game` : absent d'un serveur qui ne le dit pas ; `waiting` : ceux qui
-//! attendent une place, `room` : combien peuvent encore les rejoindre, absents d'un serveur d'avant Macca 0.5.8). Sans `--key`, la sonde
+//! attendent une place, `room` : combien peuvent encore les rejoindre, absents d'un serveur d'avant Macca 0.5.8 ; `"filtered":true` : une ressource y regarde qui
+//! arrive, le lanceur peut frapper avant de démarrer le jeu). Sans `--key`, la sonde
 //! commence sa ligne par la clé du serveur, `"key":"…"`, pour un premier contact. Entrer demande toujours `--key`. La ligne finit par les actes de cette
 //! clé, tels que le serveur les montre : `"succession":["<acte signé>",…]`. À 5, elle dit si la version du serveur est plus récente que celle-ci : `{"newer":true}`.
 //!
@@ -21,18 +23,27 @@
 //! donne rien par le web ; 4 : la liste n'est pas de ce serveur ; 6 : le disque du joueur refuse. Dans tous les cas, l'entrée prend ce qui manque. Il s'arrête avec celui qui l'a
 //! lancé, quand son entrée se ferme.
 //!
+//! `--wait` attend à l'entrée, le jeu fermé ([`wait`]). Une ligne par nouvelle : `{"waiting":"<ce que dit le serveur>"}`, puis `{"turn":180,"seat":"<place>"}`, son tour : le jeu a tant de
+//! secondes pour venir avec `--seat <place>`. `go` sur son entrée : le jeu démarre ; `leave` : il est tombé, la place est rendue. Son entrée se ferme avant `go` : le joueur renonce.
+//! 0 : le jeu a pris la place, ou le joueur a renoncé ;
+//! 3 : le serveur l'a renvoyé, ou ne répond plus, et la dernière ligne dit pourquoi, `{"end":"refused","reason":"…"}` ; 6 : pas de clé de joueur, le jeu attendra lui-même.
+//!
 //! `--console` ouvre la console web d'un serveur ([`tunnel`]). Il lit une ligne sur son entrée, `{"password":"…"}` ou `{}` : un mot de passe ne va jamais sur une ligne de commande. Puis une ligne sur la sortie, l'adresse à
 //! ouvrir dans le navigateur : `{"open":"http://…"}`. Chaque ligne de plus sur l'entrée en demande une neuve : la page se rouvre. Il finit avec celui qui l'a lancé, ou deux minutes après la dernière page : 0 fini, 3 personne ne
 //! répond, 4 une autre clé, 7 on n'y entre pas, 8 toutes ses places sont prises.
 
 use std::process::ExitCode;
 
+#[cfg(windows)]
+mod awake;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod fetch;
 #[cfg(windows)]
 mod poses;
 #[cfg(windows)]
 mod tunnel;
+#[cfg(windows)]
+mod wait;
 
 fn main() -> ExitCode {
     #[cfg(windows)]
@@ -61,14 +72,16 @@ mod program {
     use macca_link::net::NetLink;
     use macca_link::frames::{self, Step};
     use macca_link::{Kind, Settings as LinkSettings};
-    use macca_network::{Caller, ClientEndpoint, ConsoleLink, ConsoleRefusal, PublicKey, Closing, ProbeRefusal, Probing, Settings, Tracked, Monitor};
+    use macca_network::{Caller, ClientEndpoint, ConsoleLink, ConsoleRefusal, PublicKey, Closing, ProbeRefusal, Probing, SEAT_GONE, Seat, Settings, Tracked, Monitor};
     use macca_network::player_identity::{self, PlayerKey};
     use macca_resources::scriptings::Catalog;
     use macca_resources::source::Source;
     use macca_resources::frame::{self, Limits, Direction};
-    use macca_resources::transport::{Target, Message, Transport};
+    use macca_resources::transport::{ALREADY_HERE, REPLACED, Target, Message, Transport};
 
+    use crate::awake::Awake;
     use crate::poses::Poses;
+    use crate::wait::{Knock, Said, Signal};
 
     const LINK_OUTPUT: u8 = 1;
     const ARGUMENTS_OUTPUT: u8 = 2;
@@ -112,6 +125,11 @@ mod program {
         name: Option<String>,
         /// L'identifiant Macca de ce PC (`--identity`), pour le lanceur qui le montre au joueur.
         identity: bool,
+        /// Attendre à l'entrée, le jeu fermé : `--server`, `--key`, et ce que le jeu dirait du joueur.
+        wait: bool,
+        language: Option<String>,
+        /// La place que le lanceur tient déjà ([`macca_link::seat`]).
+        seat: Option<String>,
     }
 
     fn parse_arguments(raw: &[String]) -> Result<Arguments, String> {
@@ -130,6 +148,9 @@ mod program {
                 "--console" => a.console = true,
                 "--name" => a.name = Some(value()?),
                 "--identity" => a.identity = true,
+                "--wait" => a.wait = true,
+                "--language" => a.language = Some(value()?),
+                "--seat" => a.seat = Some(value()?),
                 other => return Err(format!("argument inconnu : {other}")),
             }
         }
@@ -156,6 +177,9 @@ mod program {
         }
         if a.identity {
             return identity();
+        }
+        if a.wait {
+            return wait(&a);
         }
         let Some(name) = &a.link else {
             eprintln!("macca-net : --link <nom> est attendu (macca-net est lancé par le jeu)");
@@ -213,10 +237,11 @@ mod program {
                 // Le nom est vérifié à la lecture : rien à échapper.
                 let game = p.game_version.map(|g| format!(",\"game\":\"{g}\"")).unwrap_or_default();
                 let waiting = p.waiting.map(|(n, room)| format!(",\"waiting\":{n},\"room\":{room}")).unwrap_or_default();
+                let filtered = if p.filtered { ",\"filtered\":true" } else { "" };
                 let deeds = Some(p.succession).filter(|s| !s.is_empty()).and_then(|s| serde_json::to_string(&s).ok());
                 let deeds = deeds.map(|d| format!(",\"succession\":{d}")).unwrap_or_default();
                 // Une sortie fermée n'est pas une erreur : le code de sortie suffit.
-                let _ = writeln!(std::io::stdout(), "{{{key}\"players\":{},\"slots\":{}{game}{waiting}{deeds}}}", p.players, p.slots);
+                let _ = writeln!(std::io::stdout(), "{{{key}\"players\":{},\"slots\":{}{game}{waiting}{filtered}{deeds}}}", p.players, p.slots);
                 0
             }
             Err(refusal) => {
@@ -340,6 +365,7 @@ mod program {
             let mut out = std::io::stdout().lock();
             let _ = writeln!(out, "{{\"received\":{},\"total\":{}}}", p.received, p.total).and_then(|()| out.flush());
         };
+        let _awake = Awake::keep();
         match crate::fetch::run(address, server, key.bytes(), &Reserve::open(reserve, macca_content::Limits::default()), say) {
             Ok(_) => 0,
             Err(e) => {
@@ -351,6 +377,64 @@ mod program {
                     crate::fetch::Failure::Disk(_) => DISK_OUTPUT,
                 }
             }
+        }
+    }
+
+    /// Attendre à l'entrée, le jeu fermé.
+    fn wait(a: &Arguments) -> u8 {
+        let (Some(server), Some(key)) = (&a.server, a.key.as_deref().and_then(|k| k.parse::<PublicKey>().ok())) else {
+            eprintln!("macca-net : --wait demande --server <hôte:port> et --key <clé>");
+            return ARGUMENTS_OUTPUT;
+        };
+        let say = |v: serde_json::Value| {
+            let mut out = std::io::stdout().lock();
+            let _ = writeln!(out, "{v}").and_then(|()| out.flush());
+        };
+        let end = |kind: Kind, reason: &str| {
+            let kind = match reason {
+                ALREADY_HERE => "here",
+                REPLACED => "replaced",
+                _ => macca_link::return_path::name_kind(kind),
+            };
+            say(serde_json::json!({ "end": kind, "reason": reason }));
+            REFUSAL_OUTPUT
+        };
+        // Ses ordres s'écoutent d'abord : une annulation compte dès la recherche de l'adresse.
+        let (wake, signals) = channel();
+        let orders = wake.clone();
+        std::thread::spawn(move || {
+            for line in std::io::stdin().lines().map_while(Result::ok) {
+                match line.trim() {
+                    "go" => drop(orders.send(Signal::Go)),
+                    "leave" => drop(orders.send(Signal::Leave)),
+                    _ => {}
+                }
+            }
+            let _ = orders.send(Signal::Left);
+        });
+        let address = match resolve(server) {
+            Ok(a) => a,
+            Err(e) if e.starts_with("unreadable") => {
+                eprintln!("macca-net : {e}");
+                return ARGUMENTS_OUTPUT;
+            }
+            Err(e) => return end(Kind::Unreachable, &e),
+        };
+        let Some(identity) = player_key() else { return DISK_OUTPUT };
+        // Le jeu dit la même chose de tout joueur, tant qu'il ne sait pas son nom.
+        let name = a.name.clone().unwrap_or_else(|| "Player".to_owned());
+        let knock = Knock { address, key, identity, name, game: a.game.clone(), language: a.language.clone() };
+        let told = |said: Said| {
+            say(match said {
+                Said::Waiting(text) => serde_json::json!({ "waiting": text }),
+                Said::Turn(seconds, seat) => serde_json::json!({ "turn": seconds, "seat": seat }),
+            });
+        };
+        // Une heure dans une file, sans souris ni clavier.
+        let _awake = Awake::keep();
+        match knock.wait(&wake, &signals, &told) {
+            Ok(()) => 0,
+            Err((kind, reason)) => end(kind, &reason),
         }
     }
 
@@ -403,7 +487,7 @@ mod program {
     }
 
     /// Le genre d'une coupure, d'après le code de fermeture de la connexion (et sa raison, à défaut).
-    fn kind_closing(closing: Option<Closing>, reason: &str) -> Kind {
+    pub(crate) fn kind_closing(closing: Option<Closing>, reason: &str) -> Kind {
         match closing {
             Some(Closing::Kick) => Kind::Kicked,
             Some(Closing::Stop) => Kind::Stop,
@@ -467,7 +551,7 @@ mod program {
         let (Some(server), Some(key), Some(reserve)) = (&a.server, &a.key, &a.reserve) else {
             return refuse(l, Kind::Address, "macca-net needs --server, --key and --cache".to_owned());
         };
-        let player_key = player_key();
+        let player_key = player_key().map(Arc::new);
         let _ = l.tell(&Step::Connection { address: server.clone() });
         let key: PublicKey = match key.parse() {
             Ok(c) => c,
@@ -481,19 +565,38 @@ mod program {
 
         // La connexion et le téléchargement, sur leur fil ; celui-ci dit où en est le téléchargement, et voit le jeu
         // partir.
-        let reserve = Reserve::open(reserve, macca_content::Limits::default());
+        let open = {
+            let folder = reserve.clone();
+            move || Reserve::open(&folder, macca_content::Limits::default())
+        };
         let tracked = Arc::new(Tracked::default());
         let (send, received) = channel();
         let s = tracked.clone();
         let game = a.game.clone();
+        let kept = a.seat.clone().zip(player_key.clone());
         let lance = std::thread::Builder::new().name("macca-net-connexion".into()).spawn(move || {
+            // La place que le lanceur tenait. Elle n'est plus gardée : le joueur entre comme les autres.
+            if let Some((name, player)) = kept {
+                let mut before = None;
+                // Refusée, elle a peut-être changé de jeton entre-temps, le lanceur revenant d'une coupure : elle se relit une fois.
+                for _ in 0..2 {
+                    let Some(seat) = kept_seat(&name).filter(|seat| before.as_ref() != Some(seat)) else { break };
+                    before = Some(seat.clone());
+                    let done = ClientEndpoint::take_seat(address, key.pinned(), Settings::default(), open(), s.clone(), (seat, player.clone()));
+                    if !done.as_ref().is_err_and(|reason| reason == SEAT_GONE) {
+                        let _ = send.send(done);
+                        return;
+                    }
+                }
+                eprintln!("macca-net : la place tenue par le lanceur n'est plus gardée : une arrivée ordinaire");
+            }
             // Tout de suite : le jeu ne se présente au serveur qu'une fois le monde chargé. Un serveur muet ou refusé, la connexion le dira.
             if let Some(why) = game.and_then(|g| other_game(&macca_network::probe(address, key.pinned(), PROBE_DELAY).ok()?, &g)) {
                 let _ = send.send(Err(why));
                 return;
             }
             let settings = Settings::default();
-            let done = ClientEndpoint::connect_with_reserve_tracked(address, key.pinned(), settings, reserve, s);
+            let done = ClientEndpoint::connect_with_reserve_tracked(address, key.pinned(), settings, open(), s);
             let _ = send.send(done);
         });
         if lance.is_err() {
@@ -548,7 +651,22 @@ mod program {
                 return refuse(l, Kind::Link, e);
             }
         }
-        relay(l, &mut endpoint, &monitor, &mut sent, &mut number, gone_game, player_key.as_ref())
+        relay(l, &mut endpoint, &monitor, &mut sent, &mut number, gone_game, player_key.as_deref())
+    }
+
+    /// La place gardée sous ce nom, par celui qui attend dans le lanceur.
+    fn kept_seat(name: &str) -> Option<Seat> {
+        match macca_link::seat::read(name) {
+            Ok(mut bytes) => {
+                let seat = bytes.as_slice().try_into().ok().map(Seat::from_bytes);
+                macca_resources::source::erase(&mut bytes);
+                seat
+            }
+            Err(e) => {
+                eprintln!("macca-net : la place tenue par le lanceur ne se lit pas ({e})");
+                None
+            }
+        }
     }
 
     /// Passe au jeu les fichiers de ce catalogue qu'il n'a pas déjà (déchiffrés, en mémoire, par morceaux), puis la
@@ -767,12 +885,8 @@ mod program {
             if let Some((closing, reason)) = monitor.closing() {
                 let view = *view_closed.get_or_insert_with(Instant::now);
                 if view.elapsed() >= Duration::from_millis(100) {
-                    let kind = match kind_closing(closing, &reason) {
-                        // Aucune file ne l'a retenu devant un serveur plein.
-                        Kind::Kicked if !inside && reason.starts_with(macca_resources::transport::FULL) => Kind::Full,
-                        Kind::Kicked if !inside => Kind::Refused,
-                        kind => kind,
-                    };
+                    let kind = kind_closing(closing, &reason);
+                    let kind = if inside { kind } else { crate::wait::outside(kind, &reason) };
                     let _ = l.tell(&Step::Cut { kind, reason: reason.clone() });
                     l.finish(&reason);
                     return 0;

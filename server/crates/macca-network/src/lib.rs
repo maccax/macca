@@ -29,13 +29,15 @@ use std::time::Duration;
 /// Le chiffrement du serveur (ring), aussi pour les requêtes HTTP des ressources.
 pub use identity::provider as crypto_provider;
 pub use attempts::subscriber;
-pub use client::{ClientEndpoint, ProbeRefusal, Probing, Monitor, PlayerLane, discover, probe};
+pub use client::{ClientEndpoint, ProbeRefusal, Probing, Monitor, PlayerLane, Seat, discover, probe};
 pub use console::{Caller, ConsoleEndpoint, ConsoleLines, ConsoleLink, Keeper, Refusal as ConsoleRefusal, Visitor};
 pub use content::ServerContent;
 pub use identity::{PublicKey, Identity, Verification};
 pub use fast_lane::{KIND_BATCH, FastLaneStats};
 pub use reception::Tracked;
 pub use server::{FilesBudget, FilesSender, ServerEndpoint, ServerMonitor, Traffic};
+/// La réponse d'un serveur à un jeu dont la place n'est plus gardée : il entre alors comme les autres.
+pub use server::REFUSED_RESUME as SEAT_GONE;
 
 pub use macca_resources::frame::Limits;
 
@@ -98,6 +100,8 @@ pub struct Settings {
     /// Le temps pendant lequel le serveur garde la session d'un joueur coupé (`network_resumeSeconds`) ; 0 : une
     /// coupure est un départ.
     pub resume_delay: Duration,
+    /// Serveur : un jeu admis qui ne se présente pas rend sa place après ce temps sans avoir pris un octet de fichier (`network_loadingSeconds`) ; 0 : jamais.
+    pub loading_delay: Duration,
     /// Serveur : les tentatives de connexion d'une même adresse IP d'un coup (`network_attemptsBurst`) et ensuite par
     /// minute (`network_attemptsPerMinute`) ; au-delà, elle prouve d'abord qu'elle reçoit, puis elle est ignorée, et notée. `attempts_burst` à 0 :
     /// sans limite.
@@ -148,6 +152,7 @@ impl Default for Settings {
             burst_total_files: 2 << 20,
             content_delay: Duration::from_secs(30),
             resume_delay: Duration::from_secs(30),
+            loading_delay: Duration::from_secs(30 * 60),
             attempts_burst: 30,
             attempts_per_minute: 60,
             validate_above: 32,

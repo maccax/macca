@@ -1,6 +1,7 @@
 //! La partie multijoueur dans le jeu : la liaison avec `macca-net` (installé à côté de la DLL), la naissance de la
 //! couche quand l'hôte et le premier contenu sont là. Contrat launch v2 :
-//! `MACCA_MODE=multiplayer`, `BRIDGE_SERVER`, `BRIDGE_SERVER_KEY`, `MACCA_RETURN_FILE`.
+//! `MACCA_MODE=multiplayer`, `BRIDGE_SERVER`, `BRIDGE_SERVER_KEY`, `MACCA_RETURN_FILE` ; `BRIDGE_SEAT`, si le lanceur tient déjà
+//! une place à l'entrée du serveur.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -259,6 +260,7 @@ pub fn start() {
         address: address.clone(),
         key,
         game: settings.game_version.clone(),
+        seat: variable("BRIDGE_SEAT"),
         reserve: files_folder(&home, variable("MACCA_FILES_DIR").map(PathBuf::from)),
         settings: macca_link::Settings::default(),
         return_path: variable("MACCA_RETURN_FILE").map(PathBuf::from),

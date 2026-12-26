@@ -47,6 +47,35 @@ pub struct ClientEndpoint {
     locked: Option<Arc<SourceMemory>>,
 }
 
+/// La place qu'un joueur tient à l'entrée d'un serveur : son numéro et son jeton, à passer du programme qui attend à celui du jeu. Elle ne sert qu'une fois, et à la même identité.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Seat {
+    player: u32,
+    token: Token,
+}
+
+impl Seat {
+    pub const BYTES: usize = 4 + 32;
+
+    /// Elle porte le jeton : à effacer une fois passée.
+    pub fn to_bytes(&self) -> zeroize::Zeroizing<[u8; Self::BYTES]> {
+        let mut bytes = zeroize::Zeroizing::new([0; Self::BYTES]);
+        bytes[..4].copy_from_slice(&self.player.to_le_bytes());
+        bytes[4..].copy_from_slice(self.token.bytes());
+        bytes
+    }
+
+    pub fn from_bytes(bytes: &[u8; Self::BYTES]) -> Seat {
+        Seat { player: u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]), token: Token::from_bytes(&bytes[4..]) }
+    }
+}
+
+/// Ce que le joueur dit en premier : son bonjour, et la place qu'il vient prendre s'il en a une, avec la clé qui prouve qu'elle est à lui.
+struct Opening {
+    hello: Vec<u8>,
+    seat: Option<(Seat, Arc<PlayerKey>)>,
+}
+
 /// De quoi suivre la liaison une fois le bout donné à la couche : son état, ses mesures.
 #[derive(Clone)]
 pub struct Monitor(Arc<ClientShared>);
@@ -259,8 +288,43 @@ impl ClientEndpoint {
         reserve: Reserve,
         tracked: Arc<Tracked>,
     ) -> Result<(ClientEndpoint, Arc<Catalog>), String> {
-        let bonjour = stream::bonjour_with(stream::CONTENT_OPTION);
-        let mut endpoint = ClientEndpoint::open(address, verification, settings, bonjour, Some((reserve, tracked)))?;
+        let opening = Opening { hello: stream::bonjour_with(stream::CONTENT_OPTION), seat: None };
+        ClientEndpoint::with_content(address, verification, settings, opening, (reserve, tracked))
+    }
+
+    /// La même, à la place que le lanceur tenait pour ce joueur. [`crate::SEAT_GONE`] : elle n'est plus gardée.
+    pub fn take_seat(
+        address: SocketAddr,
+        verification: Verification,
+        settings: Settings,
+        reserve: Reserve,
+        tracked: Arc<Tracked>,
+        seat: (Seat, Arc<PlayerKey>),
+    ) -> Result<(ClientEndpoint, Arc<Catalog>), String> {
+        let opening = Opening { hello: stream::bonjour_with(stream::CONTENT_OPTION | stream::SEAT_OPTION), seat: Some(seat) };
+        ClientEndpoint::with_content(address, verification, settings, opening, (reserve, tracked))
+    }
+
+    /// Attend à l'entrée, le jeu fermé : ni fichiers, ni monde, seulement ce que le serveur dit à qui patiente. Son tour venu, le jeu prend sa place ([`ClientEndpoint::seat`]).
+    pub fn wait_without_game(address: SocketAddr, verification: Verification, settings: Settings) -> Result<ClientEndpoint, String> {
+        let endpoint = ClientEndpoint::connect_with(address, verification, settings, stream::bonjour_with(stream::WAIT_OPTION))?;
+        endpoint.shared.established.store(true, SeqCst);
+        Ok(endpoint)
+    }
+
+    /// Sa place chez le serveur en ce moment : le jeton change à chaque reprise.
+    pub fn seat(&self) -> Seat {
+        Seat { player: self.shared.player, token: self.shared.token.lock().unwrap_or_else(|e| e.into_inner()).clone() }
+    }
+
+    fn with_content(
+        address: SocketAddr,
+        verification: Verification,
+        settings: Settings,
+        opening: Opening,
+        content: (Reserve, Arc<Tracked>),
+    ) -> Result<(ClientEndpoint, Arc<Catalog>), String> {
+        let mut endpoint = ClientEndpoint::open(address, verification, settings, opening, Some(content))?;
         match endpoint.content_first() {
             Ok(catalog) => {
                 endpoint.shared.established.store(true, SeqCst);
@@ -280,14 +344,14 @@ impl ClientEndpoint {
         settings: Settings,
         bonjour: Vec<u8>,
     ) -> Result<ClientEndpoint, String> {
-        ClientEndpoint::open(address, verification, settings, bonjour, None)
+        ClientEndpoint::open(address, verification, settings, Opening { hello: bonjour, seat: None }, None)
     }
 
     fn open(
         address: SocketAddr,
         verification: Verification,
         settings: Settings,
-        bonjour: Vec<u8>,
+        opening: Opening,
         reserve: Option<(Reserve, Arc<Tracked>)>,
     ) -> Result<ClientEndpoint, String> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -308,7 +372,7 @@ impl ClientEndpoint {
         let delay = settings.handle_delay;
         let with_content = reserve.is_some();
         let handle = runtime.block_on(async {
-            tokio::time::timeout(delay, connect(&point, config.clone(), address, bonjour, with_content)).await
+            tokio::time::timeout(delay, connect(&point, config.clone(), address, opening, &presented, with_content)).await
         });
         let (connection, welcome, control, scripts, files) = match handle {
             Ok(Ok(done)) => done,
@@ -703,7 +767,8 @@ async fn connect(
     point: &quinn::Endpoint,
     config: quinn::ClientConfig,
     address: SocketAddr,
-    bonjour: Vec<u8>,
+    opening: Opening,
+    presented: &Mutex<Option<PublicKey>>,
     with_content: bool,
 ) -> Result<(quinn::Connection, stream::Welcome, Stream, Stream, Option<Stream>), String> {
     let connection = point
@@ -717,7 +782,15 @@ async fn connect(
         StreamReadError::Protocol(e) => format!("handshake: {e}"),
     };
     let (mut send, mut reception) = connection.open_bi().await.map_err(|e| stream::reason_of(&e).1)?;
-    send.write_all(&bonjour).await.map_err(|e| e.to_string())?;
+    send.write_all(&opening.hello).await.map_err(|e| e.to_string())?;
+    if let Some((Seat { player, token }, key)) = opening.seat {
+        let server = (*presented.lock().unwrap_or_else(|e| e.into_inner())).ok_or("the server presented no key")?;
+        let binding = player_identity::binding(&connection, player_identity::PLAY).ok_or("this connection cannot carry a proof of identity")?;
+        let mut wrap_frame = stream::seat(&stream::SeatRequest { player, token, proof: key.proof(server.bytes(), &binding) });
+        let written = send.write_all(&wrap_frame).await;
+        macca_resources::source::erase(&mut wrap_frame);
+        written.map_err(|e| e.to_string())?;
+    }
     let mut buffer = Vec::new();
     stream::read(&mut reception, &mut buffer, stream::MAX_HANDLE).await.map_err(reason)?;
     let welcome = stream::read_welcome(&buffer);
@@ -1159,6 +1232,8 @@ pub struct Probing {
     pub succession: Vec<String>,
     /// Ceux qui attendent une place, et combien peuvent encore les rejoindre ; `None` : un serveur d'avant Macca 0.5.8.
     pub waiting: Option<(u32, u32)>,
+    /// Une ressource regarde qui arrive : le lanceur peut frapper avant de démarrer le jeu ([`ClientEndpoint::wait_without_game`]).
+    pub filtered: bool,
 }
 
 /// Pourquoi une sonde n'a pas eu de réponse.
@@ -1232,6 +1307,7 @@ fn probe_as(address: SocketAddr, checker: &Arc<Checker>, delay: Duration) -> Res
                 answer.game_version = answer.game_version.or_else(|| stream::read_probe_game(&buffer));
                 answer.succession.extend(stream::read_probe_deed(&buffer));
                 answer.waiting = answer.waiting.or_else(|| stream::read_probe_waiting(&buffer));
+                answer.filtered |= stream::read_probe_filtered(&buffer);
             }
             connection.close(VarInt::from_u32(Closing::End.code()), b"probe");
             Ok(answer)

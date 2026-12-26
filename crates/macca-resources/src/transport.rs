@@ -16,8 +16,16 @@ pub const EXITING: &str = "Exiting";
 pub const SHUTTING_DOWN: &str = "the server is shutting down";
 /// Les clés de tous les fichiers, du serveur au joueur qu'il vient d'accepter, juste avant son accueil. Le réseau s'en sert et ne passe jamais cet événement plus loin.
 pub const KEYS_EVENT: &str = "macca:keys";
+/// Ce que lit celui qui patiente à l'entrée : un texte du serveur ; puis, s'il attend dans son lanceur, que c'est son tour, et combien de secondes sa place l'attend. Aucune
+/// ressource ne les reçoit.
+pub const WAITING_EVENT: &str = "macca:waiting";
+pub const TURN_EVENT: &str = "macca:turn";
 /// Le refus d'un serveur plein, au même mot près par le réseau et par la couche : le lanceur propose alors d'attendre.
 pub const FULL: &str = "the server is full";
+
+/// Ce que lit un lanceur qui attend : ce PC joue déjà sur ce serveur ; ou il y attend depuis un autre lanceur, et le dernier arrivé garde la place.
+pub const ALREADY_HERE: &str = "you are already playing on this server";
+pub const REPLACED: &str = "you came back from somewhere else";
 
 pub fn full(slots: usize) -> String {
     format!("{FULL} ({slots} players)")
@@ -171,8 +179,14 @@ pub trait Transport: Send {
     /// par le joueur), à renvoyer dès la poignée de main. Donnée au départ et à chaque ban ou levée. Par défaut : rien.
     fn banned_addresses(&mut self, _list: Vec<(std::net::IpAddr, u64, String)>) {}
 
-    /// Côté serveur : un serveur plein laisse-t-il encore frapper à la porte ? Oui, tant qu'une ressource y fait patienter. Par défaut : rien.
-    fn door(&mut self, _open: bool) {}
+    /// Côté serveur : un serveur plein laisse-t-il encore frapper à la porte ? Oui, tant qu'une ressource y fait patienter. `filtered` : une ressource regarde qui arrive ; un
+    /// lanceur frappe alors lui-même, avant de démarrer le jeu. `held` : combien elle en retient, qui ne jouent pas encore. Par défaut : rien.
+    fn door(&mut self, _open: bool, _filtered: bool, _held: usize) {}
+
+    /// Côté serveur : ce joueur attend-il dans son lanceur, sans son jeu ? Son tour venu, sa place lui est gardée ([`TURN_EVENT`]).
+    fn away(&self, _player: u32) -> bool {
+        false
+    }
 
     /// Côté serveur, un joueur dont la session a repris, et le temps resté sans nouvelles. Tant que ce retour attend,
     /// aucun message n'est remis : ce qu'il a envoyé pendant la coupure passe après. Par défaut : jamais.

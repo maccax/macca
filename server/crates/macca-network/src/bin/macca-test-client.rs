@@ -4,11 +4,12 @@
 //! ```text
 //! macca-test-client --server 127.0.0.1:30121 --key <clé publique du serveur, 64 chiffres hexadécimaux>
 //!                    [--name Essai] [--cache <dossier> | --resources <dossier>] [--duration <secondes>]
-//!                    [--command "<ligne>"]… [--identity <dossier>] [--language <code>]
+//!                    [--command "<ligne>"]… [--identity <dossier>] [--language <code>] [--seat <place>]
 //! ```
 //!
 //! `--command` : une ligne de console, une seconde après l'arrivée. `--identity` : le dossier de sa clé, créée si elle manque ; sans lui,
-//! le serveur ne connaît que son adresse. `--language` : celle qu'il dit au serveur. Une ligne à son clavier : il part, avec elle pour
+//! le serveur ne connaît que son adresse. `--language` : celle qu'il dit au serveur. `--seat` : la place que son lanceur tient déjà, en hexadécimal, avec `--cache` et
+//! `--identity`. Une ligne à son clavier : il part, avec elle pour
 //! raison (`the game closed` : un jeu qui plante) ; vide, comme un jeu qu'on ferme. Sortie : 0 la fin, 3 renvoyé par le serveur,
 //! 4 connexion perdue, 2 connexion impossible ou arguments faux.
 
@@ -21,7 +22,7 @@ use std::time::{Duration, Instant};
 
 use macca_content::{Limits, Reserve};
 use macca_network::player_identity::{self, PlayerKey};
-use macca_network::{ClientEndpoint, PublicKey, Closing, Settings};
+use macca_network::{ClientEndpoint, PublicKey, Closing, Seat, Settings};
 use macca_resources::client::{self, Client, Order, Snapshot};
 use macca_resources::clock::Clock;
 use macca_resources::host::FakeHost;
@@ -41,12 +42,13 @@ struct Arguments {
     commands: Vec<String>,
     key_folder: Option<PathBuf>,
     language: Option<String>,
+    seat: Option<Seat>,
 }
 
 /// La connexion du joueur, avec ce que `macca-net` y ajoute : la preuve de son identité à l'arrivée, et la raison de son départ.
 struct Passenger {
     endpoint: ClientEndpoint,
-    identity: Option<PlayerKey>,
+    identity: Option<Arc<PlayerKey>>,
     leave: Arc<Mutex<String>>,
 }
 
@@ -82,7 +84,7 @@ fn parse_arguments() -> Result<Arguments, String> {
     let mut raw = std::env::args().skip(1);
     let (mut server, mut key, mut name, mut resources, mut duration, mut commands) =
         (None, None, "Essai".to_owned(), None, None, Vec::new());
-    let (mut reserve, mut key_folder, mut language) = (None, None, None);
+    let (mut reserve, mut key_folder, mut language, mut seat) = (None, None, None, None);
     while let Some(a) = raw.next() {
         let mut value = || raw.next().ok_or_else(|| format!("{a} : une valeur est attendue"));
         match a.as_str() {
@@ -98,6 +100,11 @@ fn parse_arguments() -> Result<Arguments, String> {
             "--command" => commands.push(value()?),
             "--identity" => key_folder = Some(PathBuf::from(value()?)),
             "--language" => language = Some(value()?),
+            "--seat" => {
+                let text = value()?;
+                let bytes: Vec<u8> = (0..text.len() / 2).filter_map(|i| u8::from_str_radix(text.get(2 * i..2 * i + 2)?, 16).ok()).collect();
+                seat = Some(Seat::from_bytes(bytes.as_slice().try_into().map_err(|_| "--seat : 36 octets en hexadécimal".to_owned())?));
+            }
             other => return Err(format!("argument inconnu : {other}")),
         }
     }
@@ -119,6 +126,7 @@ fn parse_arguments() -> Result<Arguments, String> {
         commands,
         key_folder,
         language,
+        seat,
     })
 }
 
@@ -135,11 +143,21 @@ fn main() -> ExitCode {
         let mark = if level == Level::Alert { "! " } else { "" };
         println!("[{:8.3} s] {mark}{}", start.elapsed().as_secs_f64(), without_colors(text));
     });
+    let identity = match a.key_folder.as_deref().map(player_identity::store::load_or_create).transpose() {
+        Ok(k) => k.map(Arc::new),
+        Err(e) => {
+            println!("[{:8.3} s] identité illisible : {e}", start.elapsed().as_secs_f64());
+            return ExitCode::from(2);
+        }
+    };
     let connection = match &a.resources {
         Resources::Reserve(folder) => {
             let reserve = Reserve::open(folder, Limits::default());
-            ClientEndpoint::connect_with_reserve(a.server, a.key.pinned(), Settings::default(), reserve)
-                .map(|(b, c)| (b, c, macca_resources::Settings::for_data(Path::new(ROOT_MEMORY))))
+            let done = match a.seat.clone().zip(identity.clone()) {
+                Some(seat) => ClientEndpoint::take_seat(a.server, a.key.pinned(), Settings::default(), reserve, Arc::default(), seat),
+                None => ClientEndpoint::connect_with_reserve(a.server, a.key.pinned(), Settings::default(), reserve),
+            };
+            done.map(|(b, c)| (b, c, macca_resources::Settings::for_data(Path::new(ROOT_MEMORY))))
         }
         Resources::Folder(folder) => ClientEndpoint::connect(a.server, a.key.pinned(), Settings::default())
             .map(|b| (b, Arc::new(Catalog::read(folder)), macca_resources::Settings::for_data(folder))),
@@ -165,13 +183,6 @@ fn main() -> ExitCode {
         );
     }
 
-    let identity = match a.key_folder.as_deref().map(player_identity::store::load_or_create).transpose() {
-        Ok(k) => k,
-        Err(e) => {
-            println!("[{:8.3} s] identité illisible : {e}", start.elapsed().as_secs_f64());
-            return ExitCode::from(2);
-        }
-    };
     if let Some(key) = &identity {
         println!("[{:8.3} s] identité {}", start.elapsed().as_secs_f64(), key.identifier());
     }

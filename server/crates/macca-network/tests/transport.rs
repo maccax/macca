@@ -135,7 +135,7 @@ fn a_full_server_lets_its_queue_knock() {
     assert_eq!(counts(), (0, 1, Some((0, 0))));
     let _inside = come().unwrap();
     assert_eq!(counts(), (1, 1, Some((0, 0))), "plein, sans file");
-    s.door(true);
+    s.door(true, true, 0);
     assert_eq!(counts(), (1, 1, Some((0, 2))));
     let (_first, second) = (come().unwrap(), come().unwrap());
     assert_eq!(counts(), (1, 1, Some((2, 0))));
@@ -148,7 +148,7 @@ fn a_full_server_lets_its_queue_knock() {
         assert!(start.elapsed() < Duration::from_secs(5), "{:?}", counts());
         std::thread::sleep(Duration::from_millis(20));
     }
-    s.door(false);
+    s.door(false, false, 0);
     assert_eq!(counts(), (1, 1, Some((1, 0))));
 }
 

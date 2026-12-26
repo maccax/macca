@@ -55,6 +55,7 @@ impl Game {
             address: "127.0.0.1:30121".into(),
             key: "00".repeat(32),
             game: None,
+            seat: None,
             reserve: PathBuf::new(),
             settings,
             return_path,

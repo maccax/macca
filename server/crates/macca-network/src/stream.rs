@@ -27,14 +27,20 @@ pub(crate) const RESUME_OPTION: u8 = 2;
 /// Ce bonjour n'est qu'une sonde (le lanceur attend qu'un serveur qui redémarre réponde) : le
 /// serveur répond, puis ferme, sans prendre de place ni donner de numéro.
 pub(crate) const PROBE_OPTION: u8 = 4;
+/// Un lanceur attend à l'entrée, le jeu fermé : ni fichiers, ni monde. Seulement avec un serveur dont la sonde le dit ([`probe_filtered`]) : un autre refuse une option inconnue.
+pub(crate) const WAIT_OPTION: u8 = 8;
+/// Le jeu prend la place que son lanceur tenait ; la trame de la place ([`seat`]) suit le bonjour.
+pub(crate) const SEAT_OPTION: u8 = 16;
 /// Les options que ce protocole connaît.
-pub(crate) const OPTIONS: u8 = CONTENT_OPTION | RESUME_OPTION | PROBE_OPTION;
+pub(crate) const OPTIONS: u8 = CONTENT_OPTION | RESUME_OPTION | PROBE_OPTION | WAIT_OPTION | SEAT_OPTION;
 
 /// La longueur qui précède chaque trame.
 pub(crate) const HEADER: usize = 4;
 
 /// La plus grande trame de la poignée de main.
 pub(crate) const MAX_HANDLE: usize = 64;
+/// La plus grande demande de place : la preuve d'identité en fait l'essentiel.
+pub(crate) const MAX_SEAT: usize = 4 + 32 + 512;
 
 /// La plus grande trame du flux de contrôle (le manifeste et le trousseau) : 16 Mio, plus de 150 000 fichiers.
 pub(crate) const MAX_CONTROL: usize = 16 << 20;
@@ -62,6 +68,8 @@ const PROBE_GAME: u8 = 4;
 const PROBE_DEED: u8 = 5;
 /// La salle d'attente d'un serveur plein (depuis Macca 0.5.8).
 const PROBE_WAITING: u8 = 6;
+/// Une ressource regarde qui arrive (depuis Macca 0.8.0) : un lanceur peut frapper avant de démarrer le jeu.
+const PROBE_FILTERED: u8 = 7;
 /// La plus grande trame d'une sonde après la première.
 pub(crate) const MAX_PROBE: usize = 1 + (1 << 10);
 /// Les trames d'une sonde après la première : la version du jeu, huit actes, et de la place pour la suite.
@@ -355,6 +363,32 @@ pub(crate) fn read_resume(body: &[u8]) -> Result<Resume, String> {
     })
 }
 
+/// Ce que le jeu présente pour prendre la place que son lanceur tenait : le jeton ne suffit pas, il prouve la même identité.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct SeatRequest {
+    pub player: u32,
+    pub token: Token,
+    pub proof: String,
+}
+
+/// La trame de la place, cadrée. Elle porte le jeton : à effacer une fois écrite.
+pub(crate) fn seat(r: &SeatRequest) -> Vec<u8> {
+    let mut body = Vec::with_capacity(4 + 32 + r.proof.len());
+    body.extend_from_slice(&r.player.to_le_bytes());
+    body.extend_from_slice(r.token.bytes());
+    body.extend_from_slice(r.proof.as_bytes());
+    let wrap_frame = frame_bytes(&body);
+    macca_resources::source::erase(&mut body);
+    wrap_frame
+}
+
+pub(crate) fn read_seat(body: &[u8]) -> Result<SeatRequest, String> {
+    let unreadable = || format!("protocol error: an unreadable slot request ({} bytes)", body.len());
+    let (player, rest) = body.split_first_chunk::<4>().ok_or_else(unreadable)?;
+    let (token, proof) = rest.split_first_chunk::<32>().ok_or_else(unreadable)?;
+    Ok(SeatRequest { player: u32::from_le_bytes(*player), token: Token::from_bytes(token), proof: std::str::from_utf8(proof).map_err(|_| unreadable())?.to_owned() })
+}
+
 /// La réponse à une reprise acceptée.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct AcceptedResume {
@@ -418,6 +452,15 @@ pub(crate) fn probe_waiting(waiting: u32, room: u32) -> Vec<u8> {
 pub(crate) fn read_probe_waiting(body: &[u8]) -> Option<(u32, u32)> {
     let [PROBE_WAITING, w0, w1, w2, w3, r0, r1, r2, r3] = body else { return None };
     Some((u32::from_le_bytes([*w0, *w1, *w2, *w3]), u32::from_le_bytes([*r0, *r1, *r2, *r3])))
+}
+
+/// Une ressource regarde qui arrive. Sans cette trame, un lanceur démarre le jeu tout de suite, comme avec un serveur d'avant.
+pub(crate) fn probe_filtered() -> Vec<u8> {
+    frame_bytes(&[PROBE_FILTERED, 1])
+}
+
+pub(crate) fn read_probe_filtered(body: &[u8]) -> bool {
+    matches!(body, [PROBE_FILTERED, 1])
 }
 
 /// La version du jeu, dans sa trame à elle : un programme d'avant lit la première et s'en va, un serveur d'avant n'envoie pas la seconde.
@@ -530,6 +573,16 @@ mod tests {
         assert!(g.len() - 4 <= MAX_HANDLE && macca_resources::game_version::MAX < MAX_HANDLE);
         assert_eq!(read_probe_game(&g[4..]).as_deref(), Some(macca_resources::game_version::FIRST));
         assert!(read_probe_game(&s[4..]).is_none() && read_probe_game(&[PROBE_GAME, b'A', 0xff]).is_none() && read_probe_game(&[]).is_none());
+        assert!(read_probe_filtered(&probe_filtered()[4..]) && !read_probe_filtered(&w[4..]) && !read_probe_filtered(&[PROBE_FILTERED, 0]) && !read_probe_filtered(&[]));
+    }
+
+    #[test]
+    fn a_slot_request_reads_back() {
+        let r = SeatRequest { player: 7, token: Token::draw().unwrap(), proof: "proof:ed25519:ab:cd".to_owned() };
+        assert_eq!(read_seat(&seat(&r)[4..]), Ok(r));
+        for bad in [&[][..], &[0; 35], &[0xff; 40]] {
+            assert!(read_seat(bad).is_err(), "{} octets", bad.len());
+        }
         let ac = ack(1 << 33);
         assert_eq!(read_network(&ac[4..]), Ok(Network::Ack(1 << 33)));
         assert_eq!(read_network(&mark(5)[4..]), Ok(Network::Mark(5)));

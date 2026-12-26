@@ -17,7 +17,7 @@ DeleteResourceKvp('line')
 local line = {}
 local lastNumber = before.lastNumber or 0
 local moving = false
--- Those we let in who are not players yet: another resource may still hold them. [player] = true
+-- Those we let in who are not players yet: their game is starting, or another resource still holds them. [player] = { entry, since = when (os.time) }
 local entering = {}
 -- After a lost connection: the slots we keep, [identity] = until when (os.time); and the tickets, [identity] = { number, till }.
 local seats, tickets = before.seats or {}, before.tickets or {}
@@ -39,11 +39,22 @@ local function priorityOf(player)
     return 0
 end
 
+-- Their ticket waits for them, if they have an identity.
+local function keepTicket(entry)
+    if entry.identity then tickets[entry.identity] = { number = entry.number, till = os.time() + Config.KeepSeconds } end
+end
+
 -- The slots taken: the players, those who are getting in, and the ones we keep.
 local function placesTaken()
     local taken = GetNumPlayerIndices()
-    for player in pairs(entering) do
-        if GetPlayerName(player) then taken = taken + 1 else entering[player] = nil end
+    for player, e in pairs(entering) do
+        if GetPlayerName(player) then
+            taken = taken + 1
+        else
+            -- Their game went down while it was loading: they come back first in line, not last.
+            entering[player] = nil
+            keepTicket(e.entry)
+        end
     end
     for _ in pairs(seats) do taken = taken + 1 end
     return taken
@@ -51,7 +62,7 @@ end
 
 local function letIn(entry)
     if entry.identity then seats[entry.identity] = nil end
-    entering[entry.player] = true
+    entering[entry.player] = { entry = entry, since = os.time() }
     entry.deferrals.done()
 end
 
@@ -71,11 +82,6 @@ local function forget()
     for identity, ticket in pairs(tickets) do
         if now >= ticket.till then tickets[identity] = nil end
     end
-end
-
--- Their ticket waits for them, if they have an identity.
-local function keepTicket(entry)
-    if entry.identity then tickets[entry.identity] = { number = entry.number, till = os.time() + Config.KeepSeconds } end
 end
 
 local function turn()

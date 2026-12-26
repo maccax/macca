@@ -31,6 +31,8 @@ use windows_sys::Win32::System::Threading::{
 
 /// Le début du nom de chaque liaison ; la suite est tirée au sort (32 chiffres hexadécimaux).
 pub const PREFIX: &str = "macca-link-";
+/// Le même, pour une place gardée ([`crate::seat`]).
+pub const SEAT_PREFIX: &str = "macca-seat-";
 
 /// Un texte de Windows (UTF-16, fini par un zéro).
 fn large(text: &str) -> Vec<u16> {
@@ -46,8 +48,8 @@ fn error_last(what: &str) -> String {
     format!("{what}: {}", std::io::Error::last_os_error())
 }
 
-/// Un nom de liaison neuf, tiré au sort par le générateur du système : `macca-link-` et 32 chiffres hexadécimaux.
-pub fn random_name() -> Result<String, String> {
+/// Un nom neuf, tiré au sort par le générateur du système : `prefix` et 32 chiffres hexadécimaux.
+pub fn random_name(prefix: &str) -> Result<String, String> {
     let mut bytes = [0u8; 16];
     // SAFETY: un tampon de 16 octets à nous ; le générateur préféré du système, sans algorithme ouvert.
     let status =
@@ -55,12 +57,12 @@ pub fn random_name() -> Result<String, String> {
     if status != 0 {
         return Err(format!("the system random generator failed ({status:#x})"));
     }
-    Ok(format!("{PREFIX}{}", bytes.iter().map(|o| format!("{o:02x}")).collect::<String>()))
+    Ok(format!("{prefix}{}", bytes.iter().map(|o| format!("{o:02x}")).collect::<String>()))
 }
 
-/// Vrai si `name` est un nom de liaison tel que [`random_name`] les fait : `macca-net` n'ouvre rien d'autre.
-pub fn valid_name(name: &str) -> bool {
-    name.strip_prefix(PREFIX)
+/// Vrai si `name` est un nom tel que [`random_name`] les fait : `macca-net` n'ouvre rien d'autre.
+pub fn valid_name(prefix: &str, name: &str) -> bool {
+    name.strip_prefix(prefix)
         .is_some_and(|h| h.len() == 32 && h.bytes().all(|o| o.is_ascii_digit() || (b'a'..=b'f').contains(&o)))
 }
 
@@ -395,18 +397,18 @@ mod tests {
 
     #[test]
     fn name_draws_at_sort_is_new_valid_and() {
-        let (a, b) = (random_name().unwrap(), random_name().unwrap());
+        let (a, b) = (random_name(PREFIX).unwrap(), random_name(PREFIX).unwrap());
         assert_ne!(a, b);
-        assert!(valid_name(&a) && valid_name(&b), "{a} {b}");
-        assert!(!valid_name("macca-link-"));
-        assert!(!valid_name("macca-link-0123456789ABCDEF0123456789abcdef"));
-        assert!(!valid_name("Global\\macca-link-0123456789abcdef0123456789abcdef"));
-        assert!(!valid_name("macca-link-0123456789abcdef0123456789abcdef0"));
+        assert!(valid_name(PREFIX, &a) && valid_name(PREFIX, &b), "{a} {b}");
+        assert!(!valid_name(PREFIX, "macca-link-"));
+        assert!(!valid_name(PREFIX, "macca-link-0123456789ABCDEF0123456789abcdef"));
+        assert!(!valid_name(PREFIX, "Global\\macca-link-0123456789abcdef0123456789abcdef"));
+        assert!(!valid_name(PREFIX, "macca-link-0123456789abcdef0123456789abcdef0"));
     }
 
     #[test]
     fn memory_created_once_and_opened_by_name() {
-        let name = random_name().unwrap();
+        let name = random_name(PREFIX).unwrap();
         let a = Region::create(&name, 1 << 16).unwrap();
         // Le même nom ne se crée pas deux fois.
         assert!(Region::create(&name, 1 << 16).is_err());
@@ -419,12 +421,12 @@ mod tests {
         }
         // Plus grande que la mémoire : refusée.
         assert!(Region::open(&name, 1 << 20).is_err());
-        assert!(Region::open(&random_name().unwrap(), 4096).is_err());
+        assert!(Region::open(&random_name(PREFIX).unwrap(), 4096).is_err());
     }
 
     #[test]
     fn event_wakes_its_wait() {
-        let name = random_name().unwrap();
+        let name = random_name(PREFIX).unwrap();
         let e = Event::create(&name).unwrap();
         assert!(Event::create(&name).is_err());
         let other = Event::open(&name).unwrap();

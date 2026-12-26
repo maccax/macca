@@ -86,8 +86,13 @@ pub(crate) struct Bench {
     pub database: Option<std::rc::Rc<dyn crate::database::Database>>,
     /// La dernière liste d'IP bannies donnée au transport du serveur (`banned_addresses`).
     pub banned_addresses: Arc<Mutex<Option<Vec<(std::net::IpAddr, u64, String)>>>>,
-    /// La porte d'un serveur plein, telle que la couche l'a dite au transport.
+    /// La porte d'un serveur plein, telle que la couche l'a dite au transport ; une ressource regarde-t-elle qui arrive.
     pub door: Arc<std::sync::atomic::AtomicBool>,
+    pub filtered: Arc<std::sync::atomic::AtomicBool>,
+    /// Combien elle en retient, telle que la couche l'a dit.
+    pub held: Arc<std::sync::atomic::AtomicUsize>,
+    /// Ceux qui attendent dans leur lanceur, sans leur jeu.
+    pub away: Arc<Mutex<std::collections::BTreeSet<u32>>>,
     /// Chaque joueur prouve son identité, comme par le vrai réseau : `macca:1`, `macca:2`.
     pub proven: bool,
 }
@@ -98,6 +103,9 @@ struct BanWatch {
     proven: bool,
     seen: Arc<Mutex<Option<Vec<(std::net::IpAddr, u64, String)>>>>,
     door: Arc<std::sync::atomic::AtomicBool>,
+    filtered: Arc<std::sync::atomic::AtomicBool>,
+    held: Arc<std::sync::atomic::AtomicUsize>,
+    away: Arc<Mutex<std::collections::BTreeSet<u32>>>,
 }
 
 impl crate::transport::Transport for BanWatch {
@@ -127,8 +135,14 @@ impl crate::transport::Transport for BanWatch {
         *self.seen.lock().unwrap() = Some(list);
     }
 
-    fn door(&mut self, open: bool) {
+    fn door(&mut self, open: bool, filtered: bool, held: usize) {
+        self.held.store(held, std::sync::atomic::Ordering::SeqCst);
         self.door.store(open, std::sync::atomic::Ordering::SeqCst);
+        self.filtered.store(filtered, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    fn away(&self, player: u32) -> bool {
+        self.away.lock().unwrap().contains(&player)
     }
 
     fn resume(&mut self) -> Option<(u32, std::time::Duration)> {
@@ -174,6 +188,9 @@ impl Bench {
             database: None,
             banned_addresses: Arc::new(Mutex::new(None)),
             door: Arc::default(),
+            filtered: Arc::default(),
+            held: Arc::default(),
+            away: Arc::default(),
             proven: false,
         }
     }
@@ -285,7 +302,15 @@ impl Bench {
             output: self.output.clone(),
             catalog: catalog.clone(),
             natives: self.table(),
-            transport: Box::new(BanWatch { inside: server_endpoint, proven: self.proven, seen: self.banned_addresses.clone(), door: self.door.clone() }),
+            transport: Box::new(BanWatch {
+                inside: server_endpoint,
+                proven: self.proven,
+                seen: self.banned_addresses.clone(),
+                door: self.door.clone(),
+                filtered: self.filtered.clone(),
+                held: self.held.clone(),
+                away: self.away.clone(),
+            }),
             snapshot: self.server_snapshot.clone(),
         });
         if let Some(h) = self.http.clone() {

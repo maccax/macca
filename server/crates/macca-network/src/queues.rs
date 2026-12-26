@@ -270,6 +270,8 @@ pub(crate) struct Counters {
     /// demandes refusées, les manifestes passés, et le numéro du dernier contenu (remis, ou prêt chez le joueur).
     pub objects: AtomicU64,
     pub objects_bytes: AtomicU64,
+    /// Les morceaux d'objets partis, finis ou pas : il en prend encore.
+    pub chunks: AtomicU64,
     pub refuses_objects: AtomicU64,
     pub manifests: AtomicU64,
     pub content: AtomicU64,

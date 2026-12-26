@@ -64,6 +64,8 @@ pub struct Settings {
     pub bare_hands: bool,
     /// Côté serveur, les places pour jouer (`network_maxPlayers`) : ceux qui attendent à l'entrée n'en prennent pas.
     pub max_players: usize,
+    /// Côté serveur, le temps donné au jeu de celui qui attendait dans son lanceur, une fois son tour venu (`network_arrivalSeconds`).
+    pub arrival: Duration,
     /// Côté serveur, le fichier des bannissements (`bans.rs`) ; `None` : en mémoire seulement (les essais).
     pub bans: Option<PathBuf>,
     /// Côté serveur, quelqu'un tient l'histoire des joueurs ([`crate::visits`]) ; sinon rien ne s'en garde.
@@ -112,6 +114,7 @@ impl Default for Settings {
             keys: None,
             bare_hands: false,
             max_players: usize::MAX,
+            arrival: Duration::from_secs(180),
             bans: None,
             visits: false,
             all_rights: true,

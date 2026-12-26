@@ -56,7 +56,7 @@ fn game_version(convars: &[(String, String, bool)]) -> Result<String, String> {
 
 /// L'adresse d'écoute et les réglages du réseau, depuis les convars `network_*`. `network_bindAddress` vaut `127.0.0.1`
 /// par défaut : `0.0.0.0` ouvre le serveur aux autres PC (il faut alors une règle du pare-feu, et derrière une box une
-/// redirection du port). `network_resumeSeconds` : 3 600 au plus ; 0 fait d'une coupure un départ.
+/// redirection du port). `network_resumeSeconds` : 3 600 au plus ; 0 fait d'une coupure un départ. `network_loadingSeconds` : une minute au moins ; 0, jamais.
 fn network_settings(convars: &[(String, String, bool)]) -> Result<(SocketAddr, NetworkSettings), String> {
     let link = convar(convars, "network_bindAddress").unwrap_or("127.0.0.1");
     let link: IpAddr = link.parse().map_err(|_| texts::tf("invalid_convar", &[&"network_bindAddress", &link]))?;
@@ -88,6 +88,9 @@ fn network_settings(convars: &[(String, String, bool)]) -> Result<(SocketAddr, N
     r.arrival_bytes = state_bytes(convars)?.saturating_add(16 << 20);
     if let Some(n) = count::<u64>(convars, "network_resumeSeconds")? {
         r.resume_delay = std::time::Duration::from_secs(n.min(3600));
+    }
+    if let Some(n) = count::<u64>(convars, "network_loadingSeconds")? {
+        r.loading_delay = std::time::Duration::from_secs(if n == 0 { 0 } else { n.clamp(60, 86_400) });
     }
     if let Some(n) = count::<usize>(convars, "network_datagramBufferBytes")? {
         if !macca_network::SERVER_DATAGRAM_RANGE.contains(&n) {
@@ -419,6 +422,12 @@ fn max_players(convars: &[(String, String, bool)]) -> usize {
     count::<usize>(convars, "network_maxPlayers").ok().flatten().unwrap_or(NetworkSettings::default().max_players).max(1)
 }
 
+/// Le temps donné au jeu de celui qui attendait dans son lanceur, une fois son tour venu.
+fn arrival(convars: &[(String, String, bool)]) -> std::time::Duration {
+    let seconds = count::<u64>(convars, "network_arrivalSeconds").ok().flatten();
+    seconds.map_or(macca_resources::Settings::default().arrival, |n| std::time::Duration::from_secs(n.clamp(5, 3600)))
+}
+
 fn game_version_or_first(convars: &[(String, String, bool)]) -> String {
     game_version(convars).unwrap_or_else(|_| macca_resources::game_version::FIRST.to_owned())
 }
@@ -552,6 +561,7 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
         // La console web raconte ce qui arrive aux joueurs ; sans elle, personne ne le lirait.
         visits: arguments.panel.is_some(),
         max_players: max_players(&convars),
+        arrival: arrival(&convars),
         latent_per_second: latent_per_second(&convars),
         // Les joueurs n'ont que les droits que permissions.cfg leur donne (en solo, dans le jeu, le joueur a tout).
         all_rights: false,
@@ -834,6 +844,9 @@ mod tests {
         assert_eq!(a, "0.0.0.0:30131".parse().unwrap());
         assert_eq!((r.congestion, r.max_players, r.max_waiting), (Congestion::Bbr, 8, 0));
         assert_eq!(network_settings(&c(&[])).unwrap().1.max_waiting, 64, "une file marche sans rien régler");
+        // Le temps donné au jeu de celui qui attendait dans son lanceur : trois minutes, réglable, jamais moins de cinq secondes.
+        let given = |v: &[(&str, &str)]| arrival(&c(v)).as_secs();
+        assert_eq!((given(&[]), given(&[("network_arrivalSeconds", "600")]), given(&[("network_arrivalSeconds", "0")])), (180, 600, 5));
         // Les envois étalés : la moitié du budget de chaque joueur.
         let half = |v: &[(&str, &str)]| latent_per_second(&c(v));
         assert_eq!((half(&[]), half(&[("network_playerBytesPerSecond", "200000")]), half(&[("network_playerBytesPerSecond", "0")])), (32_000.0, 100_000.0, f64::INFINITY));
@@ -854,6 +867,8 @@ mod tests {
         let (_, r) = network_settings(&c(&[("network_resumeSeconds", "99999")])).unwrap();
         assert_eq!(r.resume_delay, std::time::Duration::from_secs(3600));
         assert!(network_settings(&c(&[("network_resumeSeconds", "-1")])).is_err());
+        let loading = |given: &[(&str, &str)]| network_settings(&c(given)).unwrap().1.loading_delay.as_secs();
+        assert_eq!((loading(&[]), loading(&[("network_loadingSeconds", "0")]), loading(&[("network_loadingSeconds", "5")])), (1_800, 0, 60));
         // Une valeur illisible est une erreur de réglage, jamais une valeur devinée.
         assert!(network_settings(&c(&[("network_port", "99999")])).is_err());
         assert!(network_settings(&c(&[("network_bindAddress", "ici")])).is_err());

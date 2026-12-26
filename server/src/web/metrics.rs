@@ -100,7 +100,7 @@ pub fn page(n: &Numbers) -> String {
     p.add("macca_info", "gauge", "The versions of this server.", [(info, 1.0)]);
     p.one("macca_players", "gauge", "Players on the server.", n.players as f64);
     p.one("macca_players_max", "gauge", "Its slots.", n.max_players as f64);
-    p.one("macca_players_waiting", "gauge", "Players waiting for a slot.", n.waiting as f64);
+    p.one("macca_players_waiting", "gauge", "Players waiting at the door: for a slot, or for a resource to let them in.", n.waiting as f64);
 
     p.one("macca_scripts_busy_seconds_total", "counter", "Time the scripts thread has worked. Its rate is the share of this thread in use: at 1, the server is full.", n.load.busy.as_secs_f64());
     p.histogram("macca_tick_seconds", "How long each tick of the scripts lasted.", &BOUNDS, &n.load.ticks, n.load.ticks_time);

@@ -38,6 +38,8 @@ pub struct Launch {
     pub key: String,
     /// La version du jeu chargé, comparée à celle du serveur dès la connexion ; `None` : rien n'est comparé.
     pub game: Option<String>,
+    /// La place que le lanceur tient déjà à l'entrée de ce serveur ([`crate::seat`]) ; `None` : le jeu frappe lui-même.
+    pub seat: Option<String>,
     /// Le dossier de la réserve du joueur (en production `%LOCALAPPDATA%\macca\objects`).
     pub reserve: PathBuf,
     pub settings: Settings,
@@ -115,7 +117,7 @@ pub struct Link {
 impl Link {
     /// `on_ready` part au premier contenu, `at_each_step` à chaque étape de la connexion, sur le fil de la liaison.
     pub fn launch(l: Launch, on_ready: OnReady, at_each_step: Option<AtEachStep>) -> Result<Link, String> {
-        let name = memory::random_name()?;
+        let name = memory::random_name(memory::PREFIX)?;
         let shared_link = SharedLink::create(&name, std::process::id())?;
         let game_evt = Event::create(&format!("{name}-jeu"))?;
         let evt_net = Event::create(&format!("{name}-net"))?;
@@ -296,8 +298,10 @@ impl Drop for Link {
 fn launch_net(program: &std::path::Path, l: &Launch, name: &str) -> Result<(Child, Option<Work>), String> {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let game = l.game.iter().flat_map(|g| ["--game", g.as_str()]);
+    let seat = l.seat.iter().flat_map(|s| ["--seat", s.as_str()]);
     let child = Command::new(program)
         .args(game)
+        .args(seat)
         .arg("--server")
         .arg(&l.address)
         .arg("--key")
@@ -329,7 +333,7 @@ fn launch_net(program: &std::path::Path, l: &Launch, name: &str) -> Result<(Chil
 #[test]
 fn the_departure_flag_waits_for_the_last_writer() {
     let launch = Launch {
-        program: None, address: "127.0.0.1:30121".into(), key: "00".repeat(32), game: None,
+        program: None, address: "127.0.0.1:30121".into(), key: "00".repeat(32), game: None, seat: None,
         reserve: PathBuf::new(), settings: Settings::default(), return_path: None,
     };
     let game = Link::launch(launch, Box::new(|_, _| {}), None).unwrap();

@@ -34,7 +34,7 @@ impl NetLink {
 
     /// Ouvre la liaison `name` (`--link`), faite par le jeu : seulement un nom tel que le jeu les tire au sort.
     pub fn open(name: &str, settings: Settings) -> Result<NetLink, String> {
-        if !memory::valid_name(name) {
+        if !memory::valid_name(memory::PREFIX, name) {
             return Err(format!("'{}' is not a link name", name.escape_debug()));
         }
         let shared_link = Arc::new(SharedLink::open(name)?);

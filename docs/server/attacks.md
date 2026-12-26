@@ -13,7 +13,8 @@ You have nothing to set:
 - when many people knock at once, each one first proves that they really receive at their address. Forged addresses get nowhere, and they never close the door to the person they imitate;
 - a player whose scripts send more than 50 events a second, after a reserve of 200, sees the rest refused (`scripting_playerEventsPerSecond` and its neighbours). They stay connected. To send away
   the one who goes on for 20 seconds without a break: `set scripting_floodKickSeconds 20`;
-- a player who gets cut keeps their slot for 30 seconds (`network_resumeSeconds`), and Macca brings them back by itself when the server answers.
+- a player who gets cut keeps their slot for 30 seconds (`network_resumeSeconds`), and Macca brings them back by itself when the server answers;
+- a connection that is let in and then says nothing gives its slot back: after 30 minutes without taking a file (`network_loadingSeconds`), or after 10 seconds for someone who waits in the launcher.
 
 ## Before it happens
 
@@ -22,7 +23,7 @@ You have nothing to set:
 | Ask your host, before you pay: "Do you filter UDP floods, for a game, on any port?" | Many protections only cover websites |
 | Give players a domain name, never an IP address | The day you move, you change one line in your DNS and nobody has anything to do: [joining.md](joining.md) |
 | Set that DNS line's lifetime (TTL) to 300 seconds | Players follow you within five minutes instead of a day |
-| Keep your website, your bot and your voice server on other machines | They give away your server's address, and they fall with it |
+| Keep your website, your bot and your other programs on other machines | They give away your server's address, and they fall with it |
 | Leave `web_showAddresses` at `0` | It would publish your players' addresses |
 | Back up the whole `data` folder somewhere else | It is all you need to start again on another machine: [keys.md](keys.md) |
 

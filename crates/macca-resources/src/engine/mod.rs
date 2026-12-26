@@ -1457,7 +1457,12 @@ impl Engine {
     /// Remet un événement à toutes les ressources qui l'écoutent, tout de suite. Rend vrai si un gestionnaire l'a
     /// annulé (`CancelEvent`).
     pub(crate) fn trigger(self: &Rc<Self>, name: &str, arguments: &[ScriptValue], source: Source) -> bool {
-        self.distribute(name, Arguments::Values(arguments), source)
+        self.distribute(name, Arguments::Values(arguments), source, None)
+    }
+
+    /// Pareil, aux seules ressources de `to`.
+    fn trigger_to(self: &Rc<Self>, to: Option<&[Rc<str>]>, name: &str, arguments: &[ScriptValue], source: Source) -> bool {
+        self.distribute(name, Arguments::Values(arguments), source, to)
     }
 
     /// Les événements du jeu : demande ceux qu'une ressource écoute, et leur remet ceux arrivés.
@@ -1480,7 +1485,7 @@ impl Engine {
         }
     }
 
-    fn distribute(self: &Rc<Self>, name: &str, arguments: Arguments<'_>, source: Source) -> bool {
+    fn distribute(self: &Rc<Self>, name: &str, arguments: Arguments<'_>, source: Source, to: Option<&[Rc<str>]>) -> bool {
         let decoding = std::cell::OnceCell::new();
         let subscribers: Vec<Rc<Resource>> = match self.subscribers.borrow().get(name) {
             Some(list) => list.clone(),
@@ -1508,7 +1513,7 @@ impl Engine {
         // Pour un événement venu de l'autre côté : au moins une ressource l'avait déclaré, ou le refus est déjà écrit.
         let mut handled = false;
         for res in &subscribers {
-            if !res.running() {
+            if !res.running() || to.is_some_and(|to| !to.contains(&res.name)) {
                 continue;
             }
             let (key, functions, network) = {
@@ -2881,7 +2886,7 @@ impl Engine {
             Ok(Some(body)) => match crate::latent::open(&body) {
                 Some((name, arguments)) => {
                     traffic::note(traffic::Way::Received, name, body.len());
-                    self.distribute(name, Arguments::MessagePack(arguments), Source::Network(from));
+                    self.distribute(name, Arguments::MessagePack(arguments), Source::Network(from), None);
                 }
                 None => self.refuse_event(crate::latent::EVENT, from, "unreadable"),
             },
@@ -2946,7 +2951,7 @@ impl Engine {
             self.refuse_event(name, from, &format!("{weight} bytes, maximum {}", self.settings.max_event));
             return;
         }
-        self.distribute(name, Arguments::MessagePack(payload), Source::Network(from));
+        self.distribute(name, Arguments::MessagePack(payload), Source::Network(from), None);
     }
 
     fn server_message(self: &Rc<Self>, message: Message) {
@@ -2982,7 +2987,9 @@ impl Engine {
             Message::Event { name, payload } if &*name == CONSOLE_EVENT => self.write_server(&payload),
             Message::Event { name, payload } if &*name == crate::reserved::EVENT => crate::reserved::hear(&payload),
             Message::Event { name, payload } if &*name == crate::notice::EVENT => self.hear_notice(&payload),
-            Message::Event { name, payload } if &*name == connecting::WAITING_EVENT => self.told_to_wait(&payload),
+            Message::Event { name, payload } if &*name == crate::transport::WAITING_EVENT => self.told_to_wait(&payload),
+            // Dit à son lanceur, lu par le jeu qui vient de prendre sa place : l'accueil suit.
+            Message::Event { name, .. } if &*name == crate::transport::TURN_EVENT => {}
             Message::Event { name, payload } if &*name == entities::DELETE_EVENT => self.told_to_delete(&payload),
             Message::Event { name, payload } if &*name == remote::EVENT => self.asked_native(&payload),
             Message::Event { name, payload } if &*name == crate::latent::EVENT => self.latent_piece(&payload, SERVER_SOURCE),
@@ -3169,23 +3176,28 @@ impl Engine {
     fn arrival(self: &Rc<Self>, player: u32, name: String, mut identifiers: Vec<String>) {
         let name: String = name.chars().filter(|c| !c.is_control()).take(64).collect();
         let r = &self.settings;
-        if self.players.borrow().contains_key(&player) || self.connecting(player).is_some() { return; }
+        if self.players.borrow().contains_key(&player) || self.sent_off(player) { return; }
         let language = crate::player_language::take(&mut identifiers);
         let latent = crate::latent::take(&mut identifiers);
-        // Un joueur banni n'entre pas : il lit la raison, sans que rien ne se déclenche chez les ressources.
+        identifiers.truncate(16);
+        let (here, waits) = (!self.away(player), self.connecting(player).is_some());
+        // Son lanceur le redit après une coupure.
+        if waits && !here { return; }
+        // Un joueur banni n'entre pas : il lit la raison, sans que rien ne se déclenche chez les ressources. Son jeu a pu venir d'une autre adresse que son lanceur.
         if self.server() {
             let refused = self.bans.borrow().find(&identifiers, crate::bans::now()).map(|b| (b.number, b.message()));
             if let Some((number, message)) = refused {
                 tracing::info!("{}", macca_locales::say("scripts_banned", &[&player, &name, &number]));
-                self.send(Target::Player(player), Message::Kick { reason: message });
+                self.send_off(player, message);
                 return;
             }
         }
+        if waits { return self.came(player, identifiers, language, latent); }
         let incarnation = self.number();
         let record = Player {
             incarnation,
             name: if name.is_empty() { format!("Player {player}") } else { name },
-            identifiers: identifiers.into_iter().take(16).collect(),
+            identifiers,
             language,
             latent,
             tokens: r.events_burst,
@@ -3196,7 +3208,7 @@ impl Engine {
             end_credit: 0,
             flood: None,
         };
-        self.knock(player, record);
+        self.knock(player, record, here);
     }
 
     /// Il entre : son numéro, son personnage, l'état du moment, les ressources ; puis `playerJoining`.

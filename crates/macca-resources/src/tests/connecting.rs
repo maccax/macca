@@ -3,6 +3,8 @@
 use std::sync::atomic::Ordering::SeqCst;
 
 use super::Bench;
+use crate::transport::{ClientEndpoint, Message, TURN_EVENT, Target, Transport, WAITING_EVENT};
+use crate::value::ScriptValue;
 
 /// Un serveur dont la seule ressource filtre les arrivées ; le client est déjà entré, le second essaie.
 fn bench(server_code: &str) -> Bench {
@@ -113,7 +115,7 @@ fn without_a_filter_everyone_enters() {
     b.simple("sp-a", "", "");
     b.launch();
     b.player_second();
-    assert!(admitted(&b) && !b.door.load(SeqCst));
+    assert!(admitted(&b) && !b.door.load(SeqCst) && !b.filtered.load(SeqCst));
 }
 
 const FULL: &str = "kicked by the server: the server is full (1 players)";
@@ -127,7 +129,8 @@ fn a_full_server_without_a_queue_closes_its_door() {
         b.player_second();
         let l = b.text();
         assert!(l.contains("frappe") && l.contains(FULL) && !l.contains("entre"), "{l}");
-        assert!(!b.door.load(SeqCst));
+        // La porte est close, mais quelqu'un regarde toujours qui arrive.
+        assert!(!b.door.load(SeqCst) && b.filtered.load(SeqCst));
         // Un autre, déjà en chemin, n'allonge rien.
         b.player_second();
         b.advance(minutes * 60_000 - 1_000);
@@ -180,6 +183,45 @@ fn a_restarted_queue_takes_back_those_who_wait() {
     assert!(b.text().contains(FULL) && !b.door.load(SeqCst));
 }
 
+/// Une liste d'invités redémarre au milieu d'une vérification : la nouvelle repose sa question, même s'il reste des places. Personne n'entre sans réponse.
+#[test]
+fn a_restarted_allow_list_asks_again() {
+    let mut b = Bench::new();
+    b.simple("sp-a", "", "AddEventHandler('playerConnecting', function(_, _, deferrals) local who = source if who == 1 then return end
+        deferrals.defer() print('demande', who) Wait(2000) deferrals.done('pas invité') end)");
+    b.launch();
+    b.player_second();
+    b.server_command("restart sp-a");
+    b.rounds(3);
+    let l = b.text();
+    assert!(l.matches("demande\t2").count() == 2 && b.server_side::<i64>("sp-a", "return #GetPlayers()") == 1, "{l}");
+    b.advance(2_000);
+    b.rounds(2);
+    assert!(b.text().contains("kicked by the server: pas invité"));
+}
+
+/// Deux ressources le retiennent, et l'une redémarre : elle seule repose sa question, et l'autre qui le laisse passer ne suffit pas.
+#[test]
+fn only_the_one_that_came_back_asks_again() {
+    let mut b = Bench::new();
+    for r in ["sp-a", "sp-b"] {
+        b.simple(r, "", "AddEventHandler('playerConnecting', function(_, _, deferrals) local who = source if who == 1 then return end
+            deferrals.defer() Attente = deferrals print('demande', who) end)");
+    }
+    b.launch();
+    b.player_second();
+    b.server_command("restart sp-b");
+    b.rounds(3);
+    let l = b.text();
+    assert_eq!(["sp-a", "sp-b"].map(|r| l.matches(&format!("[{r}/server] demande\t2")).count()), [1, 2], "{l}");
+    b.server_side::<()>("sp-a", "Attente.done()");
+    b.rounds(2);
+    assert!(!admitted(&b));
+    b.server_side::<()>("sp-b", "Attente.done()");
+    b.rounds(2);
+    assert!(admitted(&b));
+}
+
 /// Ses droits et sa langue se lisent dès l'entrée : une liste d'invités, une priorité dans une file, un texte pour lui.
 #[test]
 fn rights_and_language_are_known_at_the_door() {
@@ -210,4 +252,222 @@ fn a_ban_reaches_those_who_wait() {
     b.server_side::<()>("sp-a", "Attente.done()");
     b.rounds(2);
     assert_eq!(b.server_side::<i64>("sp-a", "return #GetPlayers()"), 0);
+}
+
+/// Un joueur qui attend dans son lanceur, le jeu fermé.
+struct Waiter(ClientEndpoint);
+
+impl Waiter {
+    /// Son lanceur frappe.
+    fn knocks(b: &Bench) -> Waiter {
+        let mut w = Waiter(b.socket.as_ref().unwrap().attach());
+        b.away.lock().unwrap().insert(w.0.id());
+        w.presents(b, "Lanceur");
+        w
+    }
+
+    fn presents(&mut self, b: &Bench, name: &str) {
+        self.presents_from(b, name, "ip:192.0.2.1");
+    }
+
+    fn presents_from(&mut self, b: &Bench, name: &str, address: &str) {
+        self.0.send(Target::Server, Message::Arrival { name: name.into(), identifiers: vec!["license:ailleurs".into(), address.into(), "language:de".into()] }).unwrap();
+        b.rounds(2);
+    }
+
+    /// Son jeu a pris la place de son lanceur, puis, le monde chargé, il se présente.
+    fn plays(&mut self, b: &Bench) {
+        b.away.lock().unwrap().remove(&self.0.id());
+        b.rounds(1);
+        self.presents(b, "Jeu");
+    }
+
+    /// Ce que le serveur lui a dit depuis la dernière fois.
+    fn reads(&mut self) -> Vec<String> {
+        let mut said = Vec::new();
+        while let Some((_, m)) = self.0.receive() {
+            match m {
+                Message::Event { name, payload } if [WAITING_EVENT, TURN_EVENT].contains(&&*name) => {
+                    let first = crate::msgpack::decode_arguments(&payload).unwrap().into_iter().next();
+                    said.push(match first {
+                        Some(ScriptValue::Integer(seconds)) => format!("votre tour, {seconds} s"),
+                        other => other.as_ref().and_then(ScriptValue::as_text).unwrap_or_default().to_owned(),
+                    });
+                }
+                Message::Welcome { .. } => said.push("entre".into()),
+                Message::Kick { reason } => said.push(format!("renvoyé : {reason}")),
+                _ => {}
+            }
+        }
+        said
+    }
+}
+
+const PLAYERS: &str = "return #GetPlayers()";
+
+/// Il attend dans son lanceur : les ressources voient un joueur comme un autre. Son tour venu, sa place l'attend, et il n'entre qu'avec son jeu.
+#[test]
+fn a_player_waits_without_the_game() {
+    let b = bench("print('frappe', source, name) deferrals.defer() Attente = deferrals deferrals.update('2e dans la file')");
+    assert!(b.filtered.load(SeqCst), "le lanceur sait qu'il faut frapper");
+    let mut w = Waiter::knocks(&b);
+    assert_eq!((w.reads(), b.held.load(SeqCst)), (vec!["2e dans la file".to_owned()], 1), "la sonde ne le compte pas parmi ceux qui jouent");
+    b.server_side::<()>("sp-a", "Attente.done()");
+    b.rounds(2);
+    assert_eq!((w.reads(), b.held.load(SeqCst)), (vec!["votre tour, 180 s".to_owned()], 0));
+    // Pas encore un joueur, mais son nom se lit : une file sait ainsi qu'il est en chemin. Le laisser passer deux fois, ou le refuser après coup, ne change rien.
+    b.server_side::<()>("sp-a", "Attente.done() Attente.done('trop tard') Attente.update('trop tard')");
+    w.presents(&b, "Lanceur");
+    assert_eq!((b.server_side::<i64>("sp-a", PLAYERS), b.server_side::<String>("sp-a", "return GetPlayerName(2)")), (1, "Lanceur".into()));
+    assert!(w.reads().is_empty() && !b.text().contains("entre"));
+    w.plays(&b);
+    assert_eq!(w.reads(), ["entre"]);
+    let l = b.text();
+    assert!(l.contains("[sp-a/server] entre\t2\tLanceur") && !l.contains("frappe"), "l'événement n'est venu qu'une fois : {l}");
+    assert_eq!((b.server_side::<i64>("sp-a", PLAYERS), b.server_side::<String>("sp-a", "return GetPlayerLanguage(2)")), (2, "de".into()));
+}
+
+/// Son jeu arrive avant son tour : il attend la suite sur son écran de chargement, et entre dès qu'on le laisse passer.
+#[test]
+fn the_game_may_come_before_the_turn() {
+    let b = bench("deferrals.defer() Attente = deferrals");
+    let mut w = Waiter::knocks(&b);
+    w.plays(&b);
+    b.server_side::<()>("sp-a", "Attente.done()");
+    b.rounds(2);
+    assert_eq!(w.reads(), ["entre"]);
+    // Son jeu a pris la place, mais son monde charge encore : il n'entre pas avant de s'être présenté.
+    let mut w = Waiter::knocks(&b);
+    b.away.lock().unwrap().remove(&w.0.id());
+    b.server_side::<()>("sp-a", "Attente.done()");
+    b.rounds(2);
+    assert_eq!(w.reads(), ["votre tour, 180 s"]);
+    w.presents(&b, "Jeu");
+    assert_eq!(w.reads(), ["entre"]);
+}
+
+/// La place gardée compte ; si son jeu ne vient pas, elle se libère, et personne n'est dit parti.
+#[test]
+fn a_kept_slot_counts_until_the_time_is_up() {
+    let mut b = with_slots(2, "print('frappe', source)");
+    b.server_side::<()>("sp-a", "AddEventHandler('playerDropped', function() print('parti', source) end)");
+    let mut w = Waiter::knocks(&b);
+    assert_eq!(w.reads(), ["votre tour, 180 s"]);
+    b.player_second();
+    assert!(b.text().contains("kicked by the server: the server is full (2 players)"), "la place est prise");
+    b.advance(179_000);
+    assert!(w.reads().is_empty());
+    b.advance(1_000);
+    assert_eq!(w.reads(), ["renvoyé : your slot was given to someone else: your game did not come in time"]);
+    assert!(b.server_side::<bool>("sp-a", "return GetPlayerName(2) == nil"));
+    b.player_second();
+    let l = b.text();
+    assert!(l.contains("entre\t4") && !l.contains("parti"), "{l}");
+}
+
+/// Le même cas dès dix secondes d'attente, avant que la file soit reconnue pour une file.
+#[test]
+fn a_turn_given_too_early_is_kept_from_the_start() {
+    let b = with_slots(1, "deferrals.defer() while #GetPlayers() >= 1 do Wait(1000) end deferrals.done()");
+    let (mut first, mut second) = (Waiter::knocks(&b), Waiter::knocks(&b));
+    b.advance(10_000);
+    b.server_side::<()>("sp-a", "DropPlayer(1, 'place libre')");
+    b.advance(1_000);
+    b.rounds(2);
+    assert_eq!([first.reads(), second.reads()], [vec!["votre tour, 180 s".to_owned()], vec![]], "une place, un tour ; l'autre garde le sien");
+}
+
+/// Une file écrite pour une autre plateforme compte les joueurs, pas les places gardées à ceux dont le jeu démarre : ceux qu'elle laisse passer trop tôt gardent leur tour, et la prochaine place est à eux.
+#[test]
+fn a_player_let_in_too_early_keeps_the_turn() {
+    let b = with_slots(1, "deferrals.defer() while #GetPlayers() >= 1 do deferrals.update('plein') Wait(1000) end deferrals.done()");
+    let (mut first, mut second, mut third) = (Waiter::knocks(&b), Waiter::knocks(&b), Waiter::knocks(&b));
+    let news = |w: &mut Waiter| w.reads().into_iter().filter(|t| t != "plein").collect::<Vec<_>>();
+    // Une demi-minute devant un serveur plein : c'est une file.
+    b.advance(31_000);
+    b.server_side::<()>("sp-a", "DropPlayer(1, 'place libre')");
+    b.advance(1_000);
+    b.rounds(2);
+    assert_eq!([news(&mut first), news(&mut second), news(&mut third)], [vec!["votre tour, 180 s".to_owned()], vec![], vec![]], "une place, un tour ; les autres ne sont pas renvoyés");
+    // Le jeu du premier ne vient pas : la place passe au deuxième, sans que la file ait rien à refaire.
+    b.advance(180_000);
+    b.rounds(1);
+    assert!(news(&mut first)[0].starts_with("renvoyé : your slot"));
+    assert_eq!([news(&mut second), news(&mut third)], [vec!["votre tour, 180 s".to_owned()], vec![]]);
+    second.plays(&b);
+    assert_eq!(news(&mut second), ["entre"]);
+    // Plein pour de bon : le troisième attend encore, même sans nouvelles de la file. Un quatrième arrive : il passera après lui.
+    b.advance(600_000);
+    let mut fourth = Waiter::knocks(&b);
+    b.server_side::<()>("sp-a", "DropPlayer(3, 'place libre')");
+    b.advance(1_000);
+    b.rounds(2);
+    assert_eq!([news(&mut third), news(&mut fourth)], [vec!["votre tour, 180 s".to_owned()], vec![]]);
+}
+
+/// Renvoyé, il redit son nom avant que sa connexion se ferme : la question ne se repose pas aux ressources.
+#[test]
+fn who_is_sent_away_does_not_knock_again() {
+    let b = bench("print('frappe', source) deferrals.done('sur invitation')");
+    let mut w = Waiter::knocks(&b);
+    (0..3).for_each(|_| w.presents(&b, "Lanceur"));
+    assert_eq!(w.reads(), ["renvoyé : sur invitation"]);
+    assert_eq!(b.text().matches("frappe").count(), 1);
+}
+
+/// Son jeu vient d'une autre adresse que son lanceur : c'est celle du jeu que lisent les scripts et les bannissements.
+#[test]
+fn the_address_of_the_game_is_the_one_that_counts() {
+    let b = bench("");
+    let game_from = |b: &Bench, address: &str| {
+        let mut w = Waiter::knocks(b);
+        b.away.lock().unwrap().remove(&w.0.id());
+        w.presents_from(b, "Jeu", address);
+        (w.reads(), w)
+    };
+    let (said, _here) = game_from(&b, "ip:192.0.2.7");
+    assert_eq!((said.last().map(String::as_str), b.server_side::<String>("sp-a", "return GetPlayerIdentifiers(2)[2]")), (Some("entre"), "ip:192.0.2.7".into()));
+    b.server_command("ban ip:192.0.2.9 1h triche");
+    let (said, _away) = game_from(&b, "ip:192.0.2.9");
+    assert!(said.last().unwrap().starts_with("renvoyé : banned") && b.server_side::<bool>("sp-a", "return GetPlayerName(3) == nil"), "{said:?}");
+}
+
+/// Son jeu arrivé, le délai ne court plus : un PC lent charge à son rythme.
+#[test]
+fn a_slow_game_keeps_the_slot() {
+    let b = bench("");
+    let mut w = Waiter::knocks(&b);
+    b.away.lock().unwrap().remove(&w.0.id());
+    b.advance(600_000);
+    assert_eq!(w.reads(), ["votre tour, 180 s"]);
+    w.presents(&b, "Jeu");
+    assert_eq!(w.reads(), ["entre"]);
+    // Il quitte pendant son attente, ou sa place gardée : elle est libre aussitôt.
+    let w = Waiter::knocks(&b);
+    drop(w);
+    b.rounds(2);
+    assert!(b.server_side::<bool>("sp-a", "return GetPlayerName(3) == nil") && b.server_side::<i64>("sp-a", PLAYERS) == 2);
+}
+
+/// Un renvoi, un ban : ils touchent aussi celui dont la place est gardée. Sans ressource qui regarde, son tour vient tout de suite.
+#[test]
+fn a_called_player_can_be_sent_away() {
+    let b = bench("");
+    let mut w = Waiter::knocks(&b);
+    b.server_side::<()>("sp-a", "DropPlayer(2, 'changement de programme')");
+    b.rounds(1);
+    assert_eq!(w.reads(), ["votre tour, 180 s", "renvoyé : changement de programme"]);
+    let mut w = Waiter::knocks(&b);
+    b.server_command("ban license:ailleurs 1h triche");
+    b.rounds(1);
+    let said = w.reads();
+    assert!(said.len() == 2 && said[1].starts_with("renvoyé : banned"), "{said:?}");
+    // Banni, son lanceur l'apprend sans lancer le jeu.
+    let said = Waiter::knocks(&b).reads();
+    assert!(said.len() == 1 && said[0].starts_with("renvoyé : banned"), "{said:?}");
+
+    let mut b = Bench::new();
+    b.simple("sp-a", "", "");
+    b.launch();
+    assert_eq!(Waiter::knocks(&b).reads(), ["votre tour, 180 s"]);
 }

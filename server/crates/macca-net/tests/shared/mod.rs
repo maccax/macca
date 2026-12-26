@@ -131,6 +131,14 @@ impl Transport for Injector {
     fn resume(&mut self) -> Option<(u32, Duration)> {
         self.endpoint.resume()
     }
+
+    fn door(&mut self, open: bool, filtered: bool, held: usize) {
+        self.endpoint.door(open, filtered, held);
+    }
+
+    fn away(&self, player: u32) -> bool {
+        self.endpoint.away(player)
+    }
 }
 
 impl TestServer {
@@ -243,6 +251,20 @@ impl FakeGame {
         address: &str, key: &str, reserve: &Path, return_path: Option<PathBuf>, host: Arc<dyn Host>,
         adapt: impl FnOnce(LinkTransport) -> Box<dyn Transport> + Send + 'static,
     ) -> FakeGame {
+        Self::assemble(address, key, reserve, return_path, None, host, adapt)
+    }
+
+    /// Le même, à la place que son lanceur tient sous ce nom.
+    pub fn launch_seated(address: &str, key: &str, reserve: &Path, seat: &str) -> FakeGame {
+        let host = Arc::new(FakeHost::new());
+        host.silence();
+        Self::assemble(address, key, reserve, None, Some(seat.to_owned()), host, |transport| Box::new(transport))
+    }
+
+    fn assemble(
+        address: &str, key: &str, reserve: &Path, return_path: Option<PathBuf>, seat: Option<String>, host: Arc<dyn Host>,
+        adapt: impl FnOnce(LinkTransport) -> Box<dyn Transport> + Send + 'static,
+    ) -> FakeGame {
         let (output, lines) = Lines::new();
         let steps = Arc::new(Mutex::new(Vec::new()));
         let layer: Arc<OnceLock<Arc<Layer>>> = Arc::new(OnceLock::new());
@@ -273,6 +295,7 @@ impl FakeGame {
             address: address.to_owned(),
             key: key.to_owned(),
             game: Some(macca_resources::game_version::FIRST.to_owned()),
+            seat,
             reserve: reserve.to_path_buf(),
             settings: LinkSettings::default(),
             return_path,

@@ -13,6 +13,8 @@ pub mod game;
 pub mod memory;
 #[cfg(windows)]
 pub mod net;
+#[cfg(windows)]
+pub mod seat;
 
 use std::time::Duration;
 
