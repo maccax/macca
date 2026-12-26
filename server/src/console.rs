@@ -2,7 +2,7 @@
 //! `resmon` et `resources` répondent ici depuis le relevé ; le reste part au fil du serveur. Les réponses vont aussi au journal.
 
 use std::io::BufRead;
-use std::sync::mpsc::{Sender, channel};
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 
 use macca_resources::client::Snapshot;
@@ -118,15 +118,16 @@ impl Console {
         true
     }
 
-    /// Une question au fil des scripts, qui tient les droits ; vide s'il ne répond pas.
-    fn ask(&self, by: Option<&Visitor>, wish: Wish) -> Vec<bool> {
+    /// Une question au fil des scripts, qui tient les droits ; sa réponse arrivera là, quand il pourra.
+    pub fn ask(&self, by: &Visitor, wish: Wish) -> Receiver<Vec<bool>> {
         let (answer, said) = channel();
-        let _ = self.inputs.send(Input::Afar(Afar { by: by.cloned(), wish, answer }));
-        said.recv_timeout(panel::PATIENCE).unwrap_or_default()
+        let _ = self.inputs.send(Input::Afar(Afar { by: Some(by.clone()), wish, answer }));
+        said
     }
 
-    pub fn may(&self, by: &Visitor, rights: Vec<String>) -> Vec<bool> {
-        self.ask(Some(by), Wish::May(rights))
+    /// Sa réponse, tout de suite ; vide s'il ne la donne pas.
+    fn answered(&self, by: &Visitor, wish: Wish) -> Vec<bool> {
+        self.ask(by, wish).recv_timeout(panel::PATIENCE).unwrap_or_default()
     }
 
     /// Avertir, expulser, bannir, débannir. Sans personne : une page de cette machine, qui a tous les droits.
@@ -139,10 +140,10 @@ impl Console {
     pub fn run_for(&self, by: &Visitor, line: &str) {
         match understand(line) {
             Action::Nothing | Action::Quit => {}
-            Action::Server(text) => drop(self.ask(Some(by), Wish::Run(text))),
+            Action::Server(text) => drop(self.answered(by, Wish::Run(text))),
             _ => {
                 let name = line.split_whitespace().next().unwrap_or_default().to_lowercase();
-                if self.may(by, vec![format!("command.{name}")]) == [true] {
+                if self.answered(by, Wish::May(vec![format!("command.{name}")])) == [true] {
                     self.run(line);
                 } else {
                     self.output.alert(&format!("access denied for command '{name}' (no permission command.{name})"));

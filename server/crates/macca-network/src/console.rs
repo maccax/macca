@@ -23,6 +23,8 @@ const CONSOLES_MAX: usize = 8;
 const CONSOLES_EACH: usize = 3;
 /// Les flux d'une console : un fil par onglet ouvert, et quelques gestes à la fois.
 const STREAMS_MAX: u32 = 16;
+/// Ses demandes : soixante d'un coup, puis vingt par seconde, plus qu'un humain et sa page. Au-delà, une seule console remplirait la file du serveur, et les ordres des autres s'y perdraient.
+const ASKS: (f64, f64) = (60.0, 20.0);
 /// Une demande ; et chez l'administrateur, une ligne de réponse (`all` porte deux mille lignes de journal).
 const ASK_MAX: usize = 4 << 10;
 const LINE_MAX: usize = 32 << 20;
@@ -250,8 +252,15 @@ async fn one(arrival: Incoming, turn: Turn) {
     let (keeper, here) = (inside.keeper.clone(), visitor.clone());
     tokio::task::spawn_blocking(move || keeper.entered(&here));
     let watch = tokio::spawn(watch(inside.keeper.clone(), visitor.clone(), connection.clone()));
+    let (mut left, mut last) = (ASKS.0, Instant::now());
     while let Ok((to, from)) = connection.accept_bi().await {
-        tokio::spawn(serve(inside.keeper.clone(), visitor.clone(), to, from));
+        let now = Instant::now();
+        (left, last) = ((left + now.duration_since(last).as_secs_f64() * ASKS.1).min(ASKS.0), now);
+        // Trop vite : cette demande-là se ferme sans réponse, les suivantes passeront.
+        if left >= 1.0 {
+            left -= 1.0;
+            tokio::spawn(serve(inside.keeper.clone(), visitor.clone(), to, from));
+        }
     }
     watch.abort();
 }
@@ -494,6 +503,18 @@ mod tests {
         drop(point);
         while news.next(PATIENCE).is_some() {}
         assert!(matches!(link.over(), Some(Refusal::Silent(_))) && end.elapsed() < HANDSHAKE, "son départ se voit aussitôt, et n'est pas un refus");
+    }
+
+    /// Une console qui demande sans arrêt n'est servie qu'au rythme d'un humain ; après une pause, elle l'est de nouveau.
+    #[test]
+    fn a_console_asks_at_a_human_pace() {
+        let (point, door, key) = server();
+        let (link, start) = (open(&point, &key).unwrap(), Instant::now());
+        let answered = (0..300).filter(|_| link.ask("vite").is_some_and(|mut a| a.next(PATIENCE) == Some(Some("vite".into())))).count();
+        let most = ASKS.0 + start.elapsed().as_secs_f64() * ASKS.1 + 1.0;
+        assert!(answered >= ASKS.0 as usize && answered as f64 <= most && lock(&door.said).len() == answered, "{answered} sur 300, {most} au plus");
+        std::thread::sleep(Duration::from_millis(500));
+        assert_eq!(link.ask("encore là").unwrap().next(PATIENCE), Some(Some("encore là".into())));
     }
 
     /// Un inconnu, une autre clé de serveur, et une preuve faite pour le jeu : personne n'entre, et rien ne se dit du serveur.

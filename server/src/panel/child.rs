@@ -6,6 +6,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use macca_resources::Wish;
 use macca_resources::client::{PublicPlayer, Snapshot};
 use macca_resources::resmon::Found;
 use macca_resources::server::Input;
@@ -65,6 +66,16 @@ pub fn attach(name: &str, shown: Shown, console: Arc<Console>) -> Option<Voice> 
     let (say, said) = channel();
     let voice = Voice(say.clone());
     let snapshot = console.snapshot.clone();
+    // Les réponses du fil des scripts, dans l'ordre des questions. Figé, il n'en donne aucune : on ne l'attend qu'ici, et un arrêt n'attend derrière personne.
+    let (asked, answers) = channel::<(Value, Receiver<Vec<bool>>)>();
+    let said_back = say.clone();
+    let answers = move || {
+        for (id, answer) in answers {
+            if let Ok(yes) = answer.recv() {
+                let _ = said_back.send(Say::Answer(json!({ "answer": id, "yes": yes })));
+            }
+        }
+    };
     let hears = move || {
         tubes::each(read, |ask| {
             let word = |key: &str| ask.get(key).and_then(Value::as_str).unwrap_or_default();
@@ -77,8 +88,9 @@ pub fn attach(name: &str, shown: Shown, console: Arc<Console>) -> Option<Voice> 
                 "command" => run(word("line")),
                 "may" => {
                     let rights = ask.get("rights").and_then(Value::as_array).into_iter().flatten().filter_map(|r| r.as_str().map(str::to_owned)).collect();
-                    let yes = questions::read(&ask).map(|by| console.may(&by, rights)).unwrap_or_default();
-                    let _ = say.send(Say::Answer(json!({ "answer": ask.get("id"), "yes": yes })));
+                    if let (Some(id), Some(by)) = (ask.get("id"), questions::read(&ask)) {
+                        let _ = asked.send((id.clone(), console.ask(&by, Wish::May(rights))));
+                    }
                 }
                 "why" => run(&format!("why \"{}\" {}", word("resource"), ask.get("seconds").and_then(Value::as_u64).unwrap_or(10))),
                 "stop" => {
@@ -107,6 +119,7 @@ pub fn attach(name: &str, shown: Shown, console: Arc<Console>) -> Option<Voice> 
         });
     };
     let _ = std::thread::Builder::new().name("console-asks".into()).spawn(hears);
+    let _ = std::thread::Builder::new().name("console-answers".into()).spawn(answers);
     let _ = std::thread::Builder::new().name("console-says".into()).spawn(move || speak(write, &said, &shown, &snapshot));
     Some(voice)
 }

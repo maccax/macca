@@ -1,5 +1,5 @@
 //! Les pages ouvertes de loin, par le bouton du lanceur (`console_remote 1`, `docs/contracts/console.md`) : ce que montre [`Here`], avec les droits de chacun. Un seul les juge à la fois : le serveur tant qu'il répond ;
-//! ses fichiers quand il est arrêté ou figé, et alors seulement pour regarder, l'arrêter et le faire repartir.
+//! ses fichiers quand il est arrêté ou figé, et alors seulement pour regarder, l'arrêter, le faire repartir et régler ses heures de redémarrage.
 
 use std::collections::{HashSet, VecDeque};
 use std::net::IpAddr;
@@ -150,7 +150,7 @@ impl Afar {
             Ask::Start | Ask::Restart | Ask::Stop | Ask::OpenPort | Ask::Hours(_) | Ask::Skip(_) | Ask::Planned => QUIT.to_owned(),
         };
         let rights = [LOOK, right.as_str()];
-        // L'arrêter ou le faire repartir, ses fichiers le permettent aussi ; le reste, seulement un serveur qui répond.
+        // L'arrêter, le faire repartir ou régler ses heures, ses fichiers le permettent aussi ; le reste, seulement un serveur qui répond.
         let yes = if right == QUIT { Some(self.may(by, &rights)) } else { self.questions.may(by, &rights) };
         match yes {
             Some(all) if all.iter().all(|yes| *yes) => self.here.act(Some(by.clone()), ask),
@@ -174,11 +174,7 @@ impl Keeper for Afar {
     /// Son identité d'abord. Elle suffit : son mot de passe ne se lit pas, ni ici ni plus tard. Les essais ratés d'un autre ne le laissent donc pas dehors, et lui-même n'en essaie pas à volonté.
     fn enters(&self, v: &mut macca_network::Visitor) -> bool {
         let given = v.password.take();
-        let alone = self.who(v);
-        let live = self.questions.may(&alone, &[LOOK]);
-        // Un serveur figé met trois secondes à ne pas répondre : on ne l'attend pas deux fois.
-        let silent = live.is_none();
-        if live.unwrap_or_else(|| self.on_disk(&alone, &[LOOK]))[0] {
+        if self.may(&self.who(v), &[LOOK])[0] {
             return true;
         }
         if given.is_none() {
@@ -201,7 +197,7 @@ impl Keeper for Afar {
                 return false;
             }
         }
-        if silent { self.on_disk(&by, &[LOOK])[0] } else { self.may(&by, &[LOOK])[0] }
+        self.may(&by, &[LOOK])[0]
     }
 
     fn entered(&self, v: &macca_network::Visitor) {

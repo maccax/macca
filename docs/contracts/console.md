@@ -15,7 +15,7 @@ Two anonymous pipes (`server/src/panel/tubes.rs`), given to the server by `--pan
 
 | From the server | When |
 |---|---|
-| `{"hello":{"name":...,"version":...,"slots":200,"port":30121,"shut":["UDP","TCP"],"commands":["ban",...]}}` | at the start, then when one of them changes. `shut`: what the Windows firewall closes to players on this port (`server/src/firewall.rs`); empty when it is open, or when nothing is known |
+| `{"hello":{"name":...,"version":...,"slots":200,"port":30121,"shut":["UDP","TCP"],"newer":"0.8.1","commands":["ban",...]}}` | at the start, then when one of them changes. `newer`: a newer version of the server is out, from the signed list of versions; `null` otherwise. `shut`: what the Windows firewall closes to players on this port (`server/src/firewall.rs`); empty when it is open, or when nothing is known |
 | `{"alive":{"players":143,"waiting":4}}` | every second in which the scripts' thread worked. Silent for a minute, the server is said to be stuck; five while it starts |
 | `{"numbers":{"busy":0.38,"longest":13800,"sent":{"resources":...,"game":...,"files":...},"trip":45,"lost":0.002,"memory":...}}` | every second, when somebody is looking; the same measures as `/metrics` |
 | `{"resources":[{"name":"garage","state":"started","mean":5120,"longest":11020,"memory":...,"sent":...,"errors":3}]}` | with `numbers`; `state`: `started`, `stopped`, or `failed` when its manifest cannot be read; `errors`: the last twenty-four hours |
@@ -143,14 +143,15 @@ stream, never for an action: it would leave long after the click. It ends with t
 The launcher asks it for the page again with a line on its input: a new link, since the old one has been used.
 
 **Who has the right: one authority at a time.** The server, as long as it answers:
-`{"do":"may","id":...,"by":{"name":...,"principals":[...]},"rights":["console",...]}` gives `{"answer":<id>,"yes":[true,...]}`. Its rights
-change while it runs, and its files know nothing about it. Stopped, or silent for three seconds: its files, and only to look, stop, start and
-restart.
+`{"do":"may","id":...,"by":{"name":...,"principals":[...],"address":...},"rights":["console",...]}` gives `{"answer":<id>,"yes":[true,...]}`. Its rights
+change while it runs, and its files know nothing about it. Stopped, or silent for three seconds: its files, and only to look, stop, start,
+restart and set the hours of its restarts. Those three seconds are waited for once: as long as it stays silent, the next questions leave it 300 ms.
 
 - `console`: look. `command.quit`: stop and restart. `command.<name>`: this command, **even when a resource leaves it open to everybody**,
   because scripts give everything to a console.
 - The rights are asked again every two seconds; without `console`, the stream closes, and the connection ten seconds later at most: it does not
-  keep one of the eight places. One person has three of them at most. Somebody banned has no right left.
+  keep one of the eight places. One person has three of them at most. A console is served at the pace of a person: sixty requests at once, then twenty a second. Beyond that, a request closes without an answer. Somebody banned has no right left, by their identifier or by their
+  address.
 - The door is settled at each start of the server: `console_remote`, its address and the key of the server are read again, and it closes or
   opens again when they have changed. Never on the port of the players.
 - The command and `why` leave with `by`: for a script they come from the console (`source` 0), but the engine keeps the rights of the person.
