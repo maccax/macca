@@ -774,14 +774,9 @@ struct ScriptThread {
 
 impl ScriptThread {
     fn tell(&self, e: Step) {
-        // La suite est laissée au lanceur d'abord : le jeu, qui va se fermer, la sait écrite.
-        if let Step::Cut { kind, reason } = &e {
-            self.leave_at_launcher(*kind, reason);
-        }
-        // Un autre build : le jeu se fermera aussi, et le lanceur relancera le bon.
-        if let Step::Refusal { kind, reason } = &e
-            && crate::return_path::is_build_refusal(*kind, reason)
-        {
+        // La suite est laissée au lanceur d'abord : le jeu, qui va se fermer, la sait écrite. Un refus aussi : le jeu le dit et reste ouvert, et une fois fermé, le lanceur l'explique ou redemande
+        // une place, au lieu de se fermer avec lui.
+        if let Step::Cut { kind, reason } | Step::Refusal { kind, reason } = &e {
             self.leave_at_launcher(*kind, reason);
         }
         // « Reconnexion » et « Reprise » ne sont que dites : l'étape gardée reste celle de la connexion (prête).

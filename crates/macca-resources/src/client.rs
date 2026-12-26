@@ -93,6 +93,8 @@ pub struct Client {
     orders: Receiver<Order>,
     snapshot: Arc<Mutex<Snapshot>>,
     snapshot_next: std::cell::Cell<u64>,
+    /// L'âge de la liste des commandes publiée ([`Engine::generation`]).
+    commands_of: std::cell::Cell<Option<u64>>,
 }
 
 impl Client {
@@ -122,7 +124,7 @@ impl Client {
                 }
             }
         }
-        Client { engine, orders: n.orders, snapshot: n.snapshot, snapshot_next: std::cell::Cell::new(0) }
+        Client { engine, orders: n.orders, snapshot: n.snapshot, snapshot_next: std::cell::Cell::new(0), commands_of: std::cell::Cell::new(None) }
     }
 
     /// Un tick : une fois par image, sur le fil du jeu.
@@ -149,7 +151,11 @@ impl Client {
             // Sans attendre : si quelqu'un lit le relevé à cet instant, il sera publié au tour suivant.
             if let Ok(mut r) = self.snapshot.try_lock() {
                 r.lines = self.engine.snapshot();
-                r.commands = self.engine.commands_names();
+                // Des centaines de noms à copier et à trier : seulement quand une ressource ou une commande arrive ou part.
+                let generation = Some(self.engine.generation());
+                if self.commands_of.replace(generation) != generation {
+                    r.commands = self.engine.commands_names();
+                }
             } else {
                 self.snapshot_next.set(now);
             }

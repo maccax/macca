@@ -256,6 +256,23 @@ fn faults_tell_their_file_and_line() {
     assert!(l.len() == 1 && l[0].starts_with("[sp-a] error in JavaScript: in a promise: sp-a/promesse.js:3: Error: plus tard"), "{l:#?}");
 }
 
+/// En faute pendant qu'elle retient un joueur, même après un `await`, une ressource ne le laisse pas à la porte : il est refusé aussitôt, et sait par qui. Sans l'avoir retenu, elle n'empêche rien.
+#[test]
+fn a_fault_after_an_await_refuses_who_was_held() {
+    for (code, refused) in [("d.defer(); absente();", true), ("d.defer(); await Wait(0); d.update('…'); await Wait(0); absente();", true), ("await Wait(0); absente();", false)] {
+        let mut b = Bench::new();
+        js(&mut b, "sp-a", "", &format!("let first = true;\non('playerConnecting', async (name, kick, d) => {{\n  if (first) return void (first = false);\n  {code}\n}});"));
+        b.launch();
+        b.lines();
+        b.player_second();
+        b.rounds(4);
+        let text = b.text();
+        assert_eq!(text.contains("kicked by the server: the resource sp-a of this server has an error"), refused, "{code} : {text}");
+        assert_eq!(b.server_side::<i64>("sp-a", "#GetPlayers()"), if refused { 1 } else { 2 }, "{code}");
+        assert!(text.contains("error in a handler for 'playerConnecting': sp-a/sv.js:4: ReferenceError"), "{code} : {text}");
+    }
+}
+
 /// Une promesse rejetée puis attrapée ne se dit pas ; une promesse donnée sans `await` se dit bien.
 #[test]
 fn a_forgotten_await_is_told() {

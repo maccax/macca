@@ -29,17 +29,21 @@ function J.tick(f)
     end)
 end
 
--- L'export d'une fonction JavaScript. Elle répond par `done`, tout de suite ou plus tard ; celui qui l'appelle attend dans son fil.
-function J.export(name, f)
-    exports(name, function(...)
+-- Une fonction JavaScript qui répond par `done`, tout de suite ou plus tard : celui qui l'appelle de Lua attend dans son fil, et sa faute devient la sienne.
+function J.awaited(f)
+    return function(...)
         local p = promise.new()
         f(function(ok, ...)
             if ok then p:resolve(pack(...)) else p:reject((...)) end
         end, ...)
-        local answer = Macca.Await(p)
+        -- Sa faute telle quelle : elle dit déjà où elle est, dans le fichier JavaScript.
+        local ok, answer = pcall(Macca.Await, p)
+        if not ok then error(answer, 0) end
         return unpack(answer, 1, answer.n)
-    end)
+    end
 end
+
+function J.export(name, f) exports(name, J.awaited(f)) end
 
 function J.call_export(resource, name, ...) return exports[resource][name](nil, ...) end
 

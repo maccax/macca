@@ -209,9 +209,13 @@ fn server_unreachable_is_told_to_game() {
     // Un port libre, où personne n'écoute.
     let free = std::net::UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
     let d = tempfile::tempdir().unwrap();
-    let game = FakeGame::launch(&free.to_string(), &"22".repeat(32), &d.path().join("reserve"));
+    let back = d.path().join("return.json");
+    let game = FakeGame::launch_with(&free.to_string(), &"22".repeat(32), &d.path().join("reserve"), Some(back.clone()));
     let e = game.wait_step("le refus", |e| matches!(e, Step::Refusal { .. }));
     assert!(matches!(e, Step::Refusal { kind: Kind::Unreachable, .. }), "{e:?}");
+    // Écrit avant que le jeu ne l'apprenne : fermé, il laisse au lanceur de quoi le dire.
+    let text = std::fs::read_to_string(back).unwrap();
+    assert!(text.contains("\"next\": \"error\"") && text.contains("\"kind\": \"unreachable\""), "{text}");
     // Une adresse illisible, de même.
     let game = FakeGame::launch("pas une adresse", &"22".repeat(32), &d.path().join("reserve"));
     let e = game.wait_step("le refus", |e| matches!(e, Step::Refusal { .. }));
