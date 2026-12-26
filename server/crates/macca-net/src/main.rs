@@ -20,7 +20,7 @@
 //! clé, tels que le serveur les montre : `"succession":["<acte signé>",…]`. À 5, elle dit si la version du serveur est plus récente que celle-ci : `{"newer":true}`.
 //!
 //! `--fetch` télécharge avant d'entrer ([`fetch`]). Une ligne par progrès, `{"received":<octets>,"total":<octets>}`. 0 : tout est là ; 1 : plus rien n'arrive ; 3 : ce serveur ne
-//! donne rien par le web ; 4 : la liste n'est pas de ce serveur ; 6 : le disque du joueur refuse. Dans tous les cas, l'entrée prend ce qui manque. Il s'arrête avec celui qui l'a
+//! donne rien avant l'entrée ; 4 : la liste n'est pas de ce serveur ; 6 : le disque du joueur refuse. Dans tous les cas, l'entrée prend ce qui manque. Il s'arrête avec celui qui l'a
 //! lancé, quand son entrée se ferme.
 //!
 //! `--wait` attend à l'entrée, le jeu fermé ([`wait`]). Une ligne par nouvelle : `{"waiting":"<ce que dit le serveur>"}`, puis `{"turn":180,"seat":"<place>"}`, son tour : le jeu a tant de
@@ -372,7 +372,7 @@ mod program {
             let _ = writeln!(out, "{{\"received\":{},\"total\":{}}}", p.received, p.total).and_then(|()| out.flush());
         };
         let _awake = Awake::keep();
-        match crate::fetch::run(address, server, key.bytes(), &Reserve::open(reserve, macca_content::Limits::default()), say) {
+        match crate::fetch::run(address, server, key, &Reserve::open(reserve, macca_content::Limits::default()), say) {
             Ok(_) => 0,
             Err(e) => {
                 eprintln!("macca-net : téléchargement : {e:?}");

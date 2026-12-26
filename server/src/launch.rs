@@ -89,6 +89,7 @@ fn network_settings(convars: &[(String, String, bool)]) -> Result<(SocketAddr, N
     if let Some(n) = count::<u32>(convars, "network_fileBytesPerSecond")? {
         r.files_total_per_second = n;
     }
+    r.downloads = convar(convars, "web_content").is_none_or(is_true);
     // L'arrivée d'un joueur porte tous les états, les réglages et son personnage.
     r.arrival_bytes = state_bytes(convars)?.saturating_add(16 << 20);
     if let Some(n) = count::<u64>(convars, "network_resumeSeconds")? {

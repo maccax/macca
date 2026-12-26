@@ -25,14 +25,14 @@ The server chooses the version of the game it plays on (`server_gameVersion`). T
 
 - Before a session, the launcher asks the server (`macca-net --probe`): the server answers, then says its version in a second
   frame. An older program reads the first frame only; an older server does not send the second. Since 0.5.8, a third one says how many players wait
-  for a place, and how many more may. Since 0.8.0, a fourth one says that a resource looks at who arrives, and that a launcher may wait at the door with the game closed.
+  for a place, and how many more may. Since 0.8.1, a fourth one says that a resource looks at who arrives, and that a launcher may wait at the door with the game closed.
 - The player's program says its own version when it arrives. With another one, the connection is closed with the reason
   `game version mismatch`, before anything is downloaded.
 - A program older than 0.3.16 says nothing: it counts as the first version. The protocol number did not change.
 
 ## Waiting at the door, the game closed
 
-Since 0.8.0. The protocol number is still 5, and nothing of this is sent to a server that did not say it knows it: there, the game starts first, as before.
+Since 0.8.1. The protocol number is still 5, and nothing of this is sent to a server that did not say it knows it: there, the game starts first, as before.
 
 - `macca-net --wait` arrives for the player as the game would, with the proof of their identity: same number, same `playerConnecting`, same place among `network_maxWaiting`. It receives no file, no key and nothing of
   the world. What the server writes for them (`deferrals.update`) is one line of its output, for the launcher to show.
@@ -51,10 +51,12 @@ program ignores a message it does not know, as long as the protocol number is th
 Since 0.7.0, the player downloads the files of a server before the game starts. All of it stays encrypted, and each file is checked against the
 list the server signs.
 
-- `macca-net --fetch` takes the list, then the large files the player does not have yet. The list is at `/content`, over HTTP on the port of the
-  server; a file is at `/content/<first two characters>/<fingerprint>`. `web_content 0` closes both.
+- **Since 0.8.1, they come through the port of the game**, in UDP, the small files too. `macca-net --fetch` says hello with option 32, alone: the server counts nobody. It sends the signed list with an empty set of
+  keys, then answers each request in its order: forty bytes, the fingerprint of a file and the byte where to go on. A server with `web_content 0`, or busy with too many downloads, says so and closes.
+- An older server refuses that option: the launcher then takes the files over HTTP, as in 0.7. The list is at `/content` on the port of the server, a file at `/content/<first two characters>/<fingerprint>`.
+  That way stays for players in 0.7 and for file hosts.
 - The list may name file hosts (`web_contentMirrors`), tried first and in order. The server is always the last one.
-- A file it could not take there, and the small ones, come through the connection of the game, as before 0.7.0.
+- A file it could not take before entering comes through the connection of the game, as before 0.7.0.
 - **The keys only go to a player the server has accepted.** When a player connects, the server gives the signed list and the keys of the resource that
   shows the loading screen, and no other. Once they are accepted, just before `Welcome`, it sends all the keys in the event `macca:keys`: one byte (1 for
   the last piece, 0 otherwise), then a set of keys, 4,096 at most in a piece. A player who is refused only holds encrypted files.

@@ -128,6 +128,7 @@
     "macca.server.network_retired": "network: {0} refused, this server takes no more players ({1})",
     "macca.server.content_not_given": "network: the content could not be given to player {0} ({1})",
     "macca.server.file_made_again": "network: a file asked by player {0} cannot be sent ({1}): made again",
+    "macca.server.download_cut": "network: a player was downloading before entering, and the file {0} could not be read ({1}): the player will ask again",
     "macca.server.file_cut": "network: a file could not be read to the end for player {0} ({1})",
     "macca.server.player_protocol": "network: player {0} does not follow the protocol ({1}): sent away",
     "macca.server.player_network_frame": "network: network frame of player {0} refused ({1}): sent away",

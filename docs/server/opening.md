@@ -76,12 +76,12 @@ Nothing here bans or kicks anybody by itself. You decide, with `kick`, `ban`, `b
 ## The files your players download
 
 - They come down in the launcher, before the game starts, and only what changed since the last visit. A download that is cut goes on from where it stopped.
-- They travel over **TCP**, on the same port number as the game's UDP. Open both. With UDP alone it still works: players then download everything once their game is running.
+- They travel over the port of the game, in UDP: nothing more to open. Macca measures what each player's line can carry, so a player far from you, or on a Wi-Fi that loses a few packets, still gets them at full speed.
 - **They cannot be read.** On the way and on the player's disk, every file is encrypted. The keys only go to a player you have accepted
   ([`playerConnecting`](../reference/events/playerConnecting.md)), and stay in memory: somebody you refuse has nothing, except the resource of your [loading screen](../scripting/lua-api.md#loading-screen), which
   they see while they wait at the door. Your server's log says who received them. A player you accepted can still take from
   the memory of their own game what it shows them: no game can fully prevent that, so keep your real secrets in server scripts, which never leave your machine.
-- The names of your resources and files can be read by anyone. To hide them, `set web_content 0`: players download once in the game.
+- The names of your resources and files can be read by anyone. To hide them, `set web_content 0`: players then download once their game is running.
 - With many players or many gigabytes, let a file host send them instead of your server: [files.md](files.md).
 - All downloads together stay under `network_fileBytesPerSecond` (16 MB per second), apart from the traffic of the game. Set it below the upload speed of a small link.
 

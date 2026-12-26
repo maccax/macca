@@ -1,18 +1,22 @@
-//! Télécharger avant d'entrer (`--fetch`) : la liste signée du serveur par son port web, puis les gros objets qui manquent à la réserve du joueur, chez l'hébergeur que nomme la liste s'il y
-//! en a un, sinon au serveur. Le jeu n'est pas lancé, et le serveur ne compte personne. Rien ne se lit : tout reste chiffré, les clés viennent avec l'accueil. Ce qui ne se prend pas ici (un serveur sans port web, les petits fichiers, une liste qui change
-//! entre-temps) arrive par la connexion du jeu, comme sans ce téléchargement.
+//! Télécharger avant d'entrer (`--fetch`) : la liste signée du serveur, puis ce qui manque à la réserve du joueur, par le port du jeu ([`Download`]). Par le web s'il le faut : un serveur d'avant
+//! la 0.8.1, qui n'y donne que ses gros objets, ou une liste qui nomme des hébergeurs, demandés d'abord. Le jeu n'est pas lancé, et le serveur ne compte personne. Rien ne se lit : tout reste
+//! chiffré, les clés viennent avec l'accueil. Ce qui ne se prend pas ici (ce qui a changé entre-temps, un serveur qui ne donne rien) arrive par la connexion du jeu, comme sans ce téléchargement.
 use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Error, ErrorKind, Read, Seek, SeekFrom, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::net::{SocketAddr, TcpStream};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use macca_content::{CheckedManifest, Hash, Reserve};
+use macca_network::{Answer as Reply, Download, PublicKey};
 
-/// Les connexions à la fois : autant que le serveur en donne à une adresse.
+/// Par le port du jeu, une seule connexion, et des demandes d'avance : tant au plus, ou tant d'octets.
+const AHEAD: usize = 256;
+const AHEAD_BYTES: u64 = 4 << 20;
+/// Par le web, les connexions à la fois : autant que le serveur en donne à une adresse.
 const LINES: usize = 4;
 /// Vers un hébergeur, fait pour cela.
 const MIRROR_LINES: usize = 8;
@@ -20,7 +24,7 @@ const MIRROR_LINES: usize = 8;
 const GIVE_UP: usize = 3;
 /// Une réponse d'un hébergeur se coupe là, et la suite se redemande : muette, elle ne retient jamais un fil plus longtemps.
 const PART: Duration = Duration::from_secs(20);
-/// Plus petit, un objet vient par la connexion du jeu, qui en demande des centaines d'avance : un par un, des milliers de petits fichiers prendraient plus de temps qu'un gros.
+/// Par le web, plus petit, un objet reste à la connexion du jeu : un par un, des milliers de petits fichiers prendraient plus de temps qu'un gros.
 const LIGHT: u64 = 64 << 10;
 /// Ce que répond un serveur qui démarre (`server/src/web.rs`).
 const STARTS: &[u8] = br#"{"error":"starting"}"#;
@@ -215,8 +219,8 @@ struct Work<'a> {
 }
 
 impl Work<'_> {
-    /// Un objet, depuis ce qu'il en reste sur le disque.
-    fn object(&self, line: &mut Option<Line>, w: &mut Wanted) -> Result<End, Error> {
+    /// Ce qu'il reste d'un objet sur le disque, prêt pour la suite.
+    fn part(&self, w: &mut Wanted) -> Result<(File, PathBuf), Error> {
         let path = self.reserve.partial(self.list, &w.hash).map_err(|e| self.disk(e.to_string()))?;
         // Pas « ajouter à la fin » : Windows ne laisse pas raccourcir un fichier ouvert ainsi.
         let mut file = OpenOptions::new().write(true).create(true).truncate(false).open(&path).map_err(|e| self.disk(format!("{} : {e}", path.display())))?;
@@ -224,6 +228,20 @@ impl Work<'_> {
         if w.counted > w.size {
             self.restart(&mut file, w)?;
         }
+        Ok((file, path))
+    }
+
+    /// Le serveur ne l'a plus : ce qu'il en restait s'efface.
+    fn gone(&self, w: &mut Wanted, (file, path): (File, PathBuf)) -> End {
+        drop(file);
+        let _ = std::fs::remove_file(&path);
+        self.count(w, 0);
+        End::Gone
+    }
+
+    /// Un objet, par le web.
+    fn object(&self, line: &mut Option<Line>, w: &mut Wanted) -> Result<End, Error> {
+        let (mut file, path) = self.part(w)?;
         let mirror = (w.tried..self.failed.len()).find(|i| w.counted < w.size && self.failed[*i].load(Relaxed) < GIVE_UP);
         if let Some(i) = mirror {
             let start = w.counted;
@@ -259,10 +277,7 @@ impl Work<'_> {
                 }
                 404 => {
                     *line = None;
-                    drop(file);
-                    let _ = std::fs::remove_file(&path);
-                    self.count(w, 0);
-                    return Ok(End::Gone);
+                    return Ok(self.gone(w, (file, path)));
                 }
                 _ => {
                     *line = None;
@@ -278,6 +293,11 @@ impl Work<'_> {
             }
         }
         drop(file);
+        self.keep(w, mirror)
+    }
+
+    /// L'objet est entier : relu, il est à nous.
+    fn keep(&self, w: &mut Wanted, mirror: Option<usize>) -> Result<End, Error> {
         self.checking.fetch_add(1, Relaxed);
         let accepted = self.reserve.accept(self.list, &w.hash);
         self.checking.fetch_sub(1, Relaxed);
@@ -364,7 +384,74 @@ impl Work<'_> {
         Error::other(why)
     }
 
-    /// Un fil : un objet après l'autre, sur sa connexion. Un raté se remet à la fin de la file.
+    /// Tout, par le port du jeu, sur un fil. Une connexion perdue se refait, et chaque objet reprend où il en était.
+    fn run_by_game(&self, line: Download, key: PublicKey) {
+        let (mut line, mut tries) = (Some(line), 0);
+        while lock(&self.failure).is_none() {
+            let open = line.take().map_or_else(|| Download::open(self.address, key, SILENCE).map(|(line, _)| line), Ok);
+            let before = self.received.load(Relaxed);
+            match open.map_err(Error::other).and_then(|mut line| self.follow(&mut line)) {
+                Ok(()) => break,
+                Err(_) => tries = if self.received.load(Relaxed) > before { 0 } else { tries + 1 },
+            }
+            std::thread::sleep(PAUSE.min(Duration::from_millis(100 << tries.min(5))));
+        }
+        self.working.fetch_sub(1, Relaxed);
+    }
+
+    /// Tout ce qui reste à prendre, par cette connexion.
+    fn follow(&self, line: &mut Download) -> Result<(), Error> {
+        let mut asked = VecDeque::new();
+        let end = self.answers(line, &mut asked);
+        // Demandé, pas venu : à la connexion suivante.
+        lock(&self.todo).extend(asked);
+        end
+    }
+
+    /// Les demandes partent d'avance, les réponses viennent dans l'ordre.
+    fn answers(&self, line: &mut Download, asked: &mut VecDeque<Wanted>) -> Result<(), Error> {
+        loop {
+            if lock(&self.failure).is_some() {
+                return Err(ErrorKind::Interrupted.into());
+            }
+            while asked.len() < 2 || asked.len() < AHEAD && asked.iter().map(|w| w.size - w.counted).sum::<u64>() < AHEAD_BYTES {
+                let Some(w) = lock(&self.todo).pop_front() else { break };
+                asked.push_back(w);
+                let Some(w) = asked.back_mut() else { break };
+                if w.counted > w.size {
+                    self.part(w)?;
+                }
+                if w.counted < w.size {
+                    line.ask(&w.hash, w.counted)?;
+                }
+            }
+            let Some(w) = asked.front_mut() else { return Ok(()) };
+            let end = if w.counted < w.size { self.by_game(line, w) } else { self.keep(w, None) };
+            let busy = matches!(end?, End::Busy);
+            let done = asked.pop_front();
+            if busy {
+                // Il refait cet objet : à redemander, après les autres.
+                lock(&self.todo).extend(done);
+                std::thread::sleep(Duration::from_millis(250));
+            }
+        }
+    }
+
+    /// La réponse à la plus ancienne demande, et ses octets.
+    fn by_game(&self, line: &mut Download, w: &mut Wanted) -> Result<End, Error> {
+        let answer = line.answer(&w.hash)?;
+        let (mut file, path) = self.part(w)?;
+        match answer {
+            Reply::Sent(n) if n == w.size - w.counted => self.pour(line, w, &mut file, &path)?,
+            Reply::Sent(_) => return Err(Error::new(ErrorKind::InvalidData, "une autre taille que celle de la liste")),
+            Reply::Gone => return Ok(self.gone(w, (file, path))),
+            Reply::Busy => return Ok(End::Busy),
+        }
+        drop(file);
+        self.keep(w, None)
+    }
+
+    /// Un fil, par le web : un objet après l'autre, sur sa connexion. Un raté se remet à la fin de la file.
     fn run(&self) {
         let (mut line, mut tries) = (None, 0);
         while lock(&self.failure).is_none() {
@@ -411,12 +498,30 @@ fn list(address: SocketAddr, host: &str, key: &[u8; 32], reserve: &Reserve, pati
 }
 
 /// Télécharge ce qui manque ; `tell` dit où on en est, quatre fois par seconde.
-pub fn run(address: SocketAddr, host: &str, key: &[u8; 32], reserve: &Reserve, tell: impl FnMut(Progress)) -> Result<Progress, Failure> {
-    run_with(address, host, key, reserve, tell, PATIENCE)
+pub fn run(address: SocketAddr, host: &str, key: PublicKey, reserve: &Reserve, tell: impl FnMut(Progress)) -> Result<Progress, Failure> {
+    if let Ok((line, bytes)) = Download::open(address, key, PATIENCE.starting) {
+        let list = reserve.verify(&bytes, key.bytes()).map_err(|e| Failure::List(e.to_string()))?;
+        if list.mirrors.is_empty() {
+            return take((address, host, key), list, Some(line), reserve, tell, PATIENCE);
+        }
+    }
+    by_web(address, host, key, reserve, tell, PATIENCE)
 }
 
-fn run_with(address: SocketAddr, host: &str, key: &[u8; 32], reserve: &Reserve, mut tell: impl FnMut(Progress), patience: Patience) -> Result<Progress, Failure> {
-    let list = list(address, host, key, reserve, patience)?;
+fn by_web(address: SocketAddr, host: &str, key: PublicKey, reserve: &Reserve, tell: impl FnMut(Progress), patience: Patience) -> Result<Progress, Failure> {
+    let list = list(address, host, key.bytes(), reserve, patience)?;
+    take((address, host, key), list, None, reserve, tell, patience)
+}
+
+/// `line` : le port du jeu, où tout se prend ; sinon le web, pour ce qui pèse.
+fn take(
+    (address, host, key): (SocketAddr, &str, PublicKey),
+    list: CheckedManifest,
+    line: Option<Download>,
+    reserve: &Reserve,
+    mut tell: impl FnMut(Progress),
+    patience: Patience,
+) -> Result<Progress, Failure> {
     // Deux Macca ouverts sur le même serveur : le second attend, et trouve tout là.
     let _alone = reserve.alone(&list).map_err(|e| Failure::Disk(e.to_string()))?;
     // Ce que le serveur ne donne plus laisse sa place à la suite.
@@ -424,12 +529,12 @@ fn run_with(address: SocketAddr, host: &str, key: &[u8; 32], reserve: &Reserve, 
     let size = |h: &Hash| list.input(h).map_or(0, |(_, f)| f.object_size);
     let already = |h: &Hash| reserve.partial(&list, h).ok().and_then(|p| std::fs::metadata(p).ok()).map_or(0, |m| m.len());
     let wanted = |h: &Hash| Wanted { hash: *h, size: size(h), tried: 0, wrong: 0, counted: already(h) };
-    let mut todo: Vec<Wanted> = reserve.missing(&list).hashes.iter().filter(|h| size(h) >= LIGHT).map(wanted).collect();
+    let mut todo: Vec<Wanted> = reserve.missing(&list).hashes.iter().filter(|h| line.is_some() || size(h) >= LIGHT).map(wanted).collect();
     // Les plus gros d'abord : les derniers finissent ensemble.
     todo.sort_by_key(|w| std::cmp::Reverse(w.size));
     let total = todo.iter().map(|w| w.size).sum();
     let received = todo.iter().map(|w| w.counted).sum();
-    let count = todo.len().min(if list.mirrors.is_empty() { LINES } else { MIRROR_LINES });
+    let count = todo.len().min(if line.is_some() { 1 } else if list.mirrors.is_empty() { LINES } else { MIRROR_LINES });
     let work = Work {
         reserve,
         list: &list,
@@ -446,8 +551,9 @@ fn run_with(address: SocketAddr, host: &str, key: &[u8; 32], reserve: &Reserve, 
     let now = || Progress { received: work.received.load(Relaxed).min(total), total };
     tell(now());
     std::thread::scope(|s| {
-        for _ in 0..count {
-            s.spawn(|| work.run());
+        match line {
+            Some(line) if count > 0 => drop(s.spawn(|| work.run_by_game(line, key))),
+            _ => (0..count).for_each(|_| drop(s.spawn(|| work.run()))),
         }
         let (mut told, mut from, mut since) = (now(), now().received, Instant::now());
         while work.working.load(Relaxed) > 0 {
@@ -485,6 +591,8 @@ mod tests {
     use std::sync::atomic::AtomicBool;
 
     use macca_content::{Limits, SendSettings, ServerKey, Shipping};
+    use macca_network::simulator::{Profile, Relay};
+    use macca_network::{Identity, ServerContent, ServerEndpoint, Settings};
     use macca_resources::scriptings::Catalog;
 
     use super::*;
@@ -492,6 +600,10 @@ mod tests {
     const KEY: [u8; 32] = [6; 32];
     /// Pour les essais où il faut renoncer. Les autres ont la vraie patience : un PC plein n'y change rien.
     const SHORT: Patience = Patience { list: Duration::from_secs(3), stuck: Duration::from_secs(6), starting: Duration::from_secs(5) };
+
+    fn key() -> PublicKey {
+        PublicKey(ServerKey::from_seed(&KEY).public())
+    }
 
     /// Un port web de serveur, bien ou mal portant.
     #[derive(Default)]
@@ -615,7 +727,7 @@ mod tests {
 
     fn fetch(address: SocketAddr, reserve: &Reserve) -> (Result<Progress, Failure>, Vec<Progress>) {
         let mut told = Vec::new();
-        let end = run(address, "serveur", &ServerKey::from_seed(&KEY).public(), reserve, |p| told.push(p));
+        let end = by_web(address, "serveur", key(), reserve, |p| told.push(p), PATIENCE);
         (end, told)
     }
 
@@ -631,7 +743,7 @@ mod tests {
         assert!(end.is_ok_and(|p| p.received > 1_000_000) && web.starting.load(Relaxed) == 0);
         web.starting.store(usize::MAX, Relaxed);
         let since = Instant::now();
-        let tired = run_with(address, "serveur", &ServerKey::from_seed(&KEY).public(), &reserve, |_| {}, SHORT);
+        let tired = by_web(address, "serveur", key(), &reserve, |_| {}, SHORT);
         assert!(matches!(tired, Err(Failure::Off(_))) && since.elapsed() >= SHORT.starting, "{tired:?}");
     }
 
@@ -743,7 +855,7 @@ mod tests {
         for (what, time) in [("la liste", SHORT.list), ("les objets", SHORT.stuck)] {
             *web.drips.lock().unwrap() = Some(what);
             let since = Instant::now();
-            let end = run_with(address, "serveur", &ServerKey::from_seed(&KEY).public(), &reserve, |_| {}, SHORT);
+            let end = by_web(address, "serveur", key(), &reserve, |_| {}, SHORT);
             assert!(matches!((&end, what), (Err(Failure::Off(_)), "la liste") | (Err(Failure::Lost(_)), "les objets")), "{what} : {end:?}");
             assert!(since.elapsed() < time + SILENCE, "{what} : {:?}", since.elapsed());
         }
@@ -759,8 +871,109 @@ mod tests {
         let reserve = Reserve::open(j.path(), Limits::default());
         assert!(fetch(address, &reserve).0.is_ok());
         assert_eq!(web.asked.lock().unwrap().len(), 3, "le faux a été redemandé");
-        assert!(matches!(run(address, "serveur", &[9; 32], &reserve, |_| {}), Err(Failure::List(_))));
+        assert!(matches!(by_web(address, "serveur", PublicKey([9; 32]), &reserve, |_| {}, SHORT), Err(Failure::List(_))));
         let nobody = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
-        assert!(matches!(run(nobody, "serveur", &KEY, &reserve, |_| {}), Err(Failure::Off(_))));
+        assert!(matches!(run(nobody, "serveur", key(), &reserve, |_| {}), Err(Failure::Off(_))), "ni l'un ni l'autre");
+    }
+
+    /// Un vrai serveur, son port du jeu, et ses deux gros fichiers parmi des petits.
+    fn endpoint(folder: &std::path::Path, settings: Settings) -> (ServerEndpoint, Arc<ServerContent>, Vec<u8>) {
+        let list = server(folder, Vec::new()).list;
+        let shipping = Shipping::new(ServerKey::from_seed(&KEY), &folder.join("cache"), SendSettings::default());
+        let content = ServerContent::launch(Arc::new(shipping), Arc::new(Catalog::read(folder))).unwrap();
+        content.start_resource("sp-a");
+        let endpoint = ServerEndpoint::listen_with("127.0.0.1:0".parse().unwrap(), &Identity::from_bytes(&KEY).unwrap(), settings, Some(content.clone())).unwrap();
+        (endpoint, content, list)
+    }
+
+    /// Par le port du jeu, tout vient avant l'entrée, les petits aussi ; la fois suivante, rien.
+    #[test]
+    fn everything_comes_by_the_port_of_the_game() {
+        let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let (s, content, list) = endpoint(d.path(), Settings::default());
+        content.finished_startup();
+        let reserve = Reserve::open(j.path(), Limits::default());
+        let mut told = Vec::new();
+        let end = run(s.address(), "serveur", key(), &reserve, |p| told.push(p)).unwrap();
+        assert!(end.received == end.total && end.total > 1_300_000 && told[0].received == 0, "{told:?}");
+        let list = reserve.verify(&list, key().bytes()).unwrap();
+        assert!(reserve.missing(&list).hashes.is_empty(), "il ne reste rien pour l'entrée");
+        assert_eq!(run(s.address(), "serveur", key(), &Reserve::open(j.path(), Limits::default()), |_| {}), Ok(Progress::default()));
+    }
+
+    /// La ligne tombe au milieu, longtemps : la suite se demande d'où elle en était, et les fichiers sont justes.
+    #[test]
+    fn a_lost_line_goes_on_from_the_middle() {
+        let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let settings = Settings { inactivity_delay: Duration::from_secs(1), heartbeat: Duration::from_millis(200), files_per_second: 400_000, burst_files: 100_000, ..Settings::default() };
+        let (s, content, list) = endpoint(d.path(), settings);
+        content.finished_startup();
+        let relay = Relay::launch(s.address(), Profile::PERFECT, Profile::PERFECT, 7).unwrap();
+        let reserve = Reserve::open(j.path(), Limits::default());
+        let most = AtomicU64::new(0);
+        let end = std::thread::scope(|t| {
+            t.spawn(|| {
+                while most.load(Relaxed) < 300_000 {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                relay.cut(true);
+                std::thread::sleep(Duration::from_secs(3));
+                relay.cut(false);
+            });
+            run(relay.address(), "serveur", key(), &reserve, |p| {
+                assert!(p.received >= most.load(Relaxed), "rien ne se reprend du début");
+                most.store(p.received, Relaxed);
+            })
+        });
+        assert!(end.is_ok_and(|p| p.received == p.total));
+        assert!(reserve.missing(&reserve.verify(&list, key().bytes()).unwrap()).hashes.is_empty());
+    }
+
+    /// Quatre téléchargements par adresse, comme par le web : le cinquième l'apprend aussitôt, et une place lâchée se reprend.
+    #[test]
+    fn an_address_has_four_downloads() {
+        let d = tempfile::tempdir().unwrap();
+        let (s, content, _) = endpoint(d.path(), Settings::default());
+        content.finished_startup();
+        let open = || Download::open(s.address(), key(), SILENCE);
+        let mut held: Vec<_> = (0..4).map(|_| open().unwrap()).collect();
+        assert!(open().err().is_some_and(|e| e.contains("too many downloads")));
+        held.pop();
+        let since = Instant::now();
+        while open().is_err() {
+            assert!(since.elapsed() < Duration::from_secs(8), "la place ne se rend pas");
+            std::thread::sleep(Duration::from_millis(500));
+        }
+    }
+
+    /// Un serveur qui démarre fait attendre sa liste : elle vient dès qu'il est prêt, sans nouvelle question.
+    #[test]
+    fn a_starting_server_answers_when_it_is_ready() {
+        let d = tempfile::tempdir().unwrap();
+        let (s, content, _) = endpoint(d.path(), Settings::default());
+        std::thread::scope(|t| {
+            let line = t.spawn(|| Download::open(s.address(), key(), Duration::from_secs(30)).map(|(_, list)| list));
+            std::thread::sleep(Duration::from_millis(800));
+            assert!(!line.is_finished(), "sa liste n'est pas prête");
+            content.finished_startup();
+            assert!(line.join().unwrap().is_ok_and(|list| !list.is_empty()));
+        });
+    }
+
+    /// Un serveur qui ne donne rien avant l'entrée le dit aussitôt ; un objet qu'il n'a plus est laissé à la connexion du jeu.
+    #[test]
+    fn what_the_server_does_not_give_is_left() {
+        let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let (s, content, _) = endpoint(d.path(), Settings { downloads: false, ..Settings::default() });
+        content.finished_startup();
+        let reserve = Reserve::open(j.path(), Limits::default());
+        assert!(Download::open(s.address(), key(), SILENCE).err().is_some_and(|e| e.contains("once the game is running")));
+        drop(s);
+        let s = ServerEndpoint::listen_with("127.0.0.1:0".parse().unwrap(), &Identity::from_bytes(&KEY).unwrap(), Settings::default(), Some(content)).unwrap();
+        let (mut line, _) = Download::open(s.address(), key(), SILENCE).unwrap();
+        line.ask(&Hash([7; 32]), 0).unwrap();
+        assert_eq!(line.answer(&Hash([7; 32])).unwrap(), Reply::Gone);
+        drop(line);
+        assert!(run(s.address(), "serveur", key(), &reserve, |_| {}).is_ok());
     }
 }

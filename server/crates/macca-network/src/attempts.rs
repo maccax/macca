@@ -150,7 +150,7 @@ mod tests {
     fn a_family_that_waits_together_gets_in() {
         let mut a = Attempts::new(30, 60);
         let t0 = Instant::now();
-        assert!((0..5 * 3 + 6).all(|_| visit(&mut a, ip("203.0.113.7"), t0) == Verdict::Allow));
+        assert!((0..5 * 4 + 6).all(|_| visit(&mut a, ip("203.0.113.7"), t0) == Verdict::Allow));
     }
 
     /// Une adresse qui n'a rien prouvé n'use la part de personne : celui dont on emprunte l'adresse entre toujours, d'un aller-retour de plus.

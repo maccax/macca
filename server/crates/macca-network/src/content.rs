@@ -2,6 +2,8 @@
 //! servant toutes les demandes arrivées avant elle. Une marque dans la file du joueur retient ce qui suit jusqu'à ce
 //! que son contenu soit prêt : une ressource redémarrée l'est sur ses nouveaux fichiers, jamais sur les anciens.
 
+use std::collections::HashSet;
+use std::fs::File;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 
@@ -13,7 +15,11 @@ use tokio::sync::watch;
 pub struct ServerContent {
     internal: Arc<Internal>,
     thread: Mutex<Option<JoinHandle<()>>>,
+    /// Les objets déjà relus et vérifiés ([`ServerContent::open`]).
+    known: Mutex<HashSet<Hash>>,
 }
+
+const KNOWN_MAX: usize = 1 << 17;
 
 struct Internal {
     shipping: Arc<Shipping>,
@@ -61,7 +67,7 @@ impl ServerContent {
             .name("macca-contenu".into())
             .spawn(move || work(&for_thread))
             .map_err(|e| format!("cannot start the resource preparation thread: {e}"))?;
-        Ok(Arc::new(ServerContent { internal, thread: Mutex::new(Some(thread)) }))
+        Ok(Arc::new(ServerContent { internal, thread: Mutex::new(Some(thread)), known: Mutex::default() }))
     }
 
     fn requests(&self) -> MutexGuard<'_, Requests> {
@@ -145,6 +151,26 @@ impl ServerContent {
     /// Le numéro de la dernière demande : ce qu'un démarrage chez un joueur attend.
     pub(crate) fn generation(&self) -> u64 {
         self.requests().generation
+    }
+
+    /// Un objet de cette préparation, pour qui télécharge avant d'entrer : relu en entier la première fois, une reprise en son milieu ne le relit pas. Abîmé dans le cache, il est refait : la
+    /// demande suivante le trouvera. `None` : il n'en est pas. Hors d'un fil du réseau : il lit le disque.
+    pub fn open(&self, p: &Preparation, hash: &Hash) -> Option<Result<(File, u64), String>> {
+        let known = || self.known.lock().unwrap_or_else(|e| e.into_inner());
+        if known().contains(hash) {
+            return Some(p.open_known(hash)?.map_err(|e| e.to_string()));
+        }
+        let open = p.open_object(hash)?;
+        if open.is_err() {
+            self.repair(hash);
+            return Some(open);
+        }
+        let mut known = known();
+        if known.len() >= KNOWN_MAX {
+            known.clear();
+        }
+        known.insert(*hash);
+        Some(open)
     }
 
     pub(crate) fn subscribe(&self) -> watch::Receiver<Published> {

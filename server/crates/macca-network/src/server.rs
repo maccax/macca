@@ -124,8 +124,11 @@ pub struct ServerMonitor(Arc<Shared>);
 /// Ce que le relais des voix a fait depuis le démarrage, et le temps de processeur qu'il y a passé.
 pub type VoicesDone = (macca_voice::relay::Count, Duration);
 
-struct Shared {
-    settings: Settings,
+/// Les connexions d'une adresse qui télécharge avant d'entrer, et leur débit commun.
+type Places = HashMap<std::net::IpAddr, (usize, Arc<Mutex<Bucket>>)>;
+
+pub(crate) struct Shared {
+    pub(crate) settings: Settings,
     address: SocketAddr,
     key: PublicKey,
     players: Mutex<BTreeMap<u32, Arc<Player>>>,
@@ -158,12 +161,14 @@ struct Shared {
     /// Les fils du réseau, pour y lancer une tâche depuis le fil des scripts.
     threads: tokio::runtime::Handle,
     /// Le code des ressources, s'il est servi aux joueurs.
-    content: Option<Arc<ServerContent>>,
+    pub(crate) content: Option<Arc<ServerContent>>,
     /// Le budget des fichiers de tous les joueurs ensemble (`None` : sans limite). Chaque
     /// morceau d'un objet le paie après celui de son joueur ; le verrou sert les joueurs à tour de rôle.
     files: Option<Mutex<Bucket>>,
-    /// La part que le port web peut en prendre, les trois quarts : celui qui télécharge avant d'entrer, un inconnu, n'affame jamais ceux qui jouent.
-    web_files: Option<Mutex<Bucket>>,
+    /// La part de ceux qui téléchargent avant d'entrer, les trois quarts : des inconnus, ils n'affament jamais ceux qui jouent.
+    early_files: Option<Mutex<Bucket>>,
+    /// Leurs connexions, par adresse, et le débit que celles-ci se partagent ([`FilesBudget::place`]).
+    places: Mutex<Places>,
     /// Les poignées de main en cours (au-delà de `validate_above`, une adresse prouve d'abord qu'elle reçoit).
     handshakes: AtomicUsize,
     /// Les tentatives de connexion par adresse IP.
@@ -172,7 +177,7 @@ struct Shared {
     banned: Mutex<std::collections::HashMap<std::net::IpAddr, (u64, String)>>,
     /// Le refus des nouveaux joueurs, avec sa raison (une version retirée) ; ceux qui jouent restent.
     closed: Mutex<Option<String>>,
-    /// Ce qui a passé par les connexions finies ([`ServerMonitor::traffic`]), et ce que le port web a donné de fichiers.
+    /// Ce qui a passé par les connexions finies ([`ServerMonitor::traffic`]), et ce qui s'est donné de fichiers avant l'entrée.
     past: Mutex<Traffic>,
     web: AtomicU64,
     files_sent: AtomicU64,
@@ -185,7 +190,7 @@ pub struct Traffic {
     pub received: u64,
     pub sent_packets: u64,
     pub lost_packets: u64,
-    /// Les octets des fichiers donnés par le port web.
+    /// Les octets des fichiers donnés avant l'entrée, par le port du jeu ou par le web.
     pub web: u64,
     /// Ceux donnés par les connexions du jeu, déjà dans `sent`.
     pub files: u64,
@@ -779,7 +784,7 @@ impl ServerEndpoint {
         let address = point.local_addr().map_err(|e| format!("cannot listen on {address}: {e}"))?;
         let (rate, burst) = (settings.files_total_per_second, settings.burst_total_files);
         let files = |rate: u32| (settings.files_total_per_second != 0).then(|| Mutex::new(Bucket::new(rate, burst)));
-        let (files, web_files) = (files(rate), files((rate / 4 * 3).max(1)));
+        let (files, early_files) = (files(rate), files((rate / 4 * 3).max(1)));
         let settings_attempts = (settings.attempts_burst, settings.attempts_per_minute);
         let shared = Arc::new(Shared {
             settings,
@@ -806,7 +811,8 @@ impl ServerEndpoint {
             threads: runtime.handle().clone(),
             content,
             files,
-            web_files,
+            early_files,
+            places: Mutex::default(),
             handshakes: AtomicUsize::new(0),
             attempts: Mutex::new(Attempts::new(settings_attempts.0, settings_attempts.1)),
             banned: Mutex::new(std::collections::HashMap::new()),
@@ -960,38 +966,65 @@ impl Shared {
     }
 }
 
-/// Le débit des fichiers de ce serveur ([`ServerEndpoint::files_budget`]).
+/// Ceux qui téléchargent avant d'entrer, en même temps, et ceux d'une même adresse. Au-delà, la réponse le dit : le joueur prend ses fichiers par la connexion du jeu.
+pub const DOWNLOADS_MAX: usize = 32;
+pub const DOWNLOADS_PER_ADDRESS: usize = 4;
+/// Un hébergeur se sert de quelques adresses, pour tous les joueurs. Rien ne dit qu'une adresse est la sienne : aucune ne prend plus de la moitié des places.
+pub const DOWNLOADS_PER_HOST: usize = 16;
+
+/// Le débit des fichiers donnés avant l'entrée, par le port du jeu ou par le web ([`ServerEndpoint::files_budget`]).
 #[derive(Clone)]
-pub struct FilesBudget(Arc<Shared>);
+pub struct FilesBudget(pub(crate) Arc<Shared>);
 
 impl FilesBudget {
-    /// Un joueur de plus, à son débit (`network_playerFileBytesPerSecond`), et tous ensemble à celui du serveur (`network_fileBytesPerSecond`). `host` : un hébergeur, au seul débit du
-    /// serveur.
-    pub fn sender(&self, host: bool) -> FilesSender {
+    /// Une place pour cette adresse, à son débit (`network_playerFileBytesPerSecond`), et tous ensemble à celui du serveur (`network_fileBytesPerSecond`) ; `None` : il n'y en a plus.
+    /// `host` : un hébergeur se sert ici, au seul débit du serveur.
+    pub fn place(&self, ip: std::net::IpAddr, host: bool) -> Option<FilesPlace> {
         let r = &self.0.settings;
-        FilesSender { own: Arc::new(Mutex::new(Bucket::new(if host { 0 } else { r.files_per_second }, r.burst_files))), shared: self.0.clone() }
+        let mut places = self.0.places.lock().unwrap_or_else(|e| e.into_inner());
+        let most = if host { DOWNLOADS_PER_HOST } else { DOWNLOADS_PER_ADDRESS };
+        if places.values().map(|(n, _)| n).sum::<usize>() >= DOWNLOADS_MAX || places.get(&ip).is_some_and(|(n, _)| *n >= most) {
+            return None;
+        }
+        let bucket = || Arc::new(Mutex::new(Bucket::new(if host { 0 } else { r.files_per_second }, r.burst_files)));
+        let (n, own) = places.entry(ip).or_insert_with(|| (0, bucket()));
+        *n += 1;
+        Some(FilesPlace { ip, own: own.clone(), shared: self.0.clone() })
     }
 }
 
-/// Un joueur qui paie ce budget, sur des fils ordinaires : une copie par connexion, un seul débit pour toutes.
-#[derive(Clone)]
-pub struct FilesSender {
+/// Une place, rendue quand on la lâche.
+pub struct FilesPlace {
+    ip: std::net::IpAddr,
     own: Arc<Mutex<Bucket>>,
     shared: Arc<Shared>,
 }
 
-impl FilesSender {
-    /// Attend de quoi envoyer `n` octets de fichiers.
-    pub fn pay(&self, n: usize) {
+impl FilesPlace {
+    /// Combien attendre avant d'envoyer `n` octets de fichiers.
+    #[must_use]
+    pub fn pay(&self, n: usize) -> Duration {
         self.shared.web.fetch_add(n as u64, Relaxed);
-        self.charge(n);
+        self.charge(n)
     }
 
-    /// Attend autant, sans les compter comme des fichiers : ce que coûte une demande.
-    pub fn charge(&self, n: usize) {
-        let all = [self.shared.files.as_ref(), self.shared.web_files.as_ref(), Some(&*self.own)];
-        let waits = all.into_iter().flatten().map(|b| b.lock().unwrap_or_else(|e| e.into_inner()).take(n));
-        std::thread::sleep(waits.max().unwrap_or_default());
+    /// Autant, sans les compter comme des fichiers : ce que coûte une demande.
+    #[must_use]
+    pub fn charge(&self, n: usize) -> Duration {
+        let all = [self.shared.files.as_ref(), self.shared.early_files.as_ref(), Some(&*self.own)];
+        all.into_iter().flatten().map(|b| b.lock().unwrap_or_else(|e| e.into_inner()).take(n)).max().unwrap_or_default()
+    }
+}
+
+impl Drop for FilesPlace {
+    fn drop(&mut self) {
+        let mut places = self.shared.places.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((n, _)) = places.get_mut(&self.ip) {
+            *n -= 1;
+            if *n == 0 {
+                places.remove(&self.ip);
+            }
+        }
     }
 }
 
@@ -1451,6 +1484,8 @@ enum Admission {
     },
     /// Une sonde : elle a eu sa réponse.
     Probe,
+    /// Un lanceur qui télécharge avant d'entrer.
+    Download { connection: quinn::Connection, control: Stream },
 }
 
 /// Une connexion, de la poignée de main à la session qu'elle porte.
@@ -1472,6 +1507,11 @@ async fn connection(arrival: quinn::Incoming, shared: Arc<Shared>) {
     };
     match admission {
         Admission::Probe => tracing::debug!("réseau : sonde de {address}, répondue"),
+        Admission::Download { connection, control } => {
+            if let Err(e) = crate::download::serve(&shared, &connection, control).await {
+                tracing::debug!("réseau : {address} ne télécharge pas : {e}");
+            }
+        }
         Admission::New { player, connection, control, scripts, files } => {
             let id = player.id;
             if files.is_some() {
@@ -1754,11 +1794,14 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
         connection.close(VarInt::from_u32(Closing::End.code()), b"probe answered");
         return Ok(Admission::Probe);
     }
+    if options == stream::DOWNLOAD_OPTION {
+        return Ok(Admission::Download { connection, control: (send, reception) });
+    }
     let with_content = options & stream::CONTENT_OPTION != 0;
     let away = options & stream::WAIT_OPTION != 0;
     // Attendre se demande seul ; prendre la place d'un lanceur, avec les fichiers.
     let seated = options & stream::SEAT_OPTION != 0;
-    if (away && options != stream::WAIT_OPTION) || (seated && options != stream::SEAT_OPTION | stream::CONTENT_OPTION) {
+    if (away && options != stream::WAIT_OPTION) || (seated && options != stream::SEAT_OPTION | stream::CONTENT_OPTION) || options & stream::DOWNLOAD_OPTION != 0 {
         return Err(refuse(Closing::Protocol, format!("protocol error: unexpected handshake options ({options})")));
     }
     if with_content && shared.content.is_none() {
@@ -2183,7 +2226,7 @@ async fn write_content(player: &Player, preparation: &Preparation, control: &mut
 }
 
 /// La demande suivante. Une seconde sans rien : le PC retrouve son horloge.
-async fn next_request(requests: &mut RecvStream, request: &mut [u8], clock: &mut Option<crate::clock::Fine>) -> Result<(), ReadExactError> {
+pub(crate) async fn next_request(requests: &mut RecvStream, request: &mut [u8], clock: &mut Option<crate::clock::Fine>) -> Result<(), ReadExactError> {
     let next = requests.read_exact(request);
     tokio::pin!(next);
     if let Ok(asked) = tokio::time::timeout(Duration::from_secs(1), &mut next).await {
@@ -2223,8 +2266,12 @@ async fn serve_files(player: Arc<Player>, shared: Arc<Shared>, (mut send, mut re
         };
         let written = match open {
             Some(Ok((file, size))) => {
-                let sent =
-                    send_object(&mut send, &mut bucket, (shared.files.as_ref(), &player.counters.chunks), &request, file, size).await;
+                let pay = |n| {
+                    player.counters.chunks.fetch_add(1, Relaxed);
+                    let all = shared.files.as_ref().map_or(Duration::ZERO, |all| all.lock().unwrap_or_else(|e| e.into_inner()).take(n));
+                    bucket.take(n).max(all)
+                };
+                let sent = send_object(&mut send, pay, &request, file, size).await;
                 if sent.is_ok() {
                     player.counters.object(size);
                     shared.files_sent.fetch_add(size, Relaxed);
@@ -2268,23 +2315,15 @@ async fn serve_files(player: Arc<Player>, shared: Arc<Shared>, (mut send, mut re
 }
 
 /// Pourquoi un envoi d'objet s'arrête.
-enum Outage {
+pub(crate) enum Outage {
     /// La connexion (perdue, fermée) : celui qui la veille s'en occupe.
     Network(String),
     /// Le disque du serveur, au milieu de l'objet.
     Disk(String),
 }
 
-/// Envoie un objet ouvert et vérifié : son en-tête, puis ses morceaux, chacun lu sur le disque hors des fils du réseau
-/// et payé au budget des fichiers du joueur, puis à celui de tous (`shared`).
-async fn send_object(
-    send: &mut SendStream,
-    bucket: &mut Bucket,
-    (shared, chunks): (Option<&Mutex<Bucket>>, &AtomicU64),
-    hash: &[u8; 32],
-    file: std::fs::File,
-    size: u64,
-) -> Result<(), Outage> {
+/// Envoie un objet ouvert et vérifié : son en-tête, puis ses `size` octets, par morceaux lus sur le disque hors des fils du réseau. `pay` : combien attendre avant chacun.
+pub(crate) async fn send_object(send: &mut SendStream, mut pay: impl FnMut(usize) -> Duration, hash: &[u8; 32], file: std::fs::File, size: u64) -> Result<(), Outage> {
     let network = |e: quinn::WriteError| Outage::Network(e.to_string());
     send.write_all(&stream::object_header(stream::SENT_OBJECT, hash, size)).await.map_err(network)?;
     let (mut file, mut rest) = (Some(file), size);
@@ -2302,10 +2341,11 @@ async fn send_object(
         let (f, chunk, done) = read;
         done.map_err(|e| Outage::Disk(format!("the cache file ended early ({e})")))?;
         file = Some(f);
-        bucket.pay(n).await;
-        pay_all(shared, n).await;
+        let wait = pay(n);
+        if !wait.is_zero() {
+            tokio::time::sleep(wait).await;
+        }
         send.write_all(&chunk).await.map_err(network)?;
-        chunks.fetch_add(1, Relaxed);
         rest -= n as u64;
     }
     Ok(())

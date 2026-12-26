@@ -12,6 +12,7 @@ mod credit;
 mod queues;
 mod stream;
 mod identity;
+mod download;
 mod line;
 pub mod player_identity;
 mod fast_lane;
@@ -44,7 +45,8 @@ pub use content::ServerContent;
 pub use identity::{PublicKey, Identity, Verification};
 pub use fast_lane::{KIND_BATCH, FastLaneStats};
 pub use reception::Tracked;
-pub use server::{FilesBudget, FilesSender, ServerEndpoint, ServerMonitor, ServerVoices, Traffic, VoicesDone};
+pub use download::{Answer, Download, REQUEST_COST};
+pub use server::{DOWNLOADS_MAX, DOWNLOADS_PER_ADDRESS, DOWNLOADS_PER_HOST, FilesBudget, FilesPlace, ServerEndpoint, ServerMonitor, ServerVoices, Traffic, VoicesDone};
 /// La réponse d'un serveur à un jeu dont la place n'est plus gardée : il entre alors comme les autres.
 pub use server::REFUSED_RESUME as SEAT_GONE;
 pub use voice::{HEARS, KIND_VOICE};
@@ -108,6 +110,8 @@ pub struct Settings {
     pub files_total_per_second: u32,
     /// Ce que le budget commun des fichiers laisse passer d'un coup, en octets.
     pub burst_total_files: u32,
+    /// Serveur : ses fichiers se donnent aussi avant l'entrée, à un lanceur dont le jeu est fermé (`web_content`).
+    pub downloads: bool,
     /// Le joueur : sans progrès de la réception du contenu (un manifeste, un objet) pendant ce temps, elle échoue.
     pub content_delay: Duration,
     /// Le temps pendant lequel le serveur garde la session d'un joueur coupé (`network_resumeSeconds`) ; 0 : une
@@ -164,6 +168,7 @@ impl Default for Settings {
             burst_files: 1 << 20,
             files_total_per_second: 16 << 20,
             burst_total_files: 2 << 20,
+            downloads: true,
             content_delay: Duration::from_secs(30),
             resume_delay: Duration::from_secs(30),
             loading_delay: Duration::from_secs(30 * 60),

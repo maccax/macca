@@ -12,7 +12,7 @@ again somewhere else. The list of your files is signed by your server, and alway
 
 ## First way: the host asks your server
 
-The simplest. The host sits in front of your server, fetches each file once, and keeps it.
+The simplest. The host sits in front of your server, fetches each file once over the web, and keeps it. Your server's port has to be open in TCP too.
 
 1. Create a distribution (a "pull zone", an "origin") whose origin is `http://<your server's address>:<port>`, over TCP.
 2. Files never change once published: the answers say so (`Cache-Control: immutable`). Let the host follow them.

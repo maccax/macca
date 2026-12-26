@@ -131,6 +131,7 @@
     "macca.server.network_retired": "réseau : {0} refusé, ce serveur ne prend plus de joueurs ({1})",
     "macca.server.content_not_given": "réseau : le contenu n'a pas pu être remis au joueur {0} ({1})",
     "macca.server.file_made_again": "réseau : un fichier demandé par le joueur {0} ne peut pas être envoyé ({1}) : refait",
+    "macca.server.download_cut": "réseau : un joueur téléchargeait avant d'entrer, et le fichier {0} n'a pas pu être lu ({1}) : il le redemandera",
     "macca.server.file_cut": "réseau : un fichier n'a pas pu être lu jusqu'au bout pour le joueur {0} ({1})",
     "macca.server.player_protocol": "réseau : le joueur {0} ne respecte pas le protocole ({1}) : renvoyé",
     "macca.server.player_network_frame": "réseau : trame du réseau refusée du joueur {0} ({1}) : renvoyé",

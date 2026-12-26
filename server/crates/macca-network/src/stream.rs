@@ -31,8 +31,10 @@ pub(crate) const PROBE_OPTION: u8 = 4;
 pub(crate) const WAIT_OPTION: u8 = 8;
 /// Le jeu prend la place que son lanceur tenait ; la trame de la place ([`seat`]) suit le bonjour.
 pub(crate) const SEAT_OPTION: u8 = 16;
+/// Un lanceur télécharge avant d'entrer, le jeu fermé ([`crate::download`]) ; un serveur d'avant la 0.8.1 refuse cette option.
+pub(crate) const DOWNLOAD_OPTION: u8 = 32;
 /// Les options que ce protocole connaît.
-pub(crate) const OPTIONS: u8 = CONTENT_OPTION | RESUME_OPTION | PROBE_OPTION | WAIT_OPTION | SEAT_OPTION;
+pub(crate) const OPTIONS: u8 = CONTENT_OPTION | RESUME_OPTION | PROBE_OPTION | WAIT_OPTION | SEAT_OPTION | DOWNLOAD_OPTION;
 
 /// La longueur qui précède chaque trame.
 pub(crate) const HEADER: usize = 4;

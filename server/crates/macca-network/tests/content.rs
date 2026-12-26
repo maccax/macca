@@ -363,7 +363,7 @@ fn freeze(files_per_second: u32) {
         v
     };
     let before = quantiles(round_trips(200));
-    println!("allers-retours de Alice seul : p50 {:.2} ms, p99 {:.2} ms, max {:.2} ms", before.0, before.1, before.2);
+    println!("allers-retours d'Alice seul : p50 {:.2} ms, p99 {:.2} ms, max {:.2} ms", before.0, before.1, before.2);
     let reserve = d.path().join("reserve");
     let (r, start) = (network.clone(), Instant::now());
     let download = std::thread::spawn(move || {
@@ -381,7 +381,7 @@ fn freeze(files_per_second: u32) {
     let (bytes, duration) = download.join().unwrap();
     let q = quantiles(during.clone());
     println!(
-        "pendant que Bob télécharge {bytes} octets en {:.2} s ({:.1} Mio/s) : {} allers-retours de Alice, p50 {:.2} ms, p99 {:.2} ms, max {:.2} ms",
+        "pendant que Bob télécharge {bytes} octets en {:.2} s ({:.1} Mio/s) : {} allers-retours d'Alice, p50 {:.2} ms, p99 {:.2} ms, max {:.2} ms",
         duration.as_secs_f64(),
         rate(bytes, duration) / 1024.0,
         during.len(),

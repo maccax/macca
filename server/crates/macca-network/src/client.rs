@@ -1302,18 +1302,23 @@ pub fn discover(address: SocketAddr, delay: Duration) -> Result<(PublicKey, Prob
     key.map(|key| (key, answer)).ok_or_else(|| ProbeRefusal::Mute("the server presented no key".to_owned()))
 }
 
+/// De quoi se connecter une fois sans jouer : la sonde, et le téléchargement avant d'entrer.
+pub(crate) fn dialer(runtime: &tokio::runtime::Runtime, address: SocketAddr, checker: &Arc<Checker>, settings: &Settings) -> Result<(quinn::Endpoint, quinn::ClientConfig), String> {
+    let tls = checker.clone().config_tls(crate::broadcast::protocols("client"))?;
+    let quic = quinn::crypto::rustls::QuicClientConfig::try_from(tls).map_err(|e| format!("TLS: {e}"))?;
+    let mut config = quinn::ClientConfig::new(Arc::new(quic));
+    config.transport_config(Arc::new(crate::server::transport(settings, 0)?));
+    Ok((point_client(runtime, address)?.0, config))
+}
+
 fn probe_as(address: SocketAddr, checker: &Arc<Checker>, delay: Duration) -> Result<Probing, ProbeRefusal> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .map_err(|e| ProbeRefusal::Mute(format!("cannot start the network thread: {e}")))?;
     let refusal = checker.refusal.clone();
-    let tls = checker.clone().config_tls(crate::broadcast::protocols("client")).map_err(ProbeRefusal::Mute)?;
-    let quic = quinn::crypto::rustls::QuicClientConfig::try_from(tls).map_err(|e| ProbeRefusal::Mute(format!("TLS: {e}")))?;
-    let mut config = quinn::ClientConfig::new(Arc::new(quic));
     let settings = Settings { handle_delay: delay, ..Settings::default() };
-    config.transport_config(Arc::new(crate::server::transport(&settings, 0).map_err(ProbeRefusal::Mute)?));
-    let (point, _) = point_client(&runtime, address).map_err(ProbeRefusal::Mute)?;
+    let (point, config) = dialer(&runtime, address, checker, &settings).map_err(ProbeRefusal::Mute)?;
     let response = runtime.block_on(async {
         let exchange = async {
             let connection = point
