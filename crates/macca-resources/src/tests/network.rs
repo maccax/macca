@@ -494,7 +494,7 @@ fn network_time_status_in_lua_follows_the_shared_clock() {
     let mut alone = Bench::new();
     alone.simple("sp-s", "local t = GetNetworkTimeStatus()", "");
     alone.launch_client_alone();
-    assert!(alone.client_side::<bool>("sp-s", "return select('#', GetNetworkTimeStatus()) == 1 and GetNetworkTimeStatus() == nil"));
+    assert!(alone.client_side::<bool>("sp-s", "return select('#', GetNetworkTimeStatus()) == 6 and GetNetworkTimeStatus() == nil"));
 }
 
 #[test]

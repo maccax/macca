@@ -41,7 +41,7 @@ Every page of the [reference](../reference/) is valid in JavaScript: same names,
 |---|---|
 | `nil` | `null` (and `undefined` when you give it) |
 | `vector3(x, y, z)` | `[x, y, z]`, `{ x, y, z }` or `new Vector3(x, y, z)`. What a function gives back is a `Vector3`: an array you also read by `.x`, `.y`, `.z` |
-| several results: `local found, z = ...` | an array: `const [found, z] = ...` |
+| several results: `local found, z = ...` | an array: `const [found, z] = ...`; with nothing to give, an array of `null` |
 | a list, a table | an array, an object (copied) |
 | a function | a function; it can be given to a Lua resource and called from there |
 | a table of settings | an object: `PlayEntityScriptedAnim(ped, { dict, clip, overlay: true })` |

@@ -227,6 +227,37 @@ fn natives_are_those_of_lua() {
     assert_eq!(&l[1..], ["[sp-a] 1 0 {\"x\":1,\"y\":2,\"z\":3}", "[sp-a] 5 4 0 0", "[sp-a] a number is expected", "[sp-a] undefined", "[sp-a] ReferenceError PasUneNative is not defined"]);
 }
 
+/// Rien à rendre : la fiche promet une liste, et `const [at, when] = …` ne jette pas.
+#[test]
+fn several_results_are_always_an_array() {
+    let mut b = Bench::new();
+    js(
+        &mut b,
+        "sp-a",
+        r#"
+        const [label, name] = GetKeyMappingKey('nobody', 'keyboard');
+        const [now, , , , live] = GetNetworkTimeStatus();
+        console.log(label, name, now, live);
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    assert_eq!(b.lines(), ["[sp-a] null null null null"]);
+    let mut b = Bench::new();
+    js(
+        &mut b,
+        "sp-b",
+        "",
+        r#"
+        const [at, when] = GetPlayerPoseSample(99);
+        const [car, where] = GetPlayerDriverSample(99);
+        console.log(at, when, car, where);
+        "#,
+    );
+    b.launch();
+    assert!(b.lines().iter().any(|l| l.ends_with("null null null null")));
+}
+
 #[test]
 fn faults_tell_their_file_and_line() {
     let mut b = Bench::new();

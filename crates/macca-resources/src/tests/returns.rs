@@ -134,11 +134,17 @@ fn split(text: &str) -> Vec<&str> {
 }
 
 fn pages() -> Vec<Page> {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reference/functions");
-    let mut files: Vec<_> = std::fs::read_dir(folder).unwrap().map(|f| f.unwrap().path()).collect();
+    let all = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reference");
+    let files = |folder: std::path::PathBuf| std::fs::read_dir(folder).unwrap().map(|f| f.unwrap().path()).collect::<Vec<_>>();
+    // Les natives du jeu qui répondent aussi à un script du serveur : leur page dit ce qui lui revient, un oui ou un non.
+    let natives = files(all.join("natives")).into_iter().filter(|f| f.is_dir()).flat_map(files);
+    let mut files: Vec<_> = files(all.join("functions")).into_iter().map(|f| (f, false)).chain(natives.map(|f| (f, true))).collect();
     files.sort();
-    let page = |f: std::path::PathBuf| {
+    let page = |(f, native): (std::path::PathBuf, bool)| {
         let text = std::fs::read_to_string(&f).unwrap().replace("\r\n", "\n");
+        if native && !text.contains("On the server: true when ") {
+            return None;
+        }
         let signature = text.split("```lua\n").nth(1)?.lines().next()?;
         let (name, rest) = signature.split_once('(')?;
         let (arguments, returns) = closed(rest);
@@ -146,8 +152,8 @@ fn pages() -> Vec<Page> {
         Some(Page {
             name: name.trim().to_owned(),
             arguments: arguments.to_owned(),
-            returns: returns.trim_start_matches(':').trim().to_owned(),
-            client: !notes.contains("Server only"),
+            returns: if native { "boolean".to_owned() } else { returns.trim_start_matches(':').trim().to_owned() },
+            client: !native && !notes.contains("Server only"),
             server: !notes.contains("Client only"),
         })
     };
@@ -209,10 +215,11 @@ fn arguments(p: &Page, server: bool) -> String {
             ("stateName", _) => "'global'".to_owned(),
             ("fileName", _) => "'note.txt'".to_owned(),
             ("vector", _) => "vector3(3, 4, 0)".to_owned(),
-            ("vehicle", _) => entity(CAR),
+            ("vehicle", _) | (_, "Vehicle") => entity(CAR),
             ("channel" | "call", _) => "911".to_owned(),
             ("object", "Object") => entity(BOX),
             (_, "Entity" | "Ped") => entity(ME),
+            (_, "vector3") => "vector3(1.0, 2.0, 3.0)".to_owned(),
             (_, "Player") => "PlayerId()".to_owned(),
             (_, "string" | "string | integer") => "'x'".to_owned(),
             // Un nom, partout où une page en promet un.

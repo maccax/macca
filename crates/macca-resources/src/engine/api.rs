@@ -44,6 +44,11 @@ pub(super) fn wait_mark() -> Value {
 
 pub(super) type Returned = Result<Vec<Value>, String>;
 
+/// Rien à rendre : autant de `nil` que la fiche promet de valeurs. Un script JavaScript reçoit ainsi toujours une liste (`const [at, when] = …`).
+fn no_answer(values: usize) -> Vec<Value> {
+    vec![Value::Nil; values]
+}
+
 pub(super) fn name_kind(v: Option<&Value>) -> &'static str {
     v.map_or("no value", Value::type_name)
 }
@@ -1889,7 +1894,7 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
                 let (command, device) = (text(&a, 0, "command")?, text(&a, 1, "device")?);
                 let on = crate::keyboard::device_named(&device)
                     .map_err(|_| format!("GetKeyMappingKey: '{device}' is not supported ('keyboard', 'mouse_button', 'mouse_wheel' and 'pad_digitalbutton' are)"))?;
-                let Some(key) = m.key_of(&command, on) else { return Ok(vec![Value::Nil]) };
+                let Some(key) = m.key_of(&command, on) else { return Ok(no_answer(2)) };
                 let name = crate::keyboard::name(key).map_or(Ok(Value::Nil), |n| string(lua, &n))?;
                 Ok(vec![string(lua, &m.host.as_deref().map(|h| h.key_label(key)).unwrap_or_default())?, name])
             })?,
@@ -2241,7 +2246,7 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
                 let instance = m.groups.borrow().instance(m.connection(id)?)?;
                 m.sync()?.player_sample(id).filter(|s| s.instance == instance)
             });
-            let Some(s) = sample else { return Ok(vec![Value::Nil]) };
+            let Some(s) = sample else { return Ok(no_answer(5)) };
             let [x, y, z] = s.position;
             Ok(vec![
                 Value::Vector(mlua::Vector::new(x, y, z)),
@@ -2261,7 +2266,7 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
                 let instance = m.groups.borrow().instance(m.connection(id)?)?;
                 m.sync()?.driver_sample(id).filter(|s| s.instance == instance)
             });
-            let Some(s) = sample else { return Ok(vec![Value::Nil]) };
+            let Some(s) = sample else { return Ok(no_answer(5)) };
             let [x, y, z] = s.position;
             Ok(vec![
                 Value::Integer(s.vehicle),
@@ -2535,7 +2540,7 @@ fn direct(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>) -> 
     })?)?;
     d.set("GetNetworkTimeStatus", links.direct(lua, |_, m, _, ()| {
         let Some(s) = m.network_time_status() else {
-            return Ok(MultiValue::from_vec(vec![Value::Nil]));
+            return Ok(MultiValue::from_vec(no_answer(6)));
         };
         Ok(MultiValue::from_vec(vec![
             Value::Integer(s.now_ms as i64),
