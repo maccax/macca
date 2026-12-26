@@ -70,7 +70,12 @@ pub fn serve(site: Site, listeners: impl IntoIterator<Item = TcpListener>) -> st
     for listener in listeners {
         let (port, site, active) = (listener.local_addr()?.port(), site.clone(), active.clone());
         std::thread::Builder::new().name("console-web".into()).spawn(move || {
-            for stream in listener.incoming().flatten() {
+            for stream in listener.incoming() {
+                // Le système n'a plus de quoi en ouvrir une : sans attendre, cette boucle prendrait un cœur entier.
+                let Ok(stream) = stream else {
+                    std::thread::sleep(Duration::from_millis(100));
+                    continue;
+                };
                 if active.fetch_add(1, Ordering::AcqRel) >= CONNECTIONS_MAX {
                     active.fetch_sub(1, Ordering::AcqRel);
                     continue;

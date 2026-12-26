@@ -58,6 +58,11 @@ fn say(text: String) {
     }
 }
 
+/// Une ligne pour la fenêtre seule : ce qui ne peut pas s'écrire sur le disque.
+pub fn tell(text: &str) {
+    say(format!("{text}\n"));
+}
+
 fn speak(orders: &Receiver<Order>, to: &mut dyn Write) {
     for order in orders {
         match order {
@@ -155,6 +160,15 @@ impl Journal {
             file: Arc::new(Mutex::new(File { date: None, f: None, size: 0, limit: u64::MAX })),
             masks: Arc::new(RwLock::new(masks)),
         })
+    }
+
+    /// Ces valeurs se masquent aussi : un secret changé pendant que le serveur tourne, dont l'ancienne valeur attend peut-être encore d'être écrite.
+    pub fn mask_also(&self, more: Vec<String>) {
+        let mut masks = self.masks.write().unwrap_or_else(|e| e.into_inner());
+        masks.extend(more);
+        // Les plus longues d'abord : une valeur qui en contient une autre est masquée entière.
+        masks.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+        masks.dedup();
     }
 
     /// Ce qui se masque à partir de maintenant.

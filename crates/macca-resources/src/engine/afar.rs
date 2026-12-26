@@ -1,6 +1,7 @@
 //! Un administrateur qui n'est pas en jeu : la console web à distance (`docs/contracts/console.md`). Sa ligne part comme celle d'une console, mais avec ses droits à lui : chaque commande demande `command.<nom>` donné
 //! explicitement, même une commande ouverte, parce que les scripts donnent tout à une console.
 
+use std::net::IpAddr;
 use std::rc::Rc;
 use std::sync::mpsc::Sender;
 
@@ -17,6 +18,16 @@ pub struct Visitor {
     pub name: String,
     /// `identifier.macca:…`, et `console.password` s'il l'a donné.
     pub principals: Vec<String>,
+    /// D'où il vient. Elle ne lui donne aucun droit : un banni par son adresse n'en a plus.
+    pub address: Option<IpAddr>,
+}
+
+impl Visitor {
+    /// Ce que vise un bannissement : son identifiant, son adresse.
+    pub fn identifiers(&self) -> Vec<String> {
+        let proven = self.principals.iter().filter_map(|p| p.strip_prefix("identifier.")).map(str::to_owned);
+        proven.chain(self.address.map(|a| format!("ip:{}", a.to_canonical()))).collect()
+    }
 }
 
 /// Son nom, sinon son identifiant raccourci (« macca:7f3a9c21…e04b »), comme dans le lanceur.
@@ -65,7 +76,7 @@ impl Engine {
     pub(crate) fn from_afar(self: &Rc<Self>, asked: Afar) {
         let source = if asked.by.is_some() { AFAR } else { 0 };
         // Banni, il n'a plus aucun droit, de loin comme en jeu : il se débannirait lui-même.
-        let ids: Vec<String> = asked.by.iter().flat_map(|v| &v.principals).filter_map(|p| p.strip_prefix("identifier.")).map(str::to_owned).collect();
+        let ids = asked.by.as_ref().map(Visitor::identifiers).unwrap_or_default();
         let banned = self.bans.borrow().find(&ids, crate::bans::now()).is_some();
         *self.visitor.borrow_mut() = asked.by;
         let yes = match asked.wish {

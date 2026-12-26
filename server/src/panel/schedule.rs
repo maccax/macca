@@ -91,7 +91,7 @@ impl Schedule {
     fn keep(&mut self, hours: Vec<NaiveTime>, skipped: Option<i64>) -> bool {
         let before = (std::mem::replace(&mut self.hours, hours), std::mem::replace(&mut self.skipped, skipped));
         if let Err(e) = self.save() {
-            eprintln!("console : {} : {e}", self.path.display());
+            crate::journal::tell(&format!("console : {} : {e}", self.path.display()));
             (self.hours, self.skipped) = before;
             return false;
         }

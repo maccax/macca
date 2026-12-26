@@ -97,9 +97,14 @@
   Object.defineProperty(globalThis, 'source', { get: () => lua.source(), set: () => {}, configurable: true });
   // « sp-a/sv.js:3: ReferenceError: … » : où, puis quoi.
   const where = (e) => {
-    const line = String(e?.stack ?? '').split('\n').find((l) => l && !l.includes('(prelude.js:'));
-    const place = /(?:\(|at )([^()]+:\d+):\d+\)?$/.exec(line ?? '');
-    return place ? `${place[1]}: ${e}` : String(e);
+    // Un script peut lancer n'importe quoi, même ce qui refuse de se lire (`Object.create(null)`) : la faute se dit quand même, ou celui qu'elle retient attendrait cinq minutes.
+    let said = 'an error that has no text';
+    try {
+      said = String(e);
+      const line = String(e?.stack ?? '').split('\n').find((l) => l && !l.includes('(prelude.js:'));
+      const place = /(?:\(|at )([^()]+:\d+):\d+\)?$/.exec(line ?? '');
+      return place ? `${place[1]}: ${said}` : said;
+    } catch { return said; }
   };
   // `playerConnecting` : la porte attend aussi une fonction `async`. En faute après un `await`, elle laissait dehors, sans un mot, celui qu'elle retenait ; il est maintenant refusé aussitôt, comme en Lua (`prelude.lua`).
   const door = (f) => lua.awaited((done, ...args) => {

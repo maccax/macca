@@ -21,7 +21,8 @@ pub fn keep_out_of_git(folder: &Path) -> bool {
     let path = folder.join(".gitignore");
     let ours = |text: &str| text.starts_with("# ") && text.split_once('\n').is_some_and(|(_, rest)| rest.replace('\r', "") == IGNORED);
     let replace = std::fs::read_to_string(&path).map_or_else(|_| !path.exists(), |text| ours(&text));
-    replace && std::fs::write(path, format!("# {}\n{IGNORED}{PLAYERS}", texts::t("gitignore_why"))).is_ok()
+    // D'un coup : coupé en route, il ne protégerait plus rien, et ne serait plus reconnu pour le nôtre.
+    replace && macca_resources::whole::write(&path, format!("# {}\n{IGNORED}{PLAYERS}", texts::t("gitignore_why")).as_bytes()).is_ok()
 }
 
 /// Lisible par le seul compte du serveur : sous Linux, un fichier neuf l'est sinon par tous ceux de la machine.
@@ -33,20 +34,27 @@ fn create(path: &Path, text: &str) -> std::io::Result<()> {
     std::io::Write::write_all(&mut options.open(path)?, text.as_bytes())
 }
 
-/// Écrit par une version d'avant, sous Linux, tous les comptes de la machine le lisaient.
-fn close(_path: &Path) {
+/// Écrit par une version d'avant, sous Linux, tous les comptes de la machine le lisaient. Rend ce qu'il faut en dire : le journal n'est pas encore ouvert.
+fn close(_path: &Path) -> Option<String> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        if std::fs::metadata(_path).is_ok_and(|m| m.permissions().mode() & 0o077 != 0) && std::fs::set_permissions(_path, std::fs::Permissions::from_mode(0o600)).is_ok() {
-            tracing::warn!("{}", texts::tf("secrets_closed", &[&FILE]));
+        if std::fs::metadata(_path).is_ok_and(|m| m.permissions().mode() & 0o077 != 0) {
+            // Refusé, il est à un autre compte : l'exploitant est le seul à pouvoir le fermer.
+            return Some(match std::fs::set_permissions(_path, std::fs::Permissions::from_mode(0o600)) {
+                Ok(()) => texts::tf("secrets_closed", &[&FILE]),
+                Err(e) => texts::tf("secrets_open", &[&FILE, &e]),
+            });
         }
     }
+    None
 }
 
 #[derive(Default)]
 pub struct Secrets {
     values: BTreeMap<String, String>,
+    /// Ce qu'il faut dire de son fichier, une fois le journal ouvert.
+    pub note: Option<String>,
 }
 
 impl Secrets {
@@ -58,8 +66,7 @@ impl Secrets {
             return Ok((Secrets::default(), true));
         }
         let text = std::fs::read_to_string(&path).map_err(|e| format!("{} : {e}", path.display()))?;
-        close(&path);
-        Ok((Secrets::interpreter(&text), false))
+        Ok((Secrets { note: close(&path), ..Secrets::interpreter(&text) }, false))
     }
 
     /// Ce que dit le fichier en ce moment, sans jamais le créer ; rien s'il ne se lit pas.
@@ -84,11 +91,14 @@ impl Secrets {
             let comment = |after: &str| after.starts_with(char::is_whitespace) && (after.trim_start().starts_with('#') || after.trim_start().starts_with("//"));
             let quoted = value.strip_prefix('"').and_then(|v| v.split_once('"')).filter(|(_, after)| comment(after));
             let value = quoted.map_or_else(|| value.strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(value), |(v, _)| v);
-            if !name.is_empty() && !value.is_empty() {
-                values.insert(name.to_owned(), value.to_owned());
+            // La dernière ligne compte, même vide : `set console_password ""` retire celui qui est écrit plus haut.
+            match (name, value) {
+                ("", _) => {}
+                (_, "") => drop(values.remove(name)),
+                _ => drop(values.insert(name.to_owned(), value.to_owned())),
             }
         }
-        Secrets { values }
+        Secrets { values, note: None }
     }
 
     pub fn count(&self) -> usize {
@@ -136,6 +146,9 @@ mod tests {
         assert_eq!(s.to_hide(), ["un mot de passe", "macca"]);
         let s = Secrets::interpreter("set a \"abc12345\" # l'équipe\nset b \"abc\" // la même\nset c \"x\"y\"\nset d a#b\n");
         assert_eq!(["a", "b", "c", "d"].map(|n| s.value(n)), [Some("abc12345"), Some("abc"), Some("x\"y"), Some("a#b")]);
+        // Deux fois le même : la dernière ligne compte, et vide elle le retire.
+        let s = Secrets::interpreter("set a \"un\"\nset b \"un\"\nset c \"un\"\nset a \"deux\"\nset b \"\"\nset c \"\" # plus de mot de passe\n");
+        assert_eq!((s.value("a"), s.value("b"), s.value("c"), s.count()), (Some("deux"), None, None, 1));
     }
 
     #[test]

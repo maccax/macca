@@ -18,6 +18,17 @@ pub fn write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     })
 }
 
+/// Lit un fichier. Tenu par un autre programme (un antivirus), il se rend presque toujours dans la seconde ; absent, il l'est tout de suite.
+pub fn read_patiently(path: &Path) -> std::io::Result<Vec<u8>> {
+    for _ in 0..20 {
+        match std::fs::read(path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => std::thread::sleep(Duration::from_millis(100)),
+            end => return end,
+        }
+    }
+    std::fs::read(path)
+}
+
 /// Un antivirus qui lit l'ancien fait refuser l'échange à Windows, un instant.
 fn replace(new: &Path, path: &Path) -> std::io::Result<()> {
     let mut tries = 0;

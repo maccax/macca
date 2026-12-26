@@ -67,7 +67,8 @@ fn a_deferral_can_refuse_late() {
 /// En faute pendant qu'elle le retient, une ressource ne le laisserait jamais entrer : il est refusé aussitôt, et sait par qui. Sans l'avoir retenu, elle n'empêche rien.
 #[test]
 fn a_fault_while_holding_refuses_at_once() {
-    for (code, refused) in [("deferrals.defer() Absente()", true), ("deferrals.defer() Wait(0) deferrals.update('…') Absente()", true), ("Absente()", false)] {
+    let unreadable = "deferrals.defer() deferrals.done(setmetatable({}, { __tostring = function() Absente() end }))";
+    for (code, refused) in [("deferrals.defer() Absente()", true), ("deferrals.defer() Wait(0) deferrals.update('…') Absente()", true), (unreadable, true), ("Absente()", false)] {
         let mut b = bench(code);
         b.player_second();
         b.rounds(3);
@@ -76,6 +77,26 @@ fn a_fault_while_holding_refuses_at_once() {
         assert_eq!(admitted(&b), !refused, "{code}");
         assert!(text.contains("error in a handler for 'playerConnecting': ") && text.contains("attempt to call a nil value"), "{code} : {text}");
     }
+}
+
+/// Une ressource laisse entrer, puis tombe en faute en finissant son travail : le joueur qu'une autre retient encore n'est pas refusé pour ça.
+#[test]
+fn a_fault_after_the_yes_refuses_nobody() {
+    let mut b = Bench::new();
+    for (r, code) in [("sp-a", "deferrals.defer() Wait(0) deferrals.done() Absente()"), ("sp-b", "deferrals.defer() Attente = deferrals")] {
+        b.simple(r, "", &format!("Filtre = false AddEventHandler('playerConnecting', function(_, _, deferrals) if Filtre then {code} end end)"));
+    }
+    b.launch();
+    for r in ["sp-a", "sp-b"] {
+        b.server_side::<()>(r, "Filtre = true");
+    }
+    b.player_second();
+    b.rounds(3);
+    let text = b.text();
+    assert!(text.contains("attempt to call a nil value") && !text.contains("kicked by the server") && !admitted(&b), "{text}");
+    b.server_side::<()>("sp-b", "Attente.done()");
+    b.rounds(2);
+    assert!(admitted(&b));
 }
 
 #[test]

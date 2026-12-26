@@ -138,18 +138,23 @@ Citizen = Macca
 -- playerConnecting reçoit (nom, setKickReason, deferrals) : refuser ou faire patienter celui qui arrive.
 local function connecting(f)
     return function(player_name, ...)
-        local id, ticket = source, nil
+        local id, ticket, released = source, nil, false
         local function words(text) return text ~= nil and tostring(text) or nil end
         local ok, fault = pcall(f, player_name, function(reason) report(M.connecting('reason', id, nil, words(reason))) end, {
             defer = function() ticket = ticket or report(M.connecting('hold', id)) end,
             update = function(text) report(M.connecting('update', id, nil, words(text))) end,
-            done = function(reason) report(M.connecting('done', id, ticket, words(reason))) end,
+            done = function(reason)
+                -- La raison d'abord : si elle ne se lit pas, rien n'est rendu, et la faute compte.
+                local said = words(reason)
+                report(M.connecting('done', id, ticket, said))
+                released = true
+            end,
             presentCard = function() error('deferrals.presentCard: cards are not available, use deferrals.update', 2) end,
             handover = function() end,
         }, ...)
         if ok then return end
-        -- En faute pendant qu'elle le retient, elle ne le laisserait jamais entrer. Refusé, et pas admis : une liste d'invités en panne n'ouvre pas la porte à tous.
-        if ticket then M.connecting('done', id, ticket, ('the resource %s of this server has an error, its console says which'):format(GetCurrentResourceName())) end
+        -- En faute pendant qu'elle le retient, elle ne le laisserait jamais entrer. Refusé, et pas admis : une liste d'invités en panne n'ouvre pas la porte à tous. Après son `done`, elle a déjà dit oui.
+        if ticket and not released then M.connecting('done', id, ticket, ('the resource %s of this server has an error, its console says which'):format(GetCurrentResourceName())) end
         error(fault, 0)
     end
 end
@@ -1598,7 +1603,7 @@ if not IS_SERVER then
     -- Un texte du jeu (un onglet du menu pause, un repère, une consigne) changé pour ce joueur, jusqu'à ce qu'on le rende (nil) ou que la ressource s'arrête.
     function SetGameText(label, text) return report(M.game_text(label, text)) end
 
-    -- Les couches du monde par leur nom, ; leur numéro se calcule du nom. Un numéro en texte ('0x…') passe tel quel.
+    -- Les couches du monde par leur nom ; leur numéro se calcule du nom. Un numéro en texte ('0x…') passe tel quel.
     local function layer(name, what)
         expect_text(name, what)
         if name:match('^0[xX]%x+$') then return name end

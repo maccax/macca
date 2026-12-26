@@ -66,7 +66,8 @@ impl Bans {
     /// Lit la liste ; un fichier illisible est mis de côté (le texte rendu le dit) et la liste part vide.
     pub fn open(path: Option<PathBuf>) -> (Bans, Option<String>) {
         let Some(p) = path.clone() else { return (Bans::default(), None) };
-        let bytes = match std::fs::read(&p) {
+        // Tenue un instant par un antivirus, elle partirait vide, et les bannis entreraient jusqu'au redémarrage suivant.
+        let bytes = match crate::whole::read_patiently(&p) {
             Ok(b) => b,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return (Bans { path, list: Vec::new() }, None),
             Err(e) => {
@@ -215,9 +216,12 @@ fn ban(item: &ScriptValue) -> Option<Ban> {
     })
 }
 
-/// La liste telle que le serveur l'a écrite, pour qui la regarde seulement : vide si elle ne se lit pas, et le fichier reste où il est.
-pub fn on_disk(path: &std::path::Path) -> Vec<Ban> {
-    std::fs::read(path).ok().and_then(|bytes| read(&bytes).ok()).unwrap_or_default()
+/// La liste telle que le serveur l'a écrite, pour qui la regarde seulement : vide s'il n'y en a pas. Une liste qui ne se lit pas est une erreur, et le fichier reste où il est.
+pub fn on_disk(path: &std::path::Path) -> Result<Vec<Ban>, String> {
+    match std::fs::read(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        bytes => bytes.map_err(|e| e.to_string()).and_then(|b| read(&b)),
+    }
 }
 
 /// Maintenant, en secondes depuis 1970 (UTC).

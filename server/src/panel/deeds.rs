@@ -64,12 +64,13 @@ impl Deeds {
         deeds
     }
 
-    /// Le mois courant et les deux d'avant restent : début mars, février seul ne ferait pas trente jours.
+    /// Le mois courant et les deux d'avant restent : début mars, février seul ne ferait pas trente jours. Un mois en avance aussi : l'horloge a reculé. Un nom à un signe près n'est pas à nous, c'est une copie de l'exploitant.
     fn purge(&self, today: NaiveDate) {
-        let kept = [today, before(today), before(before(today))].map(name);
+        let oldest = before(before(today)).with_day(1);
         for e in std::fs::read_dir(self.journal.folder()).into_iter().flatten().flatten() {
             let file = e.file_name().to_string_lossy().into_owned();
-            if file.starts_with("console-") && file.ends_with(".jsonl") && !kept.contains(&file) {
+            let month = file.get(8..15).and_then(|m| NaiveDate::parse_from_str(&format!("{m}-01"), "%Y-%m-%d").ok()).filter(|m| file == name(*m));
+            if month.is_some() && month < oldest {
                 let _ = std::fs::remove_file(e.path());
             }
         }
@@ -103,7 +104,7 @@ impl Deeds {
         }
         let done = std::fs::OpenOptions::new().create(true).append(true).open(self.journal.folder().join(name(Local::now().date_naive()))).and_then(|mut f| f.write_all(format!("{deed}\n").as_bytes()));
         if let Err(e) = done {
-            eprintln!("console : {e}");
+            crate::journal::tell(&format!("console : {e}"));
         }
         deed
     }
@@ -128,9 +129,13 @@ mod tests {
         Deeds { journal: journal.clone(), writing: Mutex::default() }.purge(early_march);
         assert!(!folder.path().join("console-2026-12.jsonl").exists() && folder.path().join("console-2027-01.jsonl").exists(), "trente jours au moins");
         std::fs::write(folder.path().join("console-2024-01.jsonl"), "{}\n").unwrap();
+        // Une copie de l'exploitant, et un mois qu'une horloge avancée a écrit.
+        let others = ["console-export.jsonl", "console-2024-01-copie.jsonl", "console-2999-01.jsonl"].map(|n| folder.path().join(n));
+        others.iter().for_each(|f| std::fs::write(f, "").unwrap());
         let deeds = Deeds::new(&journal);
+        assert!(others.iter().all(|f| f.exists()));
         assert!(!folder.path().join("console-2024-01.jsonl").exists() && folder.path().join("server-2024-01-01.log").exists());
-        deeds.write(Some(&Visitor { name: "Zoé\n".into(), principals: vec!["identifier.macca:0a".into()] }), "command", "say un\nun-mot-secret", None);
+        deeds.write(Some(&Visitor { name: "Zoé\n".into(), principals: vec!["identifier.macca:0a".into()], address: None }), "command", "say un\nun-mot-secret", None);
         std::fs::OpenOptions::new().append(true).open(folder.path().join(name(Local::now().date_naive()))).unwrap().write_all(b"{abime\n").unwrap();
         deeds.write(None, "crash", "", Some("crash-2026-12-24_04-12-08.txt"));
         let all = Deeds::new(&journal).last();
@@ -145,7 +150,7 @@ mod tests {
         }
         assert_eq!((shown.len(), &shown[0], &shown[1]), (2 + WRONG_SHOWN, &all[0], &all[1]));
         assert_eq!(VecDeque::from(deeds.last()), shown, "les mêmes après un redémarrage");
-        let nameless = Visitor { name: " ".into(), principals: vec!["identifier.macca:7f3a9c21d05e4b7886f1c3a90b2de04b".into()] };
+        let nameless = Visitor { name: " ".into(), principals: vec!["identifier.macca:7f3a9c21d05e4b7886f1c3a90b2de04b".into()], address: None };
         assert_eq!(called(&nameless), "macca:7f3a9c21…e04b");
         assert_eq!(before(NaiveDate::from_ymd_opt(2027, 1, 3).unwrap()), NaiveDate::from_ymd_opt(2026, 12, 31).unwrap());
     }

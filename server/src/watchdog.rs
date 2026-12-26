@@ -9,7 +9,7 @@ use std::process::{Child, Command, ExitCode, ExitStatus};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, sync_channel};
 use std::time::{Duration, Instant};
 
-use chrono::Local;
+use chrono::{Local, NaiveDateTime};
 
 use macca_resources::Visitor;
 
@@ -19,6 +19,8 @@ use crate::secrets::Secrets;
 use crate::{Arguments, SETTINGS_OUTPUT, stop, texts};
 
 const GUARDS_SNAPSHOTS: usize = 5;
+/// Le nom d'un relevé.
+const SNAPSHOT: &str = "crash-%Y-%m-%d_%H-%M-%S.txt";
 const MAX_CRASHES: usize = 5;
 const WINDOW: Duration = Duration::from_secs(10 * 60);
 const WAIT: Duration = Duration::from_secs(5);
@@ -47,7 +49,7 @@ enum After {
 fn record(journal: &Journal, marker: (chrono::NaiveDate, u64), code: &str) -> Option<std::path::PathBuf> {
     let folder = journal.folder().join("crashes");
     std::fs::create_dir_all(&folder).ok()?;
-    let path = folder.join(format!("crash-{}.txt", Local::now().format("%Y-%m-%d_%H-%M-%S")));
+    let path = folder.join(Local::now().format(SNAPSHOT).to_string());
     let mut text = format!("{}\n{}\n\n", Local::now().format("%Y-%m-%d %H:%M:%S"), texts::tf("snapshot_code", &[&code]));
     for l in journal.lines_from(marker, 200) {
         text.push_str(&l);
@@ -65,7 +67,8 @@ fn keep_last(folder: &Path, n: usize) {
         .flatten()
         .flatten()
         .map(|e| e.path())
-        .filter(|p| p.file_name().is_some_and(|f| f.to_string_lossy().starts_with("crash-")))
+        // Les nôtres, au signe près : une archive de l'exploitant, `crash-du-mois.zip`, n'en est pas un.
+        .filter(|p| p.file_name().map(|f| f.to_string_lossy()).is_some_and(|f| NaiveDateTime::parse_from_str(&f, SNAPSHOT).is_ok_and(|at| at.format(SNAPSHOT).to_string() == f)))
         .collect();
     snapshots.sort();
     let too_many = snapshots.len().saturating_sub(n);

@@ -273,6 +273,21 @@ fn a_fault_after_an_await_refuses_who_was_held() {
     }
 }
 
+/// Une faute qui ne se lit pas (`throw Object.create(null)`, une trace qui en lève une autre) refuse aussi tout de suite celui qu'elle retient.
+#[test]
+fn a_fault_without_words_refuses_too() {
+    for thrown in ["Object.create(null)", "{ get stack() { throw new Error('non'); } }"] {
+        let mut b = Bench::new();
+        js(&mut b, "sp-a", "", &format!("let first = true;\non('playerConnecting', async (name, kick, d) => {{\n  if (first) return void (first = false);\n  d.defer(); await Wait(0); throw {thrown};\n}});"));
+        b.launch();
+        b.lines();
+        b.player_second();
+        b.rounds(4);
+        let text = b.text();
+        assert!(text.contains("kicked by the server: the resource sp-a of this server has an error"), "{thrown} : {text}");
+    }
+}
+
 /// Une promesse rejetée puis attrapée ne se dit pas ; une promesse donnée sans `await` se dit bien.
 #[test]
 fn a_forgotten_await_is_told() {

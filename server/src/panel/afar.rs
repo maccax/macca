@@ -77,7 +77,7 @@ impl Afar {
         {
             principals.push(PASSWORD.to_owned());
         }
-        Visitor { name: String::new(), principals }
+        Visitor { name: String::new(), principals, address: Some(v.from.ip()) }
     }
 
     /// Le même, sous le nom que le serveur l'a vu porter en jeu : pour ce qui se lit, sa page et le journal. Jamais venu jouer, il n'a que son identifiant.
@@ -91,10 +91,10 @@ impl Afar {
         self.questions.may(by, rights).unwrap_or_else(|| self.on_disk(by, rights))
     }
 
-    /// Un banni n'a plus aucun droit, ici comme dans le jeu.
+    /// Un banni n'a plus aucun droit, ici comme dans le jeu. Une liste des bannis qui ne se lit pas ne dit pas qui l'est : personne n'entre de loin, et la page de cette machine reste ouverte.
     fn on_disk(&self, by: &Visitor, rights: &[&str]) -> Vec<bool> {
-        let (on_disk, bans) = (launch::read_rights(&self.data, &self.arguments), self.here.bans());
-        let out = by.principals.iter().filter_map(|p| p.strip_prefix("identifier.")).any(|id| holding(&bans, id).is_some());
+        let (on_disk, bans) = (launch::read_rights(&self.data, &self.arguments), self.here.known_bans());
+        let out = bans.is_none_or(|bans| by.identifiers().iter().any(|id| holding(&bans, id).is_some()));
         rights.iter().map(|r| !out && on_disk.allowed(&by.principals, r)).collect()
     }
 
@@ -302,6 +302,16 @@ mod tests {
         assert!(door.stays(&admin));
         macca_resources::bans::Bans::open(Some(folder.path().join("bans.json"))).0.add(vec![ADMIN.into()], "Zoé", "essai", "console", macca_resources::bans::now(), None).1.unwrap();
         assert!(!door.stays(&admin));
+        // Par son adresse seule aussi, d'où qu'il ait ses droits ; et une liste qui ne se lit pas n'ouvre à personne.
+        let list = folder.path().join("bans.json");
+        std::fs::remove_file(&list).unwrap();
+        assert!(door.stays(&admin));
+        macca_resources::bans::Bans::open(Some(list.clone())).0.add(vec!["ip:192.0.2.1".into()], "", "essai", "console", macca_resources::bans::now(), None).1.unwrap();
+        let elsewhere = macca_network::Visitor { from: "[::ffff:192.0.2.2]:5000".parse().unwrap(), ..admin.clone() };
+        assert_eq!([&admin, &elsewhere].map(|v| door.stays(v)), [false, true]);
+        std::fs::write(&list, "[{").unwrap();
+        assert!(!door.stays(&elsewhere) && list.exists());
+        std::fs::remove_file(&list).unwrap();
         assert_eq!([Some("neuf-cailloux"), Some("dix-cailloux")].map(|p| at_the_door(&door, "macca:0b", p, "192.0.2.1").0), [false, true]);
     }
 }

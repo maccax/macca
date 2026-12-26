@@ -18,6 +18,7 @@ pub use here::Ask;
 pub use questions::PATIENCE;
 pub use room::State;
 
+use std::cell::Cell;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
@@ -72,6 +73,8 @@ pub struct Link {
     watched: bool,
     /// Le port de la porte de loin qu'il connaît.
     door: u16,
+    /// Il doit s'arrêter et ne l'a pas encore lu, sa file était pleine : perdu, l'ordre laisserait le temps passer, et il serait coupé sans avoir rien rangé.
+    stop: Cell<bool>,
     room: Arc<Room>,
     book: Option<Book>,
     questions: Arc<Questions>,
@@ -95,6 +98,10 @@ impl Link {
     /// Faux : sa file est pleine, ou il est parti.
     fn send(&self, message: Value) -> bool {
         self.to.try_send(message).is_ok()
+    }
+
+    fn stop(&self) {
+        self.stop.set(!self.send(json!({ "do": "stop" })));
     }
 }
 
@@ -251,7 +258,7 @@ impl Panel {
         };
         let _ = std::thread::Builder::new().name("console-hears".into()).spawn(hears);
         let _ = std::thread::Builder::new().name("console-tells".into()).spawn(move || asked.iter().all(|message| tubes::send(&mut write, &message).is_ok()));
-        Link { to, watched: false, door: 0, room: self.room.clone(), book: self.book.clone(), questions: self.questions.clone(), heard }
+        Link { to, watched: false, door: 0, stop: Cell::new(false), room: self.room.clone(), book: self.book.clone(), questions: self.questions.clone(), heard }
     }
 
     pub fn become_state(&self, state: State) {
@@ -291,6 +298,10 @@ impl Panel {
                 return;
             }
         };
+        // Un secret changé depuis le départ du serveur, puis tapé par mégarde dans une commande ou une raison, ne s'écrit pas non plus.
+        if let (false, Some(data)) = (detail.is_empty(), self.journal.folder().parent()) {
+            self.journal.mask_also(Secrets::on_disk(data).to_hide());
+        }
         self.room.deed(self.deeds.write(by, what, &detail, None));
         let Some(link) = link else { return };
         match ask {
@@ -305,7 +316,7 @@ impl Panel {
             }
             Ask::Restart | Ask::Stop | Ask::Planned => {
                 self.room.become_state(State::Stopping);
-                link.send(json!({ "do": "stop" }));
+                link.stop();
             }
             _ => {}
         }
@@ -395,6 +406,9 @@ impl Panel {
     /// Appelé sans cesse par le surveillant : le journal chaque fois, le reste une fois par seconde. Vrai : le serveur est figé, et l'exploitant veut qu'il soit relancé.
     #[must_use]
     pub fn beat(&self, link: Option<&mut Link>) -> bool {
+        if let Some(link) = link.as_ref().filter(|l| l.stop.get()) {
+            link.stop();
+        }
         let mut beat = self.beating();
         self.follow_journal(&mut beat);
         let gap = beat.second.elapsed();

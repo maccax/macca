@@ -217,6 +217,7 @@
     "macca.server.startup": "Macca server {0}: starting in {1}",
     "macca.server.secrets_created": "secrets.cfg created, empty: the database access will go there.",
     "macca.server.secrets_closed": "{0} could be read from every account on this machine: only the account of the server opens it now.",
+    "macca.server.secrets_open": "{0} can be read from every account on this machine, and its permissions cannot be changed ({1}). Give it to the account of the server, then: chmod 600 {0}",
     "macca.server.secrets_read": "{0} secret(s) read from secrets.cfg (never shown).",
     "macca.server.gitignore_created": ".gitignore created: if this folder goes into a git repository, the server's keys and secrets.cfg stay out of it.",
     "macca.server.secret_in_convar": "The secret '{0}' is also a convar, which scripts could read: remove it from the cfg files and keep it only in secrets.cfg. Stopping.",

@@ -24,14 +24,15 @@ pub struct Questions(Mutex<Asked>);
 
 /// Quelqu'un, sur le tube.
 pub fn written(by: &Visitor) -> Value {
-    json!({ "name": by.name, "principals": by.principals })
+    json!({ "name": by.name, "principals": by.principals, "address": by.address })
 }
 
 /// L'inverse de [`written`] ; `None` : la machine.
 pub fn read(message: &Value) -> Option<Visitor> {
     let by = message.get("by")?;
     let principals = by.get("principals")?.as_array()?.iter().filter_map(|p| p.as_str().map(str::to_owned)).collect();
-    Some(Visitor { name: by.get("name").and_then(Value::as_str).unwrap_or_default().to_owned(), principals })
+    let address = by.get("address").and_then(Value::as_str).and_then(|a| a.parse().ok());
+    Some(Visitor { name: by.get("name").and_then(Value::as_str).unwrap_or_default().to_owned(), principals, address })
 }
 
 impl Questions {
@@ -92,7 +93,7 @@ mod tests {
     use super::*;
 
     fn zoe() -> Visitor {
-        Visitor { name: "Zoé".into(), principals: vec!["identifier.macca:0a".into(), "console.password".into()] }
+        Visitor { name: "Zoé".into(), principals: vec!["identifier.macca:0a".into(), "console.password".into()], address: "192.0.2.1".parse().ok() }
     }
 
     #[test]

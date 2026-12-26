@@ -191,6 +191,9 @@ pub fn host(arguments: &Arguments) -> ExitCode {
         Ok(j) => j,
         Err(e) => return failed(e),
     };
+    if let Some(note) = &secrets.note {
+        tracing::warn!("{note}");
+    }
     let path = data.join(CONFIGURATION);
     if !path.exists()
         && let Err(e) = std::fs::write(&path, texts::t("voice_cfg"))

@@ -172,13 +172,17 @@ impl Here {
         if free && ask.makes_sense(self.room.state()) && self.asks.try_send((by, ask)).is_ok() { Reply::Done } else { Reply::NotNow }
     }
 
-    /// Les bannissements en cours, les plus récents d'abord.
-    pub fn bans(&self) -> Vec<Ban> {
+    /// Les bannissements en cours, les plus récents d'abord ; `None` : la liste est là, et ne se lit pas.
+    pub fn known_bans(&self) -> Option<Vec<Ban>> {
         let now = bans::now();
-        let mut all = bans::on_disk(&self.bans);
+        let mut all = bans::on_disk(&self.bans).ok()?;
         all.retain(|b| b.active(now));
         all.reverse();
-        all
+        Some(all)
+    }
+
+    fn bans(&self) -> Vec<Ban> {
+        self.known_bans().unwrap_or_default()
     }
 
     /// Ceux qui sont déjà venus et ne sont plus là ; `words`, en minuscules : un nom, le début d'un identifiant.
@@ -371,7 +375,7 @@ mod tests {
         assert_eq!(open(), Reply::NotNow);
         here.room.hear(0, &json!({ "hello": { "port": 30121, "shut": ["TCP"] } }));
         assert_eq!((open(), asked.try_recv()), (Reply::Done, Ok((None, Ask::OpenPort))));
-        let zoe = Visitor { name: "Zoé".into(), principals: vec!["identifier.macca:0a".into()] };
+        let zoe = Visitor { name: "Zoé".into(), principals: vec!["identifier.macca:0a".into()], address: None };
         assert_eq!(here.act(Some(zoe), Ask::OpenPort), Reply::NotNow, "de loin");
     }
 

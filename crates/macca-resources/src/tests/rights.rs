@@ -243,7 +243,7 @@ fn an_admin_from_afar_only_has_their_own_rights() {
     let b = multi("add_ace identifier.macca:zoe console allow\nadd_ace identifier.macca:zoe command.staff allow\nadd_ace identifier.macca:zoe command.add_ace allow\n");
     let ask = |who: &str, wish: Wish| {
         let (answer, said) = channel();
-        b.server.as_ref().unwrap().engine().from_afar(Afar { by: Some(Visitor { name: "Zoé".into(), principals: vec![format!("identifier.macca:{who}")] }), wish, answer });
+        b.server.as_ref().unwrap().engine().from_afar(Afar { by: Some(Visitor { name: "Zoé".into(), principals: vec![format!("identifier.macca:{who}")], ..Visitor::default() }), wish, answer });
         said.recv().unwrap()
     };
     let may = |who: &str, object: &str| ask(who, Wish::May(vec![object.into()]))[0];

@@ -509,6 +509,9 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
     } else {
         tracing::info!("{}", texts::tf("secrets_read", &[&secrets.count()]));
     }
+    if let Some(note) = &secrets.note {
+        tracing::warn!("{note}");
+    }
     if ignored {
         tracing::info!("{}", texts::t("gitignore_created"));
     }

@@ -44,7 +44,7 @@ fn banned(player: u32, name: &str, by: &str, reason: &str, hours: u64) -> What {
 
 fn decide(b: &Bench, by: Option<&str>, what: Decided, who: &str, reason: &str) -> bool {
     let (answer, said) = channel();
-    let by = by.map(|who| Visitor { name: "Zoé".into(), principals: vec![format!("identifier.macca:{who}")] });
+    let by = by.map(|who| Visitor { name: "Zoé".into(), principals: vec![format!("identifier.macca:{who}")], ..Visitor::default() });
     let decision = Decision { what, who: who.into(), name: "Karim".into(), reason: reason.into(), seconds: (what == Decided::Banned).then_some(3_600) };
     b.server.as_ref().unwrap().engine().from_afar(Afar { by, wish: Wish::Decide(decision), answer });
     said.recv().unwrap()[0]
