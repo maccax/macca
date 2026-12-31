@@ -97,7 +97,7 @@ The Lua names (`AddEventHandler`, `TriggerServerEvent`...) work too. As in Lua, 
 To start from something that works, copy [`macca-example-typescript`](<../../server/resources/[examples]/macca-example-typescript/README.md>): scripts of the two sides and a page in Svelte, built by one command.
 
 Macca runs JavaScript. TypeScript is turned into JavaScript by a tool before the resource is delivered, and Macca gives the types of all its functions, with their descriptions in the editor:
-[`types/client.d.ts`](../../types/client.d.ts) and [`types/server.d.ts`](../../types/server.d.ts).
+[`types/client.d.ts`](../../types/client.d.ts) and [`types/server.d.ts`](../../types/server.d.ts). Copy [`types/runtime.d.ts`](../../types/runtime.d.ts) next to them: both need it.
 
 ```jsonc
 // client/tsconfig.json

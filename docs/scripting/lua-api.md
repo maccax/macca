@@ -1555,17 +1555,24 @@ Their lips move while they speak, on every screen: nothing to write for it.
 The server decides who hears whom. A script adds radios, calls and silence to it:
 
 ```lua
--- server: the police radio follows the job
+-- server: the police radio follows the job; your own job resource fires this event: TriggerEvent('jobs:duty', player, 'police', true)
 AddEventHandler('jobs:duty', function(player, job, on)
     if job ~= 'police' then return end
     if on then AddPlayerToVoiceChannel(player, 911) else RemovePlayerFromVoiceChannel(player, 911) end
 end)
 
--- server: two players on the phone
+-- server: without a call, SetPlayerVoiceCall hangs up
+local function HangUp(a, b)
+    SetPlayerVoiceCall(a)
+    SetPlayerVoiceCall(b)
+end
+
+-- server: two players on the phone; to be called once both have accepted
 local function Call(a, b)
     local id = ('%d-%d'):format(a, b)
-    SetPlayerVoiceCall(a, id)
-    SetPlayerVoiceCall(b, id)
+    if SetPlayerVoiceCall(a, id) and SetPlayerVoiceCall(b, id) then return true end
+    HangUp(a, b) -- one of them has just left
+    return false
 end
 ```
 
