@@ -2067,10 +2067,7 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
             if !crate::source::under_folder(&manifest.folder, &complete) {
                 return Ok(vec![Value::Boolean(false)]);
             }
-            let written = complete
-                .parent()
-                .map_or(Ok(()), std::fs::create_dir_all)
-                .and_then(|()| std::fs::write(&complete, &data[..length]));
+            let written = crate::whole::write_at_once(&complete, &data[..length]);
             if let Err(e) = &written {
                 m.rare_alert(&format!("ecrire:{}:{path}", manifest.name), || {
                     format!("{} SaveResourceFile: could not write '{path}' in {}: {e}", r.label, manifest.name)
