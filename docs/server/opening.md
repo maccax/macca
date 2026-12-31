@@ -92,4 +92,4 @@ your server notice nothing.
 
 ## Keep a copy
 
-Back up the whole `data` folder, and your database if you have one. A backup on the same machine disappears with it.
+Stop the server, copy the whole `data` folder, start it again: a database copied while the server writes in it may not open any more. Back up your own database too, if you have one. A backup on the same machine disappears with it.

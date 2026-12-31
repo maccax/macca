@@ -25,7 +25,7 @@ You have nothing to set:
 | Set that DNS line's lifetime (TTL) to 300 seconds | Players follow you within five minutes instead of a day |
 | Keep your website, your bot and your other programs on other machines | They give away your server's address, and they fall with it |
 | Leave `web_showAddresses` at `0` | It would publish your players' addresses |
-| Back up the whole `data` folder somewhere else | It is all you need to start again on another machine: [keys.md](keys.md) |
+| Back up the whole `data` folder somewhere else, [with the server stopped](opening.md#keep-a-copy) | It is all you need to start again on another machine: [keys.md](keys.md) |
 
 ## A relay in front of your server
 

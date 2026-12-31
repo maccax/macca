@@ -39,7 +39,9 @@ services:
     ports: ["30121:30121/udp", "30121:30121/tcp"]
 ```
 
-And start it:
+The first start opens your server to everybody who has its address. Read [opening.md](opening.md) first, or leave the line `ports` out until you have.
+
+Then start it:
 
 ```
 mkdir data && sudo chown 10010:10010 data
@@ -47,14 +49,14 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
-`data` fills itself the first time: your settings, your key, your resources. Move `RECOVERY-KEY.txt` off the machine ([why](keys.md)), and go through [opening.md](opening.md) before you give the address.
+`data` fills itself the first time: your settings, your key, your resources. Move `RECOVERY-KEY.txt` off the machine ([why](keys.md)).
 
 ## Why these lines
 
 | Line | Why |
 |---|---|
 | `command` | By default the server only listens to the container itself: nobody comes in, and nothing says why. `+exec` first: what follows wins over the files |
-| `ports`, twice | the game and the files of your players in UDP; in TCP, the web: status pages, a file host, and players still in 0.7 |
+| `ports`, twice | the game and the files of your players in UDP; in TCP, the web: status pages, a file host, and the files of players still in 0.7 |
 | `create_host_path: false` | Without your `data` folder, it does not start. Docker would make an empty one, and your server would begin again with another key, a stranger to its players |
 | `stop_grace_period` | The server saves and closes your resources before it stops. Docker cuts it after ten seconds unless you say so |
 | `stdin_open`, `tty` | What you type reaches the server |
@@ -69,8 +71,8 @@ docker compose logs -f
 - **The web console** only answers inside the container. From your launcher, it is easier: `set console_remote 1`, `"40120:40120/udp"` in `ports`, and [the rights](console.md#from-another-computer-with-the-launcher). The port answers in a container; we have not opened
   the page from a launcher there yet.
 - **Update**: take the old archive out of the folder, put the new one, then `docker compose up -d --build`. With two archives, the build stops at the line `mv`. Your key, your settings and your resources stay in `data`.
-  Going back to the version before works the same way.
-- **Back up `data`**, while it runs too: with `players.db`, take `players.db-wal`.
+  Going back to the version before works the same way, and leaves `data` as it is: the players and the money of today stay.
+- **Back up `data`**: `docker compose stop`, copy the folder, `docker compose start`. Never copy it while the server runs: its databases may not open again. A snapshot of the whole disk, taken in one go, is fine without stopping.
 
 ## What you may see
 
