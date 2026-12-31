@@ -1,6 +1,7 @@
 # In a container
 
-The Linux archive runs in a container as it is. This page was followed word for word on a new Ubuntu 24.04, with Docker Engine 29 and Compose 5, and a real game joined that server and received its files. Not tried yet: a voice from one player to another, Docker Desktop, Docker without root, IPv6.
+The Linux archive runs in a container as it is. This page was followed word for word on a new Ubuntu 24.04, with Docker Engine 29 and Compose 5. Real games joined that server, received its files, and two players heard each other through [the voice machine](#the-voice-machine).
+Not tried yet: Docker Desktop, Docker without root, IPv6.
 
 New to Docker? Take [the ordinary way](installing.md#on-linux) first: there is less to learn. The commands below have no `sudo` in front of `docker`: they need the step of its guide named
 [post-installation](https://docs.docker.com/engine/install/linux-postinstall/). Without it, they answer `permission denied`.
@@ -51,6 +52,14 @@ docker compose logs -f
 
 `data` fills itself the first time: your settings, your key, your resources. Move `RECOVERY-KEY.txt` off the machine ([why](keys.md)).
 
+**Moving from another machine?** Your server keeps its key, its players and its bans if its `data` comes along, before the first `up`:
+
+1. On the old machine, stop the server with `quit`, and do not start it again.
+2. Copy its whole `data` folder next to `compose.yaml`, in place of the `mkdir`. The Windows installer names it `server-data`: call it `data` here.
+3. `sudo chown -R 10010:10010 data`, then `docker compose up -d --build`.
+
+If your settings have a `network_port` other than 30121, write it everywhere in `ports`, for example `"30170:30170/udp"`. Otherwise the server runs, and nobody can join.
+
 ## Why these lines
 
 | Line | Why |
@@ -79,8 +88,15 @@ docker compose logs -f
 - **Each player has an address of their own** in the console. Somebody who joins from the machine itself shows as `172.` something: that is Docker.
 - **A server that freezes is started again inside the container**, in about a minute. Docker sees nothing of it.
 - **Stopped from the web console, it stays stopped**, and the container still runs. A health check on the port of the game then says `unhealthy`. Docker does nothing with it, but a tool that restarts whatever is unhealthy undoes your stop.
-- **After the machine lost its power**, the container starts by itself, in about a minute. Your players join again: their game waits for thirty seconds. If the power went a few seconds after an `up`, Docker may have
-  forgotten it: `docker compose up -d`.
+- **After the machine lost its power**, the container starts by itself, in about a minute. Your players join again: their game waits for thirty seconds.
+  If the power went during an update: [when it does not come back](#when-it-does-not-come-back).
+
+## When it does not come back
+
+- **The power went while you copied the new archive.** Copy it again: the one in the folder is cut. Then `docker compose up -d --build`.
+- **The power went during an update.** Run `docker compose up -d --build` once more, twice if the first one only removes the old container. If `docker compose ps` still says `Restarting`, Docker kept a half-written image and uses it
+  again each time: `docker compose build --no-cache`, then `docker compose up -d`.
+- **The disk was full.** Make room, then `docker compose up -d --force-recreate`. `start` and `restart` can fail here, even with room again: Docker could not write down what happened. If you were updating, copy the archive again.
 
 ## The voice machine
 
