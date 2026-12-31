@@ -4,7 +4,7 @@ Your server has a page of its own: is it running, who is slow, what did it say, 
 
 ## Opening it
 
-**On Windows**, double-click the **Console** shortcut on the desktop while the server runs. Without the shortcut, `macca-server.exe --console`, run from your data folder, does the same.
+**On Windows**, double-click the **Console** shortcut on the desktop while the server runs. Without the shortcut, `macca-server.exe --console`, run from your data folder, does the same: write the whole path of the program, the one the shortcut of your server has.
 
 **On Linux**, with the account that runs the server:
 
@@ -59,7 +59,8 @@ Change it whenever you like, without restarting: the old one opens nothing more,
 **Who did it.** The journal and every kick or ban name a person as your server knows them: the name they last played under, with their Macca identifier. Nobody chooses the name you read there. Somebody who
 never joined shows as a shortened identifier.
 
-**Someone who has never joined your server** has no button. Give them this link: `macca://console/<your address>:40120/<key of your server>`. `macca-server.exe --key` prints the key.
+**Someone who has never joined your server** has no button. Give them this link: `macca://console/<your address>:40120/<public key>`. `macca-server.exe --key` prints the public key: it only tells the launcher
+which server must answer. Never send a file of `data/keys`, `data/console.key` or `RECOVERY-KEY.txt` to anybody.
 
 The page itself comes from the launcher, never from the server: your server only sends figures and text through an encrypted link, and the launcher checks the key of your server first.
 
@@ -67,7 +68,7 @@ The page itself comes from the launcher, never from the server: your server only
 
 **Players** shows who is on the server, since when, and their round trip. Choose one to kick or ban them. The reason comes first: the player reads it, and your team finds it again later.
 
-**Been here** and **Banned** search everybody, by a name or by the start of an identifier; the page shows the 200 most recent and says how many there are. Somebody who left can still be banned, by their Macca identifier.
+**Been here** and **Banned** search everybody, by a name or by the start of an identifier; the page shows the 200 most recent and says how many there are. Somebody who left can still be banned, by their Macca identifier. In the console of the server, `bans` lists the bans and `unban #3` lifts the third one: that is the number of the ban, not of the player.
 
 **Warn** sends your words to one player, and their history keeps it. The console says when they read it. That means their game said so: somebody who changes the scripts on their own PC can say it without looking.
 
@@ -87,7 +88,7 @@ console, a command in the game or a script (`DropPlayer`). Never their address, 
 ## When the server stops
 
 - **Stop** (or `quit`, typed on the page) stops the server and keeps the page: start it again from there. `quit` in the window of the server ends everything, as before.
-- **At a set hour**: on the home page, choose the hours of the day, those of this machine. Your resources are told 15, 5 and 1 minutes before (`serverAnnouncement`), and Macca reconnects the players. **Skip this one** skips the next one, once. The hours are kept in `data/console.json`. A
+- **At a set hour**: on the home page, choose the hours of the day, those of this machine. Your resources are told 15, 5 and 1 minutes before (`serverAnnouncement`), and Macca reconnects the players. Nobody reads the warning unless a resource shows it: `macca-example-notices` does. **Skip this one** skips the next one, once. The hours are kept in `data/console.json`. A
   server that somebody stopped stays stopped, and an hour that passed while the machine was asleep is not made up for.
 - **It stopped answering**: after a minute, it is started again, and the journal keeps a report. `set server_restartFrozen 0` leaves it as it is.
 - **It crashed**: it comes back five seconds later, and the page says so with the report. After more than five crashes in ten minutes it stays stopped, until you start it from the page.
