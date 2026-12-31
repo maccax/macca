@@ -3,7 +3,7 @@
 Your server can publish its measures on a page that [Prometheus](https://prometheus.io) reads and [Grafana](https://grafana.com) draws: players, load of the scripts, time and memory of each resource,
 network, database, processor. Both are free, and you run them yourself: nothing goes through us.
 
-It is off by default. Nobody needs it to run a server; `resmon` in the console already says which resource is heavy right now. Grafana tells you what happened at 9 pm, and since when.
+It is off by default. Nobody needs it to run a server; `resmon` in the console already says which resource is heavy right now. Grafana tells you what happened at 9 pm, and since when, as long as it was already collecting: turn it on before you need it.
 
 ## Turn it on
 
@@ -27,7 +27,9 @@ It is off by default. Nobody needs it to run a server; `resmon` in the console a
          - targets: ['127.0.0.1:30121']
    ```
 
-3. In Grafana, add this Prometheus as a data source, then **Dashboards > Import** and give it [grafana.json](grafana.json). With several servers, choose one at the top of the page.
+   `127.0.0.1` is the machine Prometheus runs on: when it is another one, write the address of your server. Then restart Prometheus: its page `/targets` must say `UP` for `macca`.
+
+3. In Grafana, add this Prometheus as a data source (the address of Prometheus, not the one of Macca), then **Dashboards > Import** and give it [grafana.json](grafana.json). With several servers, choose one at the top of the page.
 
    The names of the measures are checked against the server; the dashboard itself has not been seen in Grafana yet. If a panel stays empty, tell us which one.
 

@@ -95,7 +95,7 @@ From mouth to ear, a voice takes about a tenth of a second on the same network. 
 | What you see | Why |
 |---|---|
 | Nobody has a microphone | `voice_enabled` was written with `set`: the console says so. It takes `setr` |
-| One player cannot talk | Windows refuses the microphone to every program: the **Voice** page of their launcher says it, and opens the right settings |
+| One player cannot talk | no microphone is plugged in, or Windows refuses it to every program: the **Voice** page of their launcher says which, and opens the right settings |
 | One player hears nobody | they turned the voices off in their launcher, or their antivirus took `macca-voice.exe` away: their launcher says it |
 | Nobody answers on the radio | no script put them on that channel, or they only listen: `AddPlayerToVoiceChannel(player, channel, false)` |
 | Both consoles say "connected", and players from elsewhere hear nobody | `voice_server` is an address of your own network: the console of the game server says so. Or the port of the voice machine is closed to them |
