@@ -28,7 +28,7 @@ $p = 'C:\path\to\artifacts\<version>\macca-server.exe'
 ```
 
 UDP carries the game, and the files your players download before they enter ([opening.md](opening.md#the-files-your-players-download)). TCP is for the web: status bots read `/info.json`, `/players.json` and
-`/dynamic.json`, and a [file host](files.md) takes your files. Without TCP, players lose nothing.
+`/dynamic.json`, and a [file host](files.md) takes your files. Without TCP, players lose nothing, except those still in 0.7: their files come that way.
 
 ## The address you give
 

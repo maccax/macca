@@ -26,7 +26,8 @@ The simplest. The host sits in front of your server, fetches each file once over
 ## Second way: you copy the folder
 
 With storage that serves files over https. Copy what is inside `data/cache/send/objects`, keeping its folders, after each change of your resources. File names are fingerprints: a tool that only sends new files
-(`rclone copy`, `aws s3 sync`) has little to do.
+(`rclone copy`, `aws s3 sync`) has little to do. With `rclone`, from the folder that holds `data`: `rclone copy data/cache/send/objects <your storage>:<folder>`. The address in `web_contentMirrors` is
+the one that leads into that folder.
 
 This way, your server needs nothing open in TCP (since 0.8.2): the small files, and those the host does not have, go through the port of the game.
 
@@ -42,5 +43,6 @@ Up to four, separated by spaces, tried in order. Your server is always the last 
 
 ## Checking
 
-`https://<address>/` followed by the first two characters of a file name in `data/cache/send/objects`, then its full name, must download that file. Then join your server with a new player and look at the
+`https://<address>/` followed by the first two characters of a file name in `data/cache/send/objects`, a `/`, then its full name, must download that file. Try it: when the address is wrong, nobody notices, since your server gives the
+files in its place. Then join your server with a new player and look at the
 host's own figures: they grow, and your server's traffic does not.
