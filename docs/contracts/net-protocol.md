@@ -15,7 +15,7 @@ What you need to know to work on the network. The exact values and messages are 
 - Too many attempts from one address: the address first proves that it receives (QUIC retry), then it is ignored. Packets
   forged with the address of someone else do not close the door to them. An IPv6 address counts by its /64 block.
 - Port: **30121** when the address says none; otherwise the one of the server, whatever it is.
-- **The game and the server update on their own** (since 0.8.2). When they connect, each one says what it speaks, and they take
+- **The game and the server can be updated separately** (since 0.8.2). When they connect, each one says what it speaks, and they take
   what they share: see [below](#what-both-sides-speak). Every version since 0.7.0 joins every other.
 - A player's identity is checked by the server when they arrive.
 

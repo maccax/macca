@@ -2,13 +2,14 @@
 
 Macca does not start the game itself: it goes through **the launcher you already use**.
 
+**Back up your saves before your first try.** Macca does not know where your launcher keeps them, and does not protect them.
+
 > **Not every launcher has been tested yet.**
 > Macca is tested in game by our team. How it adapts to the different launchers available has not been checked on each of them: yours may
-> work at once, or need some fixes. **Your tries help us**: tell us about them in an issue, whether they work or not.
+> work at once, or need some fixes. **Your tries help us**: [tell us on GitHub](https://github.com/maccax/macca/issues/new), whether they work or not.
 
 ## Before you try
 
-- **Back up your saves.** Macca does not know where your launcher keeps them, and does not protect them.
 - **Your antivirus may react**: a program that enters another one looks suspicious. Do not turn it off; tell us which one it is and what it
   said.
 - **Play in a window or borderless.** In exclusive full screen, the console and the pages would stay behind the game.
@@ -24,7 +25,7 @@ Macca does not start the game itself: it goes through **the launcher you already
 Its author has nothing to change. Macca puts its bridge into the launcher, waits for the game, then shows the console and the pages in
 a transparent window above it.
 
-**To help us**, add to the issue: the name and version of your launcher, what you saw, and the file `attach.log` from
+**To help us**, [open a report](https://github.com/maccax/macca/issues/new) with: the name and version of your launcher, what you saw, and the file `attach.log` from
 `%LOCALAPPDATA%\MaccaLauncher\logs`. Read it first: it contains paths of your PC.
 
 ## For the author of a launcher: going further
