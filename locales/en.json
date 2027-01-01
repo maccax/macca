@@ -395,6 +395,8 @@
     "macca.server.help_14": "test_ace <player|principal> <object>: whether they have it, and why | list_aces, list_principals [word]: the rights list",
     "macca.server.database_up": "database: {0} answers ({1}, {2} ms)",
     "macca.server.database_down": "database: {0} does not answer: {1}. Scripts get an error; the connection comes back by itself.",
+    "macca.server.database_late": "database: {0} does not answer yet: {1}. Scripts wait for it, {2} s at most after the start.",
+    "macca.server.database_given_up": "database: {0} still does not answer, {1} s after the start. Scripts now get an error; the connection comes back by itself.",
     "macca.server.database_slow": "database: slow query of [{0}], {1} ms after waiting {2} ms: {3}",
     "macca.server.database_slow_transaction": "database: slow transaction of [{0}], {1} ms after waiting {2} ms, starting with: {3}",
     "macca.server.database_parting_failed": "database: a last write of [{0}], while it was stopping, failed: {1}",

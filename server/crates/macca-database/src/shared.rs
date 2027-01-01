@@ -14,6 +14,8 @@ use crate::{Desk, Job, maria, postgres, say, sql};
 pub const CONNECT: Duration = Duration::from_secs(5);
 /// En panne : une nouvelle tentative au plus tous les…
 const AGAIN: Duration = Duration::from_secs(2);
+/// La machine redémarre : le serveur est souvent prêt avant la base (jusqu'à 26 s, mesuré le 31/12/2026, et plus quand elle se répare après une panne de courant). Tant qu'elle n'a encore jamais répondu, une demande l'attend, jusque-là au plus.
+const FIRST_ANSWER: Duration = Duration::from_secs(60);
 /// Une connexion qui dort depuis plus longtemps est vérifiée avant de servir.
 const ASLEEP: Duration = Duration::from_secs(30);
 /// Une transaction bloquée par une autre est défaite par la base : elle se refait, tant de fois au plus.
@@ -133,6 +135,9 @@ struct Health {
     /// La dernière panne, et quand réessayer.
     problem: String,
     again: Instant,
+    /// Le départ du serveur ; et si on l'attend encore : elle n'a jamais répondu, et rien ne dit que son adresse est fausse.
+    born: Instant,
+    expected: bool,
 }
 
 /// Les dernières écritures de chaque ressource arrêtée, pas encore finies : relancée, elle attend qu'elles le soient avant de lire. Sans cela elle
@@ -177,7 +182,7 @@ impl Pool {
     pub fn new(address: Address, connections: usize, desk: Arc<Desk>) -> std::io::Result<Pool> {
         let (send, receive) = channel();
         let receive = Arc::new(Mutex::new(receive));
-        let health = Arc::new(Mutex::new(Health { up: None, problem: String::new(), again: Instant::now() }));
+        let health = Arc::new(Mutex::new(Health { up: None, problem: String::new(), again: Instant::now(), born: Instant::now(), expected: true }));
         let partings = Arc::new(Partings::default());
         for n in 0..connections {
             let mut link = Link { address: address.clone(), health: health.clone(), conn: None, used: Instant::now() };
@@ -234,6 +239,8 @@ fn work(link: &mut Link, jobs: &Mutex<Receiver<Job>>, desk: &Desk, partings: &Pa
                 if !job.demand.parting {
                     partings.wait(&job.demand.resource);
                 }
+                // Avant le chronomètre : ce temps-là n'est pas celui de la requête.
+                link.wait_for_the_first_answer();
                 let started = Instant::now();
                 let answer = link.run(&job.demand.work);
                 if job.demand.parting {
@@ -296,13 +303,19 @@ impl Link {
                         tracing::info!("{}", say("up", &[&self.address.name, &version, &started.elapsed().as_millis()]));
                     }
                     h.up = Some(true);
+                    h.expected = false;
                     self.conn = Some(conn);
                 }
                 Err(trouble) => {
                     h.problem = format!("the database does not answer: {trouble}");
+                    h.expected &= matches!(trouble, Trouble::Closed | Trouble::Silent(_) | Trouble::Lost | Trouble::NotYet(_));
                     h.again = Instant::now() + AGAIN;
                     if h.up != Some(false) {
-                        tracing::error!("{}", say("down", &[&self.address.name, &trouble.text()]));
+                        if h.expected && h.born.elapsed() < FIRST_ANSWER {
+                            tracing::warn!("{}", say("late", &[&self.address.name, &trouble.text(), &FIRST_ANSWER.as_secs()]));
+                        } else {
+                            tracing::error!("{}", say("down", &[&self.address.name, &trouble.text()]));
+                        }
                     }
                     h.up = Some(false);
                     return Err(h.problem.clone());
@@ -312,6 +325,24 @@ impl Link {
         match self.conn.as_mut() {
             Some(c) => Ok(c.as_mut()),
             None => Err("the database does not answer".to_owned()),
+        }
+    }
+
+    /// Attend la première réponse d'une base qui démarre après le serveur ; ensuite, une panne se dit aussitôt.
+    fn wait_for_the_first_answer(&mut self) {
+        while self.open().is_err() {
+            {
+                let mut h = self.health.lock().unwrap_or_else(|e| e.into_inner());
+                if !h.expected {
+                    return;
+                }
+                if h.born.elapsed() >= FIRST_ANSWER {
+                    h.expected = false;
+                    tracing::error!("{}", say("given_up", &[&self.address.name, &FIRST_ANSWER.as_secs()]));
+                    return;
+                }
+            }
+            std::thread::sleep(Duration::from_millis(250));
         }
     }
 
@@ -363,6 +394,8 @@ pub enum Trouble {
     Encryption,
     /// Coupée, ou une réponse qui n'en est pas une.
     Lost,
+    /// Elle démarre encore, ou rien ne mène à elle pour l'instant (un nom pas encore connu, un réseau pas encore là) ; ses propres mots.
+    NotYet(String),
     Other(String),
 }
 
@@ -375,7 +408,7 @@ impl Trouble {
             Trouble::Silent(seconds) => say("trouble_silent", &[seconds]),
             Trouble::Encryption => say("trouble_encryption", &[]),
             Trouble::Lost => say("trouble_lost", &[]),
-            Trouble::Other(e) => e.clone(),
+            Trouble::NotYet(e) | Trouble::Other(e) => e.clone(),
         }
     }
 }
@@ -389,7 +422,7 @@ impl std::fmt::Display for Trouble {
             Trouble::Silent(seconds) => write!(f, "no answer in {seconds} s"),
             Trouble::Encryption => f.write_str("the encrypted connection was refused"),
             Trouble::Lost => f.write_str("the connection was cut"),
-            Trouble::Other(e) => f.write_str(e),
+            Trouble::NotYet(e) | Trouble::Other(e) => f.write_str(e),
         }
     }
 }
@@ -431,6 +464,53 @@ pub fn plain(n: f32) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Personne n'écoute à son adresse : une demande attend au départ du serveur, plus ensuite, ni quand la base a déjà répondu une fois.
+    #[test]
+    fn a_base_that_starts_late_is_waited_for_once() {
+        let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let asked = |since: u64, expected: bool| {
+            let born = Instant::now().checked_sub(Duration::from_secs(since)).unwrap();
+            let health = Health { up: None, problem: String::new(), again: Instant::now(), born, expected };
+            let mut link = Link { address: Address::parse(&format!("mysql://macca:x@127.0.0.1:{port}/jeu")).unwrap(), health: Arc::new(Mutex::new(health)), conn: None, used: Instant::now() };
+            let started = Instant::now();
+            link.wait_for_the_first_answer();
+            assert!(link.open().is_err());
+            started.elapsed()
+        };
+        let left = asked(FIRST_ANSWER.as_secs() - 7, true);
+        assert!(left >= Duration::from_secs(6), "{left:?}");
+        assert!(asked(FIRST_ANSWER.as_secs() + 1, true) < left && asked(0, false) < left);
+    }
+
+    /// Après une coupure de courant, PostgreSQL écoute déjà pendant qu'il relit son journal, et le dit (57P03) : on l'attend. Un mot de passe refusé, non.
+    #[test]
+    fn a_base_that_says_it_is_starting_is_waited_for() {
+        use std::io::{Read, Write};
+        let door = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = door.local_addr().unwrap().port();
+        let came = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = came.clone();
+        std::thread::spawn(move || {
+            for stream in door.incoming() {
+                let mut stream = stream.unwrap();
+                let _ = stream.read(&mut [0; 1024]);
+                let (code, text) = if count.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0 { ("57P03", "the database system is starting up") } else { ("28P01", "password authentication failed") };
+                let fields = format!("SFATAL\0VFATAL\0C{code}\0M{text}\0\0");
+                let mut said = vec![b'E'];
+                said.extend(u32::try_from(fields.len() + 4).unwrap().to_be_bytes());
+                said.extend(fields.as_bytes());
+                let _ = stream.write_all(&said);
+            }
+        });
+        let health = Health { up: None, problem: String::new(), again: Instant::now(), born: Instant::now(), expected: true };
+        let mut link = Link { address: Address::parse(&format!("postgres://macca:x@127.0.0.1:{port}/jeu")).unwrap(), health: Arc::new(Mutex::new(health)), conn: None, used: Instant::now() };
+        let first = link.open().err();
+        assert!(first.as_ref().is_some_and(|e| e.contains("starting up (57P03)")) && link.health.lock().unwrap().expected, "{first:?}");
+        link.wait_for_the_first_answer();
+        let h = link.health.lock().unwrap();
+        assert!(!h.expected && h.problem.contains("password") && came.load(std::sync::atomic::Ordering::SeqCst) == 2, "{}", h.problem);
+    }
 
     #[test]
     fn an_address_is_read_and_never_shown() {

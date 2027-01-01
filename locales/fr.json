@@ -398,6 +398,8 @@
     "macca.server.help_14": "test_ace <joueur|principal> <objet> : s'il l'a, et pourquoi | list_aces, list_principals [mot] : la liste des droits",
     "macca.server.database_up": "base de données : {0} répond ({1}, {2} ms)",
     "macca.server.database_down": "base de données : {0} ne répond pas : {1}. Les scripts reçoivent une erreur ; la connexion se refera seule.",
+    "macca.server.database_late": "base de données : {0} ne répond pas encore : {1}. Les scripts l’attendent, {2} s au plus après le départ.",
+    "macca.server.database_given_up": "base de données : {0} ne répond toujours pas, {1} s après le départ. Les scripts reçoivent maintenant une erreur ; la connexion se refera seule.",
     "macca.server.database_slow": "base de données : requête lente de [{0}], {1} ms après {2} ms d'attente : {3}",
     "macca.server.database_slow_transaction": "base de données : transaction lente de [{0}], {1} ms après {2} ms d'attente, qui commence par : {3}",
     "macca.server.database_parting_failed": "base de données : une dernière écriture de [{0}], pendant son arrêt, a échoué : {1}",

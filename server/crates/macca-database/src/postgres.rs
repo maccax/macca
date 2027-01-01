@@ -104,6 +104,7 @@ impl From<&Error> for Trouble {
             return match e.code() {
                 c if *c == SqlState::INVALID_PASSWORD || *c == SqlState::INVALID_AUTHORIZATION_SPECIFICATION => Trouble::User,
                 c if *c == SqlState::INVALID_CATALOG_NAME || *c == SqlState::INSUFFICIENT_PRIVILEGE => Trouble::Name,
+                c if c.code().starts_with("57P") => Trouble::NotYet(format!("{} ({})", e.message(), c.code())),
                 c => Trouble::Other(format!("{} ({})", e.message(), c.code())),
             };
         }
@@ -115,7 +116,7 @@ impl From<&Error> for Trouble {
                     std::io::ErrorKind::TimedOut => Trouble::Silent(CONNECT.as_secs()),
                     // Un certificat refusé arrive ainsi : une erreur du réseau qui en porte une autre.
                     std::io::ErrorKind::InvalidData | std::io::ErrorKind::UnexpectedEof => Trouble::Lost,
-                    _ => Trouble::Other(io.to_string()),
+                    _ => Trouble::NotYet(io.to_string()),
                 };
             }
             cause = c.source();
@@ -134,7 +135,7 @@ fn failure(e: &Error, safe: bool) -> Failure {
         // Une table changée depuis que la requête est préparée.
         c if *c == SqlState::FEATURE_NOT_SUPPORTED && said.message().contains("cached plan") => Failure::Again(text),
         // La base s'arrête, ou coupe cette connexion.
-        c if c.code().starts_with("57P") => lost(Trouble::Other(text)),
+        c if c.code().starts_with("57P") => lost(Trouble::NotYet(text)),
         _ => Failure::Said(text),
     }
 }

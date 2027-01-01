@@ -66,7 +66,7 @@ impl From<&Error> for Trouble {
             Error::DriverError(mysql::DriverError::CouldNotConnect(_)) => Trouble::Closed,
             Error::DriverError(mysql::DriverError::ConnectTimeout) => Trouble::Silent(CONNECT.as_secs()),
             Error::IoError(e) if matches!(e.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock) => Trouble::Silent(LIMIT.as_secs()),
-            Error::IoError(e) => Trouble::Other(e.to_string()),
+            Error::IoError(e) => Trouble::NotYet(e.to_string()),
             _ => Trouble::Lost,
         }
     }
