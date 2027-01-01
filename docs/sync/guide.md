@@ -36,6 +36,7 @@ Build the bridge and choose yours in the settings ([bridge.md](../bridge.md#tryi
 | `puppet.rs`, `driver.rs`, `driver/` | a player on foot: stand, walk, run, turn, jump; hidden or see-through (`Opacity`, also in `vehicle.rs`); wet or sweaty by a script (`Moisture`); frozen in place by a script (`Frozen`) |
 | `delay.rs`, `steady.rs` | how late others are shown, and how short gaps are hidden |
 | `vehicle.rs`, `vehicle/` | the vehicle of another player: steering, braking, getting back in place; the parts a script fitted or removed since it came (`VehicleParts`); frozen by a script (`Frozen`), it only follows its poses |
+| `push.rs` | a parked vehicle someone bumps into: who simulates it until it stops (`Push`, then `Release`), and how everyone else's copy catches up with it without a jump (`Glide`) |
 | `ride.rs` | my seat in a shared vehicle |
 | `signals.rs`, `vehicle_wear.rs` | lights, horn, siren; doors, tires, glass, damage |
 | `look.rs`, `held.rs`, `phone.rs` | clothes, hair, tattoos, build and weapon; objects in hand; phone |

@@ -17,6 +17,7 @@ use super::driver::DISPLAY_DELAY_MS;
 use super::footing::{self, Footing};
 use super::game::{self, Ref};
 use super::puppet::{BIRTH_AGAIN_MS, BIRTHS_MAX};
+use super::push::{self, Glide, Push};
 use super::signals::{self, Signals};
 use super::vehicle_rail::Family;
 use super::{vehicle_look, vehicle_rail, vehicle_wear};
@@ -257,13 +258,21 @@ pub fn order(current: [f32; 3], wanted: &Pose) -> Order {
 }
 
 /// Créée par le serveur et jamais conduite, elle est tombée, ou a glissé dans une pente : sa place est celle où elle s'est posée ici, à moins d'un mètre près. Sinon, sans corps une fois endormie,
-/// elle était remise à sa naissance, et retombait, sans fin (`chute-serveur-b` ; 0,7 m de glissade et deux sauts en douze secondes, `repos-b`, 01/01/2027). Partie plus loin, elle y revient
-/// PARK_TRIES fois si elle est tombée : née au bord d'un toit, elle en retombait toutes les trois secondes (`repos-c`). Poussée sur le plat, elle y revient toujours : sa place est la même pour tous.
+/// elle était remise à sa naissance, et retombait, sans fin (0,7 m de glissade et deux sauts en douze secondes, 01/01/2027). Partie plus loin, elle y revient
+/// PARK_TRIES fois si elle est tombée : née au bord d'un toit, elle en retombait toutes les trois secondes. Poussée sur le plat, elle y revient toujours : sa place est la même pour tous.
 fn landed(wanted: [f32; 3], current: [f32; 3], returns: u8) -> [f32; 3] {
     let (drop, aside) = (wanted[2] - current[2], api::flat_distance(wanted, current));
     let here = (-BODILESS_M..SETTLE_M).contains(&drop) && aside < 1.0;
     let fell = returns >= PARK_TRIES && drop > FELL_M && drop.hypot(aside) < PLACE_M;
     if here || fell { current } else { wanted }
+}
+
+/// Ce qu'elle fait vers l'avant, en m/s. Rien quand elle glisse de côté : cette vitesse-là efface l'autre, et la copie d'une voiture poussée de travers ne bougeait pas (1,6 et 3,3 m manqués,
+/// 02/01/2027).
+fn rolls(velocity: [f32; 3], yaw: f32) -> Option<f32> {
+    let (sin, cos) = yaw.sin_cos();
+    let (ahead, aside) = (velocity[1] * cos - velocity[0] * sin, velocity[0] * cos + velocity[1] * sin);
+    (aside.abs() <= 0.5 * ahead.abs()).then_some(ahead)
 }
 
 /// La hauteur de sa route là où elle est : en retard dans une pente, elle est plus bas que sa pose sans manquer de sol. La pente se lit dans sa vitesse.
@@ -566,6 +575,12 @@ pub struct RemoteVehicle {
     ready_ms: u64,
     let_go: bool,
     returns: u8,
+    /// Garée, quelqu'un la bouscule-t-il ?
+    push: Push,
+    /// Garée, poussée par un autre : elle part, rejoint sa route ([`Glide`]), et y est posée à chaque image jusqu'à l'arrêt.
+    departs: bool,
+    shoved: bool,
+    glide: Option<Glide>,
     park_ms: u64,
     /// La dernière fois que le jeu l'a dite là.
     exists_ms: u64,
@@ -673,6 +688,10 @@ impl RemoteVehicle {
             ready_ms: 0,
             let_go: false,
             returns: 0,
+            push: Push::default(),
+            departs: false,
+            shoved: false,
+            glide: None,
             park_ms: 0,
             exists_ms: 0,
             hold: None,
@@ -735,6 +754,11 @@ impl RemoteVehicle {
         self.look = Some(*look);
     }
 
+    /// Aucune ne viendra : ne pas l'attendre.
+    pub fn has_no_look(&mut self) {
+        self.waiting_since = Some(0);
+    }
+
     /// Passée à l'atelier (`EntityMessage::VehicleParts`).
     pub fn set_parts(&mut self, parts: &PartChanges) {
         self.parts = Some(*parts);
@@ -777,6 +801,54 @@ impl RemoteVehicle {
     /// Créée par le serveur, et jamais conduite : la seule pose qu'elle ait est celle de sa naissance.
     fn brand_new(&self) -> bool {
         self.last == Some((1, 0))
+    }
+
+    /// Garée par le serveur, et bousculée ici : elle bouge librement jusqu'à ce que quelqu'un la prenne ([`Push`]).
+    fn is_bumped(&mut self, v: Ref, at: [f32; 3], velocity: Option<[f32; 3]>, wanted: &Pose, driven: bool, shown_ms: u64) -> bool {
+        let family = self.family(v);
+        let parked = self.last.is_some_and(|(_, sequence)| sequence == 0) && wanted.velocity == [0.0; 3] && !driven && self.asleep_since.is_none()
+            && !(family == Family::Air && wanted.flags & macca_sync::vehicle_flags::ENGINE != 0);
+        if !parked || !push::allowed() {
+            self.push = Push::default();
+            return false;
+        }
+        let moved_m = if family == Family::Water { push::AFLOAT_M } else { push::MOVED_M };
+        let seen = push::Parked { at, speed: velocity.map_or(0.0, push::speed), wanted: wanted.position, moved_m, new: self.brand_new() };
+        self.push.is_bumped(&seen, || game::rotation(v).map_or(wanted.rotation[2], |r| r[2]), shown_ms)
+    }
+
+    /// Poussée par un autre : sa route, à rejoindre depuis là où elle est. Conduite, elle part de sa place.
+    fn glides(&mut self, v: Ref, wanted: &mut Pose, current: [f32; 3], driven: bool, shown_ms: u64) {
+        let departs = std::mem::take(&mut self.departs);
+        if driven {
+            (self.shoved, self.glide) = (false, None);
+            return;
+        }
+        if departs {
+            let yaw = game::rotation(v).map_or(wanted.rotation[2], |r| r[2]);
+            self.glide = Glide::new((current, yaw), (wanted.position, wanted.rotation[2]), shown_ms);
+            self.shoved = self.family(v) == Family::Ground;
+        }
+        let Some((away, turned, speed)) = self.glide.and_then(|g| g.left(shown_ms)) else {
+            self.glide = None;
+            // Garée de nouveau, et arrivée.
+            self.shoved &= wanted.velocity != [0.0; 3] || self.last.is_some_and(|(_, sequence)| sequence != 0);
+            return;
+        };
+        for i in [0, 1] {
+            wanted.position[i] += away[i];
+            wanted.velocity[i] += speed[i];
+        }
+        wanted.rotation[2] += turned;
+    }
+
+    /// Bousculée, et pas encore demandée au serveur : où elle est.
+    pub fn bumped_at(&self) -> Option<[f32; 3]> {
+        self.entity().filter(|_| self.push.waits()).and_then(game::coords)
+    }
+
+    pub fn asks_push(&mut self, touching: bool, nearest: impl FnOnce() -> bool, shown_ms: u64) -> bool {
+        self.push.asks(touching, nearest, shown_ms)
     }
 
     /// Son support a eu le temps d'arriver : si un sol est assez près sous elle, elle y descend.
@@ -1026,7 +1098,7 @@ impl RemoteVehicle {
     /// Un véhicule qui est déjà là, le vrai (je l'ai créé en le conduisant, puis quitté) : il suit les poses de celui qui
     /// le conduit maintenant, sans copie.
     pub fn adopt(netid: NetId, model: u64, local: Ref) -> RemoteVehicle {
-        RemoteVehicle { state: State::Ready(local), adopted: Some(model), ..RemoteVehicle::new(netid, 0, None) }
+        RemoteVehicle { state: State::Ready(local), adopted: Some(model), push: Push::mine(), ..RemoteVehicle::new(netid, 0, None) }
     }
 
     /// Un Create de reprise peut arriver après que la population a cédé cette voiture.
@@ -1255,6 +1327,8 @@ impl RemoteVehicle {
         if (changed || from_server) && self.poses.back().is_some_and(|b| separate_routes(b, &new)) {
             self.reset_drive();
         }
+        // Déjà là, et garée. Une qui arrive avec ses premières poses n'est pas poussée.
+        self.departs |= from_server && key.1 != 0 && matches!(self.state, State::Ready(_));
         if !same_driver {
             self.driver_from_ms = time_ms;
             // Le dernier arrêt appartient au pilote précédent, même si les
@@ -1262,6 +1336,7 @@ impl RemoteVehicle {
             (self.stopped_since, self.park_tries, self.park_ms) = (None, 0, 0);
         }
         if changed {
+            self.push = Push::default();
             // La prochaine commande doit venir de la pose affichée, même si le
             // nouveau mandat commence par un replacement ou un stationnement.
             self.hold = None;
@@ -1562,6 +1637,8 @@ impl RemoteVehicle {
                     let speed = wanted.velocity[0].hypot(wanted.velocity[1]);
                     self.signals.apply(v, signals::with_engine(wanted.flags, speed, c.throttle), shown_ms);
                 }
+                // Avant de la tenir à sa pose, faute de sol ici : elle y sauterait.
+                self.glides(v, &mut wanted, current, driver.is_some(), shown_ms);
                 // Avant de la tenir : tenue, elle ne serait jamais lâchée.
                 if self.brand_new() {
                     self.let_go_in_time(v, &wanted, shown_ms);
@@ -1571,6 +1648,10 @@ impl RemoteVehicle {
                 }
                 if self.brand_new() && self.let_go {
                     wanted.position = landed(wanted.position, current, self.returns);
+                }
+                if self.is_bumped(v, current, velocity, &wanted, driver.is_some(), shown_ms) {
+                    self.hold = None;
+                    return;
                 }
                 if let Some(frame) = self.probe {
                     self.release_stale_controls(&wanted, seated);
@@ -1610,8 +1691,9 @@ impl RemoteVehicle {
                 if self.frozen > 0 && self.frozen.is_multiple_of(FROZEN_AGAIN) && !bodiless {
                     game::wake_physics(v);
                 }
+                // Poussée, éveillée ou non, elle est posée aussi : menée par sa vitesse, elle roulait 40 cm trop loin et revenait d'un coup (02/01/2027).
                 let adrift = gap > BODILESS_M || (current[2] - wanted.position[2]).abs() > BODILESS_HEIGHT_M || wanted_speed > AIR_STILL;
-                if (bodiless && adrift) || self.frozen % FROZEN_AGAIN >= FROZEN_PASSES {
+                if ((bodiless || self.shoved) && adrift) || self.frozen % FROZEN_AGAIN >= FROZEN_PASSES {
                     self.returns = self.returns.saturating_add(u8::from(bodiless && adrift));
                     self.release_stale_controls(&wanted, seated);
                     game::place(v, wanted.position, wanted.rotation[2]);
@@ -1701,8 +1783,9 @@ impl RemoteVehicle {
                     }
                     game::set_handbrake(v, false);
                     game::set_velocity(v, velocity);
-                    let ahead = [-r[2].sin(), r[2].cos()];
-                    game::set_forward_speed(v, velocity[0] * ahead[0] + velocity[1] * ahead[1]);
+                    if let Some(ahead) = rolls(velocity, r[2]) {
+                        game::set_forward_speed(v, ahead);
+                    }
                 }
             }
             State::Missing { .. } | State::Failed => {}
@@ -1916,6 +1999,15 @@ impl RemoteVehicle {
         self.exclusive = Exclusive::default();
         self.hold = None;
         self.state = State::Failed;
+    }
+
+    /// Un script d'ici l'a supprimée : sa disparition ne se regarde qu'une seconde après, le temps que le serveur dise si elle part pour tous. Sinon elle renaît.
+    pub(super) fn deleted_here(&mut self, e: Ref, scene_ms: u64, local_ms: u64) -> bool {
+        if self.entity().or(self.original()) != Some(e) {
+            return false;
+        }
+        self.exists_ms = if self.adopted.is_some() { local_ms } else { scene_ms };
+        true
     }
 
     /// Une copie est supprimée ; un véhicule adopté reste dans le jeu, libre.
@@ -2497,6 +2589,43 @@ mod tests {
         assert_eq!([landed(born, fallen, PARK_TRIES - 1), landed(born, fallen, PARK_TRIES), landed(born, lost, PARK_TRIES)], [born, fallen, born]);
         // Percutée vingt fois sur un parking : toujours la même place.
         assert_eq!(landed(born, [13.0, 20.0, 2.2], 20), born);
+    }
+
+    /// Seule celle qui est déjà là, garée, peut être poussée : pas celle qui arrive avec ses premières poses, ni celle qui roule.
+    #[test]
+    fn only_a_parked_car_already_here_departs() {
+        let mut parked = racing(1000);
+        (parked.header.epoch, parked.header.sequence, parked.velocity) = (1, 0, [0; 3]);
+        let mut next = racing(1500);
+        (next.header.epoch, next.header.sequence) = (2, 1);
+        for (here, departs) in [(false, false), (true, true)] {
+            let mut car = RemoteVehicle::new(NetId::NONE, 0, None);
+            car.take(&parked, 1000, 1100);
+            if here {
+                car.state = State::Ready([1, 1]);
+            }
+            assert!(!car.departs);
+            car.take(&next, 1500, 1600);
+            assert_eq!(car.departs, departs);
+            car.departs = false;
+            next.header.sequence = 2;
+            car.take(&next, 1550, 1650);
+            assert!(!car.departs, "elle roule déjà");
+            next.header.sequence = 1;
+        }
+    }
+
+    #[test]
+    fn a_car_pushed_aside_keeps_its_speed() {
+        let yaw = 0.6f32;
+        let (ahead, aside) = ([-yaw.sin(), yaw.cos()], [yaw.cos(), yaw.sin()]);
+        let go = |a: f32, b: f32| rolls([ahead[0] * a + aside[0] * b, ahead[1] * a + aside[1] * b, 0.0], yaw);
+        for (a, b) in [(8.0, 0.0), (-3.0, 0.0), (20.0, 4.0), (0.0, 0.0)] {
+            assert!((go(a, b).unwrap() - a).abs() < 1e-4, "elle roule, à {a} m/s");
+        }
+        for (a, b) in [(0.0, 5.0), (0.0, -5.0), (3.0, 4.0)] {
+            assert_eq!(go(a, b), None, "de côté à {b} m/s");
+        }
     }
 
     #[test]

@@ -158,7 +158,7 @@ fn a_dislodged_npc_is_evicted_at_its_owner_only() {
 #[test]
 fn the_rules_are_told_once_to_each_reader_and_again_on_resume() {
     for carjack in [true, false] {
-        let mut s = Scene::new(Settings { carjack, ..Settings::default() });
+        let mut s = Scene::new(Settings { carjack, push_vehicles: false, ..Settings::default() });
         s.arrival(1, 0);
         s.arrival(2, 0);
         s.reads.insert(1, READS_RIDE);

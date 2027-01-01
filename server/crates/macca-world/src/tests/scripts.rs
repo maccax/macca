@@ -444,6 +444,49 @@ fn its_creator_or_the_server_removes_it_and_an_occupied_vehicle_waits() {
     assert_eq!(told, [1, 2]);
 }
 
+/// Un garage fait descendre le joueur et supprime la voiture : sa sortie arrive d'abord au serveur, et la voiture revenait, vide. Celle d'un script comme celle du serveur, aussitôt ou plus tard ; jamais celle
+/// qu'un autre a reprise.
+#[test]
+fn a_garage_takes_its_player_out_then_removes_the_car() {
+    let wheel = |s: &mut Scene, player: u32, vehicle: NetId| {
+        s.command(Command::Drive { player, vehicle, seat: if vehicle.is_none() { -3 } else { -1 }, model: 0, pose: None });
+    };
+    let parked = |scripted: bool| {
+        let mut s = crowd();
+        let car = if scripted { create(&mut s, 1, KIND_VEHICLE, Orphan::Kept, [5.0, 0.0, 0.0]) } else {
+            let netid = s.ids.allocate().unwrap();
+            s.command(Command::Create { netid, kind: KIND_VEHICLE, model: 5, owner: 0, instance: 0, pose: Some(vehicle([5.0, 0.0, 0.0])) });
+            s.tick_n(20);
+            netid
+        };
+        wheel(&mut s, 2, car);
+        s.tick_n(20);
+        wheel(&mut s, 2, NetId::NONE);
+        (s, car)
+    };
+    for (scripted, later) in [(true, 0), (true, 90), (false, 0), (false, 90)] {
+        let (mut s, car) = parked(scripted);
+        s.tick_n(later);
+        s.command(Command::Despawn { player: 3, netid: car });
+        s.tick_n(20);
+        assert!(owner(&s, car).is_some(), "jamais conduite par lui");
+        s.command(Command::Despawn { player: 2, netid: car });
+        s.tick_n(20);
+        assert_eq!(owner(&s, car), None, "d'un script {scripted}, {later} battements après");
+    }
+    // Son créateur aussi, quand plus personne ne la simule.
+    let (mut s, car) = parked(true);
+    s.command(Command::Despawn { player: 1, netid: car });
+    assert_eq!(owner(&s, car), None);
+    let (mut s, car) = parked(false);
+    for vehicle in [car, NetId::NONE] {
+        wheel(&mut s, 1, vehicle);
+        s.command(Command::Despawn { player: 2, netid: car });
+        s.tick_n(20);
+        assert!(owner(&s, car).is_some(), "un autre l'a prise depuis");
+    }
+}
+
 /// Supprimée pendant qu'un autre la conduit : elle reste à lui, puis part de chez lui aussi quand il en sort.
 #[test]
 fn a_driven_vehicle_of_a_script_leaves_with_its_driver() {

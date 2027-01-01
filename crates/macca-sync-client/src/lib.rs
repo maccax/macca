@@ -42,6 +42,7 @@ mod objects;
 mod phone;
 mod population;
 mod puppet;
+mod push;
 mod suppress;
 mod recorder;
 mod ride;

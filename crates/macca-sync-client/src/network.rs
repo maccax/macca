@@ -5,6 +5,7 @@ use super::delay::Delay;
 use super::driver::{self, Pose, interpolate};
 use super::game::Ref;
 use super::population::Sharing;
+use super::push;
 use super::puppet::Puppet;
 use super::doors::{Doors, Other};
 use super::skeleton::{self, Film};
@@ -281,6 +282,8 @@ struct State {
     owners: HashMap<NetId, u32>,
     scripts: HashMap<NetId, u32>,
     control_ms: HashMap<NetId, u64>,
+    /// Les voitures garées que je viens de bousculer, demandées au serveur, et quand.
+    pushing: HashMap<NetId, u64>,
     /// Les entités de script que le serveur me confie et dont la copie naît encore ici : leur mandat, et depuis quand.
     awaited: HashMap<NetId, (u32, u64)>,
     throw: super::flights::Teller,
@@ -407,6 +410,8 @@ static ASKS: Mutex<Vec<Ask>> = Mutex::new(Vec::new());
 const ASKS_MAX: usize = 1024;
 /// Une demande de contrôle n'est redite au serveur qu'après ce délai : un script la répète à chaque image.
 const CONTROL_MS: u64 = 250;
+/// Une voiture bousculée que le serveur ne m'a pas confiée depuis tant ne le sera plus.
+const PUSHING_MS: u64 = 10_000;
 
 /// Au lancement de la liaison (Mode Multiplayer).
 pub fn attach(net: Box<dyn Network>) {
@@ -486,6 +491,7 @@ fn session(net: Box<dyn Network>) -> State {
         owners: HashMap::new(),
         scripts: HashMap::new(),
         control_ms: HashMap::new(),
+        pushing: HashMap::new(),
         awaited: HashMap::new(),
         throw: super::flights::Teller::new(),
         flights: HashMap::new(),
@@ -587,7 +593,7 @@ fn tick() {
     let my_weapon = s.look_sent.map_or(0, |(_, weapon)| weapon);
     let driving = s.my_vehicle.as_ref().map(|m| (m.netid, m.epoch));
     let sender = s.me.filter(|_| !s.life.dead);
-    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, appearances, opacities, moistures, styles, frozen, thawed, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, car_parts, gaps, ride, door_car, .. } = s;
+    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, appearances, opacities, moistures, styles, frozen, thawed, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, car_parts, gaps, ride, door_car, pushing, .. } = s;
     if !remotes.is_empty() || !vehicles.is_empty() {
         super::rail::keep_time();
     }
@@ -661,6 +667,18 @@ fn tick() {
         // Seulement quand j'y suis ou j'y monte : posé de dehors, le jeu refusait toute montée, passager compris (banc passager-2).
         let my_ride = taken.map(|(car, _)| car);
         v.keep_exclusive(driver.filter(|_| player && v.entity().is_some() && v.entity() != my_wheel && v.entity() == my_ride), local_ms);
+        if let Some(at) = v.bumped_at().filter(|_| sender.is_some()) {
+            let touching = my_wheel.is_some() && driver::flat_distance(here, at) < push::TOUCHING_M;
+            let nearest = || {
+                let others = remotes.values().filter(|r| players.contains(&r.netid)).filter_map(|r| Some(driver::flat_distance(r.poses.back()?.position, at)));
+                others.fold(f32::MAX, f32::min) >= driver::flat_distance(here, at)
+            };
+            if v.asks_push(touching, nearest, shown) && net.send_message(&EntityMessage::Push { vehicle: id }) {
+                pushing.retain(|_, since| local_ms < *since + PUSHING_MS);
+                pushing.insert(id, local_ms);
+                tracing::info!(target: "macca_bridge", "véhicules : {id:?}, garée, vient d'être bousculée : demandée au serveur");
+            }
+        }
         if let Some((tyres, windows)) = me.filter(|_| local_ms < *shoot_until_ms + HIT_AFTER_MS).and_then(|m| v.hit_by(m, local_ms)) {
             net.send_message(&EntityMessage::VehicleHit { vehicle: v.netid, tyres, windows });
             tracing::info!(target: "macca_bridge", "véhicules : mes balles cassent sur {:?} : pneus {tyres:#b}, vitres {windows:#b}, dit au serveur", v.netid);
@@ -1251,6 +1269,8 @@ impl State {
                     }
                     self.sequence = 0;
                     self.population.reset(&NetLink(&*self.net));
+                    // Le nouveau serveur le redit s'il le permet (`Rules`).
+                    push::allow(false);
                     self.objects.drop_mine().into_iter().for_each(game::delete_object);
                 }
                 self.me = Some((netid, epoch));
@@ -1287,6 +1307,10 @@ impl State {
                         _ => None,
                     };
                     self.create_vehicle(netid, model, slot, original, parked);
+                    // Créée par un script du serveur, et jamais conduite : personne n'a d'apparence à en dire, elle naît tout de suite.
+                    if let Some(v) = self.vehicles.get_mut(&slot).filter(|_| owner == 0 && epoch == 1) {
+                        v.has_no_look();
+                    }
                     return;
                 }
                 if kind != KIND_PED {
@@ -1417,6 +1441,7 @@ impl State {
                 tracing::info!(target: "macca_bridge", "population : {by:?} a pris la place {seat} de mon passant {ped:?} : il descend{}", if pulled { ", tiré par sa marionnette" } else { " seul" });
             }
             EntityMessage::Rules { flags } => {
+                push::allow(flags & macca_sync::rules::PUSHES != 0);
                 let carjack = flags & macca_sync::rules::CARJACK != 0;
                 self.ride.set_carjack(carjack);
                 tracing::info!(target: "macca_bridge", "véhicules : ce serveur {} de prendre la place d'un autre joueur", if carjack { "permet" } else { "ne permet pas" });
@@ -1658,7 +1683,8 @@ impl State {
             | EntityMessage::Parked { .. }
             | EntityMessage::Spawn { .. }
             | EntityMessage::SpawnScripted { .. }
-            | EntityMessage::Control { .. } => {}
+            | EntityMessage::Control { .. }
+            | EntityMessage::Push { .. } => {}
         }
     }
 
@@ -1670,6 +1696,11 @@ impl State {
         let ped = self.remotes.iter().find(|(_, r)| r.netid == netid).map(|(&slot, _)| slot);
         let car = self.vehicles.iter().find(|(_, v)| v.netid == netid).map(|(&slot, _)| slot);
         let script = self.scripts.get(&netid).copied();
+        // La voiture garée que j'ai bousculée : hors des règles de la foule, comme celle d'un script, jusqu'à ce qu'elle s'arrête.
+        if self.pushing.remove(&netid).is_some() && car.is_some() {
+            self.inherit_scripted(netid, epoch, ped, car, script.or(Some(0)));
+            return self.population.pushed(netid);
+        }
         if script.is_some() || (ped.is_none() && car.is_none() && self.population.is_handed(netid)) {
             return self.inherit_scripted(netid, epoch, ped, car, script);
         }
@@ -1943,6 +1974,7 @@ impl State {
             self.scripts.remove(&netid);
         }
         self.control_ms.remove(&netid);
+        self.pushing.remove(&netid);
         self.awaited.remove(&netid);
         let gone: Vec<u16> = self.vehicles.iter().filter(|(_, v)| v.netid == netid).map(|(&s, _)| s).collect();
         for slot in gone {
@@ -2384,7 +2416,8 @@ pub fn owner(e: Ref) -> Option<u32> {
 pub fn script(e: Ref) -> Option<u32> {
     let guard = STATE.try_lock().ok()?;
     let s = guard.as_ref()?;
-    s.population.script_of(e).or_else(|| s.objects.script_of(e)).or_else(|| s.scripts.get(&s.id_of(e)?).copied())
+    // 0 : une voiture garée que j'ai bousculée, sans script.
+    s.population.script_of(e).filter(|&resource| resource != 0).or_else(|| s.objects.script_of(e)).or_else(|| s.scripts.get(&s.id_of(e)?).copied())
 }
 
 /// L'entité de mon jeu qui porte ce numéro.
@@ -2511,26 +2544,66 @@ impl State {
     /// chaque image. Les véhicules à moi qu'une ressource a supprimés (`DeleteEntity`) : oubliés et rendus au serveur, qui les
     /// retire, au lieu d'être recréés depuis leurs poses (le menu admin qui remplace la voiture conduite la voyait revenir, en
     /// double).
-    fn retire_deleted(&mut self) {
+    fn retire_deleted(&mut self, scene_ms: u64, local_ms: u64) {
         for e in game::deleted_by_scripts() {
-            let Some(netid) = self.mine.iter().find(|&(_, &local)| local == e).map(|(&id, _)| id) else { continue };
-            self.mine.remove(&netid);
-            self.scripts.remove(&netid);
-            self.borrowed.0.remove(&netid);
-            for v in self.vehicles.values_mut().filter(|v| v.netid == netid) {
-                v.forget_original();
-            }
-            if self.my_vehicle.as_ref().is_some_and(|m| m.netid == netid) {
-                self.my_vehicle = None;
-                self.net.clear_local_vehicle();
-            }
-            self.net.send_message(&EntityMessage::Despawn { netid });
-            tracing::info!(target: "macca_bridge", "véhicules : {netid:?} supprimé par une ressource, rendu au serveur");
+            self.deleted_here(e, scene_ms, local_ms);
         }
     }
 
+    fn deleted_here(&mut self, e: Ref, scene_ms: u64, local_ms: u64) {
+        // Ou celle que j'ai bousculée, ou qui roulait encore sans moi.
+        let pushed = self.population.pushed_deleted(&NetLink(&*self.net), e);
+        let mine = self.mine.iter().find(|&(_, &local)| local == e).map(|(&id, _)| id);
+        // Ou celle d'un script, que je viens de laisser : le serveur sait si personne ne l'a reprise.
+        let Some(netid) = mine.or(pushed).or_else(|| self.population.handed_netid(e)) else {
+            // Garée, ou à un autre : elle part pour tous si je l'ai conduite en dernier, ou si un de mes scripts l'a créée. Le serveur le sait ; sinon elle renaît ici.
+            for v in self.vehicles.values_mut() {
+                if v.deleted_here(e, scene_ms, local_ms) {
+                    self.net.send_message(&EntityMessage::Despawn { netid: v.netid });
+                }
+            }
+            return;
+        };
+        self.mine.remove(&netid);
+        self.population.handed_back(netid);
+        self.scripts.remove(&netid);
+        self.borrowed.0.remove(&netid);
+        for v in self.vehicles.values_mut().filter(|v| v.netid == netid) {
+            v.forget_original();
+        }
+        if self.my_vehicle.as_ref().is_some_and(|m| m.netid == netid) {
+            self.my_vehicle = None;
+            self.net.clear_local_vehicle();
+        }
+        self.net.send_message(&EntityMessage::Despawn { netid });
+        tracing::info!(target: "macca_bridge", "véhicules : {netid:?} supprimé par une ressource, rendu au serveur");
+    }
+
+    /// La voiture dont je quitte le volant pour `next`, si elle roule encore et que le serveur me la laisse le temps qu'elle s'arrête.
+    fn still_rolls(&self, next: (NetId, i8)) -> Option<(NetId, Ref)> {
+        let netid = self.seat_sent.filter(|&(id, seat)| seat == -1 && !id.is_none() && (id, seat) != next)?.0;
+        let local = self.my_vehicle.as_ref().filter(|m| m.netid == netid).map(|m| m.local).or_else(|| self.population.entity_of(netid))?;
+        let rolls = push::allowed() && self.population.has_script_slot() && game::velocity(local).is_some_and(|v| push::speed(v) > push::ROLLS_MPS);
+        rolls.then_some((netid, local))
+    }
+
+    /// Elle roule toute seule : je la simule encore, sous le même mandat, et elle se gare où elle s'arrête ([`push`]).
+    fn let_roll(&mut self, netid: NetId, local: Ref, local_ms: u64) {
+        let mandate = self.my_vehicle.take_if(|m| m.netid == netid).map(|m| (m.epoch, m.sequence));
+        if mandate.is_some() {
+            self.net.clear_local_vehicle();
+        }
+        self.left = Some((netid, local, local_ms + LEFT_MS));
+        // Le serveur ne me la montre pas, elle est encore à moi : un `Remove` ne doit pas l'ôter de mon jeu.
+        self.borrowed.0.remove(&netid);
+        self.mine.remove(&netid);
+        let resource = self.scripts.get(&netid).copied().unwrap_or(0);
+        let kept = self.population.let_roll(local, netid, resource, mandate);
+        tracing::info!(target: "macca_bridge", "véhicules : {netid:?} roule encore sans moi, simulée ici jusqu'à son arrêt : {kept}");
+    }
+
     fn drive(&mut self, now: SceneTime, local_ms: u64) {
-        self.retire_deleted();
+        self.retire_deleted(now.ms(), local_ms);
         for netid in self.borrowed.due(local_ms, self.my_vehicle.as_ref().map(|v| v.netid)) {
             if let Some(local) = self.mine.remove(&netid) {
                 self.scripts.remove(&netid);
@@ -2555,11 +2628,19 @@ impl State {
         } else {
             self.drive_requests.pending = None;
             let key = kept.unwrap_or_else(|| known.map_or((NetId::NONE, -3), |id| (id, seat)));
-            if self.seat_sent != Some(key)
-                && self.net.send_drive(key.0, 0, key.1, macca_sync::Pose::Vehicle(VehiclePose::default()))
-            {
-                tracing::info!(target: "macca_bridge", "véhicules : ma place {:?}, {}", key.0, key.1);
-                self.seat_sent = Some(key);
+            if self.seat_sent != Some(key) {
+                // Je lâche le volant en marche : dit avant ma sortie, qui la garerait d'un coup chez les autres.
+                let rolls = self.still_rolls(key);
+                if let Some((vehicle, _)) = rolls {
+                    self.net.send_message(&EntityMessage::Push { vehicle });
+                }
+                if self.net.send_drive(key.0, 0, key.1, macca_sync::Pose::Vehicle(VehiclePose::default())) {
+                    tracing::info!(target: "macca_bridge", "véhicules : ma place {:?}, {}", key.0, key.1);
+                    self.seat_sent = Some(key);
+                    if let Some((netid, local)) = rolls {
+                        self.let_roll(netid, local, local_ms);
+                    }
+                }
             }
         }
         let driving = self.my_vehicle.as_ref().is_some_and(|m| inside == Some(m.local) && seat == -1);
@@ -2922,6 +3003,7 @@ mod tests {
         returned: Arc<Mutex<Vec<(u16, NetId)>>>,
         held: Arc<Mutex<Vec<macca_sync::Held>>>,
         told: Arc<Mutex<Vec<EntityMessage>>>,
+        gone: Arc<Mutex<Vec<NetId>>>,
     }
     impl Network for Quiet {
         fn remote(&self, _: u16, _: NetId, _: &mut Vec<PedPose>) { unreachable!() }
@@ -2940,7 +3022,8 @@ mod tests {
         fn send_act(&self, _: u8) -> bool { unreachable!() }
         fn send_message(&self, message: &EntityMessage) -> bool {
             // Un mandat pour une entité inconnue ici : elle est rendue au serveur, qui l'ignore si elle n'est pas de ma population.
-            if matches!(message, EntityMessage::Despawn { .. }) {
+            if let EntityMessage::Despawn { netid } = message {
+                self.gone.lock().unwrap().push(*netid);
                 return true;
             }
             if matches!(message, EntityMessage::Release { .. }) {
@@ -2952,7 +3035,7 @@ mod tests {
             true
         }
         fn body_sender(&self) -> skeleton::Post { unreachable!() }
-        fn write_population(&self, _: usize, _: Option<&macca_sync::Pose>) { unreachable!() }
+        fn write_population(&self, _: usize, pose: Option<&macca_sync::Pose>) { assert!(pose.is_none(), "une case se vide, rien ne s'y écrit") }
     }
 
     #[test]
@@ -2993,6 +3076,41 @@ mod tests {
             s.apply(EntityMessage::Remove { netid: car });
             assert_eq!((s.population.netid_of(local), s.population.script_of(local)), (Some(car), script));
             assert!(s.vehicles.is_empty() && s.borrowed.due(u64::MAX, None).is_empty(), "{script:?}");
+        }
+    }
+
+    /// La voiture garée que j'ai bousculée : à moi, hors de la foule, puis la même entité suit de nouveau le serveur quand elle est garée. Sans l'avoir demandée, c'est un passage de la foule.
+    #[test]
+    fn a_parked_car_i_bumped_is_mine_until_it_is_parked_again() {
+        let (car, local) = (NetId { index: 7, generation: 3 }, [70, 1]);
+        for asked in [true, false] {
+            let mut s = session(Box::new(Quiet::default()));
+            s.me = Some((NetId { index: 1, generation: 1 }, 1));
+            s.vehicles.insert(4, RemoteVehicle::adopt(car, 17, local));
+            if asked {
+                s.pushing.insert(car, 0);
+            }
+            s.apply(EntityMessage::Ownership { netid: car, epoch: 5, owner: 9, effective_tick: 60 });
+            s.apply(EntityMessage::Remove { netid: car });
+            assert_eq!((s.population.netid_of(local), s.population.script_of(local)), (Some(car), asked.then_some(0)));
+            assert!(s.vehicles.is_empty() && s.pushing.is_empty());
+            s.apply(EntityMessage::Create { netid: car, epoch: 6, kind: KIND_VEHICLE, model: 17, owner: 0, instance: 0, slot: 4, pose: macca_sync::Pose::Vehicle(VehiclePose::default()) });
+            assert_eq!((s.vehicle_of(car), s.population.netid_of(local)), (Some(local), None), "la vraie, sans copie");
+        }
+    }
+
+    /// Un garage supprime la voiture longtemps après que je l'ai laissée, ou celle d'un autre : le serveur tranche, et rien ne l'oublie ici avant sa réponse.
+    #[test]
+    fn a_parked_car_a_script_deletes_is_up_to_the_server() {
+        let (car, local) = (NetId { index: 7, generation: 3 }, [70, 1]);
+        for here in [true, false] {
+            let net = Quiet::default();
+            let gone = net.gone.clone();
+            let mut s = session(Box::new(net));
+            s.vehicles.insert(4, RemoteVehicle::adopt(car, 17, local));
+            s.deleted_here(if here { local } else { [71, 1] }, 5000, 9000);
+            assert_eq!(*gone.lock().unwrap(), if here { vec![car] } else { vec![] });
+            assert_eq!(s.vehicles[&4].original(), Some(local), "refusée, elle renaîtra de sa dernière pose");
         }
     }
 

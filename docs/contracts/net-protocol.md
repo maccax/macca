@@ -114,6 +114,29 @@ A program says what it can read (its reading level); these messages need level 9
 - A place more than 50 km away on an axis, or that is not a number, is dropped on arrival, by the server and by the player (0.6.3). It holds for
   every message that has a place. A ped, a vehicle or an object to create there is refused, with the reason.
 
+## Vehicles: their parts, and a parked one someone bumps into
+
+| Type | Message | From | What it says |
+|---|---|---|---|
+| 65 | `VehicleParts` | both | the parts a script fitted or removed (level 12): the vehicle, how many of each on 8 bits, then 4 bytes per part |
+| 66 | `Push` | player | their game has just moved this parked vehicle (level 13) |
+
+`VehicleParts` came with 0.7.2, `Push` with 0.8.5. `macca-net` sends neither to an older server.
+
+A vehicle that nobody simulates has just moved by more than 12 cm in the game of a player: they ask for it with `Push`. The server gives it,
+with `Ownership`, to a player less than 40 m away who sees it, when nobody drives it and no script froze it, 20 times per second at most.
+This player simulates it and the others see it move. Once it has been still for 0.8 s, they give it back with `Release`, and it is parked
+there for everyone.
+
+- The server parks it by itself when it has not moved by 25 cm for 3 seconds, when its poses stop coming, or when the player leaves, goes
+  away or changes instance. Parked while it still falls, or more than 50 m below its place, it went through the map: it goes back.
+- Bumping into a vehicle gives no right over it. This player says where it is and what its damage is, nothing else. The one who drove it last
+  and the script that created it keep theirs.
+- When someone takes the wheel, it is theirs. A driver who jumps out of a vehicle that still rolls sends `Push` first, and simulates it until
+  it stops.
+- The second bit of `Rules` says that the server allows it ([sync_pushVehicles](../reference/convars/sync_pushVehicles.md)). Without it, nothing
+  is asked, and each game puts the vehicle back in its place.
+
 ## Big events, piece by piece
 
 `TriggerLatentClientEvent` and `TriggerLatentServerEvent` (0.6.2) use an ordinary event, `macca:latent`, for each piece: the number of the sending, its whole length and

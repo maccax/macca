@@ -189,6 +189,7 @@ impl Poses {
             | EntityMessage::SpawnScripted { .. }
             | EntityMessage::SpawnRefused { .. }
             | EntityMessage::Control { .. }
+            | EntityMessage::Push { .. }
             | EntityMessage::Scripted { .. }
             | EntityMessage::Owner { .. }
             | EntityMessage::ObjectAt { .. }
@@ -350,6 +351,7 @@ impl Poses {
             Ok(EntityMessage::Clothes { ped, .. } | EntityMessage::Appearance { ped, .. } | EntityMessage::Clips { ped, .. })
                 if !ped.is_none() && self.server_reads < macca_sync::READS_STYLE => None,
             Ok(EntityMessage::VehicleParts { .. }) if self.server_reads < macca_sync::READS_PARTS => None,
+            Ok(EntityMessage::Push { .. }) if self.server_reads < macca_sync::READS_PUSHED => None,
             Ok(EntityMessage::Clips { ped, clips, .. }) if self.server_reads < macca_sync::READS_SCENE => {
                 Some(EntityMessage::Clip { ped, clip: clips.first() }.to_bytes().into())
             }

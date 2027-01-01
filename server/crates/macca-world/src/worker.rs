@@ -850,7 +850,8 @@ impl Handle {
 
     /// Ce joueur ne peut pas simuler cette entité d'un script (`EntityMessage::Release`), ou demande à le faire (`EntityMessage::Control`).
     pub fn decline(&self, player: u32, netid: NetId) {
-        if self.local.borrow().client_scripts.contains_key(&netid) {
+        // Ou il rend la voiture garée qu'il a bousculée.
+        if self.local.borrow().client_scripts.contains_key(&netid) || self.state(netid).is_some_and(|s| s.owner == player) {
             self.command(Command::Decline { player, netid });
         }
     }
@@ -859,6 +860,13 @@ impl Handle {
         let l = self.local.borrow();
         if l.peds.contains_key(&player) && l.client_scripts.contains_key(&netid) {
             self.command(Command::Control { player, netid });
+        }
+    }
+
+    /// Son jeu vient de bousculer cette voiture garée (`EntityMessage::Push`).
+    pub fn push(&self, player: u32, vehicle: NetId) {
+        if self.local.borrow().peds.contains_key(&player) {
+            self.command(Command::Push { player, vehicle });
         }
     }
 
@@ -909,20 +917,16 @@ impl Handle {
             self.retire_vehicle(player, netid);
             return;
         }
-        // Un véhicule des scripts du serveur, supprimé du jeu de celui qui le simule.
-        if self.local.borrow().scripted.contains_key(&netid) {
-            if self.state(netid).is_some_and(|s| s.owner == player) {
-                self.retire(netid);
-            }
-            return;
-        }
-        {
+        let asked = {
             let mut l = self.local.borrow_mut();
-            let Some(list) = l.spawned.get_mut(&player) else { return };
-            let Some(i) = list.iter().position(|&n| n == netid) else { return };
-            list.swap_remove(i);
+            let l = &mut *l;
+            let listed = l.spawned.get_mut(&player).and_then(|list| Some(list.swap_remove(list.iter().position(|&n| n == netid)?)));
+            // Un véhicule du serveur, ou d'un autre, qu'un script de son jeu a supprimé : le monde sait s'il le conduit, ou vient de le laisser.
+            listed.is_some() || l.records.get(&netid.index).is_some_and(|f| f.netid == netid && f.kind == KIND_VEHICLE)
+        };
+        if asked {
+            self.command(Command::Despawn { player, netid });
         }
-        self.command(Command::Despawn { player, netid });
     }
 
     /// La place, la tenue ou l'apparence d'un personnage de sa population ou de ses scripts (avec son NetId) : redite aux autres.

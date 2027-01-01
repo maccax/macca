@@ -30,6 +30,8 @@ pub const CONVAR_VEHICLE_SPEED: &str = "sync_maxVehicleSpeed";
 pub const CONVAR_PLAYER_DAMAGE: &str = "sync_playerDamage";
 /// Sortir un autre joueur de son véhicule (1 par défaut ; 0 : sa place ne se prend pas).
 pub const CONVAR_CARJACK: &str = "sync_carjack";
+/// Une voiture garée qu'un joueur bouscule bouge pour tous (1 par défaut ; 0 : elle revient à sa place).
+pub const CONVAR_PUSH_VEHICLES: &str = "sync_pushVehicles";
 /// Les objets que tient un joueur, montrés aux autres (1 par défaut).
 pub const CONVAR_HELD: &str = "sync_heldObjects";
 pub const CONVAR_WEAPON_PARTS: &str = "sync_weaponParts";
@@ -89,6 +91,9 @@ pub fn settings(convars: &[(String, String, bool)]) -> Result<Settings, String> 
     }
     if let Some(n) = count::<u8>(convars, CONVAR_CARJACK)? {
         r.carjack = n != 0;
+    }
+    if let Some(n) = count::<u8>(convars, CONVAR_PUSH_VEHICLES)? {
+        r.push_vehicles = n != 0;
     }
     if let Some(n) = count::<u8>(convars, CONVAR_HELD)? {
         r.held_objects = n != 0;
@@ -301,6 +306,7 @@ impl EntitySync for Bridge {
             Ok(EntityMessage::Despawn { netid }) => self.0.despawn(player, netid),
             Ok(EntityMessage::Release { netid }) => self.0.decline(player, netid),
             Ok(EntityMessage::Control { netid }) => self.0.control(player, netid),
+            Ok(EntityMessage::Push { vehicle }) => self.0.push(player, vehicle),
             Ok(EntityMessage::ObjectAt { netid, alpha, position, rotation }) => self.0.object_at(player, netid, position, rotation.map(macca_sync::angle_to_radians), alpha),
             Ok(EntityMessage::ObjectOn { netid, alpha, on }) => self.0.object_on(player, netid, on, alpha),
             Ok(EntityMessage::Blast { kind, power, at, .. }) => self.0.blast(player, kind, power, at),

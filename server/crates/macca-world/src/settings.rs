@@ -46,6 +46,8 @@ pub struct Settings {
     pub player_damage: bool,
     /// Un joueur peut prendre la place d'un autre dans un véhicule (`sync_carjack`, vrai par défaut).
     pub carjack: bool,
+    /// Une voiture garée qu'un joueur bouscule bouge pour tous, et reste où elle finit (`sync_pushVehicles`, vrai par défaut).
+    pub push_vehicles: bool,
     /// Les objets que tient un joueur se voient chez les autres (`sync_heldObjects`, vrai par défaut).
     pub held_objects: bool,
     /// Les pièces et la lampe de l'arme d'un joueur se voient chez les autres (`sync_weaponParts`, vrai par défaut).
@@ -151,6 +153,7 @@ impl Default for Settings {
             receive_max_us: 4_000,
             player_damage: true,
             carjack: true,
+            push_vehicles: true,
             held_objects: true,
             weapon_parts: true,
             appearance: true,

@@ -276,11 +276,11 @@ impl World {
     }
 
     /// Ce joueur la voit dans son instance, sait la reprendre et n'en simule pas déjà autant que la liaison en porte.
-    fn can_hold(&self, player: u32, netid: NetId) -> bool {
+    pub(super) fn can_hold(&self, player: u32, netid: NetId) -> bool {
         let instance = alive(&self.records, netid).map(|f| f.instance);
         self.players.get(&player).is_some_and(|v| Some(v.instance) == instance && v.reads >= READS_SCRIPTS && v.sees(netid))
             && self.by_owner.get(&player).into_iter().flatten()
-                .filter(|&&i| self.records[i as usize].as_ref().is_some_and(|f| self.scripts.contains_key(&f.netid)))
+                .filter(|&&i| self.records[i as usize].as_ref().is_some_and(|f| self.scripts.contains_key(&f.netid) || self.pushed.contains_key(&f.netid)))
                 .count() < SCRIPT_SLOTS
     }
 
@@ -327,6 +327,11 @@ impl World {
 
     pub(super) fn owns_script(&self, player: u32, netid: NetId) -> bool {
         self.holder(netid) == Some(player) || (self.scripts.contains_key(&netid) && alive(&self.records, netid).is_some_and(|f| f.owner == player))
+    }
+
+    /// Un script de ce joueur l'a créée, et plus personne ne la conduit.
+    pub(super) fn left_to_its_creator(&self, player: u32, netid: NetId) -> bool {
+        self.scripts.get(&netid).is_some_and(|s| s.creator == player) && alive(&self.records, netid).is_some_and(|f| f.owner == 0 || self.pushes(f.owner, netid))
     }
 
     /// Dans l'ordre de leur naissance : une passation ne dépend pas du hasard d'une table.

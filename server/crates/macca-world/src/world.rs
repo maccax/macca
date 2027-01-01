@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 mod actions;
 mod objects;
 mod population;
+mod pushes;
 mod scripts;
 
 use macca_sync::{
@@ -131,6 +132,8 @@ pub enum Command {
     /// Ce joueur ne peut pas la simuler ; ou un de ses scripts veut le faire.
     Decline { player: u32, netid: NetId },
     Control { player: u32, netid: NetId },
+    /// Son jeu vient de bousculer cette voiture garée.
+    Push { player: u32, vehicle: NetId },
     /// Un script du serveur la supprime.
     EndScript { netid: NetId },
     /// Un objet que les scripts de ce joueur tiennent : sa place, sa rotation (radians), son opacité dans son jeu.
@@ -848,6 +851,9 @@ pub struct World {
     /// Les entités créées par les scripts des joueurs, et le battement de leur prochaine relecture.
     scripts: HashMap<NetId, scripts::Script>,
     next_scripts: u64,
+    /// Les voitures garées que des joueurs bousculent, et le battement de leur prochaine relecture.
+    pushed: HashMap<NetId, pushes::Pushed>,
+    next_pushed: u64,
 }
 
 fn distance2(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -1037,6 +1043,8 @@ impl World {
             areas_due: false,
             scripts: HashMap::new(),
             next_scripts: 0,
+            pushed: HashMap::new(),
+            next_pushed: 0,
             grid: Grid::new(r.cell_m),
             alert_log: AlertLog::new(r.log_period_us),
             r,
@@ -1211,6 +1219,7 @@ impl World {
                     self.destroy(view.ped);
                     self.leave_scene(player, view.instance, h, out);
                 }
+                self.settle_all_pushed(player, h, out);
                 // Ceux qui le suivaient se replacent ; sa population passe au fournisseur le plus proche qui la voit.
                 self.leave_areas(player, population, h, out);
                 self.leave_scripts(player, driven, h, out);
@@ -1265,8 +1274,10 @@ impl World {
             }
             Command::SpawnScripted { player, token, netid, kind, resource, model, pose, orphan } => self.spawn_scripted(player, token, netid, kind, resource, model, pose, orphan, h, out),
             Command::Orphan { netid, orphan } => self.set_orphan(netid, orphan, h, out),
+            Command::Decline { player, netid } if self.pushes(player, netid) => self.settle_pushed(netid, h),
             Command::Decline { player, netid } => self.decline_script(player, netid, h, out),
             Command::Control { player, netid } => self.control_script(player, netid, h, out),
+            Command::Push { player, vehicle } => self.push_vehicle(player, vehicle, h, out),
             Command::EndScript { netid } => self.end_script(netid, 0, h, out),
             Command::MoveObject { player, netid, position, rotation, alpha } => self.move_object(player, netid, (position, rotation, alpha), out),
             Command::AttachObject { player, netid, on, alpha } => self.attach_object(player, netid, on, alpha, out),
@@ -1340,7 +1351,8 @@ impl World {
                 }
             }
             Command::VehicleWear { player, vehicle, wear } => {
-                if self.drives(player, vehicle) {
+                // Les bosses aussi de celui qui la bouscule.
+                if self.drives(player, vehicle) || self.pushes(player, vehicle) {
                     if self.vehicle_wears.insert(vehicle, wear) != Some(wear) {
                         self.tell_viewers(vehicle, EntityMessage::VehicleWear { vehicle, wear }, out);
                     }
@@ -1617,10 +1629,17 @@ impl World {
         if let Some((old, -1)) = before
             && (on_foot || old != vehicle || seat != -1)
         {
-            self.set_owner(old, 0, h);
+            // Elle roule encore ? Il la simule jusqu'à son arrêt.
+            if !self.pushes(player, old) {
+                self.set_owner(old, 0, h);
+            }
         }
         if !on_foot && seat == -1 && let Some(epoch) = self.set_owner(vehicle, player, h) {
             self.unshare(vehicle);
+            // Il la poussait, et prend son volant : le voilà son conducteur.
+            if let Some(p) = self.pushed.get_mut(&vehicle).filter(|p| p.player == player) {
+                p.driver = Some(player);
+            }
             self.driving_due.insert(player, vehicle);
             out.push((player, EntityMessage::Driving { vehicle, epoch }));
         }
@@ -1653,12 +1672,17 @@ impl World {
         }
     }
 
-    /// Ce joueur simule ce véhicule, ou vient de le quitter et personne ne l'a repris (sa portière se referme après lui).
+    /// Ce joueur conduit ce véhicule, ou l'a conduit en dernier et personne ne l'a repris (sa portière se referme après lui). Celui qui le bouscule n'y gagne rien : il pouvait le repeindre, le cacher ou le
+    /// supprimer pour tous (01/01/2027).
     fn drives(&self, player: u32, vehicle: NetId) -> bool {
-        let last = || self.last_drivers.get(&vehicle) == Some(&player);
         let Some(view) = self.players.get(&player) else { return false };
-        alive(&self.records, vehicle).is_some_and(|f| f.kind == KIND_VEHICLE && f.instance == view.instance
-            && (f.owner == player || (f.owner == 0 && last())))
+        let Some(f) = alive(&self.records, vehicle).filter(|f| f.kind == KIND_VEHICLE && f.instance == view.instance) else { return false };
+        let driver = match self.pushed.get(&vehicle).filter(|p| p.player == f.owner) {
+            Some(p) => p.driver,
+            None if f.owner == 0 => self.last_drivers.get(&vehicle).copied(),
+            None => Some(f.owner),
+        };
+        driver == Some(player)
     }
 
     /// Les pneus et les vitres qu'un joueur a cassés en tirant : celui qui simule la voiture les casse chez lui et redit son état ; garée,
@@ -1938,7 +1962,7 @@ impl World {
 
     /// Ce que le serveur permet, dit une fois à chaque joueur qui sait le lire (et redit à la reprise).
     fn tell_rules(&mut self, out: &mut Vec<(u32, EntityMessage)>) {
-        let flags = if self.r.carjack { macca_sync::rules::CARJACK } else { 0 };
+        let flags = if self.r.carjack { macca_sync::rules::CARJACK } else { 0 } | if self.r.push_vehicles { macca_sync::rules::PUSHES } else { 0 };
         for (&player, view) in self.players.iter_mut().filter(|(_, v)| !v.rules_told && v.reads >= READS_RIDE) {
             view.rules_told = true;
             out.push((player, EntityMessage::Rules { flags }));
@@ -2257,13 +2281,17 @@ impl World {
     /// Une entité de la population de `player` qu'il ne simule plus : retirée pour tous, jamais redonnée (le renvoi à un héritier sans
     /// copie tournait en ping-pong : 5 722 reprises ratées en 5 min le 17/12/2026). Un véhicule occupé attend sa dernière sortie.
     fn despawn(&mut self, netid: NetId, player: u32, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
-        if self.owns_script(player, netid) {
+        let created = self.left_to_its_creator(player, netid);
+        // Il l'a seulement bousculée : elle n'est pas à lui. Ôtée de son jeu, elle se gare là où il l'a dite, et lui revient.
+        if self.shoves(player, netid) && !created {
+            return self.settle_pushed(netid, h);
+        }
+        // Un script le fait descendre et supprime la voiture, le geste d'un garage : sa sortie arrive d'abord, et elle n'est plus à lui. Elle revenait, vide, devant lui (01/01/2027).
+        let his = self.drives(player, netid);
+        if self.owns_script(player, netid) || self.scripts.contains_key(&netid) && (his || created) {
             return self.end_script(netid, player, h, out);
         }
-        let Some(f) = alive(&self.records, netid).filter(|f| f.owner == player) else { return };
-        if !f.population {
-            return;
-        }
+        let Some(f) = alive(&self.records, netid).filter(|f| his || f.owner == player && f.population) else { return };
         if f.kind == KIND_VEHICLE {
             self.apply(Command::RetireVehicle { netid }, h, out);
         } else {
@@ -2379,6 +2407,7 @@ impl World {
         self.check_vehicle_links = true;
         self.last_drivers.retain(|_, p| *p != player);
         self.leave_scene(player, previous, h, out);
+        self.settle_all_pushed(player, h, out);
         self.leave_scripts_behind(player, h, out);
         let Some(owned) = self.by_owner.remove(&player) else { return };
         for &index in &owned {
@@ -2550,8 +2579,8 @@ impl World {
             return Err(PoseError::ImpossibleSpeed);
         }
         let captured_us = capture.max(0) as u64;
-        // Un script déplace d'un coup ce qu'il a créé : ce n'est pas un saut de triche.
-        let scripted = self.scripts.contains_key(&e.netid);
+        // Un script déplace d'un coup ce qu'il a créé : ce n'est pas un saut de triche. Pas celui qui l'a bousculée.
+        let scripted = self.scripts.contains_key(&e.netid) && !self.pushed.contains_key(&e.netid);
         let mut alert = f.pose.as_ref().filter(|_| !scripted).and_then(|before| cap(&self.r, before, f.time_us, &pose, capture));
         let mut passenger_epoch = 0;
         if let Pose::Ped(p) = &pose && view.ped == e.netid && let Some((id, seat)) = view.seat {
@@ -2738,6 +2767,17 @@ impl World {
             Command::Destroy { netid } | Command::RetireVehicle { netid } | Command::Despawn { netid, .. } => {
                 if let Some(id) = self.mirror_cars.remove(&(robot, netid)) {
                     self.destroy(id);
+                }
+            }
+            // Garée, et je la bouscule, ou j'en saute : la sienne bouge avec elle, jusqu'à ce que je la rende.
+            Command::Push { player, vehicle } if player != robot => {
+                if let Some(vehicle) = copy(&self.mirror_cars, vehicle) {
+                    self.take_pushed(robot, vehicle, h);
+                }
+            }
+            Command::Decline { player, netid } if player != robot => {
+                if let Some(netid) = copy(&self.mirror_cars, netid) {
+                    self.settle_pushed(netid, h);
                 }
             }
             // Debout sur ma voiture, ou en train d'y monter : lui, sur la sienne.
@@ -2983,6 +3023,7 @@ impl World {
         }
         self.confirm_drivers(out);
         self.tick_areas(h, out);
+        self.tick_pushed(h, out);
         self.tick_scripts(h, out);
         let mut players = std::mem::take(&mut self.players);
         // Les témoins déjà proches doivent garder le passager. Ceux qui entrent

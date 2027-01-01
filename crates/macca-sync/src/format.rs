@@ -3,7 +3,7 @@
 /// Premier octet d'un lot et d'un message d'entité.
 pub const VERSION: u8 = 1;
 /// Ce que lit ce programme, annoncé dans l'octet 2 des lots. Zéro pour les premiers clients, qui ne lisent que la version 1.
-pub const READS: u8 = READS_PARTS;
+pub const READS: u8 = READS_PUSHED;
 /// Reprend une entité de la population d'un autre joueur qui part ou s'éloigne (`Ownership` vers lui) : sa copie devient la sienne.
 pub const READS_HEIR: u8 = 6;
 /// La population par zones : `Source` (qui fournit la population de chacun) et `Release` (une entité de ma population passe à un autre
@@ -20,6 +20,8 @@ pub const READS_STYLE: u8 = 10;
 pub const READS_FROZEN: u8 = 11;
 /// Les pièces d'une voiture changées par un script (`VehicleParts`, 25/12/2026), de même.
 pub const READS_PARTS: u8 = 12;
+/// Une voiture garée que le jeu d'un joueur bouscule (`Push`, 01/01/2027) : envoyée au serveur qui la lit seulement.
+pub const READS_PUSHED: u8 = 13;
 /// Au plus tant d'entités de scripts simulées par un joueur, les siennes et celles qu'il a reprises : leurs cases dans la liaison.
 pub const SCRIPT_SLOTS: usize = 64;
 /// D'un bloc, depuis le client 0.0.6 et le serveur 0.0.7 : les deux couches d'animation datées, le rappel des arrêts, la création numérotée au volant, la
@@ -491,6 +493,8 @@ pub enum EntityMessage {
     Despawn { netid: NetId },
     /// Joueur → serveur : un script demande à simuler cette entité d'un script (`NetworkRequestControlOfEntity`). Accordé : `Ownership`.
     Control { netid: NetId },
+    /// Joueur → serveur : son jeu vient de bousculer cette voiture garée. Accordé : `Ownership` ; il la simule jusqu'à ce qu'elle s'arrête, puis la rend (`Release`), et elle est garée là pour tous.
+    Push { vehicle: NetId },
     /// Serveur → joueur, avec son `Create` : un script d'un joueur l'a créée (`resource` : l'empreinte du nom de sa ressource). Reprise, elle attend les
     /// ordres d'un script, et ne s'efface pas avec la distance.
     Scripted { netid: NetId, resource: u32 },
@@ -669,6 +673,8 @@ impl ClipPair {
 pub mod rules {
     /// Prendre la place d'un autre joueur dans un véhicule (`sync_carjack`).
     pub const CARJACK: u16 = 1;
+    /// Une voiture garée que je bouscule m'est confiée le temps qu'elle s'arrête (`sync_pushVehicles`, [`EntityMessage::Push`]).
+    pub const PUSHES: u16 = 2;
 }
 
 /// Une portière arrachée.
@@ -1024,6 +1030,7 @@ const OBJECT_ON: u8 = 62;
 const STYLE: u8 = 63;
 const FROZEN: u8 = 64;
 const VEHICLE_PARTS: u8 = 65;
+const PUSH: u8 = 66;
 
 impl EntityMessage {
     /// Chaque place que porte ce message est dans le monde. Se demande à la réception, au serveur et chez le joueur ; sans cas général, pour qu'un message
@@ -1039,7 +1046,7 @@ impl EntityMessage {
             | Self::DrivingNew { .. } | Self::Look { .. } | Self::Clothes { .. } | Self::Appearance { .. } | Self::Opacity { .. } | Self::Moisture { .. }
             | Self::Held { .. } | Self::HeldAt { .. } | Self::Weapon { .. } | Self::Aboard { .. } | Self::Speech { .. } | Self::Player { .. }
             | Self::Door { .. } | Self::Hands { .. } | Self::Hit { .. } | Self::HitAt { .. } | Self::Act { .. } | Self::PhoneAt { .. }
-            | Self::Spawned { .. } | Self::SpawnRefused { .. } | Self::Despawn { .. } | Self::Control { .. } | Self::Scripted { .. } | Self::Style { .. }
+            | Self::Spawned { .. } | Self::SpawnRefused { .. } | Self::Despawn { .. } | Self::Control { .. } | Self::Push { .. } | Self::Scripted { .. } | Self::Style { .. }
             | Self::Frozen { .. } | Self::Owner { .. } | Self::ObjectOn { .. } | Self::Source { .. } | Self::Release { .. } | Self::Strike { .. }
             | Self::Board { .. } | Self::Evict { .. } | Self::Rules { .. } | Self::VehicleLook { .. } | Self::VehicleWear { .. } | Self::VehicleParts { .. } | Self::VehicleHit { .. }
             | Self::Clip { .. } | Self::Clips { .. } | Self::Body { .. } => true,
@@ -1179,6 +1186,10 @@ impl EntityMessage {
             EntityMessage::Control { netid } => {
                 s.push(CONTROL);
                 write_netid(&mut s, *netid);
+            }
+            EntityMessage::Push { vehicle } => {
+                s.push(PUSH);
+                write_netid(&mut s, *vehicle);
             }
             EntityMessage::ObjectAt { netid, alpha, position, rotation } => {
                 s.push(OBJECT_AT);
@@ -1578,6 +1589,10 @@ impl EntityMessage {
             CONTROL => {
                 exact(8)?;
                 EntityMessage::Control { netid: netid_at(c, 0) }
+            }
+            PUSH => {
+                exact(8)?;
+                EntityMessage::Push { vehicle: netid_at(c, 0) }
             }
             SCRIPTED => {
                 exact(12)?;
@@ -2440,6 +2455,7 @@ mod tests {
             EntityMessage::Spawned { token: 7, netid: id, epoch: 1 },
             EntityMessage::Despawn { netid: id },
             EntityMessage::Control { netid: id },
+            EntityMessage::Push { vehicle: id },
             EntityMessage::Scripted { netid: id, resource: 0x89ab_cdef },
             EntityMessage::Owner { netid: id, owner: 12 },
             EntityMessage::Style { ped: id, motion: 0x89ab_cdef, pace: 150 },

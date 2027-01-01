@@ -3,7 +3,7 @@
 //! un script ou le serveur.
 
 use super::*;
-use crate::{clothes, network};
+use crate::{clothes, network, push, vehicle_look, vehicle_wear};
 use macca_sync::{APPEARANCE_PARTS, MAX_PIECES, Pieces, refusals};
 
 /// Où en est la demande d'un script.
@@ -27,6 +27,14 @@ pub(super) struct Handed {
     unseen_ms: Option<u64>,
 }
 
+/// Une voiture garée que j'ai bousculée ([`crate::push`]), à moi le temps qu'elle s'arrête.
+#[derive(Default)]
+pub(super) struct Pushed {
+    still_ms: Option<u64>,
+}
+
+/// Arrêtée depuis tant, sa dernière place est arrivée chez les autres (redite STOP_MS après l'arrêt) : elle se gare là.
+const REST_MS: u64 = 800;
 /// Le serveur me la renvoie dans ce délai si je la vois encore ; sinon elle part de mon jeu.
 const HANDED_MS: u64 = 3000;
 /// Celles qu'un script ou le jeu a supprimées, cherchées à ce pas.
@@ -258,6 +266,65 @@ impl Population {
         true
     }
 
+    /// Celle que je viens de reprendre, c'est pour l'avoir bousculée. Son apparence et son état, les autres les savent : seul ce qui change se dit.
+    pub fn pushed(&mut self, netid: NetId) {
+        let Some(e) = self.entity_of(netid) else { return };
+        if let Some(s) = self.shared.get_mut(&e) {
+            (s.pushed, s.car_look, s.car_wear) = (Some(Pushed::default()), vehicle_look::read(e), Some(vehicle_wear::read(e)));
+        }
+    }
+
+    /// La voiture dont je viens de lâcher le volant roule encore : la même entité, sous le même mandat, à la suite des mêmes poses. `mandate` : rien, elle était déjà de ma population.
+    pub fn let_roll(&mut self, e: Ref, netid: NetId, resource: u32, mandate: Option<(u32, u32)>) -> bool {
+        if let Some((epoch, sequence)) = mandate {
+            let Some(slot) = self.script_slots.pop() else { return false };
+            self.shared.insert(e, Shared { sequence, ..Shared::new(KIND_VEHICLE, State::Live { netid, epoch, slot }) });
+        }
+        if let Some(s) = self.shared.get_mut(&e) {
+            s.script.get_or_insert(resource);
+            self.inherited.remove(&e);
+            self.pushed(netid);
+            return true;
+        }
+        false
+    }
+
+    /// Un script a supprimé de mon jeu celle que je simulais encore : son numéro.
+    pub fn pushed_deleted(&mut self, link: &dyn Link, e: Ref) -> Option<NetId> {
+        self.shared.get(&e).filter(|s| s.pushed.is_some())?;
+        let State::Live { netid, slot, .. } = self.shared.remove(&e)?.state else { return None };
+        self.vacate(link, slot);
+        Some(netid)
+    }
+
+    /// Celles que j'ai bousculées : arrêtées, et leur dernière place dite, je les rends, et elles se garent là pour tous. Pas celle où je suis assis.
+    pub(super) fn tend_pushed(&mut self, link: &dyn Link, inside: Option<Ref>, now_ms: u64) {
+        let pose = |e| game::velocity(e).zip(pose_of(e, KIND_VEHICLE)).map(|(v, pose)| (push::speed(v), pose));
+        for e in self.rested(inside, now_ms, pose) {
+            let Some(State::Live { netid, .. }) = self.shared.get(&e).map(|s| &s.state) else { continue };
+            let netid = *netid;
+            if link.send(&EntityMessage::Release { netid }) {
+                self.hand_off(link, e, false);
+                tracing::info!(target: "macca_bridge", "véhicules : {netid:?}, bousculée, s'est arrêtée : garée là pour tous");
+            }
+        }
+    }
+
+    fn rested(&mut self, inside: Option<Ref>, now_ms: u64, see: impl Fn(Ref) -> Option<(f32, Pose)>) -> Vec<Ref> {
+        let mut over = Vec::new();
+        for (&e, s) in self.shared.iter_mut().filter(|(e, _)| inside != Some(**e)) {
+            let Some(p) = s.pushed.as_mut() else { continue };
+            let Some((_, pose)) = see(e).filter(|(speed, _)| *speed < push::STILL_MPS) else {
+                p.still_ms = None;
+                continue;
+            };
+            if now_ms >= *p.still_ms.get_or_insert(now_ms) + REST_MS && s.last.is_some_and(|last| last.unchanged(&Motion::of(&pose))) {
+                over.push(e);
+            }
+        }
+        over
+    }
+
     /// Le serveur l'a supprimée : l'entité à ôter de mon jeu, et son genre.
     pub fn ended(&mut self, link: &dyn Link, netid: NetId) -> Option<(Ref, u8)> {
         if let Some((e, kind, _)) = self.handed_back(netid) {
@@ -291,17 +358,27 @@ impl Population {
             return;
         }
         self.scripts_ms = now_ms;
-        self.settle_scripts(link, now_ms, game::presence, |e, kind| super::super::take_away(e, kind == KIND_VEHICLE));
+        self.settle_scripts(link, now_ms, game::presence, |e, kind| super::super::take_away(e, kind == KIND_VEHICLE), game::vanished);
     }
 
-    fn settle_scripts(&mut self, link: &dyn Link, now_ms: u64, presence: impl Fn(Ref) -> Option<bool>, mut take_away: impl FnMut(Ref, u8)) {
+    /// `vanished` : mon jeu l'a rangée lui-même. Celle où je suis monté en dernier, il la remet à mon retour, en plus de celle du serveur : sans ce mot, il y en avait deux, l'une dans l'autre (série du 02/01/2027).
+    fn settle_scripts(&mut self, link: &dyn Link, now_ms: u64, presence: impl Fn(Ref) -> Option<bool>, mut take_away: impl FnMut(Ref, u8), mut vanished: impl FnMut(Ref)) {
         let gone = |e: Ref| presence(e) == Some(false);
         let over: Vec<Ref> = self.shared.iter()
             .filter(|(e, s)| s.script.is_some() && (gone(**e) || matches!(s.state, State::Asked { since_ms, .. } if now_ms > since_ms + ASK_MS)))
             .map(|(&e, _)| e)
             .collect();
         for e in over {
+            if gone(e) {
+                vanished(e);
+            }
+            let gone_pushed = self.shared.get(&e).is_some_and(|s| s.pushed.is_some());
             match self.shared.remove(&e).map(|s| s.state) {
+                // Bousculée, puis rangée par mon jeu : elle est à tous, elle se gare là où je l'ai dite en dernier.
+                Some(State::Live { netid, slot, .. }) if gone_pushed => {
+                    link.send(&EntityMessage::Release { netid });
+                    self.vacate(link, slot);
+                }
                 Some(State::Live { netid, slot, .. }) => {
                     self.give_back(link, netid);
                     self.vacate(link, slot);
@@ -317,6 +394,7 @@ impl Population {
         }
         self.handed.retain(|netid, h| {
             if gone(h.entity) {
+                vanished(h.entity);
                 return false;
             }
             let left = h.unseen_ms.is_some_and(|at| now_ms >= at + HANDED_MS);
@@ -399,6 +477,51 @@ mod tests {
         assert!(p.free_slots.contains(&crowd) && !p.free_slots.contains(&slot) && !p.script_slots.contains(&slot));
     }
 
+    fn car(x: f32) -> Pose {
+        Pose::Vehicle(macca_sync::VehiclePose { position: [x, 0.0, 0.0], ..Default::default() })
+    }
+
+    /// Bousculée, elle roule ; je ne la rends qu'arrêtée, sa dernière place dite, et sans moi dedans.
+    #[test]
+    fn a_pushed_car_is_given_back_once_at_rest_and_told() {
+        let (mut p, wire, e) = (Population::default(), Wire::default(), [3, 3]);
+        assert!(p.inherit_scripted(e, KIND_VEHICLE, 0, id(6), 5));
+        p.pushed(id(6));
+        let told = |p: &mut Population, x: f32| p.shared.get_mut(&e).unwrap().last = Some(Motion::of(&car(x)));
+        let seen = |x: f32, speed: f32| move |_| Some((speed, car(x)));
+        told(&mut p, 1.0);
+        assert!(p.rested(None, 1000, seen(1.0, 3.0)).is_empty() && p.rested(None, 1100, seen(1.2, 0.0)).is_empty());
+        assert!(p.rested(None, 1100 + REST_MS, seen(1.2, 0.0)).is_empty(), "les autres la croient encore à 1 m");
+        told(&mut p, 1.2);
+        assert!(p.rested(Some(e), 3000, seen(1.2, 0.0)).is_empty());
+        assert_eq!(p.rested(None, 3000, seen(1.2, 0.0)), [e]);
+        assert!(p.rested(None, 3100, seen(1.2, 1.0)).is_empty() && p.rested(None, 3200, seen(1.2, 0.0)).is_empty(), "poussée de nouveau : tout recommence");
+        // Rangée par mon jeu : elle reste à tous, garée là. Supprimée par un script : à lui d'en décider, elle part.
+        let mut vanished = Vec::new();
+        p.settle_scripts(&wire, 3300, |_| Some(false), |_, _| unreachable!(), |e| vanished.push(e));
+        assert_eq!((&*wire.sent.borrow(), vanished), (&vec![EntityMessage::Release { netid: id(6) }], vec![e]), "et mon jeu ne la remettra pas en plus");
+        assert!(p.inherit_scripted(e, KIND_VEHICLE, 0, id(7), 5));
+        assert_eq!(p.pushed_deleted(&wire, e), None, "celle d'un script suit son chemin");
+        p.pushed(id(7));
+        assert_eq!((p.pushed_deleted(&wire, e), p.netid_of(e), p.script_slots.len()), (Some(id(7)), None, macca_sync::SCRIPT_SLOTS));
+    }
+
+    /// Je saute de ma voiture : ses poses continuent, sous le même mandat. Prise à la circulation, elle y était déjà.
+    #[test]
+    fn the_car_i_jump_out_of_rolls_on_with_the_same_mandate() {
+        let (mut p, e) = (Population::default(), [3, 3]);
+        assert!(p.let_roll(e, id(6), 0, Some((5, 840))));
+        let s = &p.shared[&e];
+        assert!(matches!(s.state, State::Live { netid, epoch: 5, .. } if netid == id(6)) && s.sequence == 840 && s.pushed.is_some());
+        let (crowd, slot) = live(&mut p, [4, 4], KIND_VEHICLE, 9);
+        p.inherited.insert([4, 4], KIND_VEHICLE);
+        assert!(p.let_roll([4, 4], crowd, 0, None) && p.inherited.is_empty());
+        assert_eq!(p.script_of([4, 4]), Some(0), "hors des règles de la foule");
+        p.release(&Wire::default(), crowd);
+        assert!(p.free_slots.contains(&slot) && p.is_handed(crowd));
+        assert!(!p.let_roll([5, 5], id(8), 0, None), "inconnue d'ici");
+    }
+
     #[test]
     fn what_a_script_puts_on_its_character_is_told_once() {
         let (mut worn, wire) = (Worn::default(), Wire::default());
@@ -442,9 +565,9 @@ mod tests {
         assert_eq!(p.sharing([1, 1]), Sharing::Refused(refusals::FULL));
         assert_eq!(p.sharing([1, 1]), Sharing::Local, "dit une fois");
         p.ask_shared(&wire, [1, 1], RESOURCE, ped(), 2000);
-        p.settle_scripts(&wire, 2000 + ASK_MS, |_| Some(true), |_, _| unreachable!());
+        p.settle_scripts(&wire, 2000 + ASK_MS, |_| Some(true), |_, _| unreachable!(), |_| unreachable!());
         assert_eq!(p.sharing([1, 1]), Sharing::Pending);
-        p.settle_scripts(&wire, 2001 + ASK_MS, |_| Some(true), |_, _| unreachable!());
+        p.settle_scripts(&wire, 2001 + ASK_MS, |_| Some(true), |_, _| unreachable!(), |_| unreachable!());
         assert_eq!(p.sharing([1, 1]), Sharing::Local, "un serveur d'avant : elle reste ici");
         // Une réponse tardive : personne ne l'attend plus, le numéro est rendu.
         p.spawned(&wire, token_of(&wire), id(4), 1);
@@ -455,15 +578,15 @@ mod tests {
     fn an_entity_gone_from_my_game_leaves_for_everyone() {
         let (mut p, wire) = (Population::default(), Wire::default());
         let slot = shared(&mut p, &wire, [1, 1], 4);
-        p.settle_scripts(&wire, 5000, |_| None, |_, _| unreachable!());
+        p.settle_scripts(&wire, 5000, |_| None, |_, _| unreachable!(), |_| unreachable!());
         assert_eq!(p.netid_of([1, 1]), Some(id(4)), "illisible : gardée");
-        p.settle_scripts(&wire, 5100, |_| Some(false), |_, _| unreachable!());
+        p.settle_scripts(&wire, 5100, |_| Some(false), |_, _| unreachable!(), |_| {});
         assert_eq!(wire.sent.borrow().last(), Some(&EntityMessage::Despawn { netid: id(4) }));
         assert!(p.script_slots.contains(&slot) && p.netid_of([1, 1]).is_none());
         // Supprimée avant la réponse du serveur : le numéro qui arrive est rendu.
         p.ask_shared(&wire, [3, 3], RESOURCE, ped(), 6000);
         let token = token_of(&wire);
-        p.settle_scripts(&wire, 6100, |_| Some(false), |_, _| unreachable!());
+        p.settle_scripts(&wire, 6100, |_| Some(false), |_, _| unreachable!(), |_| {});
         p.spawned(&wire, token, id(5), 1);
         assert_eq!(wire.sent.borrow().last(), Some(&EntityMessage::Despawn { netid: id(5) }));
     }
@@ -481,16 +604,16 @@ mod tests {
         assert!(!p.given.contains(&[1, 1]));
         // Le serveur me la remontre : elle reste, aussi longtemps que je la vois.
         p.handed.get_mut(&id(4)).unwrap().unseen_ms = None;
-        p.settle_scripts(&wire, 90_000, |_| Some(true), |_, _| unreachable!());
+        p.settle_scripts(&wire, 90_000, |_| Some(true), |_, _| unreachable!(), |_| unreachable!());
         assert!(p.handed_netid([1, 1]).is_some());
         // Hors de ma vue : elle part un peu après, une fois.
         p.now_ms = 100_000;
         p.unseen(id(4));
         p.now_ms = 101_000;
         p.unseen(id(4));
-        p.settle_scripts(&wire, 100_000 + HANDED_MS - 1, |_| Some(true), |_, _| unreachable!());
+        p.settle_scripts(&wire, 100_000 + HANDED_MS - 1, |_| Some(true), |_, _| unreachable!(), |_| unreachable!());
         let mut left = Vec::new();
-        p.settle_scripts(&wire, 100_000 + HANDED_MS, |_| Some(true), |e, kind| left.push((e, kind)));
+        p.settle_scripts(&wire, 100_000 + HANDED_MS, |_| Some(true), |e, kind| left.push((e, kind)), |_| unreachable!());
         assert_eq!(left, [([1, 1], KIND_PED)]);
         assert!(p.handed.is_empty());
     }

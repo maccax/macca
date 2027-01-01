@@ -327,6 +327,8 @@ struct Shared {
     signals_ms: u64,
     /// Le dernier tir d'un personnage de script se voit jusqu'à cette heure.
     shoot_until_ms: u64,
+    /// Une voiture garée que j'ai bousculée : arrêtée depuis quand.
+    pushed: Option<scripted::Pushed>,
 }
 
 impl Shared {
@@ -346,7 +348,7 @@ impl Shared {
     fn new(kind: u8, state: State) -> Shared {
         Shared {
             kind, script: None, state, sequence: 0, read_ms: 0, refresh_ms: 0, last: None, seat: None, look: None, look_ms: 0,
-            car_look: None, car_wear: None, parts: None, parts_ms: 0, worn: Default::default(), clips: Default::default(), signals: 0, signals_ms: 0, shoot_until_ms: 0,
+            car_look: None, car_wear: None, parts: None, parts_ms: 0, worn: Default::default(), clips: Default::default(), signals: 0, signals_ms: 0, shoot_until_ms: 0, pushed: None,
         }
     }
 }
@@ -718,6 +720,7 @@ impl Population {
         }
         let _c = super::cost::section("pop. poses");
         self.publish(link, &others, a.inside, tick, now_ms);
+        self.tend_pushed(link, a.inside, now_ms);
         if bench_on() && now_ms >= self.bench_ms + BENCH_MS {
             self.bench_ms = now_ms;
             self.bench(a);
@@ -1289,11 +1292,7 @@ mod tests {
     fn a_spawn_already_sent_takes_priority_until_expiry() {
         let mut p = Population::default();
         let e = [1, 2];
-        p.shared.insert(e, Shared {
-            kind: KIND_VEHICLE, script: None, state: State::Asked { token: 3, since_ms: 10 }, sequence: 0,
-            read_ms: 0, refresh_ms: 0, last: None, seat: None, look: None, look_ms: 0,
-            car_look: None, car_wear: None, parts: None, parts_ms: 0, worn: Default::default(), clips: Default::default(), signals: 0, signals_ms: 0, shoot_until_ms: 0,
-        });
+        p.shared.insert(e, Shared::new(KIND_VEHICLE, State::Asked { token: 3, since_ms: 10 }));
         assert!(!p.awaiting_vehicle([1, 3], 12));
         assert!(p.awaiting_vehicle(e, 10 + ASK_MS));
         assert!(!p.awaiting_vehicle(e, 11 + ASK_MS));
@@ -1308,9 +1307,7 @@ mod tests {
         let slot = p.free_slots.pop().unwrap();
         let last = Some(Motion::of(&Pose::Vehicle(VehiclePose::default())));
         p.shared.insert(e, Shared {
-            kind: KIND_VEHICLE, script: None, state: State::Live { netid: id, epoch: 3, slot }, sequence: 25,
-            read_ms: 450, refresh_ms: 1450, last, seat: None, look: None, look_ms: 0,
-            car_look: None, car_wear: None, parts: None, parts_ms: 0, worn: Default::default(), clips: Default::default(), signals: 0, signals_ms: 0, shoot_until_ms: 0,
+            sequence: 25, read_ms: 450, refresh_ms: 1450, last, ..Shared::new(KIND_VEHICLE, State::Live { netid: id, epoch: 3, slot })
         });
         p.renew(NetId { generation: 2, ..id }, 4);
         p.renew(id, 3);
