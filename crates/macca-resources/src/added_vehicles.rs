@@ -21,6 +21,15 @@ pub const LONGEST: usize = 40;
 pub struct Zone {
     pub matter: Option<u32>,
     pub colour: Option<[u8; 3]>,
+    /// Son fini, par sa clé dans le catalogue du jeu ; sans lui, celui de sa matière.
+    pub finish: Option<u32>,
+}
+
+/// Les finis courants, par un nom : leurs clés dans le catalogue du jeu (01/01/2027).
+pub const FINISHES: [(&str, u32); 4] = [("gloss", 0xb66a_f745), ("metallic", 0x8369_7767), ("satin", 0xf9fe_c5dd), ("matte", 0xfc8a_9690)];
+
+fn finish_of(text: &str) -> Option<u32> {
+    FINISHES.iter().find(|(name, _)| *name == text).map(|f| f.1).or_else(|| code(text))
 }
 
 /// Ce que l'on change à une conduite. Des parts de l'originale, un pour la même ; la hausse de la caisse en mètres, et la part du moteur qui va aux roues avant.
@@ -72,6 +81,8 @@ pub struct Added {
     pub like: String,
     /// Telle qu'on la montre.
     pub paint: Option<[u8; 3]>,
+    /// Le fini de cette peinture, par sa clé ; sans lui, celui de l'original.
+    pub finish: Option<u32>,
     /// Des modèles du jeu : une jante, un pneu.
     pub rim: Option<String>,
     pub tyre: Option<String>,
@@ -140,7 +151,7 @@ fn parse(text: &[u8], strict: bool) -> Result<Vehicles, String> {
 }
 
 fn one(v: &ScriptValue, at: &str, strict: bool) -> Result<Added, String> {
-    let all = keys(v, at, &["like", "paint", "rim", "tyre", "sounds", "handling", "seats", "tuning", "zones", "own_body", "title", "make", "lights"], strict)?;
+    let all = keys(v, at, &["like", "paint", "finish", "rim", "tyre", "sounds", "handling", "seats", "tuning", "zones", "own_body", "title", "make", "lights"], strict)?;
     let game = |key: &str| match all.get(key) {
         None => Ok(None),
         // Ses noms ont parfois une capitale dans ses fichiers ; il les cherche en minuscules.
@@ -150,6 +161,14 @@ fn one(v: &ScriptValue, at: &str, strict: bool) -> Result<Added, String> {
         None => None,
         Some(c) => Some(c.as_text().and_then(colour).ok_or_else(|| format!("{at}.paint: expected a colour like \"#ff2878\""))?),
     };
+    let shine = |all: &std::collections::HashMap<&str, &ScriptValue>, at: &str| match all.get("finish") {
+        None => Ok(None),
+        Some(f) => f.as_text().and_then(finish_of).map(Some).ok_or_else(|| format!("{at}.finish: expected gloss, metallic, satin, matte or eight hexadecimal digits")),
+    };
+    let finish = shine(&all, at)?;
+    if finish.is_some() && paint.is_none() {
+        return Err(format!("{at}.finish: it goes with a paint"));
+    }
     let mut tuning = None;
     if let Some(v) = all.get("tuning") {
         let at = format!("{at}.tuning");
@@ -177,13 +196,14 @@ fn one(v: &ScriptValue, at: &str, strict: bool) -> Result<Added, String> {
         for (zone, v) in all {
             let number = zone.as_text().and_then(|z| z.parse::<u8>().ok()).ok_or_else(|| format!("{at}.zones: a zone is a number from 0 to 255"))?;
             let at = format!("{at}.zones.{number}");
-            let v = keys(v, &at, &["matter", "colour"], strict)?;
+            let v = keys(v, &at, &["matter", "colour", "finish"], strict)?;
             let matter = v.get("matter").map(|m| m.as_text().and_then(code).ok_or_else(|| format!("{at}.matter: expected eight hexadecimal digits"))).transpose()?;
             let shade = v.get("colour").map(|c| c.as_text().and_then(colour).ok_or_else(|| format!("{at}.colour: expected a colour like \"#ff2878\""))).transpose()?;
-            if matter.is_none() && shade.is_none() {
-                return Err(format!("{at}: expected a matter or a colour"));
+            let finish = shine(&v, &at)?;
+            if matter.is_none() && shade.is_none() && finish.is_none() {
+                return Err(format!("{at}: expected a matter, a colour or a finish"));
             }
-            if zones.insert(number, Zone { matter, colour: shade }).is_some() {
+            if zones.insert(number, Zone { matter, colour: shade, finish }).is_some() {
                 return Err(format!("{at}: this zone is there twice"));
             }
         }
@@ -212,7 +232,7 @@ fn one(v: &ScriptValue, at: &str, strict: bool) -> Result<Added, String> {
     {
         return Err(format!("{at}.seats: {seats} and {like} are not the same sort of vehicle"));
     }
-    Ok(Added { lights, title: shown("title")?, make: shown("make")?, own_body, zones, tuning, like, seats, paint, rim: game("rim")?, tyre: game("tyre")?, sounds: game("sounds")?, handling: game("handling")? })
+    Ok(Added { lights, title: shown("title")?, make: shown("make")?, own_body, zones, tuning, like, seats, paint, finish, rim: game("rim")?, tyre: game("tyre")?, sounds: game("sounds")?, handling: game("handling")? })
 }
 
 /// Les véhicules du jeu que celui-ci nomme et que cette version du jeu n'a pas : des fautes de frappe, le plus souvent.
@@ -274,9 +294,9 @@ mod tests {
     use super::*;
 
     const GARAGE: &str = r##"{ "format": 1, "name": "Mes bolides", "vehicles": {
-        "comet_rose": { "like": "cometretro", "paint": "#ff2878", "rim": "rim_street_025", "sounds": "Banshee", "handling": "banshee",
+        "comet_rose": { "like": "cometretro", "paint": "#ff2878", "finish": "satin", "rim": "rim_street_025", "sounds": "Banshee", "handling": "banshee",
             "tuning": { "power": 1.5, "raise": -0.02, "front_drive": 1 },
-            "zones": { "46": { "matter": "4F24EF88", "colour": "#d9c29a" }, "7": { "colour": "#000000" } } },
+            "zones": { "46": { "matter": "4F24EF88", "colour": "#d9c29a" }, "7": { "colour": "#000000" }, "9": { "finish": "FC8A9690" } } },
         "benne": { "like": "dump", "seats": "Brigade", "own_body": true, "title": "Benne à Léo", "make": "Léo", "lights": { "taillight_l": [-0.187, 0.35, 0] } } } }"##;
 
     #[test]
@@ -287,7 +307,10 @@ mod tests {
         let rose = &all["comet_rose"];
         assert_eq!((rose.paint, rose.sounds.as_deref(), rose.tyre.as_deref()), (Some([255, 40, 120]), Some("banshee"), None));
         assert_eq!(rose.tuning, Some(Tuning { power: 1.5, raise: -0.02, front_drive: Some(1.0), ..Tuning::default() }));
-        assert_eq!(rose.zones, BTreeMap::from([(7, Zone { matter: None, colour: Some([0; 3]) }), (46, Zone { matter: Some(0x4f24_ef88), colour: Some([217, 194, 154]) })]));
+        assert_eq!(rose.finish, Some(0xf9fe_c5dd));
+        let seven = Zone { colour: Some([0; 3]), ..Zone::default() };
+        let nine = Zone { finish: Some(0xfc8a_9690), ..Zone::default() };
+        assert_eq!(rose.zones, BTreeMap::from([(7, seven), (9, nine), (46, Zone { matter: Some(0x4f24_ef88), colour: Some([217, 194, 154]), finish: None })]));
         assert!(is_ours("stream/vehicles.json", GARAGE.as_bytes()) && !is_ours("stream/vehicles.zft", GARAGE.as_bytes()) && !is_ours("stream/a.json", br#"{"format":1,"maps":{}}"#));
     }
 
@@ -315,7 +338,10 @@ mod tests {
             ("[-0.187, 0.35, 0]", "[-0.187, 0.35]", "vehicles.benne.lights.taillight_l: expected three numbers"),
             ("[-0.187, 0.35, 0]", "[-0.187, 0.35, 99]", "vehicles.benne.lights.taillight_l"),
             ("4F24EF88", "leather", "vehicles.comet_rose.zones.46.matter"),
-            ("\"colour\": \"#000000\"", "", "a matter or a colour"),
+            ("\"colour\": \"#000000\"", "", "a matter, a colour or a finish"),
+            ("\"satin\"", "\"shiny\"", "vehicles.comet_rose.finish: expected gloss"),
+            ("\"paint\": \"#ff2878\", ", "", "vehicles.comet_rose.finish: it goes with a paint"),
+            ("FC8A9690", "mat", "vehicles.comet_rose.zones.9.finish"),
             ("#d9c29a", "beige", "vehicles.comet_rose.zones.46.colour"),
         ] {
             let wrong = GARAGE.replacen(from, to, 1);
