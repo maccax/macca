@@ -111,6 +111,7 @@
     "macca.server.content_key_or_size": "{0} : clé ou taille",
     "macca.server.content_missing": "{0} : absent de la réserve ({1})",
     "macca.server.content_ready": "contenu : {0} ressource(s), {1} fichier(s), {2} octets en objets ({3} relu(s), {4} objet(s) fait(s)), préparé en {5} ms ; manifeste {6} ({7} octets)",
+    "macca.server.content_preparing": "contenu : les fichiers se préparent encore après {0} s : {1} Mo lus, {2} Mo prêts. Les joueurs qui arrivent attendent. Le prochain démarrage ira vite",
     "macca.server.content_failed": "contenu : préparation impossible : {0}",
     "macca.server.content_swept": "contenu : {0} objet(s) que plus rien ne cite retiré(s) du cache",
     "macca.server.content_note": "contenu : {0}",

@@ -36,6 +36,8 @@ pub(crate) struct ClientContent {
     /// Le dernier progrès de la réception (un manifeste, un objet) : sans progrès pendant `delay`, elle échoue.
     pub(crate) progress: Mutex<Instant>,
     pub(crate) delay: Duration,
+    /// Avant la première liste, le serveur prépare peut-être encore ses fichiers : on l'attend plus longtemps.
+    pub(crate) list_delay: Duration,
     /// Où en est le téléchargement, pour l'écran de chargement du jeu.
     pub(crate) tracked: Arc<Tracked>,
     /// Le rang du dernier manifeste reçu, et celui du dernier traité jusqu'au bout
@@ -77,12 +79,13 @@ pub(crate) struct ReceivedContent {
 }
 
 impl ClientContent {
-    pub(crate) fn new(reserve: Reserve, delay: Duration, tracked: Arc<Tracked>) -> ClientContent {
+    pub(crate) fn new(reserve: Reserve, [delay, list_delay]: [Duration; 2], tracked: Arc<Tracked>) -> ClientContent {
         ClientContent {
             reserve,
             ready: watch::channel(None).0,
             progress: Mutex::new(Instant::now()),
             delay,
+            list_delay,
             tracked,
             received_watch: AtomicU64::new(0),
             handled: AtomicU64::new(0),
@@ -91,6 +94,17 @@ impl ClientContent {
 
     pub(crate) fn advance(&self) {
         *self.progress.lock().unwrap_or_else(|e| e.into_inner()) = Instant::now();
+    }
+
+    /// Pourquoi on n'attend plus, si c'est le cas : le serveur n'a pas fini de préparer ses fichiers, ou ceux qu'il envoie ne descendent plus. (Le 27/12/2026, 1,5 Go à préparer : le jeu renonçait après 30 s, en disant que
+    /// ses fichiers étaient refusés.)
+    pub(crate) fn given_up(&self) -> Option<String> {
+        let still = self.still();
+        if self.received_watch.load(SeqCst) == 0 {
+            (still > self.list_delay).then(|| "the server is still preparing its files".to_owned())
+        } else {
+            (still > self.delay).then(|| format!("the files from the server did not progress for {} s", self.delay.as_secs()))
+        }
     }
 
     /// Depuis combien de temps rien n'a avancé.

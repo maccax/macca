@@ -892,10 +892,16 @@ fn content_server(data: &std::path::Path) -> (ServerEndpoint, Arc<crate::ServerC
 }
 
 fn content_server_with(data: &std::path::Path, settings: Settings) -> (ServerEndpoint, Arc<crate::ServerContent>) {
+    content_server_held(data, settings, false)
+}
+
+/// `held` : ses fichiers ne se préparent pas tant que l'essai ne le dit pas.
+fn content_server_held(data: &std::path::Path, settings: Settings, held: bool) -> (ServerEndpoint, Arc<crate::ServerContent>) {
     let catalog = Arc::new(macca_resources::scriptings::Catalog::read(data));
     let key = macca_content::ServerKey::from_seed(&[42; 32]);
     let shipping = macca_content::Shipping::new(key, &data.join("cache"), macca_content::SendSettings::default());
     let content = crate::ServerContent::launch(Arc::new(shipping), catalog).unwrap();
+    content.hold(held);
     content.started("sp-a");
     content.finished_startup();
     let endpoint = ServerEndpoint::listen_with("127.0.0.1:0".parse().unwrap(), &identity(), settings, Some(content.clone())).unwrap();
@@ -1089,6 +1095,27 @@ fn a_frozen_server_still_hears_the_departure_first() {
 #[test]
 fn a_cut_during_the_first_files_is_resumed() {
     first_files_cut(Settings::default().content_delay, Duration::ZERO);
+}
+
+/// Le premier démarrage d'un gros serveur : il prépare ses fichiers plus longtemps qu'un joueur n'attend un fichier. Celui-ci patiente, et entre. (Le 27/12/2026, le jeu renonçait après 30 s, en disant ses
+/// fichiers refusés.)
+#[test]
+fn a_server_still_preparing_its_files_is_waited_for() {
+    let connect = |list_delay: Duration| {
+        let d = tempfile::tempdir().unwrap();
+        content_folder(d.path());
+        let settings = Settings { content_delay: Duration::from_millis(300), list_delay, ..Settings::default() };
+        let (s, content) = content_server_held(d.path(), settings.clone(), true);
+        let (to, key) = (s.address(), s.public_key().pinned());
+        let reserve = macca_content::Reserve::open(&d.path().join("reserve"), macca_content::Limits::default());
+        let player = std::thread::spawn(move || ClientEndpoint::connect_with_reserve_tracked(to, key, settings, reserve, Arc::default()).map(|_| ()));
+        std::thread::sleep(Duration::from_millis(1_500));
+        assert_eq!(player.is_finished(), list_delay < Duration::from_secs(1));
+        content.hold(false);
+        player.join().unwrap()
+    };
+    assert_eq!(connect(Duration::from_secs(60)), Ok(()));
+    assert_eq!(connect(Duration::from_millis(500)), Err("the server is still preparing its files".to_owned()));
 }
 
 /// Pendant la coupure rien ne descend, et ce n'est pas la faute des fichiers : leur délai repart après la reprise.

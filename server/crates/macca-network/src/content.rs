@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use std::fs::File;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 
 use macca_content::{Hash, Shipping, Preparation};
 use macca_resources::scriptings::Catalog;
@@ -203,6 +204,24 @@ pub(crate) async fn wait(
     published.preparation.clone()
 }
 
+/// Une préparation longue se dit : au premier démarrage d'un serveur qui a des gigaoctets de fichiers, les joueurs attendent, et son créateur doit savoir pourquoi.
+const TELL_EVERY: Duration = Duration::from_secs(10);
+
+fn prepare_and_tell(shipping: &Shipping, catalog: &Catalog, names: &[String]) -> Result<Preparation, String> {
+    let (start, (done, ended)) = (Instant::now(), std::sync::mpsc::channel::<()>());
+    std::thread::scope(|s| {
+        s.spawn(move || {
+            while let Err(std::sync::mpsc::RecvTimeoutError::Timeout) = ended.recv_timeout(TELL_EVERY) {
+                let [read, ready] = shipping.progress().map(|n| n >> 20);
+                tracing::info!("{}", macca_locales::say("content_preparing", &[&start.elapsed().as_secs(), &read, &ready]));
+            }
+        });
+        let prepared = shipping.prepare(catalog, names);
+        drop(done);
+        prepared
+    })
+}
+
 /// Le fil des préparations : une à la fois, pour la dernière demande.
 fn work(i: &Internal) {
     let mut done = 0u64;
@@ -230,7 +249,7 @@ fn work(i: &Internal) {
             (d.generation, d.active_resources.clone(), d.catalog.clone(), cleanup, started)
         };
         let previous = i.published.borrow().preparation.clone();
-        let (preparation, successful) = match i.shipping.prepare(&catalog, &active_resources) {
+        let (preparation, successful) = match prepare_and_tell(&i.shipping, &catalog, &active_resources) {
             Ok(p) => {
                 let r = &p.report;
                 if r.notes != told_notes {

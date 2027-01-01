@@ -108,6 +108,7 @@
     "macca.server.content_key_or_size": "{0}: key or size",
     "macca.server.content_missing": "{0}: missing from the store ({1})",
     "macca.server.content_ready": "content: {0} resource(s), {1} file(s), {2} bytes of objects ({3} read again, {4} made), prepared in {5} ms; manifest {6} ({7} bytes)",
+    "macca.server.content_preparing": "content: still preparing the files after {0} s: {1} MB read, {2} MB ready. Players who join wait. The next start will be quick",
     "macca.server.content_failed": "content: cannot be prepared: {0}",
     "macca.server.content_swept": "content: {0} object(s) that nothing uses any more removed from the cache",
     "macca.server.content_note": "content: {0}",

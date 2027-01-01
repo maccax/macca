@@ -47,7 +47,7 @@ struct Patience {
     starting: Duration,
 }
 
-const PATIENCE: Patience = Patience { list: Duration::from_secs(60), stuck: Duration::from_secs(20), starting: Duration::from_secs(120) };
+const PATIENCE: Patience = Patience { list: Duration::from_secs(60), stuck: Duration::from_secs(20), starting: Duration::from_secs(10 * 60) };
 
 /// Pourquoi rien n'est venu, ou pas tout.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -24,8 +24,8 @@ pub const REQUEST_COST: usize = 4 << 10;
 const IDLE: Duration = Duration::from_secs(30);
 /// Un morceau en plus de temps que cela : ce lanceur ne lit pas.
 const CHUNK_TIME: Duration = Duration::from_secs(20);
-/// Un serveur qui démarre prépare ses fichiers : le lanceur attend la liste, connecté.
-const STARTING: Duration = Duration::from_secs(150);
+/// Un serveur qui démarre prépare ses fichiers : le lanceur attend la liste, connecté. Un peu plus que sa patience la plus longue : c'est à lui de renoncer.
+const STARTING: Duration = Duration::from_secs(11 * 60);
 /// Chez le joueur : l'ouverture, puis le silence au milieu d'un objet. Avant un objet, le serveur relit celui-ci en entier, une fois : un gros, sur un disque lent, prend du temps.
 const OPENING: Duration = Duration::from_secs(5);
 const SILENCE: Duration = Duration::from_secs(10);

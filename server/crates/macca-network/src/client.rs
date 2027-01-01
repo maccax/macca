@@ -274,7 +274,7 @@ impl ClientEndpoint {
     }
 
     /// Se connecte et prend ses ressources au serveur, gardées chiffrées dans `reserve` ; rend la main une fois le
-    /// premier contenu prêt, avec le catalogue de la couche. Échoue sans progrès pendant `settings.content_delay`.
+    /// premier contenu prêt, avec le catalogue de la couche. Échoue sans progrès pendant `settings.content_delay`, ou sans la première liste après `settings.list_delay`.
     pub fn connect_with_reserve(
         address: SocketAddr,
         verification: Verification,
@@ -390,7 +390,7 @@ impl ClientEndpoint {
         // du contenu se vérifient contre elle.
         let server_key = (*presented.lock().unwrap_or_else(|e| e.into_inner()))
             .ok_or_else(|| "the server presented no key".to_owned())?;
-        let content = reserve.map(|(r, tracked)| Arc::new(ClientContent::new(r, settings.content_delay, tracked)));
+        let content = reserve.map(|(r, tracked)| Arc::new(ClientContent::new(r, [settings.content_delay, settings.list_delay], tracked)));
         let received_watch = content.as_ref().map(|_| watch::channel(None).0);
         let player = welcome.player;
         let shared = Arc::new(ClientShared {
@@ -461,11 +461,8 @@ impl ClientEndpoint {
                         // Coupé, rien ne descend : la reprise a son propre délai, celui des fichiers repart après elle.
                         if p.wait().is_some() {
                             content.advance();
-                        } else if content.still() > content.delay {
-                            return Err(format!(
-                                "the resources from the server did not progress for {} s",
-                                content.delay.as_secs()
-                            ));
+                        } else if let Some(why) = content.given_up() {
+                            return Err(why);
                         }
                     }
                 }

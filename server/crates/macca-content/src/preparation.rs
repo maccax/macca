@@ -465,6 +465,8 @@ pub struct Shipping {
     limits: Limits,
     /// Le numéro du dernier manifeste ; tenu pendant toute une préparation (une à la fois).
     last: Mutex<u64>,
+    /// Les octets lus, puis ceux qui sont prêts, depuis le début de la préparation en cours.
+    made: [AtomicU64; 2],
 }
 
 /// Ce qu'un fichier devient à la préparation.
@@ -488,7 +490,12 @@ impl Shipping {
     pub fn new(key: ServerKey, cache: &Path, settings: SendSettings) -> Shipping {
         let root = Root::from_seed(&key.seed());
         crate::rename_old_folder(&cache.join("objets"), &cache.join("objects"));
-        Shipping { key, root, cache: cache.to_path_buf(), settings, limits: Limits::default(), last: Mutex::new(0) }
+        Shipping { key, root, cache: cache.to_path_buf(), settings, limits: Limits::default(), last: Mutex::new(0), made: Default::default() }
+    }
+
+    /// Où en est la préparation en cours : les octets lus, puis ceux qui sont compressés et chiffrés. Sur tout fil.
+    pub fn progress(&self) -> [u64; 2] {
+        [0, 1].map(|k| self.made[k].load(Ordering::Relaxed))
     }
 
     /// Avec ces limites, pour un essai.
@@ -537,6 +544,7 @@ impl Shipping {
     pub fn prepare(&self, catalog: &Catalog, names: &[String]) -> Result<Preparation, String> {
         let start = Instant::now();
         let mut last = self.last.lock().unwrap_or_else(|e| e.into_inner());
+        self.made.iter().for_each(|n| n.store(0, Ordering::Relaxed));
         std::fs::create_dir_all(self.cache.join("objects")).map_err(|e| format!("{} : {e}", self.cache.display()))?;
         let index_path = self.cache.join("index.txt");
         let old = Index::read(&index_path);
@@ -670,6 +678,7 @@ impl Shipping {
                 let d = if u128::from(nanoseconds(SystemTime::now()).abs_diff(d)) < SAME_DATE.as_nanos() { 0 } else { d };
                 let raw = Zeroizing::new(std::fs::read(&f.complete).map_err(|e| format!("{} : {e}", f.complete.display()))?);
                 report.read_files += 1;
+                self.made[0].fetch_add(size, Ordering::Relaxed);
                 // Les listes viennent d'être relues, toutes ensemble.
                 if f.kind == Kind::Stream
                     && !map_changes::is_ours(&f.path, &raw)
@@ -851,6 +860,7 @@ impl Shipping {
             if !std::fs::metadata(&path).is_ok_and(|m| m.len() == o.len() as u64) {
                 write_object(&path, &o)?;
             }
+            self.made[1].fetch_add(sent.len() as u64, Ordering::Relaxed);
             Ok((hash, o.len() as u64))
         };
         let threads = self.settings.threads.max(1).min(to_seal.len());

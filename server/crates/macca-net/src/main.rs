@@ -474,6 +474,8 @@ mod program {
             "cannot connect",
             "connection reset",
             "unreachable",
+            "still preparing its files",
+            "did not progress",
             "connection lost",
             "cannot be resumed",
         ]) {
@@ -996,7 +998,9 @@ mod program {
                 (SEAT_GONE, Kind::Unreachable),
                 ("the server's resource list was refused: signature fausse", Kind::Content),
                 ("a file from the server was refused: objet altéré", Kind::Content),
-                ("the resources from the server did not progress for 30 s", Kind::Content),
+                // Rien n'est refusé : le serveur n'a pas fini, ou ne répond plus.
+                ("the files from the server did not progress for 30 s", Kind::Unreachable),
+                ("the server is still preparing its files", Kind::Unreachable),
                 ("this server does not send resources: connect with your own resources", Kind::Content),
                 ("the server is shutting down", Kind::Stop),
                 ("unreadable server address 'abc' (expected host:port)", Kind::Address),

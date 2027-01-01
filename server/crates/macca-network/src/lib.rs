@@ -116,6 +116,8 @@ pub struct Settings {
     pub downloads: bool,
     /// Le joueur : sans progrès de la réception du contenu (un manifeste, un objet) pendant ce temps, elle échoue.
     pub content_delay: Duration,
+    /// Le joueur : le serveur prépare encore ses fichiers (le premier démarrage d'un gros serveur), la connexion tient, et sa liste n'est pas venue. On l'attend ce temps.
+    pub list_delay: Duration,
     /// Le temps pendant lequel le serveur garde la session d'un joueur coupé (`network_resumeSeconds`) ; 0 : une
     /// coupure est un départ.
     pub resume_delay: Duration,
@@ -174,6 +176,7 @@ impl Default for Settings {
             burst_total_files: 2 << 20,
             downloads: true,
             content_delay: Duration::from_secs(30),
+            list_delay: Duration::from_secs(10 * 60),
             resume_delay: Duration::from_secs(30),
             loading_delay: Duration::from_secs(30 * 60),
             attempts_burst: 30,
