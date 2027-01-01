@@ -22,6 +22,7 @@ pub mod added_clothes;
 pub mod added_places;
 pub mod added_vehicles;
 pub mod added_weapons;
+pub mod interiors;
 pub mod map_changes;
 pub mod clothes;
 pub mod models;

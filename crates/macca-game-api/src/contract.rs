@@ -455,8 +455,14 @@ macro_rules! contract {
         // Un fichier à nous, hors des archives du jeu : son numéro, ou pourquoi il n'est pas pris ; puis gardé toute la partie.
         mod loose_files {
             fn keep(number: u32) -> Result<(), String>;
+            // Pareil, pour le volume d'un intérieur.
+            fn keep_volume(number: u32) -> Result<(), String>;
             fn loaded(number: u32) -> bool;
-            // Les modèles que pose un fichier de carte, par leur nom de 64 bits ; et ceux que le jeu n'a pas encore à son registre, sur un fil de script du jeu.
+            // Cette carte pose des intérieurs dont les plans sont dans ces fichiers de types, par leur nom court (`joaat`, sans extension) : à dire avant de la donner.
+            fn needs_types(map: &str, types: &[u32]) -> Result<(), String>;
+            // Ces murs solides (`.zbn`) vont de là à là, le bas puis le haut : sans cela, le jeu ne les charge jamais. `inside` : dans leur pièce, et non dans le monde. Sur un fil de script du jeu.
+            fn walls(file: &str, limits: [f32; 6], inside: bool);
+            // Les modèles et les plans d'intérieur que pose un fichier de carte, par leur nom de 64 bits ; et ceux que le jeu n'a pas encore à son registre, sur un fil de script du jeu.
             fn posed(map: &[u8]) -> Vec<u64>;
             fn unknown(models: &[u64]) -> Vec<u64>;
             // Les cartes que demande une liste d'objets à poser, pour ces modèles-là : le nom et les octets de chacune.

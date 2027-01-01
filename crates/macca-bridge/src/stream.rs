@@ -1,7 +1,7 @@
 //! Les fichiers du dossier `stream/` des ressources (modèles, textures, gestes) : inscrits dans le jeu par leur nom avant les premiers scripts, ouverts en mémoire
 //! quand il vient chercher leurs octets. Sur le disque du joueur ils restent chiffrés.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -11,7 +11,9 @@ use macca_resources::added_clothes;
 use macca_resources::added_places;
 use macca_resources::added_vehicles::{is_ours, read};
 use macca_resources::added_weapons;
+use macca_game_api::joaat;
 use macca_resources::hash::code64;
+use macca_resources::interiors;
 use macca_resources::pictures;
 use macca_resources::map_changes::{MAX_FILE, MAX_FILES, is_list};
 use macca_resources::stream::{HEAD, StreamFile, name_of};
@@ -21,6 +23,10 @@ use crate::models;
 
 /// Un fichier de types déclare des objets : ses modèles d'abord, puis lui, gardé en mémoire toute la partie.
 const TYPES: &str = "ztyp";
+/// Les murs solides d'un intérieur, au nom de son plan.
+const WALLS: &str = ".zbn";
+/// Les volumes d'un intérieur : où commence et finit chaque salle.
+const VOLUMES: &str = ".zmt";
 /// Ceux des cartes.
 const MAPS: &str = ".zmap";
 
@@ -59,6 +65,10 @@ struct Stream {
     /// Les fichiers de types que le jeu n'a pas encore chargés, et depuis quand.
     types: Vec<u32>,
     since: Option<Instant>,
+    /// Les plans d'intérieur qu'ils déclarent, et le fichier de chacun, sans extension.
+    plans: HashMap<u64, String>,
+    /// Les modèles que cite chacun de ces plans, par le nom du fichier.
+    furniture: HashMap<String, Vec<u64>>,
     /// Les cartes, et les listes d'objets à poser.
     maps: Vec<Coming>,
     /// Les listes d'objets déjà reçues, une par ressource et par chemin, et l'objet d'où chacune vient ; puis combien de fois on en a posé.
@@ -73,6 +83,9 @@ struct Coming {
     what: What,
     /// Ces modèles, par leur nom de 64 bits, et comment les dire.
     models: Vec<(u64, String)>,
+    /// Les plans des intérieurs qu'elle pose : sans eux, elle ne part pas. Et si leurs objets sont déjà parmi ses modèles.
+    rooms: Vec<u64>,
+    furnished: bool,
     since: Instant,
     /// Quand regarder encore, et si la console a déjà dit ce qui manque.
     next: Instant,
@@ -81,7 +94,7 @@ struct Coming {
 impl Coming {
     fn new(resource: &str, path: &str, what: What, models: Vec<(u64, String)>) -> Self {
         let now = Instant::now();
-        Self { resource: resource.to_owned(), path: path.to_owned(), what, models, since: now, next: now, said: false }
+        Self { resource: resource.to_owned(), path: path.to_owned(), what, models, rooms: Vec::new(), furnished: false, since: now, next: now, said: false }
     }
 }
 enum What {
@@ -127,8 +140,8 @@ fn give(name: &str, head: [u8; HEAD], size: u64, kept: Kept) -> Result<u32, Stri
         s.kept.len() - 1
     });
     let entered = loose_files::serve(&format!("{number}/{name}"), head, size, number as u64, Fill(fill))?;
-    if name.ends_with(TYPES) {
-        loose_files::keep(entered)?;
+    if name.ends_with(TYPES) || name.ends_with(VOLUMES) {
+        if name.ends_with(VOLUMES) { loose_files::keep_volume(entered)? } else { loose_files::keep(entered)? }
         with(|s| {
             s.types.push(entered);
             s.since = Some(Instant::now());
@@ -255,10 +268,10 @@ fn give_all(resource: &str, files: &[StreamFile]) -> Vec<String> {
     let (maps, files): (Vec<StreamFile>, Vec<StreamFile>) = files.iter().cloned().partition(|f| name_of(&f.path).ends_with(MAPS));
     for f in maps {
         // Fermée, elle ne dit pas ses modèles : le jeu la prendra telle qu'elle est.
-        let models = Kept::Sealed(f.object.clone(), f.key).open(f.size as usize).map(|bytes| loose_files::posed(&bytes)).unwrap_or_default();
+        let (models, rooms) = Kept::Sealed(f.object.clone(), f.key).open(f.size as usize).map(|bytes| (loose_files::posed(&bytes), interiors::posed(&bytes))).unwrap_or_default();
         let models = models.into_iter().map(|m| (m, format!("{m:016x}"))).collect();
         let path = f.path.clone();
-        with(|s| s.maps.push(Coming::new(resource, &path, What::Map(f), models)));
+        with(|s| s.maps.push(Coming { rooms, ..Coming::new(resource, &path, What::Map(f), models) }));
     }
     give_some(resource, &files)
 }
@@ -267,7 +280,7 @@ fn give_all(resource: &str, files: &[StreamFile]) -> Vec<String> {
 fn give_some(resource: &str, files: &[StreamFile]) -> Vec<String> {
     let mut files: Vec<(String, &StreamFile)> = files.iter().map(|f| (name_of(&f.path), f)).collect();
     files.sort_by_cached_key(|(name, _)| (name.ends_with(TYPES), name.clone()));
-    let (start, mut entered, mut problems) = (Instant::now(), 0, Vec::new());
+    let (start, mut entered, mut problems, mut walls) = (Instant::now(), 0, Vec::new(), Vec::new());
     for (name, f) in files {
         let known = with(|s| s.names.get(&name).cloned());
         match known {
@@ -282,13 +295,28 @@ fn give_some(resource: &str, files: &[StreamFile]) -> Vec<String> {
             }
             None => {}
         }
-        match give(&name, f.head, f.size, Kept::Sealed(f.object.clone(), f.key)) {
-            Ok(_) => {
+        let open = || Kept::Sealed(f.object.clone(), f.key).open(f.size as usize);
+        let types = if name.ends_with(TYPES) { open().unwrap_or_default() } else { Vec::new() };
+        match interiors::plans(&types).map_err(str::to_owned).and_then(|plans| give(&name, f.head, f.size, Kept::Sealed(f.object.clone(), f.key)).map(|_| plans)) {
+            Ok(plans) => {
                 entered += 1;
+                if name.ends_with(WALLS) {
+                    walls.extend(open().ok().and_then(|bytes| interiors::limits(&bytes)).map(|limits| (name.clone(), limits)));
+                }
+                if !plans.is_empty() {
+                    let stem = name.rsplit_once('.').map_or(name.as_str(), |n| n.0).to_owned();
+                    with(|s| s.furniture.insert(stem.clone(), interiors::furniture(&types)));
+                    with(|s| s.plans.extend(plans.into_iter().map(|p| (p, stem.clone()))));
+                }
                 with(|s| s.names.insert(name, (resource.to_owned(), f.object.clone())));
             }
             Err(why) => problems.push(format!("{}: {why}", f.path)),
         }
+    }
+    // Après ses plans : des murs au nom d'un plan sont à sa pièce, les autres au monde.
+    for (name, limits) in walls {
+        let inside = with(|s| s.plans.contains_key(&code64(name.trim_end_matches(WALLS).as_bytes())));
+        loose_files::walls(&name, limits, inside);
     }
     if entered > 0 {
         tracing::info!(target: "macca_bridge", "stream : {resource}, {entered} fichier(s) donnés au jeu en {:.0} ms", start.elapsed().as_secs_f64() * 1000.0);
@@ -341,6 +369,12 @@ fn maps_turn(declared: bool) {
     let now = Instant::now();
     let (all, mut later): (Vec<Coming>, Vec<Coming>) = with(|s| std::mem::take(&mut s.maps)).into_iter().partition(|m| m.next <= now);
     for mut m in all {
+        if !m.furnished {
+            // Les plans viennent d'un autre fichier, lu entre-temps.
+            let more: BTreeSet<u64> = with(|s| m.rooms.iter().filter_map(|room| s.furniture.get(s.plans.get(room)?)).flatten().copied().collect());
+            m.furnished = !more.is_empty();
+            m.models.extend(more.into_iter().map(|model| (model, format!("{model:016x}"))));
+        }
         let missing = loose_files::unknown(&m.models.iter().map(|(code, _)| *code).collect::<Vec<_>>());
         let late = m.since.elapsed() >= PATIENCE;
         let (absent, known): (Vec<_>, Vec<_>) = std::mem::take(&mut m.models).into_iter().partition(|(code, _)| missing.contains(code));
@@ -350,8 +384,11 @@ fn maps_turn(declared: bool) {
             say(&m.resource, &format!("{}: the game does not know {} of its models, {after}: {}", m.path, absent.len(), names.join(", ")));
         }
         let problems = match &m.what {
-            What::Map(f) if absent.is_empty() || late => {
-                let problems = give_some(&m.resource, std::slice::from_ref(f));
+            What::Map(f) if absent.is_empty() && (m.rooms.is_empty() || declared) || late => {
+                let problems = match rooms_ready(f, &m.rooms, &missing, declared) {
+                    Ok(()) => give_some(&m.resource, std::slice::from_ref(f)),
+                    Err(why) => vec![format!("{}: {why}", m.path)],
+                };
                 m.models.clear();
                 problems
             }
@@ -373,6 +410,24 @@ fn maps_turn(declared: bool) {
         }
     }
     with(|s| s.maps.extend(later));
+}
+
+/// Une carte qui pose des intérieurs part avec leurs plans, chargés et connus du jeu, ou pas du tout : il s'arrêterait net.
+fn rooms_ready(f: &StreamFile, rooms: &[u64], missing: &[u64], declared: bool) -> Result<(), String> {
+    if rooms.is_empty() {
+        return Ok(());
+    }
+    let mut files = Vec::new();
+    for room in rooms {
+        let file = with(|s| s.plans.get(room).cloned()).ok_or_else(|| format!("it poses an interior ({room:016x}) that no .ztyp of the resources describes: it stays out"))?;
+        if !declared || missing.contains(room) {
+            return Err(format!("the game did not take the interiors of {file}.ztyp: it stays out"));
+        }
+        files.push(file);
+    }
+    files.sort_unstable();
+    files.dedup();
+    loose_files::needs_types(&name_of(&f.path), &files.iter().map(|file| joaat(file)).collect::<Vec<_>>())
 }
 
 /// Les objets d'une liste qui ont ces modèles : une carte par quartier, faite ici et donnée comme un fichier de la ressource.

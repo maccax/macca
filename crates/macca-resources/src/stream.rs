@@ -42,6 +42,12 @@ pub enum Problem {
     Size,
     /// Un modèle dont le squelette arrêterait le jeu ([`inspect`]).
     Skeleton,
+    /// Un plan d'intérieur qui arrêterait le jeu ([`crate::interiors`]).
+    Interior,
+    /// Des murs solides dont le jeu ne ferait rien, ou qui l'arrêteraient ([`crate::interiors::limits`]).
+    Walls,
+    /// Un fichier de définitions qui fait garder au jeu trop de ses pages, ou pas assez ([`inspect`]).
+    Pages,
 }
 
 impl Problem {
@@ -52,6 +58,9 @@ impl Problem {
             Problem::Foreign => "content_stream_foreign",
             Problem::Size => "content_stream_size",
             Problem::Skeleton => "content_stream_skeleton",
+            Problem::Interior => "content_stream_interior",
+            Problem::Walls => "content_stream_walls",
+            Problem::Pages => "content_stream_pages",
         }
     }
 }
@@ -109,6 +118,15 @@ pub fn check(path: &str, head: &[u8], size: u64) -> Result<(), Problem> {
 /// Le contenu d'un fichier déjà reconnu, chez le serveur. Un modèle à squelette porte son nombre d'os juste devant leur liste : le jeu le relit en rendant le modèle,
 /// longtemps après l'avoir chargé, et s'arrête s'il est faux (vrai des 539 squelettes du jeu relus).
 pub fn inspect(path: &str, file: &[u8]) -> Result<(), Problem> {
+    if !pages_fit(file) {
+        return Err(Problem::Pages);
+    }
+    if name_of(path).ends_with(".ztyp") {
+        return crate::interiors::plans(file).map(|_| ()).map_err(|_| Problem::Interior);
+    }
+    if name_of(path).ends_with(".zbn") {
+        return crate::interiors::limits(file).map(|_| ()).ok_or(Problem::Walls);
+    }
     if !name_of(path).ends_with(".zdr") {
         return Ok(());
     }
@@ -120,6 +138,30 @@ pub fn inspect(path: &str, file: &[u8]) -> Result<(), Problem> {
     let bones = word(skeleton + 0x68).map(|w| (w >> 32) & 0xffff);
     let labelled = place(skeleton + 0x28).and_then(|list| list.checked_sub(16)).is_some_and(|label| word(label) == bones && word(label + 8) == Some(0));
     if bones.is_some() && labelled { Ok(()) } else { Err(Problem::Skeleton) }
+}
+
+/// Un fichier de définitions (cartes, types, volumes) dit combien de ses pages de quatre Kio le jeu garde après l'avoir lu ; zéro, toutes. Plus qu'il n'en a, et le jeu s'arrête un peu plus tard, n'importe où
+/// (vu en jeu le 31/12/2026). Moins que son contenu, et le jeu prête la fin à un autre fichier pendant qu'il s'en sert : les salles d'une boutique, reconnues 45 secondes, puis plus jamais
+/// (01/01/2027 ; des 14 436 fichiers du jeu relus, aucun n'en garde moins).
+fn pages_fit(file: &[u8]) -> bool {
+    const PAGE: usize = 4096;
+    let body = file.get(HEAD..).unwrap_or_default();
+    if body.get(0x10..0x16) != Some(b"0DRP\x7a\0") {
+        return true;
+    }
+    let short = |at: usize| body.get(at..).and_then(|b| b.first_chunk()).map_or(0, |b| usize::from(u16::from_le_bytes(*b)));
+    let kept = short(0x4e) * PAGE;
+    kept == 0 || kept <= body.len() && end_of_content(body, short(0x4c)).is_none_or(|end| end <= kept)
+}
+
+/// Où finit le dernier de ses blocs : leur liste est à +38, seize octets chacun, la taille puis l'adresse.
+fn end_of_content(body: &[u8], blocks: usize) -> Option<usize> {
+    let address = |at: usize| Some((u64::from_le_bytes(*body.get(at..)?.first_chunk()?) & 0x0fff_ffff) as usize);
+    let list = address(0x38)?;
+    (0..blocks).map(|k| {
+        let size = u32::from_le_bytes(*body.get(list + 16 * k + 4..)?.first_chunk()?);
+        Some(address(list + 16 * k + 8)? + size as usize)
+    }).try_fold(0, |end, block| Some(end.max(block?)))
 }
 
 /// Combien d'os porte ce modèle ; aucun s'il n'a pas de squelette.
@@ -357,6 +399,37 @@ pub(crate) mod tests {
         // Un objet sans squelette, ou un fichier vide : rien à dire.
         model[HEAD + 0x18..HEAD + 0x20].fill(0);
         assert_eq!((inspect("stream/coffre.zdr", &model), inspect("stream/coffre.zdr", b"")), (Ok(()), Ok(())));
+    }
+
+    /// Un fichier de `size` octets dont le contenu finit à `end`, et qui demande au jeu d'en garder `pages`.
+    #[test]
+    fn a_file_keeps_all_its_content_and_no_more_than_it_has() {
+        let file = |size: usize, end: usize, pages: u16| {
+            let mut f = vec![0; HEAD + size];
+            let mut put = |at: usize, bytes: &[u8]| f[HEAD + at..HEAD + at + bytes.len()].copy_from_slice(bytes);
+            put(0x10, b"0DRP\x7a\0");
+            put(0x38, &0x5000_0060u64.to_le_bytes());
+            put(0x4c, &[2, pages].map(u16::to_le_bytes).concat());
+            for (k, (at, size)) in [(0x100, 16), (0x200, end - 0x200)].into_iter().enumerate() {
+                put(0x60 + 16 * k, &[&7u32.to_le_bytes()[..], &(size as u32).to_le_bytes(), &(0x5000_0000 + at as u64).to_le_bytes()].concat());
+            }
+            inspect("stream/salle.zmt", &f)
+        };
+        for (size, end, pages) in [(1872, 1000, 1), (4095, 1000, 1), (8191, 5000, 2)] {
+            assert_eq!(file(size, end, pages), Err(Problem::Pages), "plus qu'il n'en a");
+        }
+        assert_eq!((file(6800, 6000, 1), file(9000, 8193, 2)), (Err(Problem::Pages), Err(Problem::Pages)), "sa fin partait");
+        for (size, end, pages) in [(1872, 1000, 0), (4096, 4096, 1), (6800, 6000, 0), (9000, 8192, 2), (20_080, 600, 3)] {
+            assert_eq!(file(size, end, pages), Ok(()));
+        }
+    }
+
+    #[test]
+    fn walls_without_a_size_stay_at_the_server() {
+        let mut f = vec![0; HEAD + 0x40];
+        assert_eq!(inspect("stream/salle.zbn", &f), Err(Problem::Walls));
+        f[HEAD + 0x20..HEAD + 0x2c].copy_from_slice(&[1.0f32; 3].map(f32::to_le_bytes).concat());
+        assert_eq!(inspect("stream/salle.zbn", &f), Ok(()));
     }
 
     #[test]
