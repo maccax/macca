@@ -180,6 +180,8 @@ macro_rules! contract {
             fn into_vehicle(ped: Ref, vehicle: Ref, seat: i8);
             fn leave_vehicle(ped: Ref);
             fn delete_vehicle(v: Ref);
+            // Le jeu l'a rangé lui-même, et nous le recréons : celui qu'il remettra est de trop.
+            fn vanished(v: Ref);
             fn deleted_by_scripts() -> Vec<Ref>;
             fn delete_for_server(e: Ref);
             fn engine_on(v: Ref);

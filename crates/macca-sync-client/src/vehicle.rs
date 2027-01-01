@@ -1041,6 +1041,7 @@ impl RemoteVehicle {
     /// La réservation appartient à cette référence du jeu. La rendre même si l'objet
     /// n'est plus résolu, avant que la copie suivante ne prenne sa place.
     fn missing(&mut self, local: Ref, keep_wheel: impl FnOnce(Ref, Option<i8>)) {
+        game::vanished(local);
         if self.kept.0.is_some() {
             keep_wheel(local, None);
         }
