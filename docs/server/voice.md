@@ -13,7 +13,7 @@ setr voice_enabled 1
 `setr`, not `set`: the game of each player reads it too. The console answers with how far each voice carries.
 
 Each player keeps the last word. In their launcher, the **Voice** page chooses their microphone, their headphones and a volume, tries them, or turns the voices off. On your server, their keys are in the settings of the
-game, under **Server keys**.
+game, under **Server key bindings**.
 
 | | Keyboard | Controller |
 |---|---|---|

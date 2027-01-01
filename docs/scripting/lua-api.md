@@ -7,6 +7,9 @@ they join in Multiplayer mode. Story mode runs the game alone, without resources
 - What does not exist yet: [missing.md](missing.md).
 - Each function and native, one by one: [the reference](../reference/README.md).
 - A real object of the game in a character's hand, to drink, eat, smoke or read: [held-items.md](held-items.md).
+- Your own models, textures and animations, and objects placed in the world: [stream.md](stream.md). Your own
+  [vehicles](added-vehicles.md), [clothes](added-clothes.md), [weapons](added-weapons.md) and [interiors](added-interiors.md).
+- Sign what you publish, so that others know it comes from you: [signing.md](signing.md).
 - Examples to read and copy: the `[examples]` category of the server's resources.
 - Older names are still accepted: `Citizen` (the same table as `Macca`), `fxmanifest.lua` (with
   `fx_version 'cerulean'`; `manifest.lua` wins when both exist).
@@ -28,6 +31,7 @@ Lua run in a sandbox, where each word is a declaration.
 | `server_scripts`, `server_script` | loaded on the server |
 | `files`, `file` | the files the client may read with `LoadResourceFile` |
 | `dependencies`, `dependency` | resources to start before this one. An entry that starts with `/` is ignored |
+| `editable_files`, `editable_file` | the files a server owner is meant to change: a [signed resource](signing.md) does not count them as modified |
 | `data_scripts`, `data_script` | data scripts (prefix `dt_`): recognized, not run yet |
 | `exports`, `server_exports` | the old declaration (a global function of the same name): accepted, with a note |
 | any other word | free metadata, read with `GetResourceMetadata` |
@@ -67,8 +71,8 @@ Each resource has **two Lua states**: a client side and a server side. They shar
 events. The server side runs in the server program (`macca-server`), the client side in each player's game.
 
 - **Client**: everything runs in the game's tick, once per frame, on the game thread.
-- **Server**: its own thread; player events are handled as soon as they arrive, and threads (`Wait`) advance every
-  20 ms.
+- **Server**: its own thread; player events are handled as soon as they arrive, and threads (`Wait`) advance at each tick: 60 per second, or what
+  `scripting_serverTickRate` says.
 
 When a player joins, the server tells them which resources are running, and the client starts them in the same
 order. `start`, `stop` and `restart` apply to both sides.
@@ -344,7 +348,7 @@ After a `DropPlayer`, the player does not come back before the game is launched 
 - A command the client does not know goes to the server.
 - `restricted`: on the server, only a player with the right `command.<name>` may run it (see "Rights" below);
   without `restricted`, every player may, unless denied.
-- `RegisterKeyMapping`: the key is a default. In the Settings menu of the game, the **Server keys** tab lists the keys of every resource, with
+- `RegisterKeyMapping`: the key is a default. In the Settings menu of the game, the **Server key bindings** tab lists the keys of every resource, with
   your description; the player picks a line and presses another key (Delete gives yours back, Escape leaves it). The choice is kept on the
   player's computer for this server: to write the key on a page, ask `GetKeyMappingKey` each time you show it. An unknown key or device is written once in the log. Keys do nothing while the F8 console is open or a page has the focus: close F8 to try yours. The mouse and the gamepad need a launcher
   that passes their buttons on ([version 6 of its contract](../contracts/bridge-host.md#version-6)): `Macca.exe` does, since
@@ -420,7 +424,8 @@ right) or by a server script.
 - Durations: `30m`, `12h`, `7d`, `2w`, or `perm`.
 - A banned IP (`ip:...`) is turned away at the network handshake, before taking a slot or downloading resources.
 - Connected players matching the ban leave at once; a banned player who comes back is refused before entering, and
-  reads the reason, the end date (UTC) and the ban number. `playerJoining` is never triggered for them.
+  reads the reason, the end date (their own time) and the ban number, in the language of their launcher. `playerJoining` is never
+  triggered for them.
 - The list is kept in `data\bans.json` in the server folder, written whole after each change. An unreadable file is
   set aside, never overwritten.
 - Scripts: `ExecuteCommand('ban macca:... 7d reason')`, `ExecuteCommand('unban #3')` in a server script (with the
@@ -527,7 +532,7 @@ Entity(car).state.plate = 'MACCA 1'
 DeleteEntity(car)
 ```
 
-- The height is the one you give, then the vehicle drops onto its wheels: give one close to the ground.
+- The height is the one you give, then the vehicle drops onto its wheels: give one within two metres of the ground. Higher, it stays in the air.
 - Returns the vehicle at once, to use right away in events and states.
 - A resource that stops takes its vehicles with it.
 - `DeleteEntity(vehicle)` removes any vehicle for everyone, also the one a player drives.
@@ -674,7 +679,8 @@ Three places keep things, and one resource can use all three. **Each piece of in
 | `Sqlite` | what you sort and search: a ranking, a history. Nothing to install | your resource, in its own file |
 | `Database` | what is shared: players, money, vehicles. MariaDB, MySQL or PostgreSQL | every resource, a website, another machine |
 
-`Sqlite` and `Database` have the same four functions, on the server, in a thread. The tables are yours to make, once, when your resource starts:
+`Sqlite` and `Database` have the same four functions, on the server, in a thread. The tables are yours to make, once, when your resource starts. After a restart of the whole machine, a base often starts later than the server: the first
+calls wait for it, a minute at most after the start.
 
 ```lua
 CreateThread(function()
@@ -1242,6 +1248,10 @@ A parked car nobody uses is a sketch too, even a few metres away: 7 to 12 parts,
 ### Removing an entity, and the density of the streets (client)
 
 - `DeleteEntity(entity)`: removes a vehicle, a ped or an object, whoever created it, within a frame or two; never your own ped.
+- A shared vehicle then goes for everyone if your player drives it, was the last to drive it (a garage that takes them out, then stores the car), or if one of their scripts created it and
+  nobody drives it. Any other one comes back after a second: remove it from a server script.
+- The same goes for its place: move a parked vehicle from a server script. Moved by a client script, it goes back where it was; by less than three metres, it counts as a shove, and it stays there for
+  everyone ([sync_pushVehicles](../reference/convars/sync_pushVehicles.md)).
 
 The density natives (`SetPedDensityMultiplierThisFrame`, `SetVehicleDensityMultiplierThisFrame`, `SetRandomVehicleDensityMultiplierThisFrame`,
 `SetParkedVehicleDensityMultiplierThisFrame`) are to be called every frame (`Wait(0)`).
@@ -1548,7 +1558,7 @@ say('AG_SUR_GEN_CHATTER_2E', 0xFB54A1B0, GetEntityCoords(PlayerPedId())) -- a li
 
 Macca carries the voices of the players itself: nothing to install, no other program, no account. The operator turns it on with `setr voice_enabled 1` in `server.cfg`; how far each voice carries is
 `voice_whisperMeters`, `voice_talkMeters` and `voice_shoutMeters`. A player hears those around them, from their side and lower with the distance, six voices at most: the loudest ones. They talk with their
-own keys (N by default, left ALT for the radio, F11 to whisper, talk or shout), which they change in the settings of the game, "Server keys". On a controller, where the game already takes every button, they
+own keys (N by default, left ALT for the radio, F11 to whisper, talk or shout), which they change in the settings of the game, "Server key bindings". On a controller, where the game already takes every button, they
 choose there the one they give to their voice. **Nothing else opens a microphone: no script, no server.**
 Their lips move while they speak, on every screen: nothing to write for it.
 

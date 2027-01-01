@@ -6,23 +6,25 @@ measures nothing and costs nothing.
 | Button | Command | What it answers |
 |---|---|---|
 | Resources | `resmon 1` | Which script takes the time? |
-| Frames | `framegraph 1` | Does the game run evenly, or does it stutter? |
+| Frame rate | `framegraph 1` | Does the game run evenly, or does it stutter? |
 | Network | `netgraph 1` | Is it the connection? |
 | Events | `eventmon 1` | What do my scripts send, how often, and how much? |
 | Pages | `pagemon 1` | Which web page takes the time, and in which function? |
-| Profile | `profiler 10` | Which tick, which event, which line? No panel: it records, then writes a page |
+| Script profile | `profiler 10` | Which tick, which event, which line? No panel: it records, then writes a page |
 
 The same command with `0` closes the panel. `framegraph`, `netgraph`, `eventmon` and `pagemon` alone switch it on and off.
 
-**Events**, **Pages** and **Profile** show the names of your events and functions. On a server, only those who have the right to their commands see these three buttons: `command.eventmon`, `command.pagemon`,
+**Events**, **Pages** and **Script profile** show the names of your events and functions. On a server, only those who have the right to their commands see these three buttons: `command.eventmon`, `command.pagemon`,
 `command.profiler`, and an administrator has them all ([how to make one](../server/opening.md#giving-someone-admin-rights)). `setr console_playerTools 1` gives them to every player.
 
 A line in pink is above a threshold: a resource above 0.5 ms on average or 2 ms at once (2.5 and 10 ms on the server), an event sent more than 30 times or 64 KB per second, a page above 50 ms per second. It says
 how much, not that something is wrong: a garage may load its list once.
 
+When the **Resources** panel cannot show them all, it keeps those that took the most time over the last five seconds, still sorted by name, and says how many are left out. A resource in pink is always shown.
+
 ## The game stutters
 
-Open **Frames** and **Resources** together. Each column of the graph is one frame of the game, the last one on the right; the two lines are 30 and 60 frames per second. A pink column is a hitch: a frame
+Open **Frame rate** and **Resources** together. Each column of the graph is one frame of the game, the last one on the right; the two lines are 30 and 60 frames per second. A pink column is a hitch: a frame
 half as long again as the others.
 
 - Pink columns at regular intervals, and one resource whose `max` jumps at the same time: it does all its work in a single frame.
@@ -41,9 +43,9 @@ The pages run in a program of their own: a heavy one slows the other pages first
 
 ## Something is late, or players jump around
 
-Open **Network**. The first line gives the round trip and the share of packets lost over the last two seconds; the graph is what you receive, over the last minute.
+Open **Network**. The first line gives the ping (the round trip to the server) and the share of packets lost over the last two seconds; the graph is what you receive, over the last minute.
 
-- Losses above 1 or 2 %, or a round trip that swings: it is the line of this player, or the machine of the server. When every player sees it, it is the server.
+- Losses above 1 or 2 %, or a ping that swings: it is the line of this player, or the machine of the server. When every player sees it, it is the server.
 - Sudden walls in the graph: something is sent all at once. **Events** says what.
 
 ## Too much goes through the network
@@ -55,7 +57,7 @@ Open **Events**. The heaviest of the last two seconds comes first.
 
 ## Which tick, which event, which line
 
-The last button, **Profile**, records ten seconds of your own game. `profiler 20`, in the server console or in F8, records every run of every resource for 20 seconds. Do meanwhile what is slow. It then writes a page and says where: open it in a browser. It shows each tick, the
+The last button, **Script profile**, records ten seconds of your own game. `profiler 20`, in the server console or in F8, records every run of every resource for 20 seconds. Do meanwhile what is slow. It then writes a page and says where: open it in a browser. It shows each tick, the
 resources that worked in it and in which order, and for each run the thread, the event or the file, and the line where it stopped.
 
 In the console it records the server's scripts; in F8, those of your own game. The page works without Internet and sends nothing: give it to whoever helps you.

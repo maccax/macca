@@ -176,7 +176,7 @@ struct Indexed {
     sent_size: u64,
     /// Les premiers octets d'un fichier de `stream/`.
     head: Option<[u8; HEAD]>,
-    /// Ce qu'un fichier de `stream/` pèse chez un joueur ; absent d'un index d'avant la 0.8.4.
+    /// Ce qu'un fichier de `stream/` pèse chez un joueur ; absent d'un index d'avant la 0.8.5.
     load: Option<Load>,
 }
 
@@ -240,7 +240,7 @@ impl Index {
                         f.head = from_hex(head);
                     }
                 }
-                // Sans le dernier nombre, une ligne d'avant la 0.8.4 : le fichier se regarde de nouveau.
+                // Sans le dernier nombre, une ligne d'avant la 0.8.5 : le fichier se regarde de nouveau.
                 ["L", name, path, near, second, third, far, side, image, hidden] => {
                     let read = || Some(Load { hidden: hidden.parse().ok()?, triangles: [near.parse().ok()?, second.parse().ok()?, third.parse().ok()?, far.parse().ok()?], side: side.parse().ok()?, image: image.parse().ok()? });
                     if let Some(f) = index.resources.get_mut(*name).and_then(|r| r.files.get_mut(*path)) {

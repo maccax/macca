@@ -55,7 +55,12 @@ _macca._udp.play.example.com.   SRV   0 0 30131 machine1.example.com.
 On the first visit, the launcher remembers your server's key. On every other visit, it checks that the same server is answering. If somebody else answers at your address one day, the player is told before
 anything starts. This is why [your server's keys](keys.md) are worth a backup.
 
-A server that is still preparing its files says so: the launcher waits for them for up to two minutes, instead of opening the game without them.
+A server that is still preparing its files says so: the launcher waits for them for up to ten minutes, instead of opening the game without them. Meanwhile, the console of the server says every ten seconds how far it is. Only the first start is long: prepared files are kept.
+
+## When a player's Macca does not update
+
+Their launcher writes what went wrong in `logs\launcher.log`, in its own folder: Settings, "Privacy", "Open the launcher folder". It is in English, whatever their language. Each line has its time and the reason: an address that never answered, a download
+that stopped, a file Windows refused. It holds neither their name nor the path of their Windows folder, so they can give it to whoever helps them. Nothing is sent by itself, and it stays small: about 128 KB at most.
 
 ## When it is full
 

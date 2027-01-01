@@ -110,8 +110,8 @@ and neither the pages nor the watchdog wait for the disk.
   day. `console_playerHistory 0`: no file at all, and `history` is missing from `can`.
 - The time played is written when they leave, and every ten minutes for those who are there. It stops at the last sign of life of the server:
   when it is stuck, or when the machine sleeps, nobody plays.
-- While the program runs, the latest is in `players.db-wal`, beside it; when it ends, everything goes back into `players.db`. A copy made
-  while it runs takes both.
+- While the program runs, the latest is in `players.db-wal`, beside it; when it ends, everything goes back into `players.db`. So back it up with
+  the server stopped: copied one after the other while it writes, the two files may no longer fit together.
 - When it cannot be read, it is set aside (`players.db.unreadable-...`) and a new one begins; written by a newer version, nobody touches it.
 - **Only `data/bans.json` decides who enters.** The server writes it, the watchdog only reads it; the history tells.
 
