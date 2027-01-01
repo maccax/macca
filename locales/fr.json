@@ -574,6 +574,7 @@
     "macca.multiplayer.refusal.address": "L'adresse du serveur est illisible.",
     "macca.multiplayer.refusal.link": "Le programme réseau de Macca (macca-net) s'est arrêté : la connexion au serveur est perdue.",
     "macca.multiplayer.refusal.bridge": "Le multijoueur de Macca est incomplet ou d'une autre version : fermez le jeu et relancez Macca, il se remet à jour.",
+    "macca.multiplayer.refusal.scripts": "Les scripts de Macca ne peuvent pas tourner dans ce jeu : impossible de jouer sur le serveur. Vérifiez que Macca est à jour, fermez les programmes qui modifient le jeu (overlays, mods), puis relancez Macca.",
     "macca.multiplayer.refusal.other": "La connexion au serveur a échoué.",
     "macca.typing.title": "Écrivez un texte",
     "macca.typing.ok": "Valider",

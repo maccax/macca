@@ -680,6 +680,11 @@ pub fn install_ticks(world_ready: fn() -> bool) {
     script::every_turn(turn);
 }
 
+/// Les scripts du jeu n'ont pas encore donné son premier tour au client, et la partie ne finit pas.
+pub fn awaits_first_tick() -> bool {
+    !BORN.load(Acquire) && !END.load(Acquire)
+}
+
 /// La fin de la partie : au passage suivant, le client s'arrête sur son fil.
 pub fn request_end() {
     END.store(true, Release);

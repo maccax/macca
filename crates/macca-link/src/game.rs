@@ -237,7 +237,12 @@ impl Link {
         self.tell_launcher(crate::return_path::Return::start)
     }
 
-    fn tell_launcher(&self, what: fn(&str, &str) -> crate::return_path::Return) -> bool {
+    /// Le jeu ne peut pas jouer sur ce serveur : une fois fermé, le lanceur donne `reason`. Faux comme pour [`Link::leave`].
+    pub fn give_up(&self, reason: &str) -> bool {
+        self.tell_launcher(|address, key| crate::return_path::Return::new(Kind::Other, reason, address, key))
+    }
+
+    fn tell_launcher(&self, what: impl FnOnce(&str, &str) -> crate::return_path::Return) -> bool {
         let p = &self.shared;
         let Some((path, address, key)) = &p.return_path else { return false };
         if p.return_written.swap(true, AcqRel) {
@@ -334,6 +339,22 @@ fn launch_net(program: &std::path::Path, l: &Launch, name: &str) -> Result<(Chil
     };
     tracing::info!(pid = child.id(), "liaison : macca-net lancé");
     Ok((child, work))
+}
+
+#[cfg(test)]
+#[test]
+fn giving_up_leaves_its_reason_to_the_launcher_once() {
+    let file = std::env::temp_dir().join(format!("macca-give-up-{}.json", std::process::id()));
+    let launch = Launch {
+        program: None, address: "127.0.0.1:30122".into(), key: "00".repeat(32), game: None, seat: None,
+        reserve: PathBuf::new(), settings: Settings::default(), return_path: Some(file.clone()),
+    };
+    let game = Link::launch(launch, Box::new(|_, _| {}), None).unwrap();
+    assert!(game.give_up("the scripts are silent"));
+    assert!(!game.leave(), "the first word stays");
+    let told = std::fs::read_to_string(&file).unwrap();
+    assert!(told.contains(r#""next": "error""#) && told.contains(r#""reason": "the scripts are silent""#), "{told}");
+    let _ = std::fs::remove_file(&file);
 }
 
 #[cfg(test)]

@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use macca_link::Kind;
 use macca_link::frames::Step;
@@ -312,6 +312,7 @@ pub fn start() {
     crate::layer::install_ticks(layer_ready);
     // Après le tick de la couche, à chaque image.
     crate::script::every_turn(end_of_frame);
+    crate::engine::every_frame(script_check);
     watch_start();
 }
 
@@ -334,6 +335,64 @@ fn watch_start() {
             crate::host_api::quit_game();
         } else {
             warn_player(macca_locales::text("macca.multiplayer.start_failed").to_owned());
+        }
+    });
+}
+
+/// Le monde là, le jeu peut dessiner tant de temps sans un tour de ses scripts.
+const SCRIPTS_LATE: Duration = Duration::from_secs(30);
+
+/// Depuis combien de temps le jeu dessine, ses scripts muets.
+struct Silence {
+    last: Option<Instant>,
+    drawn: Duration,
+}
+
+impl Silence {
+    /// Une image de plus ; vrai quand c'est trop long. Une image compte 100 ms au plus : un gel fait taire les scripts aussi.
+    fn frame(&mut self, now: Instant) -> bool {
+        self.drawn += self.last.replace(now).map_or(Duration::ZERO, |last| now.duration_since(last).min(Duration::from_millis(100)));
+        self.drawn >= SCRIPTS_LATE
+    }
+}
+
+/// À chaque image, jusqu'au premier tour. Les ressources et la fin de l'écran de chargement vivent dans les scripts du jeu : sans
+/// eux, le joueur attendrait à 98 % sans fin.
+fn script_check() {
+    static DONE: AtomicBool = AtomicBool::new(false);
+    static SILENCE: Mutex<Silence> = Mutex::new(Silence { last: None, drawn: Duration::ZERO });
+    if DONE.load(Ordering::Relaxed) {
+        return;
+    }
+    if !crate::layer::awaits_first_tick() {
+        DONE.store(true, Ordering::Relaxed);
+        return;
+    }
+    // Derrière une autre fenêtre, le jeu peut mettre ses scripts en pause.
+    if layer_ready() && crate::overlay::pages::in_front() && lock(&SILENCE).frame(Instant::now()) {
+        DONE.store(true, Ordering::Relaxed);
+        without_scripts();
+    }
+}
+
+/// Les scripts ne tourneront pas. Le lanceur le dit une fois le jeu fermé ; sans lanceur, le jeu le dit, et reste ouvert hors du serveur.
+fn without_scripts() {
+    let reason = macca_locales::text("macca.multiplayer.refusal.scripts");
+    if let Some(link) = LINK.get() {
+        link.give_up(reason);
+    }
+    let told = launcher_told();
+    tracing::error!(target: "macca_bridge", told, "multiplayer: the world is there, but no script has run for {} s", SCRIPTS_LATE.as_secs());
+    if told {
+        close_game(Duration::ZERO);
+        return;
+    }
+    crate::overlay::loadscreen::give_up();
+    warn_player(reason.to_owned());
+    // Pas sur le fil du jeu : il attend `macca-net`.
+    let _ = std::thread::Builder::new().name("macca give up".into()).spawn(|| {
+        if let Some(link) = LINK.get() {
+            link.stop(Duration::from_millis(1500));
         }
     });
 }
@@ -513,6 +572,11 @@ fn launcher_there() -> bool {
     LAUNCHER.get().is_none_or(|p| !p.finished())
 }
 
+/// Le lanceur est là, et son fichier de retour est le nôtre : il dira la raison.
+fn launcher_told() -> bool {
+    launcher_there() && macca_link::return_path::launcher_knows(RETURN_FILE.get().map(PathBuf::as_path))
+}
+
 /// Refusé, renvoyé ou coupé : ce que le jeu montre au joueur, et dans combien de temps il se ferme. Le lanceur, qui a déjà sa suite dans le fichier de retour (`told`), dit la raison, redemande ou reconnecte. Ce qu'il
 /// ne lira pas (aucun lanceur, fermé de force pendant la partie, un disque plein), personne d'autre ne le dirait : le jeu le dit, et reste ouvert. `None` : la partie continue.
 fn ending(step: &Step, told: impl Fn() -> bool) -> Option<(Option<String>, Option<Duration>)> {
@@ -530,7 +594,7 @@ fn ending(step: &Step, told: impl Fn() -> bool) -> Option<(Option<String>, Optio
 /// Chaque étape de la connexion.
 fn on_step(step: &Step) {
     crate::overlay::loadscreen::step(step);
-    if let Some((says, closes)) = ending(step, || launcher_there() && macca_link::return_path::launcher_knows(RETURN_FILE.get().map(PathBuf::as_path)))
+    if let Some((says, closes)) = ending(step, launcher_told)
         && let Step::Refusal { kind, reason } | Step::Cut { kind, reason } = step
     {
         let then = if closes.is_some() { " ; le jeu se ferme, le lanceur le dit" } else { "" };
@@ -595,6 +659,22 @@ mod tests {
         assert!(ending(&build, || true).is_some_and(|(says, closes)| says.is_some() && closes > Some(Duration::ZERO)));
         assert!(ending(&build, || false).is_some_and(|(says, closes)| says.is_some() && closes.is_none()));
         assert_eq!(ending(&Step::Ready { resources: 1, files: 1, bytes: 1 }, || panic!("rien n'a fini")), None);
+    }
+
+    /// Trente secondes à 60 images par seconde ; un gel ne compte pas.
+    #[test]
+    fn silent_scripts_are_given_up_after_thirty_seconds_of_frames() {
+        let mut silence = Silence { last: None, drawn: Duration::ZERO };
+        let mut now = Instant::now();
+        assert!(!silence.frame(now));
+        now += Duration::from_secs(600);
+        assert!(!silence.frame(now), "one long frame is a freeze");
+        let frame = Duration::from_micros(16_667);
+        let frames = (1u32..).find(|_| {
+            now += frame;
+            silence.frame(now)
+        });
+        assert!(frames.is_some_and(|n| (29.0..=30.0).contains(&(frame * n).as_secs_f32())), "{frames:?}");
     }
 
     #[test]

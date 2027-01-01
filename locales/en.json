@@ -571,6 +571,7 @@
     "macca.multiplayer.refusal.address": "The server address cannot be read.",
     "macca.multiplayer.refusal.link": "Macca's network program (macca-net) stopped: the connection to the server is lost.",
     "macca.multiplayer.refusal.bridge": "Macca's multiplayer is incomplete or from another version: close the game and restart Macca so it can update.",
+    "macca.multiplayer.refusal.scripts": "Macca's scripts cannot run in this game: you cannot play on the server. Check that Macca is up to date, close the programs that change the game (overlays, mods), then start Macca again.",
     "macca.multiplayer.refusal.other": "The connection to the server failed.",
     "macca.typing.title": "Enter a text",
     "macca.typing.ok": "Confirm",
