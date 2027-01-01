@@ -539,6 +539,10 @@ fn this_is_refuse() {
     assert!(source.read("sp-a", "server/sv_main.lua").unwrap().is_none());
 }
 
+/// Les faux véhicules et les fausses images de Macca, les mêmes que dans ses propres essais.
+#[path = "../../../../crates/macca-resources/src/tests/fake_files.rs"]
+mod fake_files;
+
 /// Un faux fichier du jeu, complet : sa version, puis ses deux tailles.
 fn game_file(version: u8, system: u32, graphics: u32, with: u8) -> Vec<u8> {
     let mut f = b"RSC8".to_vec();
@@ -565,6 +569,57 @@ fn a_heavy_file_is_sent_and_said() {
         assert!(said.len() == 1 && said[0].starts_with("sp-a/stream/tour.zdr: 17 MB"), "{said:?}");
         assert_eq!(prep.content.resources[0].files.iter().filter(|f| f.kind == Kind::Stream).count(), 2);
     }
+}
+
+/// Un véhicule plus détaillé que tous ceux du jeu, une image plus grande que toutes les leurs : une ligne par fichier, à chaque lancement, et ils partent. Le réglage déplace le repère, ou se tait.
+#[test]
+fn a_vehicle_heavier_than_the_games_is_sent_and_said() {
+    use fake_files::{pictures, vehicle};
+    let d = tempfile::tempdir().unwrap();
+    test_server(d.path());
+    let folder = d.path().join("resources/[jeu]/sp-a/stream");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("bolide_hi.zft"), vehicle("bolide_hi", &[&[200_000, 100_000]])).unwrap();
+    std::fs::write(folder.join("sage_hi.zft"), vehicle("sage_hi", &[&[200_000, 50_000]])).unwrap();
+    std::fs::write(folder.join("peinture.ztd"), pictures(&[(4_096, 512), (256, 256)])).unwrap();
+    let catalog = Catalog::read(d.path());
+    let said = |percent: u32| {
+        let prep = Shipping::open(d.path(), SendSettings { warn_percent: percent, ..SendSettings::default() }).unwrap().prepare(&catalog, &["sp-a".to_owned()]).unwrap();
+        assert_eq!(prep.content.resources[0].files.iter().filter(|f| f.kind == Kind::Stream).count(), 3, "tout part");
+        prep.report.notes.into_iter().filter(|n| n.starts_with("sp-a/stream/")).collect::<Vec<_>>()
+    };
+    // Celui qui dépasse le plus d'abord : une image deux fois trop grande, puis huit pour cent de triangles de trop.
+    let both = ["sp-a/stream/peinture.ztd: an image 4096 pixels wide, when the largest on a vehicle of the game is 2048. Sent as it is", "sp-a/stream/bolide_hi.zft: 300000 triangles at detail level 1, when the heaviest vehicle of the game has 277474. Sent as it is"];
+    assert_eq!(said(100), both);
+    assert_eq!(said(100), both, "au second lancement, sans relire les fichiers");
+    // Un index d'avant ne dit pas ce que pèse un fichier : le serveur le relit.
+    let index = d.path().join("cache/send/index.txt");
+    let text = std::fs::read_to_string(&index).unwrap();
+    assert!(text.lines().any(|l| l.starts_with("L\t")));
+    std::fs::write(&index, text.lines().filter(|l| !l.starts_with("L\t")).map(|l| format!("{l}\n")).collect::<String>()).unwrap();
+    assert_eq!(said(100), both);
+    assert_eq!(said(200), Vec::<String>::new());
+    assert_eq!(said(90).len(), 3);
+    assert_eq!(said(0), Vec::<String>::new());
+}
+
+/// Une ressource pleine de fichiers trop lourds : les dix plus lourds par leur nom, les autres comptés.
+#[test]
+fn many_heavy_files_are_ten_lines_and_a_count() {
+    use fake_files::vehicle;
+    let d = tempfile::tempdir().unwrap();
+    test_server(d.path());
+    let folder = d.path().join("resources/[jeu]/sp-a/stream");
+    std::fs::create_dir_all(&folder).unwrap();
+    for k in 0..25 {
+        std::fs::write(folder.join(format!("v{k:02}_hi.zft")), vehicle(&format!("v{k:02}_hi"), &[&[300_000 + 10_000 * k]])).unwrap();
+    }
+    let prep = Shipping::open(d.path(), SendSettings::default()).unwrap().prepare(&Catalog::read(d.path()), &["sp-a".to_owned()]).unwrap();
+    let said: Vec<&String> = prep.report.notes.iter().filter(|n| n.starts_with("sp-a/stream/") || n.contains("more files heavier")).collect();
+    assert_eq!(said.len(), 11, "{said:?}");
+    assert!(said[0].starts_with("sp-a/stream/v24_hi.zft: 540000 triangles") && said[9].starts_with("sp-a/stream/v15_hi.zft"), "{said:?}");
+    assert_eq!(said[10], "sp-a: and 15 more files heavier than those of the game. Sent as they are");
+    assert_eq!(prep.content.resources[0].files.iter().filter(|f| f.kind == Kind::Stream).count(), 25);
 }
 
 /// Le dossier `stream/` d'une ressource arrive chez le joueur, chiffré, avec son début et sa clé ; les fichiers faux et les noms déjà pris restent au serveur et se

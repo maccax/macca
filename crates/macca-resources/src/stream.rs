@@ -1,6 +1,7 @@
 //! Le dossier `stream/` d'une ressource : des fichiers du jeu faits par son auteur (modèles, textures, gestes, cartes). Aucun script ne les lit : le jeu les connaît
 //! par leur nom, et vient chercher leurs octets quand il en a besoin.
 
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 pub const FOLDER: &str = "stream/";
@@ -121,6 +122,91 @@ pub fn inspect(path: &str, file: &[u8]) -> Result<(), Problem> {
     if bones.is_some() && labelled { Ok(()) } else { Err(Problem::Skeleton) }
 }
 
+/// Ce que pèse un fichier dans la mémoire d'un joueur, au-delà de sa taille : rien pour ce qui n'est ni une forme de véhicule, ni une image.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Load {
+    /// Les triangles d'un véhicule, du niveau de détail le plus proche au plus lointain. Zéro : ce fichier ne porte pas ce niveau.
+    pub triangles: [u32; 4],
+    /// Le plus grand côté de ses images, en points, et le poids de la plus lourde, en octets.
+    pub side: u32,
+    pub image: u64,
+}
+
+/// Le plus lourd des 327 véhicules du jeu, niveau par niveau (bus2_frag, rhino, flatdeck, dump), et la plus grande de leurs images (2 048 points en BC7, ses réductions comprises).
+/// Relevé le 26/12/2026 sur leurs 981 fichiers.
+pub const HEAVIEST: Load = Load { triangles: [277_474, 171_619, 66_993, 8_884], side: 2_048, image: 5_592_432 };
+
+/// Lit ce que pèse un fichier de `stream/`, sans lire ses points ni ses images : sa première partie, puis quatre octets par morceau.
+pub fn load(path: &str, file: &mut (impl Read + Seek)) -> Load {
+    let name = name_of(path);
+    let kind = name.rsplit('.').next().unwrap_or_default();
+    if !matches!(kind, "zft" | "zdr" | "ztd") {
+        return Load::default();
+    }
+    parts(kind, file).unwrap_or_default()
+}
+
+/// Plus de morceaux, de modèles ou d'images que ça : le fichier est faux.
+const MOST: usize = 4_096;
+
+fn parts(kind: &str, file: &mut (impl Read + Seek)) -> Option<Load> {
+    let mut head = [0; HEAD];
+    file.seek(SeekFrom::Start(0)).ok()?;
+    file.read_exact(&mut head).ok()?;
+    let size = u32::from_le_bytes(*head[8..].first_chunk()?) & 0x7fff_fff0;
+    let mut system = Vec::new();
+    file.take(u64::from(size)).read_to_end(&mut system).ok()?;
+    let word = |at: usize| Some(u64::from_le_bytes(*system.get(at..)?.first_chunk()?));
+    let half = |at: usize| Some(usize::from(u16::from_le_bytes(*system.get(at..)?.first_chunk()?)));
+    let place = |at: usize| word(at).filter(|a| a >> 28 == 5).map(|a| (a & 0x0fff_ffff) as usize);
+    let mut out = Load::default();
+    let pictures = if kind == "ztd" {
+        Some(0)
+    } else {
+        let drawing = if kind == "zft" { place(0x18)? } else { 0 };
+        if kind == "zft" {
+            // Un véhicule tient en trois fichiers : le proche a un niveau, le moyen deux, le lointain un.
+            let first = if name_end(&system, drawing).ends_with("_hi") { 0 } else if name_end(&system, drawing).ends_with("_mid") { 1 } else { 3 };
+            for level in 0..4 - first {
+                let Some(list) = place(drawing + 0x50 + 8 * level) else { continue };
+                let (models, n) = (place(list)?, half(list + 8)?.min(MOST));
+                for model in 0..n {
+                    let model = place(models + 8 * model)?;
+                    let shapes = place(model + 8)?;
+                    for k in 0..half(model + 0x10)?.min(MOST) {
+                        let index = place(place(place(shapes + 8 * k)? + 0x40)?)?;
+                        let at = word(index + 0x18).filter(|a| a >> 28 == 6)? & 0x0fff_ffff;
+                        let mut count = [0; 4];
+                        file.seek(SeekFrom::Start(HEAD as u64 + u64::from(size) + at + 4)).ok()?;
+                        file.read_exact(&mut count).ok()?;
+                        out.triangles[first + level] = out.triangles[first + level].saturating_add(u32::from_le_bytes(count));
+                    }
+                }
+            }
+        }
+        place(drawing + 0x10).and_then(|group| place(group + 8))
+    };
+    if let Some(all) = pictures
+        && let Some(list) = place(all + 0x30)
+    {
+        for k in 0..half(all + 0x38)?.min(MOST) {
+            let one = place(list + 8 * k)?;
+            let bytes = (word(one + 8)? & 0xffff_ffff) * half(one + 0xc)? as u64;
+            out.side = out.side.max(half(one + 0x38)?.max(half(one + 0x3a)?) as u32);
+            out.image = out.image.max(bytes);
+        }
+    }
+    Some(out)
+}
+
+/// Le nom que le fichier se donne, sans ce qui suit le point : c'est lui, pas celui du disque, qui dit sa distance.
+fn name_end(system: &[u8], drawing: usize) -> &str {
+    let at = system.get(drawing + 0xa8..).and_then(|b| b.first_chunk()).map(|b| u64::from_le_bytes(*b)).filter(|a| a >> 28 == 5).map(|a| (a & 0x0fff_ffff) as usize);
+    let bytes = at.and_then(|at| system.get(at..)).unwrap_or_default();
+    let end = bytes.iter().take(MAX_NAME).position(|b| matches!(b, 0 | b'.')).unwrap_or(0);
+    std::str::from_utf8(&bytes[..end]).unwrap_or_default()
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -133,6 +219,29 @@ pub(crate) mod tests {
         f.extend((graphics | u32::from(version) & 15).to_le_bytes());
         f.resize(HEAD + (system + graphics) as usize, 7);
         f
+    }
+
+    include!("tests/fake_files.rs");
+
+    #[test]
+    fn a_file_says_what_it_weighs() {
+        let seen = |path: &str, file: &[u8]| load(path, &mut std::io::Cursor::new(file));
+        // Le nom que le fichier se donne dit sa distance, même renommé sur le disque.
+        assert_eq!(seen("stream/a_hi.zft", &vehicle("a_hi", &[&[7, 5]])).triangles, [12, 0, 0, 0]);
+        assert_eq!(seen("stream/b.zft", &vehicle("a_mid", &[&[7], &[2, 1]])).triangles, [0, 7, 3, 0]);
+        assert_eq!(seen("stream/a.zft", &vehicle("a", &[&[9]])).triangles, [0, 0, 0, 9]);
+        assert_eq!(seen("stream/a.ztd", &pictures(&[(64, 512), (128, 128)])), Load { side: 512, image: 32_768, ..Load::default() });
+        // Un fichier coupé, faux ou d'une autre sorte ne pèse rien, et n'arrête personne.
+        let whole = vehicle("a_hi", &[&[7, 5]]);
+        for cut in 0..whole.len() {
+            seen("stream/a.zft", &whole[..cut]);
+        }
+        for at in (0..whole.len()).step_by(3) {
+            let mut wrong = whole.clone();
+            wrong[at] = 0xff;
+            seen("stream/a.zft", &wrong);
+        }
+        assert_eq!((seen("stream/a.zcd", &whole), seen("stream/a.zft", b"")), (Load::default(), Load::default()));
     }
 
     #[test]

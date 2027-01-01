@@ -126,7 +126,10 @@ fn open_network(
     let succession = crate::keys::succession(data, &key, address.ip().is_loopback());
     let settings = NetworkSettings { succession: succession.clone(), ..settings };
     let lighten = convar(convars, CONVAR_LIGHTEN).is_some_and(is_true);
-    let send = SendSettings { lighten, mirrors: mirrors(convars)?, ..SendSettings::default() };
+    let mut send = SendSettings { lighten, mirrors: mirrors(convars)?, ..SendSettings::default() };
+    if let Some(n) = count::<u32>(convars, "web_contentWarnPercent")? {
+        send.warn_percent = n;
+    }
     macca_content::rename_old_folder(&data.join("cache").join("envoi"), &data.join("cache").join("send"));
     let shipping = Shipping::new(key, &data.join("cache").join("send"), send);
     let impossible = |e: String| texts::tf("network_failed", &[&address, &e]);

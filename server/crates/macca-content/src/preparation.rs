@@ -14,7 +14,7 @@ use macca_resources::added_vehicles::{self, Vehicles};
 use macca_resources::manifest::{Manifest, path_on};
 use macca_resources::map_changes::{self, MapChanges};
 use macca_resources::scriptings::Catalog;
-use macca_resources::stream::{self, HEAD};
+use macca_resources::stream::{self, HEAD, HEAVIEST, Load};
 use zeroize::Zeroizing;
 
 use crate::keys::{ContentKey, Root, Keyring};
@@ -34,12 +34,14 @@ pub struct SendSettings {
     pub threads: usize,
     /// `web_contentMirrors` : où les joueurs trouvent aussi les objets.
     pub mirrors: Vec<String>,
+    /// `web_contentWarnPercent` : à partir de quand un fichier de `stream/` se signale, en parts des plus lourds du jeu. Zéro : jamais.
+    pub warn_percent: u32,
 }
 
 impl Default for SendSettings {
     fn default() -> SendSettings {
         let cores = std::thread::available_parallelism().map_or(1, usize::from);
-        SendSettings { lighten: false, level: 12, threads: (cores / 2).clamp(1, 4), mirrors: Vec::new() }
+        SendSettings { lighten: false, level: 12, threads: (cores / 2).clamp(1, 4), mirrors: Vec::new(), warn_percent: 100 }
     }
 }
 
@@ -171,6 +173,8 @@ struct Indexed {
     sent_size: u64,
     /// Les premiers octets d'un fichier de `stream/`.
     head: Option<[u8; HEAD]>,
+    /// Ce qu'un fichier de `stream/` pèse chez un joueur ; absent d'un index d'avant la 0.8.3.
+    load: Option<Load>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -220,6 +224,7 @@ impl Index {
                             key_version: key_version.parse().ok()?,
                             sent_size: sent_size.parse().ok()?,
                             head: None,
+                            load: None,
                         })
                     })();
                     if let Some(f) = read {
@@ -230,6 +235,12 @@ impl Index {
                 ["H", name, path, head] => {
                     if let Some(f) = index.resources.get_mut(*name).and_then(|r| r.files.get_mut(*path)) {
                         f.head = from_hex(head);
+                    }
+                }
+                ["L", name, path, near, second, third, far, side, image] => {
+                    let read = || Some(Load { triangles: [near.parse().ok()?, second.parse().ok()?, third.parse().ok()?, far.parse().ok()?], side: side.parse().ok()?, image: image.parse().ok()? });
+                    if let Some(f) = index.resources.get_mut(*name).and_then(|r| r.files.get_mut(*path)) {
+                        f.load = read();
                     }
                 }
                 _ => {}
@@ -245,7 +256,7 @@ impl Index {
     fn write(&self, path: &Path) -> Result<(), String> {
         let mut text = format!("{INDEX_HEADER} {}\n", self.settings);
         for (name, r) in &self.resources {
-            // `S` et `H` à part : un serveur plus ancien passe ces lignes.
+            // `S`, `H` et `L` à part : un serveur plus ancien passe ces lignes.
             text.push_str(&format!("R\t{name}\t{}\nS\t{name}\t{}\n", r.version, r.made));
             for (c, f) in &r.files {
                 text.push_str(&format!(
@@ -260,6 +271,9 @@ impl Index {
                 ));
                 if let Some(head) = &f.head {
                     text.push_str(&format!("H\t{name}\t{c}\t{}\n", hex(head)));
+                }
+                if let Some(Load { triangles: [a, b, d, e], side, image }) = f.load {
+                    text.push_str(&format!("L\t{name}\t{c}\t{a}\t{b}\t{d}\t{e}\t{side}\t{image}\n"));
                 }
             }
         }
@@ -452,7 +466,7 @@ enum Sort {
     /// Inchangé, son objet est là.
     Resumed(Indexed),
     /// À sceller sous cette version de clé : le contenu à envoyer, son empreinte, ce qu'il pèse sur le disque.
-    Seal { sent: Zeroizing<Vec<u8>>, content: [u8; 32], date: u64, size: u64, key_version: Option<u32>, head: Option<[u8; HEAD]> },
+    Seal { sent: Zeroizing<Vec<u8>>, content: [u8; 32], date: u64, size: u64, key_version: Option<u32>, head: Option<[u8; HEAD]>, load: Option<Load> },
 }
 
 impl Shipping {
@@ -641,7 +655,9 @@ impl Shipping {
                     && p.size == size
                     && self.present_object(p)
                 {
-                    files.push((f, Sort::Resumed(p.clone())));
+                    // Un index d'avant ne le savait pas : quelques lectures suffisent, sans relire le fichier entier.
+                    let load = p.load.or_else(|| p.head.and_then(|_| std::fs::File::open(&f.complete).ok()).map(|mut file| stream::load(&f.path, &mut file)));
+                    files.push((f, Sort::Resumed(Indexed { load, ..p.clone() })));
                     continue;
                 }
                 // Écrit à l'instant, il peut l'être encore sans changer ni de date ni de taille : sa date ne se retient pas, il se relira la prochaine fois.
@@ -659,6 +675,7 @@ impl Shipping {
                     continue;
                 }
                 let head = if f.kind == Kind::Stream { raw.first_chunk::<HEAD>().copied() } else { None };
+                let load = head.map(|_| stream::load(&f.path, &mut std::io::Cursor::new(raw.as_slice())));
                 // L'allègement suit les règles de Lua : seulement les `.lua` (en JavaScript, `i--` n'est pas un
                 // commentaire).
                 let lua = f.path.rsplit('.').next().is_some_and(|x| x.eq_ignore_ascii_case("lua"));
@@ -670,15 +687,15 @@ impl Shipping {
                 let content = *blake3::hash(&sent).as_bytes();
                 let sort = match before {
                     Some(p) if p.content == content && self.present_object(p) => {
-                        Sort::Resumed(Indexed { date: d, size, head, ..p.clone() })
+                        Sort::Resumed(Indexed { date: d, size, head, load, ..p.clone() })
                     }
                     // Le même contenu, son objet perdu : refait sous la même clé (le même objet).
                     Some(p) if p.content == content => {
-                        Sort::Seal { sent, content, date: d, size, key_version: Some(p.key_version), head }
+                        Sort::Seal { sent, content, date: d, size, key_version: Some(p.key_version), head, load }
                     }
                     _ => {
                         change = true;
-                        Sort::Seal { sent, content, date: d, size, key_version: None, head }
+                        Sort::Seal { sent, content, date: d, size, key_version: None, head, load }
                     }
                 };
                 files.push((f, sort));
@@ -700,13 +717,14 @@ impl Shipping {
             let mut inputs = Vec::new();
             let mut indexes = BTreeMap::new();
             let mut views_versions = BTreeSet::new();
+            let mut heavy: Vec<(u64, String)> = Vec::new();
             for (j, (f, sort)) in files.into_iter().enumerate() {
                 let indexed = match sort {
                     Sort::Resumed(p) => {
                         report.resumed_objects += 1;
                         p
                     }
-                    Sort::Seal { sent, content, date, size, key_version, head } => {
+                    Sort::Seal { sent, content, date, size, key_version, head, load } => {
                         let (hash, object_size) = facts.remove(&j).unwrap_or_else(|| Err("objet perdu".to_owned()))?;
                         report.facts_objects += 1;
                         Indexed {
@@ -718,6 +736,7 @@ impl Shipping {
                             key_version: key_version.unwrap_or(version),
                             sent_size: sent.len() as u64,
                             head,
+                            load,
                         }
                     }
                 };
@@ -726,8 +745,8 @@ impl Shipping {
                 if views_versions.insert((indexed.key_version, streamed)) {
                     if shows_loading && !streamed { door.add(key.clone()) } else { inside.add(key.clone()) }
                 }
-                if streamed && indexed.size > stream::HEAVY {
-                    report.notes.push(macca_locales::say("content_stream_heavy", &[&name, &f.path, &(indexed.size >> 20)]));
+                if streamed && let Some((times, said)) = too_heavy(indexed.size, &indexed.load.unwrap_or_default(), self.settings.warn_percent) {
+                    heavy.push((times, macca_locales::say("content_stream_heavy", &[&name, &f.path, &said])));
                 }
                 report.files += 1;
                 report.files_bytes += indexed.size;
@@ -745,6 +764,13 @@ impl Shipping {
                     head: indexed.head.unwrap_or_default(),
                 });
                 indexes.insert(f.path, indexed);
+            }
+            // Les plus lourds d'abord ; le reste se compte.
+            heavy.sort_by_key(|h| std::cmp::Reverse(h.0));
+            let others = heavy.len().saturating_sub(HEAVY_LINES);
+            report.notes.extend(heavy.into_iter().take(HEAVY_LINES).map(|h| h.1));
+            if others > 0 {
+                report.notes.push(macca_locales::say("content_stream_heavy_others", &[&name, &others]));
             }
             index.resources.insert(name.clone(), ResourceIndex { version, made, files: indexes });
             // Ce que la réserve d'un joueur refuserait (ses limites par défaut) se dit ici, au serveur.
@@ -874,6 +900,28 @@ impl Shipping {
         }
         removed
     }
+}
+
+/// Les fichiers trop lourds qu'une ressource nomme un par un au démarrage.
+const HEAVY_LINES: usize = 10;
+
+/// Ce qui, dans un fichier de `stream/`, dépasse les plus lourds du jeu de tant pour cent : chaque nombre à côté du leur. Avec, en pour cent, ce qui dépasse le plus.
+fn too_heavy(size: u64, load: &Load, percent: u32) -> Option<(u64, String)> {
+    let mut out: Vec<(u64, String)> = Vec::new();
+    let mut weigh = |own: u64, most: u64, said: &dyn Fn() -> String| {
+        if percent > 0 && own.saturating_mul(100) > most.saturating_mul(u64::from(percent)) {
+            out.push((own.saturating_mul(100) / most, said()));
+        }
+    };
+    weigh(size, stream::HEAVY, &|| macca_locales::say("content_heavy_size", &[&(size >> 20), &(stream::HEAVY >> 20)]));
+    for (level, (own, most)) in load.triangles.iter().zip(HEAVIEST.triangles).enumerate() {
+        weigh(u64::from(*own), u64::from(most), &|| macca_locales::say("content_heavy_triangles", &[own, &(level + 1), &most]));
+    }
+    weigh(u64::from(load.side), u64::from(HEAVIEST.side), &|| macca_locales::say("content_heavy_side", &[&load.side, &HEAVIEST.side]));
+    // Au mégaoctet : la même image pèse quelques octets de plus ou de moins selon l'outil qui la range.
+    weigh(load.image, HEAVIEST.image.next_multiple_of(1 << 20), &|| macca_locales::say("content_heavy_image", &[&(load.image >> 20), &(HEAVIEST.image >> 20)]));
+    let times = out.iter().map(|o| o.0).max()?;
+    Some((times, out.into_iter().map(|o| o.1).collect::<Vec<_>>().join(" ; ")))
 }
 
 /// Écrit un objet dans le cache, à côté sous un nom à lui (deux écritures du même objet ne s'écrivent pas l'une dans
