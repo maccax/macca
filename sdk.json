@@ -1,22 +1,22 @@
 {
-  "version": 45,
+  "version": 46,
   "url": "https://github.com/maccax/macca-releases/releases/download",
   "release": "files-2",
   "files": [
     {
       "path": "bin/macca-events.dll",
       "size": 274432,
-      "sha256": "3c8a5d76abffa5e386c331d6e31574145439b94893c01076ff396d80fae53dea"
+      "sha256": "bc4acaee36962d74129f5cd0b3e9b6b8dddb4a29029dc9cf0fe745341b87c488"
     },
     {
       "path": "bin/macca-game.dll",
-      "size": 4319232,
-      "sha256": "89a5b800bbf33410622c9f0a13ea40dcbeaa1b159193c9e2ec0877ed0c05f134"
+      "size": 5697536,
+      "sha256": "6086986f0f1fdf39f5a9c58a1ea1c9dc20b736ff682610eff877c75184835336"
     },
     {
       "path": "bin/macca-scripts.dll",
       "size": 244224,
-      "sha256": "f8b2b47b94d96f6af8e97e3350b5c2b767cb9c0532544392cce9351e615ed990"
+      "sha256": "7be72fabf3636d3ae82cde17bf8bf2ff24e3a7e70681f1ded8e113328212213f"
     },
     {
       "path": "data/body-slots.tsv",
