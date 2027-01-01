@@ -603,6 +603,24 @@ fn a_vehicle_heavier_than_the_games_is_sent_and_said() {
     assert_eq!(said(0), Vec::<String>::new());
 }
 
+/// Un modèle dont un morceau risque de ne pas se dessiner part, et la console le nomme, à chaque lancement.
+#[test]
+fn a_model_that_may_not_show_is_sent_and_said() {
+    use fake_files::{vehicle, vehicle_that_hides};
+    let d = tempfile::tempdir().unwrap();
+    test_server(d.path());
+    let folder = d.path().join("resources/[jeu]/sp-a/stream");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("Terrasse_hi.zft"), vehicle_that_hides("terrasse_hi")).unwrap();
+    std::fs::write(folder.join("banc_hi.zft"), vehicle("banc_hi", &[&[7]])).unwrap();
+    for _ in 0..2 {
+        let prep = Shipping::open(d.path(), SendSettings::default()).unwrap().prepare(&Catalog::read(d.path()), &["sp-a".to_owned()]).unwrap();
+        let said: Vec<&String> = prep.report.notes.iter().filter(|n| n.contains("may not show")).collect();
+        assert!(said.len() == 1 && said[0].starts_with("sp-a: 1 model(s) may not show in full: terrasse_hi.zft."), "{said:?}");
+        assert_eq!(prep.content.resources[0].files.iter().filter(|f| f.kind == Kind::Stream).count(), 2);
+    }
+}
+
 /// Une ressource pleine de fichiers trop lourds : les dix plus lourds par leur nom, les autres comptés.
 #[test]
 fn many_heavy_files_are_ten_lines_and_a_count() {
@@ -808,6 +826,35 @@ fn the_lists_of_clothes_reach_the_player() {
     assert!(both.report.notes.iter().any(|n| n.starts_with("sp-lib") && n.contains("mon_tee") && n.contains("sp-a")), "{:?}", both.report.notes);
 }
 
+/// Les armes ajoutées, de la même façon ; celle qui vient d'une arme inconnue se dit, et la liste part.
+#[test]
+fn the_lists_of_weapons_reach_the_player() {
+    let d = tempfile::tempdir().unwrap();
+    let data = d.path();
+    test_server(data);
+    let put = |resource: &str, name: &str, like: &str, damage: &str| write(data, &format!("resources/{resource}/stream/weapons.json"), &format!(r#"{{"format": 1, "weapons": {{"{name}": {{"like": "{like}", "tuning": {{"damage": {damage}}}}}}}}}"#));
+    write(data, "resources/[jeu]/sp-a/fxmanifest.lua", "fx_version 'cerulean'\nclient_scripts { 'client/*.lua' }\n");
+    put("[jeu]/sp-a", "rose_pistol", "5875b5dc", "2");
+    let (catalog, shipping) = (Catalog::read(data), Shipping::open(data, SendSettings::default()).unwrap());
+    let sent = |names: &[&str]| {
+        let prep = shipping.prepare(&catalog, &names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>()).unwrap();
+        let files: Vec<String> = prep.content.resources.iter().filter(|r| r.files.iter().any(|f| f.path == "stream/weapons.json")).map(|r| r.name.clone()).collect();
+        (files, prep.report.notes)
+    };
+    let (files, notes) = sent(&["sp-a"]);
+    assert!(files == ["sp-a"] && !notes.iter().any(|n| n.contains("rose_pistol")), "{notes:?}");
+    put("[jeu]/sp-a", "rose_pistol", "5875b5dc", "900");
+    let (files, notes) = sent(&["sp-a"]);
+    assert!(files.is_empty() && notes.iter().any(|n| n.starts_with("sp-a/stream/weapons.json") && n.contains("weapons.rose_pistol.tuning.damage")), "{notes:?}");
+    put("[jeu]/sp-a", "rose_pistol", "weaponspec_pistol_nowhere", "2");
+    let (files, notes) = sent(&["sp-a"]);
+    assert!(files == ["sp-a"] && notes.iter().any(|n| n.starts_with("sp-a") && n.contains("rose_pistol")), "{notes:?}");
+    put("[jeu]/sp-a", "rose_pistol", "5875b5dc", "2");
+    put("[core]/sp-lib", "rose_pistol", "5875b5dc", "3");
+    let (files, notes) = sent(&["sp-lib", "sp-a"]);
+    assert!(files == ["sp-a"] && notes.iter().any(|n| n.starts_with("sp-lib") && n.contains("rose_pistol") && n.contains("sp-a")), "{notes:?}");
+}
+
 /// Les images qui passent devant celles du jeu : la liste part si ses dictionnaires sont là et se lisent, sinon elle seule reste, et la console dit pourquoi. Deux ressources ne changent pas la même image,
 /// et toutes ensemble n'en changent pas plus que le jeu n'a de place.
 #[test]
@@ -855,6 +902,34 @@ fn the_lists_of_pictures_reach_the_player() {
     said(&["sp-lib", "sp-a"], &both, "121");
     walls("[core]/sp-lib", "its_street.ztd", 3..3 + macca_resources::pictures::MAX_PICTURES as u64 - 2);
     assert_eq!(sent(&["sp-lib", "sp-a"]).0.len(), 4);
+}
+
+/// Les objets à poser : la liste part telle quelle ; fausse, elle reste et la console dit où ; et toutes ensemble n'en posent pas plus qu'un joueur n'en accepte.
+#[test]
+fn the_lists_of_places_reach_the_player() {
+    let d = tempfile::tempdir().unwrap();
+    let data = d.path();
+    test_server(data);
+    let list = |resource: &str, n: usize, x: &str| {
+        let one = format!(r#"{{"model":"a","at":[{x},0,0]}}"#);
+        write(data, &format!("resources/{resource}/stream/places.json"), &format!(r#"{{"format":1,"places":[{}]}}"#, vec![one; n].join(",")));
+    };
+    write(data, "resources/[jeu]/sp-a/fxmanifest.lua", "fx_version 'cerulean'\nclient_scripts { 'client/*.lua' }\n");
+    list("[jeu]/sp-a", 2, "1");
+    let (catalog, shipping) = (Catalog::read(data), Shipping::open(data, SendSettings::default()).unwrap());
+    let sent = |names: &[&str]| {
+        let prep = shipping.prepare(&catalog, &names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>()).unwrap();
+        let files: Vec<String> = prep.content.resources.iter().filter(|r| r.files.iter().any(|f| f.path == "stream/places.json")).map(|r| r.name.clone()).collect();
+        (files, prep.report.notes)
+    };
+    assert_eq!(sent(&["sp-a"]).0, ["sp-a"]);
+    list("[jeu]/sp-a", 1, "99999");
+    let (files, notes) = sent(&["sp-a"]);
+    assert!(files.is_empty() && notes.iter().any(|n| n.starts_with("sp-a/stream/places.json") && n.contains("places[0].at")), "{notes:?}");
+    list("[jeu]/sp-a", 40_000, "1");
+    list("[core]/sp-lib", 40_000, "1");
+    let (files, notes) = sent(&["sp-lib", "sp-a"]);
+    assert!(files == ["sp-a"] && notes.iter().any(|n| n.starts_with("sp-lib") && n.contains("80000")), "{files:?} {notes:?}");
 }
 
 /// L'écran de chargement se montre avant l'acceptation : sa ressource s'ouvre à la porte, elle seule, et le serveur dit ce que cela découvre.

@@ -1223,6 +1223,8 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             Ok(asked.map_or_else(|e| (None, Some(e)), |id| (Some(id as i64), None)))
         })?,
     )?;
+    // Une ressource ajoute cette arme, et le jeu ne l'a pas encore prise : le don l'attend.
+    m.set("weapon_coming", links.direct(lua, |_, m, _, weapon: Value| Ok(model_hash(&weapon).zip(m.host.as_deref()).is_some_and(|(h, host)| host.weapon_coming(h))))?)?;
     // Une arme posée dans le monde (`CreateWeaponObject` du prélude), de même.
     m.set(
         "create_weapon_object",
@@ -2682,7 +2684,7 @@ fn no_room(host: &dyn crate::host::Host) -> Option<String> {
 fn weapon_with(weapon: &Value, components: &Value) -> Result<(u32, Vec<u32>), String> {
     let hash = model_hash(weapon).ok_or("invalid weapon")?;
     let components = if components.is_nil() { Vec::new() } else { crate::natives::hashes(components).ok_or("the components are a list of names or hashes")? };
-    if !crate::models::list(crate::models::Kind::Weapons).iter().any(|e| e.hash == hash) {
+    if crate::models::find(crate::models::Kind::Weapons, hash).is_none() {
         return Err("this weapon is not in the catalog".to_owned());
     }
     Ok((hash, components))

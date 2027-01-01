@@ -186,7 +186,7 @@ impl WeaponPart {
     }
 }
 
-/// Les pièces qui vont sur cette arme (`tools/game/weapon_parts.py`), par emplacement, celle d'origine d'abord. Vide : aucune connue.
+/// Les pièces qui vont sur cette arme (`tools/game/weapon_parts.py`), par emplacement, celle d'origine d'abord ; pour une arme ajoutée, celles de l'originale. Vide : aucune connue.
 pub fn weapon_parts(weapon: u32) -> &'static [WeaponPart] {
     static READ: OnceLock<HashMap<u32, Vec<WeaponPart>>> = OnceLock::new();
     let all = READ.get_or_init(|| {
@@ -201,7 +201,7 @@ pub fn weapon_parts(weapon: u32) -> &'static [WeaponPart] {
         }
         all
     });
-    all.get(&weapon).map_or(&[], Vec::as_slice)
+    all.get(&original(weapon)).map_or(&[], Vec::as_slice)
 }
 
 /// Une pièce, par son nom ou par sa seule empreinte (`0x…`).
@@ -260,14 +260,14 @@ fn finishes() -> &'static (Vec<Zone>, HashMap<u32, &'static str>, Vec<WeaponFini
 /// Les zones de cette arme qui se peignent, avec leur nom à afficher. Vide : aucune.
 pub fn finish_zones(weapon: u32, language: &str) -> Vec<(&'static str, &'static str)> {
     let (zones, weapons, _) = finishes();
-    let of = weapons.get(&weapon).copied().unwrap_or_default().split(' ');
+    let of = weapons.get(&original(weapon)).copied().unwrap_or_default().split(' ');
     of.filter_map(|z| zones.iter().find(|(name, _)| *name == z)).map(|&(name, labels)| (name, spoken(labels, language))).collect()
 }
 
 /// Les finitions d'une zone de cette arme, chacune avec la pièce à donner (son empreinte ; son nom, vide s'il est inconnu).
 pub fn weapon_finishes(weapon: u32, zone: &str) -> Vec<(&'static WeaponFinish, u32, &'static str)> {
     let (_, weapons, all) = finishes();
-    if !weapons.get(&weapon).is_some_and(|zones| zones.split(' ').any(|z| z == zone)) {
+    if !weapons.get(&original(weapon)).is_some_and(|zones| zones.split(' ').any(|z| z == zone)) {
         return Vec::new();
     }
     all.iter().filter_map(|f| f.piece(zone).map(|(hash, name)| (f, hash, name))).collect()
@@ -377,9 +377,37 @@ pub fn add_vehicles(all: &crate::added_vehicles::Vehicles) {
     }
 }
 
-/// Ce modèle, s'il est de ce genre : l'un de ceux du jeu, ou un véhicule qu'une ressource ajoute.
+/// Les armes que des ressources ajoutent ([`crate::added_weapons`]), par leur empreinte ; avec chacune, celle de l'arme du jeu dont elle vient.
+static ADDED_WEAPONS: RwLock<BTreeMap<u32, (u32, &'static Model)>> = RwLock::new(BTreeMap::new());
+
+/// Celles-ci existent aussi, rangées comme leur originale, et jusqu'à la fin du programme. Sans nom à elles, elles portent le sien.
+pub fn add_weapons(all: &crate::added_weapons::Weapons) {
+    let mut added = ADDED_WEAPONS.write().unwrap_or_else(|e| e.into_inner());
+    for (name, w) in all {
+        let hash = crate::hash::joaat(name.as_bytes());
+        let from = list(Kind::Weapons).iter().find(|m| m.hash == w.like);
+        let own = |m: &Model| w.title.as_deref().map_or_else(|| from.map_or(["", ""], |f| f.labels), |t| [t, t]) == m.labels;
+        // Un nom ne se garde qu'une fois, même si sa ressource redémarre cent fois.
+        if !added.get(&hash).is_some_and(|(like, m)| *like == w.like && own(m)) {
+            let labels = w.title.clone().map_or_else(|| from.map_or(["", ""], |f| f.labels), |t| [&*Box::leak(t.into_boxed_str()); 2]);
+            let (category, family) = from.map_or(("", ""), |m| (m.category, m.family));
+            added.insert(hash, (w.like, Box::leak(Box::new(Model { hash, name: Box::leak(name.clone().into_boxed_str()), labels, category, family }))));
+        }
+    }
+}
+
+/// L'arme du jeu dont celle-ci vient ; elle-même, si elle est du jeu.
+pub fn original(weapon: u32) -> u32 {
+    ADDED_WEAPONS.read().unwrap_or_else(|e| e.into_inner()).get(&weapon).map_or(weapon, |w| w.0)
+}
+
+/// Ce modèle, s'il est de ce genre : l'un de ceux du jeu, ou un véhicule ou une arme qu'une ressource ajoute.
 pub fn find(kind: Kind, hash: u32) -> Option<&'static Model> {
-    let added = || (kind == Kind::Vehicles).then(|| ADDED.read().unwrap_or_else(|e| e.into_inner()).get(&hash).copied()).flatten();
+    let added = || match kind {
+        Kind::Vehicles => ADDED.read().unwrap_or_else(|e| e.into_inner()).get(&hash).copied(),
+        Kind::Weapons => ADDED_WEAPONS.read().unwrap_or_else(|e| e.into_inner()).get(&hash).map(|w| w.1),
+        Kind::Peds => None,
+    };
     list(kind).iter().find(|m| m.hash == hash).or_else(added)
 }
 
@@ -388,9 +416,13 @@ pub fn is_games(kind: Kind, hash: u32) -> bool {
     list(kind).iter().any(|m| m.hash == hash)
 }
 
-/// Tous ceux de ce genre : ceux du jeu dans l'ordre de leur liste, puis les véhicules que des ressources ajoutent.
+/// Tous ceux de ce genre : ceux du jeu dans l'ordre de leur liste, puis les véhicules ou les armes que des ressources ajoutent.
 pub fn all(kind: Kind) -> Vec<&'static Model> {
-    let added: Vec<_> = if kind == Kind::Vehicles { ADDED.read().unwrap_or_else(|e| e.into_inner()).values().copied().collect() } else { Vec::new() };
+    let added: Vec<_> = match kind {
+        Kind::Vehicles => ADDED.read().unwrap_or_else(|e| e.into_inner()).values().copied().collect(),
+        Kind::Weapons => ADDED_WEAPONS.read().unwrap_or_else(|e| e.into_inner()).values().map(|w| w.1).collect(),
+        Kind::Peds => Vec::new(),
+    };
     list(kind).iter().chain(added).collect()
 }
 

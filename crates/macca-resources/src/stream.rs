@@ -122,7 +122,14 @@ pub fn inspect(path: &str, file: &[u8]) -> Result<(), Problem> {
     if bones.is_some() && labelled { Ok(()) } else { Err(Problem::Skeleton) }
 }
 
-/// Ce que pèse un fichier dans la mémoire d'un joueur, au-delà de sa taille : rien pour ce qui n'est ni une forme de véhicule, ni une image.
+/// Combien d'os porte ce modèle ; aucun s'il n'a pas de squelette.
+pub fn bones(file: &[u8]) -> u16 {
+    let body = file.get(HEAD..).unwrap_or_default();
+    let at = body.get(0x18..).and_then(|b| b.first_chunk()).map(|b| u64::from_le_bytes(*b)).filter(|a| a >> 28 == 5);
+    at.and_then(|a| body.get((a & 0x0fff_ffff) as usize + 0x6c..)?.first_chunk()).map_or(0, |b| u16::from_le_bytes(*b))
+}
+
+/// Ce que pèse un fichier dans la mémoire d'un joueur, au-delà de sa taille, et ce qu'il risque de ne pas montrer : rien pour ce qui n'est ni un modèle, ni une image.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Load {
     /// Les triangles d'un véhicule, du niveau de détail le plus proche au plus lointain. Zéro : ce fichier ne porte pas ce niveau.
@@ -130,11 +137,14 @@ pub struct Load {
     /// Le plus grand côté de ses images, en points, et le poids de la plus lourde, en octets.
     pub side: u32,
     pub image: u64,
+    /// Les morceaux dont l'identifiant empiète sur les huit bits que le jeu se garde : selon ce qui s'y trouve, un morceau ne se dessine pas, son sol et son ombre pourtant là (vu en jeu le 30/12/2026 ; à zéro dans les
+    /// 6 917 morceaux du jeu relus).
+    pub hidden: u32,
 }
 
 /// Le plus lourd des 327 véhicules du jeu, niveau par niveau (bus2_frag, rhino, flatdeck, dump), et la plus grande de leurs images (2 048 points en BC7, ses réductions comprises).
 /// Relevé le 26/12/2026 sur leurs 981 fichiers.
-pub const HEAVIEST: Load = Load { triangles: [277_474, 171_619, 66_993, 8_884], side: 2_048, image: 5_592_432 };
+pub const HEAVIEST: Load = Load { triangles: [277_474, 171_619, 66_993, 8_884], side: 2_048, image: 5_592_432, hidden: 0 };
 
 /// Lit ce que pèse un fichier de `stream/`, sans lire ses points ni ses images : sa première partie, puis quatre octets par morceau.
 pub fn load(path: &str, file: &mut (impl Read + Seek)) -> Load {
@@ -212,6 +222,7 @@ fn parts(kind: &str, file: &mut (impl Read + Seek)) -> Option<Load> {
                 }
             }
         }
+        out.hidden = hidden(&s, drawing).unwrap_or(0);
         s.place(drawing + 0x10).and_then(|group| s.place(group + 8))
     };
     if let Some(all) = pictures
@@ -225,6 +236,22 @@ fn parts(kind: &str, file: &mut (impl Read + Seek)) -> Option<Load> {
         }
     }
     Some(out)
+}
+
+fn hidden(s: &System, drawing: usize) -> Option<u32> {
+    let mut found = 0;
+    for level in 0..4 {
+        let Some(list) = s.place(drawing + 0x50 + 8 * level) else { continue };
+        let models = s.place(list)?;
+        for model in 0..s.half(list + 8)?.min(MOST) {
+            let model = s.place(models + 8 * model)?;
+            let shapes = s.place(model + 8)?;
+            for k in 0..s.half(model + 0x10)?.min(MOST) {
+                found += u32::from(s.word(s.place(shapes + 8 * k)? + 0x30)? & 0xff != 0);
+            }
+        }
+    }
+    Some(found)
 }
 
 /// Le nom que le fichier se donne, sans ce qui suit le point : c'est lui, pas celui du disque, qui dit sa distance.
@@ -258,6 +285,8 @@ pub(crate) mod tests {
         assert_eq!(seen("stream/b.zft", &vehicle("a_mid", &[&[7], &[2, 1]])).triangles, [0, 7, 3, 0]);
         assert_eq!(seen("stream/a.zft", &vehicle("a", &[&[9]])).triangles, [0, 0, 0, 9]);
         assert_eq!(seen("stream/a.ztd", &pictures(&[(64, 512), (128, 128)])), Load { side: 512, image: 32_768, ..Load::default() });
+        // Un morceau sur deux empiète sur ce que le jeu se garde.
+        assert_eq!((seen("stream/a_hi.zft", &vehicle_that_hides("a_hi")).hidden, seen("stream/a_hi.zft", &vehicle("a_hi", &[&[7, 5]])).hidden), (1, 0));
         // Un fichier coupé, faux ou d'une autre sorte ne pèse rien, et n'arrête personne.
         let whole = vehicle("a_hi", &[&[7, 5]]);
         for cut in 0..whole.len() {

@@ -10,7 +10,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use macca_resources::added_clothes::{self, Clothes};
+use macca_resources::added_places;
 use macca_resources::added_vehicles::{self, Vehicles};
+use macca_resources::added_weapons::{self, Weapons};
 use macca_resources::manifest::{Manifest, path_on};
 use macca_resources::map_changes::{self, MapChanges};
 use macca_resources::pictures::{self, Changed};
@@ -174,7 +176,7 @@ struct Indexed {
     sent_size: u64,
     /// Les premiers octets d'un fichier de `stream/`.
     head: Option<[u8; HEAD]>,
-    /// Ce qu'un fichier de `stream/` pèse chez un joueur ; absent d'un index d'avant la 0.8.3.
+    /// Ce qu'un fichier de `stream/` pèse chez un joueur ; absent d'un index d'avant la 0.8.4.
     load: Option<Load>,
 }
 
@@ -238,8 +240,9 @@ impl Index {
                         f.head = from_hex(head);
                     }
                 }
-                ["L", name, path, near, second, third, far, side, image] => {
-                    let read = || Some(Load { triangles: [near.parse().ok()?, second.parse().ok()?, third.parse().ok()?, far.parse().ok()?], side: side.parse().ok()?, image: image.parse().ok()? });
+                // Sans le dernier nombre, une ligne d'avant la 0.8.4 : le fichier se regarde de nouveau.
+                ["L", name, path, near, second, third, far, side, image, hidden] => {
+                    let read = || Some(Load { hidden: hidden.parse().ok()?, triangles: [near.parse().ok()?, second.parse().ok()?, third.parse().ok()?, far.parse().ok()?], side: side.parse().ok()?, image: image.parse().ok()? });
                     if let Some(f) = index.resources.get_mut(*name).and_then(|r| r.files.get_mut(*path)) {
                         f.load = read();
                     }
@@ -273,8 +276,8 @@ impl Index {
                 if let Some(head) = &f.head {
                     text.push_str(&format!("H\t{name}\t{c}\t{}\n", hex(head)));
                 }
-                if let Some(Load { triangles: [a, b, d, e], side, image }) = f.load {
-                    text.push_str(&format!("L\t{name}\t{c}\t{a}\t{b}\t{d}\t{e}\t{side}\t{image}\n"));
+                if let Some(Load { triangles: [a, b, d, e], side, image, hidden }) = f.load {
+                    text.push_str(&format!("L\t{name}\t{c}\t{a}\t{b}\t{d}\t{e}\t{side}\t{image}\t{hidden}\n"));
                 }
             }
         }
@@ -365,17 +368,37 @@ fn changes(files: &Listed) -> Result<MapChanges, (String, String)> {
 fn vehicles(files: &Listed) -> Result<Vehicles, (String, String)> {
     added_vehicles::folder(files.iter().map(|(path, text)| (path.as_str(), text.as_slice()))).map_err(|(path, why)| (path.to_owned(), why))
 }
-fn clothes(files: &Listed) -> Result<Clothes, (String, String)> {
-    added_clothes::folder(files.iter().map(|(path, text)| (path.as_str(), text.as_slice()))).map_err(|(path, why)| (path.to_owned(), why))
+fn clothes(m: &Manifest, files: &Listed) -> Result<Clothes, (String, String)> {
+    let all = added_clothes::folder(files.iter().map(|(path, text)| (path.as_str(), text.as_slice()))).map_err(|(path, why)| (path.to_owned(), why))?;
+    match added_clothes::lost_picture(&all, in_stream(m)) {
+        Some(why) => Err((files.first().map(|f| f.0.clone()).unwrap_or_default(), why)),
+        None => Ok(all),
+    }
+}
+
+/// Un fichier du dossier `stream/` de cette ressource, par le nom que le jeu lui donne.
+fn in_stream(m: &Manifest) -> impl Fn(&str) -> Option<std::fs::File> {
+    let there: HashMap<String, PathBuf> = stream::files_of(&m.folder).into_iter().map(|(path, complete)| (stream::name_of(&path), complete)).collect();
+    move |name| std::fs::File::open(there.get(name)?).ok()
+}
+
+fn weapons(m: &Manifest, files: &Listed) -> Result<Weapons, (String, String)> {
+    let all = added_weapons::folder(files.iter().map(|(path, text)| (path.as_str(), text.as_slice()))).map_err(|(path, why)| (path.to_owned(), why))?;
+    match added_weapons::lost_model(&all, in_stream(m)) {
+        Some(why) => Err((files.first().map(|f| f.0.clone()).unwrap_or_default(), why)),
+        None => Ok(all),
+    }
+}
+
+fn placed(files: &Listed) -> Result<usize, (String, String)> {
+    added_places::folder(files.iter().map(|(path, text)| (path.as_str(), text.as_slice()))).map_err(|(path, why)| (path.to_owned(), why))
 }
 
 fn changed(m: &Manifest, files: &Listed) -> Result<Changed, (String, String)> {
     if files.is_empty() {
         return Ok(Changed::new());
     }
-    let there: HashMap<String, PathBuf> = stream::files_of(&m.folder).into_iter().map(|(path, complete)| (stream::name_of(&path), complete)).collect();
-    let open = |name: &str| std::fs::File::open(there.get(name)?).ok();
-    pictures::folder(files.iter().map(|(path, text)| (path.as_str(), text.as_slice())), open).map_err(|(path, why)| (path.to_owned(), why))
+    pictures::folder(files.iter().map(|(path, text)| (path.as_str(), text.as_slice())), in_stream(m)).map_err(|(path, why)| (path.to_owned(), why))
 }
 
 /// Ce qu'une ressource ajoute au jeu ou y change, sous des noms qu'il garde toute la partie ; avec chacun, ce que la console en dit. Le même nom chez une autre, ou trop en tout, et rien de cette ressource ne
@@ -395,13 +418,15 @@ fn claim<'a, N: Eq + std::hash::Hash>(taken: &mut HashMap<N, &'a str>, name: &'a
 /// Les listes (`stream/*.json`) qui ne partent pas : une seule fausse, et aucune de sa sorte ne part. À moitié, une rue refaite serait pire que l'ancienne.
 fn refused(m: &Manifest, notes: &mut Vec<String>) -> HashSet<String> {
     let (maps, garage, closet) = (listed(m, map_changes::is_ours), listed(m, added_vehicles::is_ours), listed(m, added_clothes::is_ours));
-    let walls = listed(m, pictures::is_ours);
+    let (walls, objects, armoury) = (listed(m, pictures::is_ours), listed(m, added_places::is_ours), listed(m, added_weapons::is_ours));
     let mut out = HashSet::new();
     let all = [
         ("content_map_refused", changes(&maps).err(), maps),
         ("content_vehicles_refused", vehicles(&garage).err(), garage),
-        ("content_clothes_refused", clothes(&closet).err(), closet),
+        ("content_clothes_refused", clothes(m, &closet).err(), closet),
+        ("content_weapons_refused", weapons(m, &armoury).err(), armoury),
         ("content_pictures_refused", changed(m, &walls).err(), walls),
+        ("content_places_refused", placed(&objects).err(), objects),
     ];
     for (said, wrong, files) in all {
         if let Some((path, why)) = wrong {
@@ -415,15 +440,18 @@ fn refused(m: &Manifest, notes: &mut Vec<String>) -> HashSet<String> {
             notes.push(macca_locales::say("content_vehicles_unknown", &[&m.name, &vehicle, &name]));
         }
     }
+    for (weapon, _) in weapons(m, &listed(m, added_weapons::is_ours)).unwrap_or_default().iter().filter(|w| added_weapons::unknown(w.1)) {
+        notes.push(macca_locales::say("content_weapons_unknown", &[&m.name, weapon]));
+    }
     out
 }
 
 /// Les listes de toutes les ressources, dans l'ordre où le jeu les range : par nom. Un même objet dans deux d'entre elles suit la première, et la console le dit. Ce qu'un joueur n'accepterait pas ne part
 /// pas : la ressource et le chemin de ces listes reviennent.
 fn together(catalog: &Catalog, names: &[String], notes: &mut Vec<String>) -> HashSet<(String, String)> {
-    let (mut garage, mut closet, mut walls) = (HashMap::new(), HashMap::new(), HashMap::new());
+    let (mut garage, mut closet, mut armoury, mut walls) = (HashMap::new(), HashMap::new(), HashMap::new(), HashMap::new());
     let named = |own: Vec<String>| own.into_iter().map(|v| (v.clone(), v)).collect();
-    let (mut total, mut left, mut kept) = (0, HashSet::new(), Vec::new());
+    let (mut total, mut objects, mut left, mut kept) = (0, 0, HashSet::new(), Vec::new());
     let mut names: Vec<&String> = names.iter().collect();
     names.sort_unstable();
     names.dedup();
@@ -437,8 +465,14 @@ fn together(catalog: &Catalog, names: &[String], notes: &mut Vec<String>) -> Has
             leave(files);
         }
         let files = listed(m, added_clothes::is_ours);
-        if let Ok(own) = clothes(&files)
+        if let Ok(own) = clothes(m, &files)
             && !claim(&mut closet, name, named(own.into_keys().collect()), added_clothes::MAX_CLOTHES, ["content_clothes_disputed", "content_clothes_limit"], notes)
+        {
+            leave(files);
+        }
+        let files = listed(m, added_weapons::is_ours);
+        if let Ok(own) = weapons(m, &files)
+            && !claim(&mut armoury, name, named(own.into_keys().collect()), added_weapons::MAX_WEAPONS, ["content_weapons_disputed", "content_weapons_limit"], notes)
         {
             leave(files);
         }
@@ -447,6 +481,15 @@ fn together(catalog: &Catalog, names: &[String], notes: &mut Vec<String>) -> Has
             && !claim(&mut walls, name, own.into_iter().collect(), pictures::MAX_PICTURES, ["content_pictures_disputed", "content_pictures_limit"], notes)
         {
             leave(files);
+        }
+        let files = listed(m, added_places::is_ours);
+        if let Ok(more) = placed(&files) {
+            if objects + more > added_places::MAX_PLACES {
+                notes.push(macca_locales::say("content_places_limit", &[name, &(objects + more), &added_places::MAX_PLACES]));
+                leave(files);
+            } else {
+                objects += more;
+            }
         }
         let files = listed(m, map_changes::is_ours);
         let Ok(changes) = changes(&files) else { continue };
@@ -709,7 +752,9 @@ impl Shipping {
                     && !map_changes::is_ours(&f.path, &raw)
                     && !added_vehicles::is_ours(&f.path, &raw)
                     && !added_clothes::is_ours(&f.path, &raw)
+                    && !added_weapons::is_ours(&f.path, &raw)
                     && !pictures::is_ours(&f.path, &raw)
+                    && !added_places::is_ours(&f.path, &raw)
                     && let Err(problem) = stream::check(&f.path, &raw[..raw.len().min(HEAD)], size).and_then(|()| stream::inspect(&f.path, &raw))
                 {
                     report.notes.push(macca_locales::say(problem.text(), &[&name, &f.path]));
@@ -759,6 +804,7 @@ impl Shipping {
             let mut indexes = BTreeMap::new();
             let mut views_versions = BTreeSet::new();
             let mut heavy: Vec<(u64, String)> = Vec::new();
+            let mut hidden: Vec<String> = Vec::new();
             for (j, (f, sort)) in files.into_iter().enumerate() {
                 let indexed = match sort {
                     Sort::Resumed(p) => {
@@ -789,6 +835,9 @@ impl Shipping {
                 if streamed && let Some((times, said)) = too_heavy(indexed.size, &indexed.load.unwrap_or_default(), self.settings.warn_percent) {
                     heavy.push((times, macca_locales::say("content_stream_heavy", &[&name, &f.path, &said])));
                 }
+                if streamed && indexed.load.is_some_and(|l| l.hidden > 0) {
+                    hidden.push(stream::name_of(&f.path));
+                }
                 report.files += 1;
                 report.files_bytes += indexed.size;
                 report.sent_bytes += indexed.sent_size;
@@ -812,6 +861,10 @@ impl Shipping {
             report.notes.extend(heavy.into_iter().take(HEAVY_LINES).map(|h| h.1));
             if others > 0 {
                 report.notes.push(macca_locales::say("content_stream_heavy_others", &[&name, &others]));
+            }
+            if !hidden.is_empty() {
+                let more = if hidden.len() > HEAVY_LINES { ", …" } else { "" };
+                report.notes.push(macca_locales::say("content_stream_hidden", &[&name, &hidden.len(), &format!("{}{more}", hidden[..hidden.len().min(HEAVY_LINES)].join(", "))]));
             }
             index.resources.insert(name.clone(), ResourceIndex { version, made, files: indexes });
             // Ce que la réserve d'un joueur refuserait (ses limites par défaut) se dit ici, au serveur.

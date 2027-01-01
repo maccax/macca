@@ -254,10 +254,9 @@ pub fn start() {
     // Avant que les scripts du jeu tournent : une ressource pourra en couper (`SetGameScriptEnabled`).
     let _ = crate::game::programs::install();
     let home_skipped = on("MACCA_START_SKIP_HOME") && crate::game::start_media::skip_home_screen();
-    // La scène de reprise du jeu, passée comme par un joueur. En essai : `first`, dès que le jeu l'accepte ; `seen`, quand son
-    // image revient.
-    if let Some(when) = variable("MACCA_START_SKIP_SCENE") {
-        crate::game::arrival::skip_scene(when == "first");
+    // Sans la scène de reprise du jeu : neuf secondes de moins avant d'avoir la main. « 1 » la laisse, pour comparer.
+    if variable("MACCA_ARRIVAL_SCENE").as_deref() != Some("1") {
+        crate::game::arrival::without_scene();
     }
     macca_locales::initialize(None);
     let settings = layer_settings(&home, &address, &key);

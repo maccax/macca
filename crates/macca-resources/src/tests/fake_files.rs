@@ -58,6 +58,17 @@ pub fn vehicle(name: &str, levels: &[&[u32]]) -> Vec<u8> {
     s.close(0xb1, &graphics)
 }
 
+/// Le même véhicule, le premier morceau de son premier niveau marqué dans les huit bits que le jeu se garde.
+#[allow(dead_code)]
+pub fn vehicle_that_hides(name: &str) -> Vec<u8> {
+    let mut file = vehicle(name, &[&[7, 5]]);
+    let place = |file: &[u8], at: usize| (u32::from_le_bytes(*file[16 + at..].first_chunk().unwrap()) & 0x0fff_ffff) as usize;
+    let list = place(&file, place(&file, 0x18) + 0x50);
+    let shape = place(&file, place(&file, place(&file, place(&file, list)) + 8));
+    file[16 + shape + 0x30] = 0x6d;
+    file
+}
+
 /// Un faux dictionnaire d'images : la largeur et la hauteur de chacune, à un octet par point.
 pub fn pictures(all: &[(u16, u16)]) -> Vec<u8> {
     named_pictures(&all.iter().map(|size| (0, *size)).collect::<Vec<_>>())

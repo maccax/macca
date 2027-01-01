@@ -1401,6 +1401,7 @@ if not IS_SERVER then
         CreateThread(function()
             while #gives > 0 do
                 local d = table.remove(gives, 1)
+                while M.weapon_coming(d.weapon) do Wait(0) end
                 -- Une arme qu'il a déjà garderait ses pièces : elle laisse la place à celle-ci.
                 if d.components and HasPedGotWeapon(d.ped, d.weapon) then RemoveWeaponFromPed(d.ped, d.weapon) end
                 local request, reason = M.give_weapon(d.ped, d.weapon, d.components)

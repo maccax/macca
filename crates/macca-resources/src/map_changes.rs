@@ -83,10 +83,46 @@ pub fn is_list(path: &str) -> bool {
     path.get(path.len().saturating_sub(5)..).is_some_and(|end| end.eq_ignore_ascii_case(".json"))
 }
 
+/// Les sortes de listes que `stream/` accepte, par le mot qui les tient.
+const KINDS: [&str; 6] = ["maps", "vehicles", "clothes", "weapons", "places", "pictures"];
+
+/// Ce fichier est-il une liste de cette sorte ? Seul le premier niveau le dit : `vehicles` est aussi un réglage d'une arme.
+pub(crate) fn is_kind(path: &str, text: &[u8], kind: &str) -> bool {
+    const FORMAT: &[u8] = b"\"format\"";
+    is_list(path) && kind_of(text) == Some(kind) && text.windows(FORMAT.len()).any(|w| w == FORMAT)
+}
+
+/// Le premier mot du premier niveau qui est une sorte ; la suite ne se lit pas.
+fn kind_of(text: &[u8]) -> Option<&'static str> {
+    let (mut depth, mut at, mut word) = (0usize, 0usize, None);
+    while let Some(b) = text.get(at) {
+        match b {
+            b'"' => {
+                let start = at + 1;
+                at = start;
+                while !matches!(text.get(at), None | Some(b'"')) {
+                    at += if text[at] == b'\\' { 2 } else { 1 };
+                }
+                word = text.get(start..at);
+            }
+            b':' if depth == 1 => {
+                if let Some(kind) = KINDS.into_iter().find(|k| word == Some(k.as_bytes())) {
+                    return Some(kind);
+                }
+            }
+            b'{' | b'[' => depth += 1,
+            b'}' | b']' => depth = depth.saturating_sub(1),
+            b',' => word = None,
+            _ => {}
+        }
+        at += 1;
+    }
+    None
+}
+
 /// Ce fichier est-il une de ces listes ? Un autre `.json` n'a rien à faire là, et le serveur le dit.
 pub fn is_ours(path: &str, text: &[u8]) -> bool {
-    let has = |word: &[u8]| text.windows(word.len()).any(|w| w == word);
-    is_list(path) && has(b"\"format\"") && has(b"\"maps\"")
+    is_kind(path, text, "maps")
 }
 
 /// Tous les fichiers d'une ressource, ou rien : celui qui est faux, et pourquoi.
@@ -168,7 +204,7 @@ fn numbers<const N: usize>(v: Option<&&ScriptValue>) -> Option<[f64; N]> {
     let all: Vec<f64> = l.iter().filter_map(|n| n.as_float()).filter(|n| n.is_finite()).collect();
     if l.len() == N { all.try_into().ok() } else { None }
 }
-fn position(v: Option<&&ScriptValue>) -> Option<[f32; 3]> {
+pub(crate) fn position(v: Option<&&ScriptValue>) -> Option<[f32; 3]> {
     numbers::<3>(v).filter(|p| p.iter().all(|n| n.abs() <= EDGE)).map(|p| p.map(|n| n as f32))
 }
 
@@ -211,7 +247,7 @@ fn edit(v: &ScriptValue, at: &str) -> Result<MapEdit, String> {
     Ok(MapEdit { objects, changes })
 }
 
-fn turn(v: Option<&&ScriptValue>) -> Option<[f32; 4]> {
+pub(crate) fn turn(v: Option<&&ScriptValue>) -> Option<[f32; 4]> {
     let t = numbers::<4>(v)?;
     let length = t.iter().map(|n| n * n).sum::<f64>().sqrt();
     ((length - 1.0).abs() < 1e-3).then(|| t.map(|n| (n / length) as f32))
@@ -220,6 +256,23 @@ fn turn(v: Option<&&ScriptValue>) -> Option<[f32; 4]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Vu en jeu le 30/12/2026 : une arme qui règle ses dégâts contre les véhicules (`vehicles`) passait pour une liste de véhicules, et rien n'en partait.
+    #[test]
+    fn a_list_is_known_by_its_first_level_only() {
+        for (text, kind) in [
+            (r#"{"format":1,"weapons":{"a":{"tuning":{"vehicles":2}}}}"#, Some("weapons")),
+            (r#"{"name":"maps","weapons":{},"format":1}"#, Some("weapons")),
+            (r#"{"name":"a \"maps\": {","clothes":{}}"#, Some("clothes")),
+            (r#"{"format":1,"more":{"maps":1}}"#, None),
+            (r#"[{"maps":1}]"#, None),
+            (r#"{"maps"#, None),
+            (r#"{"format":1,"places" : []}"#, Some("places")),
+        ] {
+            assert_eq!(kind_of(text.as_bytes()), kind, "{text}");
+        }
+        assert!(is_kind("stream/a.JSON", br#"{"format":1,"maps":{}}"#, "maps") && !is_kind("stream/a.json", br#"{"maps":{}}"#, "maps") && !is_kind("stream/a.ztd", br#"{"format":1,"maps":{}}"#, "maps"));
+    }
 
     const STREET: &str = r#"{ "format": 1, "name": "Rue des fresques", "maps": { "307d07c2ca97f28d": { "objects": 4, "changes": [
         { "object": "1c0bcae9267f80c2", "rank": 3, "was": [-2747.28, 233.3593, 29.9036], "hide": true },

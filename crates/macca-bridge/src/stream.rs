@@ -1,14 +1,17 @@
 //! Les fichiers du dossier `stream/` des ressources (modèles, textures, gestes) : inscrits dans le jeu par leur nom avant les premiers scripts, ouverts en mémoire
 //! quand il vient chercher leurs octets. Sur le disque du joueur ils restent chiffrés.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::{Mutex, MutexGuard};
-use std::time::Instant;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
 use macca_game_api::call::Fill;
 use macca_resources::added_clothes;
+use macca_resources::added_places;
 use macca_resources::added_vehicles::{is_ours, read};
+use macca_resources::added_weapons;
+use macca_resources::hash::code64;
 use macca_resources::pictures;
 use macca_resources::map_changes::{MAX_FILE, MAX_FILES, is_list};
 use macca_resources::stream::{HEAD, StreamFile, name_of};
@@ -18,6 +21,8 @@ use crate::models;
 
 /// Un fichier de types déclare des objets : ses modèles d'abord, puis lui, gardé en mémoire toute la partie.
 const TYPES: &str = "ztyp";
+/// Ceux des cartes.
+const MAPS: &str = ".zmap";
 
 /// Où est un fichier donné au jeu.
 #[derive(Clone)]
@@ -26,6 +31,8 @@ enum Kept {
     #[cfg(test)]
     Plain(PathBuf),
     Sealed(PathBuf, [u8; 32]),
+    /// Une carte que nous avons faite d'une liste.
+    Made(Arc<[u8]>),
 }
 
 impl Kept {
@@ -33,6 +40,7 @@ impl Kept {
         match self {
             #[cfg(test)]
             Kept::Plain(path) => std::fs::read(path).map_err(|e| e.to_string()),
+            Kept::Made(bytes) => Ok(bytes.to_vec()),
             Kept::Sealed(path, key) => macca_sealed::open(&std::fs::read(path).map_err(|e| e.to_string())?, key, size as u64).map_err(|e| e.to_string()),
         }
     }
@@ -51,6 +59,34 @@ struct Stream {
     /// Les fichiers de types que le jeu n'a pas encore chargés, et depuis quand.
     types: Vec<u32>,
     since: Option<Instant>,
+    /// Les cartes, et les listes d'objets à poser.
+    maps: Vec<Coming>,
+    /// Les listes d'objets déjà reçues, une par ressource et par chemin, et l'objet d'où chacune vient ; puis combien de fois on en a posé.
+    lists: HashMap<(String, String), PathBuf>,
+    placed: u32,
+}
+
+/// Une carte qui attend que le jeu connaisse ses modèles : il laisse de côté celui qu'il ne connaît pas.
+struct Coming {
+    resource: String,
+    path: String,
+    what: What,
+    /// Ces modèles, par leur nom de 64 bits, et comment les dire.
+    models: Vec<(u64, String)>,
+    since: Instant,
+    /// Quand regarder encore, et si la console a déjà dit ce qui manque.
+    next: Instant,
+    said: bool,
+}
+impl Coming {
+    fn new(resource: &str, path: &str, what: What, models: Vec<(u64, String)>) -> Self {
+        let now = Instant::now();
+        Self { resource: resource.to_owned(), path: path.to_owned(), what, models, since: now, next: now, said: false }
+    }
+}
+enum What {
+    Map(StreamFile),
+    Places(Vec<u8>),
 }
 
 /// Des listes de véhicules, ouvertes : leur chemin et leur texte.
@@ -169,6 +205,13 @@ fn change_map(resource: &str, f: &StreamFile, garages: &mut Garages) -> Result<(
                 }
                 crate::game::added_clothes::give(resource, &text)
             }
+            Ok(text) if added_weapons::is_ours(&f.path, &text) => {
+                if let Ok(all) = added_weapons::read(&text) {
+                    macca_resources::models::add_weapons(&all);
+                }
+                crate::game::added_weapons::give(resource, &text)
+            }
+            Ok(text) if added_places::is_ours(&f.path, &text) => place_later(resource, f, text),
             Ok(text) if pictures::is_ours(&f.path, &text) => match pictures::read(&text) {
                 Ok(all) => {
                     with(|s| s.first.extend(all));
@@ -183,8 +226,45 @@ fn change_map(resource: &str, f: &StreamFile, garages: &mut Garages) -> Result<(
     if why.is_empty() { Ok(()) } else { Err(format!("{}: {why}", f.path)) }
 }
 
-/// Donne au jeu les fichiers d'une ressource. Ceux qu'il a déjà ne changent pas : il garde un fichier toute la partie.
+/// Une liste d'objets à poser attend que le jeu connaisse leurs modèles. Comme un fichier, elle ne change plus une fois donnée.
+fn place_later(resource: &str, f: &StreamFile, text: Vec<u8>) -> String {
+    let models: BTreeMap<u64, String> = match added_places::read(&text) {
+        Ok(all) => all.into_iter().map(|p| (code64(p.model.as_bytes()), p.model)).collect(),
+        Err(why) => return why,
+    };
+    let key = (resource.to_owned(), f.path.clone());
+    match with(|s| s.lists.get(&key).cloned()) {
+        None => with(|s| {
+            s.lists.insert(key, f.object.clone());
+            s.maps.push(Coming::new(resource, &f.path, What::Places(text), models.into_iter().collect()));
+        }),
+        Some(object) if object == f.object => {}
+        Some(_) => say(resource, &format!("{}: changed since you joined, join again to see it", f.path)),
+    }
+    String::new()
+}
+
+/// Ce qu'une ressource n'a pas eu, dans la console du joueur et dans le journal.
+fn say(resource: &str, problem: &str) {
+    tracing::warn!(target: "macca_bridge", "stream : {resource} : {problem}");
+    macca_resources::console::add(&format!("[{resource}] {problem}"));
+}
+
+/// Donne au jeu les fichiers d'une ressource, sauf ses cartes : elles viennent quand il connaît leurs objets ([`turn`]).
 fn give_all(resource: &str, files: &[StreamFile]) -> Vec<String> {
+    let (maps, files): (Vec<StreamFile>, Vec<StreamFile>) = files.iter().cloned().partition(|f| name_of(&f.path).ends_with(MAPS));
+    for f in maps {
+        // Fermée, elle ne dit pas ses modèles : le jeu la prendra telle qu'elle est.
+        let models = Kept::Sealed(f.object.clone(), f.key).open(f.size as usize).map(|bytes| loose_files::posed(&bytes)).unwrap_or_default();
+        let models = models.into_iter().map(|m| (m, format!("{m:016x}"))).collect();
+        let path = f.path.clone();
+        with(|s| s.maps.push(Coming::new(resource, &path, What::Map(f), models)));
+    }
+    give_some(resource, &files)
+}
+
+/// Ceux qu'il a déjà ne changent pas : il garde un fichier toute la partie.
+fn give_some(resource: &str, files: &[StreamFile]) -> Vec<String> {
     let mut files: Vec<(String, &StreamFile)> = files.iter().map(|f| (name_of(&f.path), f)).collect();
     files.sort_by_cached_key(|(name, _)| (name.ends_with(TYPES), name.clone()));
     let (start, mut entered, mut problems) = (Instant::now(), 0, Vec::new());
@@ -218,7 +298,7 @@ fn give_all(resource: &str, files: &[StreamFile]) -> Vec<String> {
 
 /// À chaque tour : ceux qui attendaient le jeu, puis ce que leurs fichiers de types déclarent.
 pub fn turn() {
-    let (early, types) = with(|s| (!s.early.is_empty(), !s.types.is_empty()));
+    let (early, types, maps) = with(|s| (!s.early.is_empty(), !s.types.is_empty(), !s.maps.is_empty()));
     // Un véhicule ou un vêtement ajouté entre bien après sa ressource : ce que le jeu n'a pas pris se dit alors, à son créateur aussi.
     for (resource, why) in added_vehicles::refusals().lines().filter_map(|l| l.split_once('\t')) {
         macca_resources::console::add(&format!("[{resource}] {why}"));
@@ -234,8 +314,7 @@ pub fn turn() {
     if early && loose_files::ready() {
         for (resource, files, garages) in with(|s| std::mem::take(&mut s.early)) {
             for problem in give_all(&resource, &files).into_iter().chain(add_vehicles(&resource, &garages)) {
-                tracing::warn!(target: "macca_bridge", "stream : {resource} : {problem}");
-                macca_resources::console::add(&format!("[{resource}] {problem}"));
+                say(&resource, &problem);
             }
         }
     }
@@ -249,6 +328,73 @@ pub fn turn() {
         }
         with(|s| s.types = waiting);
     }
+    if maps && !early && loose_files::ready() {
+        maps_turn(with(|s| s.types.is_empty()));
+    }
+}
+
+/// Une carte attend que le jeu connaisse tous ses modèles ; au-delà, elle part telle quelle. D'une liste, ce qu'il connaît se pose dès que les objets des ressources sont déclarés, et le reste quand il vient :
+/// un seul nom faux ne retient pas les autres. La console dit lesquels manquent.
+fn maps_turn(declared: bool) {
+    const PATIENCE: Duration = Duration::from_secs(45);
+    const AGAIN: Duration = Duration::from_millis(500);
+    let now = Instant::now();
+    let (all, mut later): (Vec<Coming>, Vec<Coming>) = with(|s| std::mem::take(&mut s.maps)).into_iter().partition(|m| m.next <= now);
+    for mut m in all {
+        let missing = loose_files::unknown(&m.models.iter().map(|(code, _)| *code).collect::<Vec<_>>());
+        let late = m.since.elapsed() >= PATIENCE;
+        let (absent, known): (Vec<_>, Vec<_>) = std::mem::take(&mut m.models).into_iter().partition(|(code, _)| missing.contains(code));
+        if late && !absent.is_empty() && !std::mem::replace(&mut m.said, true) {
+            let names: Vec<&str> = absent.iter().map(|(_, name)| name.as_str()).take(10).collect();
+            let after = if matches!(m.what, What::Map(_)) { "they will not be there" } else { "they wait for a resource that brings them" };
+            say(&m.resource, &format!("{}: the game does not know {} of its models, {after}: {}", m.path, absent.len(), names.join(", ")));
+        }
+        let problems = match &m.what {
+            What::Map(f) if absent.is_empty() || late => {
+                let problems = give_some(&m.resource, std::slice::from_ref(f));
+                m.models.clear();
+                problems
+            }
+            What::Places(list) if !known.is_empty() && (absent.is_empty() || declared) => {
+                m.models = absent;
+                place(&m.resource, &m.path, list, &known.iter().map(|(code, _)| *code).collect::<Vec<_>>())
+            }
+            _ => {
+                m.models = absent.into_iter().chain(known).collect();
+                Vec::new()
+            }
+        };
+        for problem in problems {
+            say(&m.resource, &problem);
+        }
+        if !m.models.is_empty() {
+            m.next = now + AGAIN;
+            later.push(m);
+        }
+    }
+    with(|s| s.maps.extend(later));
+}
+
+/// Les objets d'une liste qui ont ces modèles : une carte par quartier, faite ici et donnée comme un fichier de la ressource.
+fn place(resource: &str, path: &str, list: &[u8], models: &[u64]) -> Vec<String> {
+    let rank = with(|s| {
+        s.placed += 1;
+        s.placed
+    });
+    let made = match loose_files::place(&format!("{resource}_{rank}"), list, models) {
+        Ok(made) => made,
+        Err(why) => return vec![format!("{path}: {why}")],
+    };
+    let (mut entered, mut problems) = (0, Vec::new());
+    for (name, bytes) in made {
+        let Some(head) = bytes.first_chunk::<HEAD>().copied() else { continue };
+        match give(&name, head, bytes.len() as u64, Kept::Made(bytes.into())) {
+            Ok(_) => entered += 1,
+            Err(why) => problems.push(format!("{path}: {why}")),
+        }
+    }
+    tracing::info!(target: "macca_bridge", "stream : {resource}, {path} : {entered} carte(s) faites et données au jeu");
+    problems
 }
 
 #[cfg(test)]

@@ -105,6 +105,12 @@ impl Names {
     }
 }
 
+/// La couleur de cheveux de ce nom : `hair_color_bright_pink`. Toutes celles qui ont un nom commencent ainsi.
+pub fn hair_color(name: &str) -> Option<u32> {
+    let name = name.trim().to_ascii_lowercase();
+    names().find(&name, None).filter(|_| name.starts_with("hair_color_")).map(|(kit, _)| kit)
+}
+
 /// Les vêtements que des ressources ajoutent au jeu ([`crate::added_clothes`]), par leur empreinte. Comme chez le jeu, ils restent jusqu'à la fin.
 static ADDED: RwLock<BTreeMap<u32, &'static str>> = RwLock::new(BTreeMap::new());
 /// L'état ordinaire d'une pièce : le seul que l'on nomme d'un vêtement ajouté, les autres sont ceux de son original.

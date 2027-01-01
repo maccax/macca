@@ -1,12 +1,14 @@
-//! Des vêtements de plus chez le joueur, chacun d'après une pièce de la garde-robe du jeu, dans d'autres teintes de sa palette et sous un nom à lui : une liste dans le dossier `stream/` d'une ressource.
-//! Elle ne dit que des noms et des lignes de palette ; le contrat : `docs/scripting/added-clothes.md`. Le serveur et le jeu lisent la même chose, ici.
+//! Des vêtements de plus chez le joueur, chacun d'après une pièce de la garde-robe du jeu, sous un nom à lui : d'autres teintes de sa palette, l'image de son créateur, ou, pour une coiffure, une autre
+//! couleur de cheveux du jeu. Une liste dans le dossier `stream/` d'une ressource, qui ne dit que des noms et des lignes de palette ; le contrat : `docs/scripting/added-clothes.md`. Le serveur et le jeu lisent la même chose, ici.
 
 use std::collections::BTreeMap;
+use std::io::{Read, Seek};
 use std::path::Path;
 
 use crate::added_vehicles::{LONGEST, good_name};
 use crate::json;
-use crate::map_changes::{is_list, keys};
+use crate::map_changes::{is_kind, is_list, keys};
+use crate::stream::picture_codes;
 use crate::value::ScriptValue;
 
 const FORMAT: i64 = 1;
@@ -15,11 +17,21 @@ pub const MAX_FILE: usize = 1 << 20;
 /// Tout un serveur, au plus : le jeu a 35 000 places, et ses 19 828 pièces en prennent une chacune.
 pub const MAX_CLOTHES: usize = 8192;
 
-/// Un vêtement de plus : la pièce dont il part, et une ligne de sa palette pour chacune de ses trois zones.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// Un vêtement de plus : la pièce dont il part, et ce qu'il change.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Garment {
     pub like: u32,
-    pub tints: [u8; 3],
+    pub look: Look,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Look {
+    /// Une ligne de sa palette pour chacune de ses trois zones.
+    Tints([u8; 3]),
+    /// Une coiffure, d'une couleur de cheveux du jeu : sa pièce, à la place `hairColor`.
+    Hair(u32),
+    /// L'image de son créateur, à la place de celle du jeu : le dictionnaire (`.ztd`) de sa ressource qui la porte, sans son dossier ni son extension.
+    Picture(String),
 }
 
 /// Les vêtements d'une liste, par leur nom.
@@ -54,11 +66,32 @@ fn parse(text: &[u8], strict: bool) -> Result<Clothes, String> {
 }
 
 fn one(v: &ScriptValue, at: &str, strict: bool) -> Result<Garment, String> {
-    let all = keys(v, at, &["like", "tints"], strict)?;
+    let all = keys(v, at, &["like", "tints", "color", "picture"], strict)?;
     let code = |t: &str| (t.len() == 8 && t.bytes().all(|b| b.is_ascii_hexdigit())).then(|| u32::from_str_radix(t, 16).ok()).flatten().filter(|c| *c != 0);
     let like = all.get("like").and_then(|l| l.as_text()).and_then(code).ok_or_else(|| format!("{at}.like: expected a piece of the game, eight hexadecimal digits"))?;
-    let tints = all.get("tints").and_then(|t| three(t)).ok_or_else(|| format!("{at}.tints: expected three numbers from 0 to 255"))?;
-    Ok(Garment { like, tints })
+    let look = match (all.get("tints"), all.get("color"), all.get("picture")) {
+        (Some(tints), None, None) => Look::Tints(three(tints).ok_or_else(|| format!("{at}.tints: expected three numbers from 0 to 255"))?),
+        (None, None, Some(file)) => {
+            let stem = file.as_text().map(str::to_ascii_lowercase).and_then(|f| f.strip_suffix(".ztd").map(str::to_owned)).filter(|s| !s.is_empty() && !s.contains(['/', '\\']));
+            Look::Picture(stem.ok_or_else(|| format!("{at}.picture: expected the name of a .ztd file of this resource, without its folder"))?)
+        }
+        (None, Some(color), None) => {
+            let color = color.as_text().and_then(|t| code(t).or_else(|| crate::clothes::hair_color(t)));
+            Look::Hair(color.ok_or_else(|| format!("{at}.color: expected a hair color of the game, by its name or its eight hexadecimal digits"))?)
+        }
+        _ => return Err(format!("{at}: expected tints, a picture, or color for a hairstyle")),
+    };
+    Ok(Garment { like, look })
+}
+
+/// Le premier vêtement dont l'image n'est pas dans sa ressource, ou n'en est pas une, et ce qu'on en dit. `open` : un fichier de son dossier `stream/`, par le nom que le jeu lui donne.
+pub fn lost_picture<F: Read + Seek>(all: &Clothes, open: impl Fn(&str) -> Option<F>) -> Option<String> {
+    all.iter().find_map(|(name, g)| {
+        let Look::Picture(stem) = &g.look else { return None };
+        let file = format!("{stem}.ztd");
+        let Some(mut there) = open(&file) else { return Some(format!("clothes.{name}.picture: {file} is not in the stream folder of this resource")) };
+        picture_codes(&mut there).is_none_or(|codes| codes.is_empty()).then(|| format!("clothes.{name}.picture: {file} has no picture"))
+    })
 }
 
 /// Trois lignes de palette, dans l'ordre.
@@ -69,8 +102,7 @@ fn three(v: &ScriptValue) -> Option<[u8; 3]> {
 
 /// Ce fichier est-il une de ces listes ?
 pub fn is_ours(path: &str, text: &[u8]) -> bool {
-    let has = |word: &[u8]| text.windows(word.len()).any(|w| w == word);
-    is_list(path) && has(b"\"format\"") && has(b"\"clothes\"")
+    is_kind(path, text, "clothes")
 }
 
 /// Tous les fichiers d'une ressource, ou rien : celui qui est faux, et pourquoi.
@@ -98,13 +130,46 @@ pub fn of(resource: &Path) -> Clothes {
 mod tests {
     use super::*;
 
+    #[allow(dead_code)]
+    mod fake_files {
+        include!("tests/fake_files.rs");
+    }
+    use fake_files::named_pictures;
+
     const CLOSET: &str = r#"{ "format": 1, "name": "Ma collection", "clothes": { "mon_tee": { "like": "B0AAF489", "tints": [30, 0, 255] }, "veste": { "like": "0000000a", "tints": [1, 2, 3] } } }"#;
 
     #[test]
     fn a_closet_is_read() {
         let all = read(CLOSET.as_bytes()).unwrap();
-        assert_eq!(all, Clothes::from([("mon_tee".into(), Garment { like: 0xb0aa_f489, tints: [30, 0, 255] }), ("veste".into(), Garment { like: 10, tints: [1, 2, 3] })]));
+        assert_eq!(all, Clothes::from([("mon_tee".into(), Garment { like: 0xb0aa_f489, look: Look::Tints([30, 0, 255]) }), ("veste".into(), Garment { like: 10, look: Look::Tints([1, 2, 3]) })]));
         assert!(is_ours("stream/clothes.json", CLOSET.as_bytes()) && !is_ours("stream/clothes.ztd", CLOSET.as_bytes()) && !is_ours("stream/a.json", br#"{"format":1,"vehicles":{}}"#));
+    }
+
+    #[test]
+    fn a_hairstyle_takes_a_hair_color_by_its_name_or_its_code() {
+        let of = |color: &str| parse(CLOSET.replacen("\"tints\": [1, 2, 3]", &format!("\"color\": {color}"), 1).as_bytes(), true).map(|all| all["veste"].clone());
+        let pink = Garment { like: 10, look: Look::Hair(0x88f3_b695) };
+        assert_eq!((of("\"hair_color_bright_pink\""), of("\"88f3b695\"")), (Ok(pink.clone()), Ok(pink)));
+        for wrong in ["\"bright_pink\"", "\"Tie_Front_Shrug_Black_Crochet\"", "12", "\"00000000\""] {
+            assert!(of(wrong).unwrap_err().contains("clothes.veste.color"), "{wrong}");
+        }
+        assert!(of("\"88f3b695\", \"tints\": [1, 2, 3]").unwrap_err().contains("clothes.veste: expected tints, a picture, or color"));
+    }
+
+    #[test]
+    fn a_garment_takes_the_picture_of_its_creator() {
+        let of = |picture: &str| parse(CLOSET.replacen("\"tints\": [1, 2, 3]", &format!("\"picture\": {picture}"), 1).as_bytes(), true);
+        let all = of("\"My_Jacket.ztd\"").unwrap();
+        assert_eq!(all["veste"], Garment { like: 10, look: Look::Picture("my_jacket".into()) });
+        for wrong in ["\"my_jacket.png\"", "\"stream/my_jacket.ztd\"", "\".ztd\"", "3"] {
+            assert!(of(wrong).unwrap_err().contains("clothes.veste.picture"), "{wrong}");
+        }
+        assert!(of("\"my_jacket.ztd\", \"tints\": [1, 2, 3]").unwrap_err().contains("expected tints, a picture, or color"));
+        // Son fichier doit être là, et porter une image.
+        let good = named_pictures(&[(7, (64, 64))]);
+        let open = |bytes: Option<&[u8]>| lost_picture(&all, |name| bytes.filter(|_| name == "my_jacket.ztd").map(|b| std::io::Cursor::new(b.to_vec())));
+        assert_eq!(open(Some(&good)), None);
+        assert!(open(None).unwrap().contains("is not in the stream folder") && open(Some(b"rien")).unwrap().contains("has no picture"));
     }
 
     #[test]
@@ -121,6 +186,7 @@ mod tests {
             ("[1, 2, 3]", "[1, 2, 3, 4]", "clothes.veste.tints"),
             ("[1, 2, 3]", "\"red\"", "clothes.veste.tints"),
             ("\"tints\": [1, 2, 3]", "\"tint\": [1, 2, 3]", "unknown name \"tint\""),
+            (", \"tints\": [1, 2, 3]", "", "clothes.veste: expected tints, a picture, or color"),
         ] {
             let wrong = CLOSET.replacen(from, to, 1);
             assert_ne!(wrong, CLOSET, "{from}");

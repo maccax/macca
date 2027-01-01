@@ -578,6 +578,11 @@ pub trait Host: Send + Sync {
         false
     }
 
+    /// Une ressource ajoute cette arme, et le jeu ne l'a pas encore prise.
+    fn weapon_coming(&self, _weapon: u32) -> bool {
+        false
+    }
+
     /// `RequestModel` : note la demande de chargement et rend la main aussitôt (elle avance à chaque image). Gardé jusqu'à [`Host::model_release`].
     fn model_request(&self, _joaat: u32) {}
 

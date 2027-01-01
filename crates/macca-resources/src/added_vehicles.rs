@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::json;
-use crate::map_changes::{is_list, keys};
+use crate::map_changes::{is_kind, is_list, keys};
 use crate::value::ScriptValue;
 
 const FORMAT: i64 = 1;
@@ -245,8 +245,7 @@ fn colour(text: &str) -> Option<[u8; 3]> {
 
 /// Ce fichier est-il une de ces listes ?
 pub fn is_ours(path: &str, text: &[u8]) -> bool {
-    let has = |word: &[u8]| text.windows(word.len()).any(|w| w == word);
-    is_list(path) && has(b"\"format\"") && has(b"\"vehicles\"")
+    is_kind(path, text, "vehicles")
 }
 
 /// Tous les fichiers d'une ressource, ou rien : celui qui est faux, et pourquoi.

@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Seek};
 
 use crate::json;
-use crate::map_changes::{is_list, keys};
+use crate::map_changes::{is_kind, keys};
 use crate::stream::picture_codes;
 use crate::value::ScriptValue;
 
@@ -42,8 +42,7 @@ fn parse(text: &[u8], strict: bool) -> Result<Dictionaries, String> {
 
 /// Ce fichier est-il une de ces listes ?
 pub fn is_ours(path: &str, text: &[u8]) -> bool {
-    let has = |word: &[u8]| text.windows(word.len()).any(|w| w == word);
-    is_list(path) && has(b"\"format\"") && has(b"\"pictures\"")
+    is_kind(path, text, "pictures")
 }
 
 /// Ce que changent toutes les listes d'une ressource, ou rien : celle qui est fausse, et pourquoi. `open` : un fichier de son dossier `stream/`, par le nom que le jeu lui donne.

@@ -420,6 +420,10 @@ impl Host for GameHost {
         crate::game::added_clothes::is_coming(kit)
     }
 
+    fn weapon_coming(&self, weapon: u32) -> bool {
+        crate::game::added_weapons::is_coming(weapon)
+    }
+
     fn model_request(&self, joaat: u32) {
         models::keep(joaat);
     }

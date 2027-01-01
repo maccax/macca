@@ -404,6 +404,10 @@ pub mod game {
         pub use super::super::raw::added_vehicles::*;
     }
 
+    pub mod added_weapons {
+        pub use super::super::raw::added_weapons::*;
+    }
+
     pub mod start_media {
         pub use super::super::raw::start_media::*;
     }

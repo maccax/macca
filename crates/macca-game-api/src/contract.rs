@@ -435,7 +435,7 @@ macro_rules! contract {
         }
         mod arrival {
             fn over() -> bool;
-            fn skip_scene(at_once: bool);
+            fn without_scene();
         }
         mod population {
             fn set(peds: f32, traffic: f32, parked: f32) -> bool;
@@ -456,6 +456,11 @@ macro_rules! contract {
         mod loose_files {
             fn keep(number: u32) -> Result<(), String>;
             fn loaded(number: u32) -> bool;
+            // Les modèles que pose un fichier de carte, par leur nom de 64 bits ; et ceux que le jeu n'a pas encore à son registre, sur un fil de script du jeu.
+            fn posed(map: &[u8]) -> Vec<u64>;
+            fn unknown(models: &[u64]) -> Vec<u64>;
+            // Les cartes que demande une liste d'objets à poser, pour ces modèles-là : le nom et les octets de chacune.
+            fn place(name: &str, list: &[u8], models: &[u64]) -> Result<Vec<(String, Vec<u8>)>, String>;
             // Les images de ce dictionnaire à nous passent devant celles du jeu de même nom, une fois chargé. Sur un fil de script du jeu.
             fn publish_pictures(name: &str, number: u32) -> Result<(), String>;
             fn ready() -> bool;
@@ -483,8 +488,14 @@ macro_rules! contract {
             fn give(resource: &str, list: &[u8]) -> String;
             // Celui de ce nom, par son empreinte ou son code de 64 bits, est donné, et pas encore dans le jeu.
             fn is_coming(name: u64) -> bool;
-            // Les véhicules et les vêtements que le jeu n'a pas pris depuis la dernière question : la ressource, une tabulation, la phrase ; une ligne chacun.
+            // Les véhicules, les vêtements et les armes que le jeu n'a pas pris depuis la dernière question : la ressource, une tabulation, la phrase ; une ligne chacun.
             fn refusals() -> String;
+        }
+        // Les armes qu'une ressource ajoute : la liste d'un de ses fichiers. Elles entrent dès que le jeu a celles dont elles partent ; rend ce qui est faux dans la liste. Sur tout fil.
+        mod added_weapons {
+            fn give(resource: &str, list: &[u8]) -> String;
+            // Celle de cette empreinte est donnée, et pas encore dans le jeu.
+            fn is_coming(weapon: u32) -> bool;
         }
         mod start_media {
             fn start_state() -> (bool, bool);

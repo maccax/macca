@@ -487,6 +487,36 @@ fn a_weapon_is_painted_zone_by_zone() {
     assert!(originals.len() > 5);
 }
 
+/// Une arme ajoutée : au catalogue avec celles du jeu, rangée comme son originale, avec ses pièces et ses peintures ; elle se donne par son nom.
+#[test]
+fn an_added_weapon_is_given_like_the_others() {
+    let own = crate::added_weapons::read(r#"{"format":1,"weapons":{"macca_rose_pistol":{"like":"weaponspec_pistol_polymer_default","title":"Le Rosé"},"macca_plain_pistol":{"like":"5875b5dc"}}}"#.as_bytes()).unwrap();
+    crate::models::add_weapons(&own);
+    let mut b = Bench::new();
+    let code = r#"
+        local from, own = 'weaponspec_pistol_polymer_default', {}
+        for _, w in ipairs(GetModelCatalog('weapons', 'fr')) do own[w.model] = w end
+        local rose, plain = own.macca_rose_pistol, own.macca_plain_pistol
+        print('own', rose.label, plain.label == own[from].label, rose.category == own[from].category, rose.hash == GetHashKey('macca_rose_pistol'))
+        print('parts', #GetWeaponComponents('macca_rose_pistol') == #GetWeaponComponents(from), #GetWeaponComponents(from) > 3, #GetWeaponFinishZones('macca_rose_pistol') == #GetWeaponFinishZones(from))
+        CreateThread(function()
+            GiveWeaponToPed(PlayerPedId(), 'macca_rose_pistol', 1, false, true)
+            GiveWeaponToPed(PlayerPedId(), 'macca_no_pistol', 1, false, true)
+        end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    for _ in 0..12 {
+        b.round();
+    }
+    let lines = b.lines();
+    for line in ["own\tLe Rosé\ttrue\ttrue\ttrue", "parts\ttrue\ttrue\ttrue", "GiveWeaponToPed: this weapon is not in the catalog"] {
+        assert_eq!(lines.iter().filter(|l| l.contains(line)).count(), 1, "{line} : {lines:?}");
+    }
+    let given: Vec<u32> = b.host.components.lock().unwrap().iter().map(|(w, _)| *w).collect();
+    assert_eq!(given, [crate::hash::joaat(b"macca_rose_pistol")]);
+}
+
 /// Des pièces laissées de côté par le jeu se disent, une fois par arme.
 #[test]
 fn pieces_left_out_are_told() {
