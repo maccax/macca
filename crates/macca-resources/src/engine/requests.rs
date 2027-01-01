@@ -24,7 +24,13 @@ impl Engine {
         *self.requests.link.borrow_mut() = Some(link);
     }
 
-    pub(crate) fn http_request(&self, res: &Resource, request: Request) -> Result<u64, String> {
+    pub(crate) fn http_request(&self, res: &Resource, mut request: Request) -> Result<u64, String> {
+        if self.may(res, "access.http").is_err() {
+            let host = plain_host(&request.url).ok_or("this resource may only ask for a plain address, such as https://api.example.com/v1")?;
+            self.may(res, &format!("access.http.{host}"))?;
+            // Une réponse qui renvoie ailleurs sortirait des sites accordés : au script de la suivre, s'il en a le droit.
+            request.follow = false;
+        }
         let link = self.requests.link.borrow().clone().ok_or("HTTP requests are not available here")?;
         let id = self.requests.last.get() + 1;
         self.requests.last.set(id);
@@ -45,6 +51,15 @@ impl Engine {
             }
         }
     }
+}
+
+/// Le site d'une adresse écrite simplement ; `None` dès qu'un autre lecteur pourrait en voir un autre (un compte, une barre inversée, un signe codé).
+fn plain_host(url: &str) -> Option<String> {
+    let (scheme, rest) = url.split_once("://")?;
+    let site = rest.split(['/', '?', '#']).next()?;
+    let host = site.rsplit_once(':').map_or(site, |(host, _)| host);
+    let good = ["http", "https"].iter().any(|s| scheme.eq_ignore_ascii_case(s)) && !host.is_empty() && host.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-'));
+    good.then(|| host.to_ascii_lowercase())
 }
 
 /// Le numéro, le statut, le corps, les en-têtes (une liste quand il y en a plusieurs du même nom), l'erreur.

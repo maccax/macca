@@ -12,6 +12,9 @@ pub type Given = BTreeMap<PathBuf, Vec<Directive>>;
 /// Le principal que tout le monde porte.
 pub const WORLD_ALL: &str = "builtin.everyone";
 
+/// Porté par une ressource (`add_principal resource.garage builtin.limited`) : elle n'a que ce qu'on lui accorde.
+pub const LIMITED: &str = "builtin.limited";
+
 /// Un nom de principal ou d'objet, au plus, en octets.
 pub const MAX_NAME: usize = 256;
 
@@ -178,6 +181,8 @@ pub struct Rights {
     /// Par principal, ceux dont il hérite.
     parents: HashMap<String, Vec<String>>,
     links_count: usize,
+    /// Une ligne a parlé d'une ressource : sans aucune, rien à chercher à chacun de leurs appels.
+    about_resources: bool,
 }
 
 impl Rights {
@@ -193,6 +198,7 @@ impl Rights {
     /// Applique une directive. Une erreur seulement quand la liste est pleine ; retirer ce qui n'y est pas ne fait
     /// rien.
     pub fn apply(&mut self, directive: &Directive) -> Result<(), String> {
+        self.about_resources |= directive.principal().starts_with("resource.");
         match directive {
             Directive::Ace { principal, object, allowed, remove: false } => self.add_ace(principal, object, *allowed),
             Directive::Ace { principal, object, allowed, remove: true } => {
@@ -279,9 +285,11 @@ impl Rights {
 
     /// Ces principaux, `builtin.everyone` et tous ceux dont ils héritent ; `None` au-delà de [`MAX_WALKED`].
     fn extend<'a>(&'a self, principals: &'a [String]) -> Option<HashSet<&'a str>> {
+        self.reach(principals.iter().map(String::as_str).chain([WORLD_ALL]).collect())
+    }
+
+    fn reach<'a>(&'a self, mut to_see: Vec<&'a str>) -> Option<HashSet<&'a str>> {
         let mut seen: HashSet<&'a str> = HashSet::new();
-        let mut to_see: Vec<&'a str> = principals.iter().map(String::as_str).collect();
-        to_see.push(WORLD_ALL);
         while let Some(p) = to_see.pop() {
             if !seen.insert(p) {
                 continue;
@@ -306,13 +314,34 @@ impl Rights {
         if object.len() > MAX_NAME {
             return Verdict::Refuse;
         }
-        let Some(seen) = self.extend(principals) else { return Verdict::Refuse };
+        self.extend(principals).map_or(Verdict::Refuse, |seen| self.weigh(&seen, object))
+    }
+
+    /// Une ressource du serveur a-t-elle cet objet ? Tout lui est permis, sauf refus ; si elle porte [`LIMITED`], rien, sauf accord. `builtin.everyone` ne compte pas ici : il parle des joueurs.
+    pub fn resource_may(&self, name: &str, object: &str) -> bool {
+        if !self.about_resources {
+            return true;
+        }
+        let principal = format!("resource.{name}");
+        // Un nom démesuré ne s'examine pas : il n'est refusé qu'à celle dont la liste parle.
+        if object.len() > MAX_NAME {
+            return !self.parents.contains_key(&principal);
+        }
+        let Some(seen) = self.reach(vec![&principal]) else { return false };
+        match self.weigh(&seen, object) {
+            Verdict::Allowed => true,
+            Verdict::Refuse => false,
+            Verdict::Nothing => !seen.contains(LIMITED),
+        }
+    }
+
+    fn weigh(&self, seen: &HashSet<&str>, object: &str) -> Verdict {
         let object = object.to_ascii_lowercase();
         let mut level = object.as_str();
         let mut allowed = false;
         loop {
             if let Some(table) = self.aces.get(level) {
-                for p in &seen {
+                for p in seen {
                     if let Some(kinds) = table.get(*p) {
                         if kinds.refusal {
                             return Verdict::Refuse;

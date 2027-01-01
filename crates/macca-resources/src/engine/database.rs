@@ -34,6 +34,10 @@ impl Engine {
     /// Le numéro de la demande ; `None` pendant l'arrêt de la ressource : l'écriture est partie, et rien n'est à attendre (un fil arrêté là ne
     /// reprendrait jamais, et ses écritures suivantes seraient perdues).
     pub(super) fn database_demand(&self, res: &Resource, base: Base, work: Work) -> Result<Option<u64>, String> {
+        // Son propre fichier est à elle ; la base de l'exploitant, non.
+        if matches!(base, Base::Shared) {
+            self.may(res, "access.database")?;
+        }
         let parting = res.state.get() == State::Stopping;
         if parting && matches!(work, Work::Query(_)) {
             return Err("this resource is stopping: it can still write, but no longer read".to_owned());

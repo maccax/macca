@@ -395,3 +395,64 @@ fn solo_does_not_change() {
         assert!(l[0].starts_with("unknown command: rien-de-connu"), "{l:?}");
     }
 }
+
+/// Ce qu'une ressource du serveur peut faire : tout, tant que `permissions.cfg` n'en dit rien ; limitée, ce qu'on lui accorde, en Lua comme en JavaScript.
+#[test]
+fn a_resource_does_what_the_server_gives_it() {
+    let tries = |own: &str| {
+        [
+            ("commande", "ExecuteCommand('set a 1')".to_owned()),
+            ("sienne", format!("ExecuteCommand('{own}')")),
+            ("lire", "LoadResourceFile('sp-cible', 'sv.lua')".to_owned()),
+            ("lire soi", format!("LoadResourceFile('{own}', 'manifest.lua')")),
+            ("écrire", "SaveResourceFile('sp-cible', 'x.txt', 'x', -1)".to_owned()),
+            ("arrêter", "StopResource('sp-absente')".to_owned()),
+            ("convar", "SetConvar('b', '1')".to_owned()),
+            ("expulser", "DropPlayer(99, 'x')".to_owned()),
+        ]
+    };
+    // Le nom de ce qui est refusé, dans l'ordre.
+    let refused = |permissions: &str, js: bool| {
+        let mut b = Bench::new();
+        b.settings.all_rights = false;
+        b.simple("sp-cible", "", "");
+        let (name, file, start) = if js { ("sp-js", "sv.js", "RegisterCommand('sp-js', () => {});\n") } else { ("sp-lua", "sv.lua", "RegisterCommand('sp-lua', function() end)\n") };
+        let mut code = start.to_owned();
+        for (what, call) in tries(name) {
+            code += &if js { format!("try {{ {call} }} catch (e) {{ print('refus:{what}:' + e.message) }}\n") } else { format!("do local ok, e = pcall(function() return {call} end) if not ok then print('refus:{what}:' .. tostring(e)) end end\n") };
+        }
+        b.resource(name, &format!("server_script '{file}'\n"), &[(file, &code)]);
+        b.write("permissions.cfg", permissions);
+        b.write("resources.cfg", &format!("exec permissions.cfg\nensure sp-cible\nensure {name}\n"));
+        b.launch();
+        let lines = b.lines();
+        lines.iter().filter_map(|l| l.split_once("refus:")).map(|(_, r)| r.split(':').next().unwrap().to_owned()).collect::<Vec<_>>()
+    };
+    for (js, name) in [(false, "sp-lua"), (true, "sp-js")] {
+        assert!(refused("", js).is_empty(), "rien de dit : tout, comme avant");
+        assert!(refused("add_ace builtin.everyone command.set deny", js).is_empty(), "ce qui est dit des joueurs ne la concerne pas");
+        assert_eq!(refused(&format!("add_ace resource.{name} command deny"), js), ["commande"]);
+        let limited = format!("add_principal resource.{name} builtin.limited\n");
+        assert_eq!(refused(&limited, js), ["commande", "lire", "écrire", "arrêter", "convar", "expulser"]);
+        let given = format!("{limited}add_ace resource.{name} command.set allow\nadd_ace resource.{name} access.files.sp-cible allow\nadd_principal resource.{name} group.tools\nadd_ace group.tools access.players allow");
+        assert_eq!(refused(&given, js), ["arrêter", "convar"]);
+        assert_eq!(refused(&format!("{limited}add_ace resource.{name} access allow\nadd_ace resource.{name} access.convars deny"), js), ["commande", "convar"]);
+    }
+}
+
+/// `test_ace` répond pour une ressource comme ses appels le verront.
+#[test]
+fn the_console_says_what_a_resource_may_do() {
+    let mut b = Bench::new();
+    b.settings.all_rights = false;
+    b.launch();
+    let ask = |object: &str| {
+        b.server_command(&format!("test_ace resource.sp-a {object}"));
+        b.lines()[0].clone()
+    };
+    assert!(ask("access.http").ends_with(": allowed"));
+    b.server_command("add_principal resource.sp-a builtin.limited");
+    b.server_command("add_ace resource.sp-a access.http.example.org allow");
+    b.lines();
+    assert!(ask("access.http").ends_with(": denied") && ask("access.http.example.org").ends_with(": allowed"));
+}

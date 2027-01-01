@@ -119,3 +119,23 @@ fn fetch_in_javascript() {
     b.rounds(2);
     assert_eq!(b.lines(), ["[sp-js/server] TypeError fetch: connection refused"]);
 }
+
+/// Une ressource limitée n'atteint que les sites accordés, écrits simplement, et ne suit pas une réponse qui l'envoie ailleurs.
+#[test]
+fn a_limited_resource_reaches_the_sites_it_was_given() {
+    let (b, http) = bench();
+    b.server_command("add_principal resource.sp-a builtin.limited");
+    b.server_command("add_ace resource.sp-a access.http.api.example.org allow");
+    b.lines();
+    let asks = |name: &str, url: &str| b.server_side::<bool>(name, &format!("return (pcall(PerformHttpRequest, '{url}', function() end))"));
+    for url in ["https://api.example.org/v1", "HTTPS://API.example.org:8443?x=1"] {
+        assert!(asks("sp-a", url), "{url}");
+        assert!(!http.sent.borrow_mut().pop().unwrap().1.follow);
+    }
+    for url in ["https://example.org/", "https://autre.api.example.org/", "https://api.example.org@mal.example/", "https://mal.example\\\\@api.example.org/", "https://api.example.org%2emal.example/", "http:api.example.org", "https://", "https://mal.example/https://api.example.org"] {
+        assert!(!asks("sp-a", url), "{url}");
+    }
+    assert!(http.sent.borrow().is_empty() && asks("sp-b", "https://example.org/") && http.sent.borrow_mut().pop().unwrap().1.follow, "les autres, comme avant");
+    b.server_command("add_ace resource.sp-a access.http allow");
+    assert!(asks("sp-a", "https://example.org/") && http.sent.borrow_mut().pop().unwrap().1.follow);
+}

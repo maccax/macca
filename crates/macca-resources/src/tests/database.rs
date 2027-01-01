@@ -176,3 +176,19 @@ fn without_a_link_the_script_is_told() {
     assert!(l.iter().any(|l| l.contains("databases are not available here")), "{l:#?}");
     assert!(l.iter().any(|l| l.contains("nil\tnil")), "rien côté client : {l:#?}");
 }
+
+/// Une ressource limitée garde son propre fichier ; la base de l'exploitant lui est donnée, ou non.
+#[test]
+fn a_limited_resource_keeps_its_own_file_only() {
+    let (b, base) = bench();
+    b.server_command("add_principal resource.sp-a builtin.limited");
+    b.lines();
+    b.server_side::<()>("sp-a", "Fil(function() Sqlite.query('SELECT 1') end) Fil(function() Database.query('SELECT 1') end)");
+    b.rounds(1);
+    let lines = b.lines();
+    assert!(base.sent.borrow().len() == 1 && matches!(base.sent.borrow()[0].1.base, Base::Own) && lines.iter().any(|l| l.contains("access.database")), "{lines:?}");
+    b.server_command("add_ace resource.sp-a access.database allow");
+    b.server_side::<()>("sp-a", "Fil(function() Database.query('SELECT 1') end)");
+    b.rounds(1);
+    assert_eq!(base.sent.borrow().len(), 2);
+}

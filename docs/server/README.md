@@ -10,6 +10,7 @@ For the person who runs a Macca server.
 | [joining.md](joining.md) | how players reach your server: address, domain name, port, link |
 | [files.md](files.md) | big servers: let a file host send your files |
 | [keys.md](keys.md) | what to back up, what to keep secret, what to do after a theft |
+| [resource-rights.md](resource-rights.md) | limit what a resource you did not write may do |
 | [attacks.md](attacks.md) | what the server handles by itself, what only your host can stop, how to hide your address |
 | [console.md](console.md) | your server in a web page: who plays, who is banned, which resource is slow, what it says, restart it |
 | [voice.md](voice.md) | the voice chat: turn it on, how far voices carry, a machine of its own for them |

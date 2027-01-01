@@ -506,8 +506,8 @@ fn primitives(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>)
     )?;
     m.set(
         "execute",
-        links.report(lua, |_, m, _, a| {
-            m.command_line(&text(&a, 0, "command")?);
+        links.report(lua, |_, m, r, a| {
+            m.command_from(r, &text(&a, 0, "command")?)?;
             Ok(Vec::new())
         })?,
     )?;
@@ -1493,9 +1493,12 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
 }
 
 /// Le dossier d'une ressource et le chemin demandé dedans, vérifiés : le fichier ne sort pas du dossier.
-fn resource_file(m: &Engine, a: &[Value]) -> Result<Option<(Arc<Manifest>, String)>, String> {
+fn resource_file(m: &Engine, r: &Resource, a: &[Value]) -> Result<Option<(Arc<Manifest>, String)>, String> {
     let resource = text(a, 0, "resource")?;
     let path = text(a, 1, "file path")?;
+    if *resource != *r.name {
+        m.may(r, &format!("access.files.{resource}"))?;
+    }
     let Some(manifest) = m.catalog().manifest(&resource).cloned() else { return Ok(None) };
     match path_on(&path) {
         Some(own) => Ok(Some((manifest, own))),
@@ -1522,7 +1525,7 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
     p.set(
         "LoadResourceFile",
         links.report(lua, |lua, m, r, a| {
-            let Some((manifest, path)) = resource_file(m, &a)? else { return Ok(vec![Value::Nil]) };
+            let Some((manifest, path)) = resource_file(m, r, &a)? else { return Ok(vec![Value::Nil]) };
             if m.side == Side::Client && !manifest.client_files.contains(&path.to_lowercase()) {
                 m.rare_alert(&format!("files:{}:{path}", manifest.name), || {
                     format!(
@@ -1773,16 +1776,18 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
     if server {
         p.set(
             "StartResource",
-            links.report(lua, |_, m, _, a| {
+            links.report(lua, |_, m, r, a| {
                 let resource = text(&a, 0, "resource")?;
+                m.may(r, &format!("access.resources.{resource}"))?;
                 let good = m.active(&resource).is_some() || m.start(&resource).map_err(|e| m.output.alert(&e)).is_ok();
                 Ok(vec![Value::Boolean(good)])
             })?,
         )?;
         p.set(
             "StopResource",
-            links.report(lua, |_, m, _, a| {
+            links.report(lua, |_, m, r, a| {
                 let resource = text(&a, 0, "resource")?;
+                m.may(r, &format!("access.resources.{resource}"))?;
                 let there = m.active(&resource).is_some();
                 if there {
                     m.stop(&resource);
@@ -2049,7 +2054,7 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
     p.set(
         "SaveResourceFile",
         links.report(lua, |_, m, r, a| {
-            let Some((manifest, path)) = resource_file(m, &a)? else {
+            let Some((manifest, path)) = resource_file(m, r, &a)? else {
                 return Ok(vec![Value::Boolean(false)]);
             };
             let Some(Value::String(data)) = a.get(2) else {
@@ -2082,8 +2087,9 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
     for (name, replicated) in [("SetConvar", false), ("SetConvarReplicated", true), ("SetConvarServerInfo", false)] {
         p.set(
             name,
-            links.report(lua, move |_, m, _, a| {
+            links.report(lua, move |_, m, r, a| {
                 let (convar, value) = (text(&a, 0, "convar name")?, text(&a, 1, "value")?);
+                m.may(r, &format!("access.convars.{convar}"))?;
                 if let Some(why) = m.convar_excess(&convar, &value, replicated) {
                     return Err(why);
                 }
@@ -2206,6 +2212,7 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
                 None | Some(Value::Nil) => "kicked by the server".to_owned(),
                 Some(_) => text(&a, 1, "reason")?,
             };
+            m.may(r, "access.players")?;
             if let Some(n) = player_number(&a) {
                 m.kick(n, &reason, Some(&r.name));
             }

@@ -2279,7 +2279,11 @@ impl Engine {
                 let principals = player.map_or_else(|| Some(vec![who.clone()]), |p| self.principals(p));
                 let Some(principals) = principals else { return self.answer(source, &format!("test_ace: no player {who}")) };
                 let rights = self.rights.borrow();
+                // Une ressource : tout, sauf ce qui lui est retiré, ou rien, sauf ce qui lui est donné.
+                let resource = who.strip_prefix("resource.").map(|name| rights.resource_may(name, object));
                 let verdict = match rights.judge(&principals, object) {
+                    _ if resource == Some(true) => "allowed",
+                    _ if resource == Some(false) => "denied",
                     Verdict::Allowed => "allowed",
                     Verdict::Refuse => "denied",
                     Verdict::Nothing => "not given: a restricted command stays closed, an open one stays open",
@@ -2327,6 +2331,25 @@ impl Engine {
         let first = readable(text.split_whitespace().next().unwrap_or(""), 96);
         self.tell_at_player(player, &format!("unknown command: {first}"));
         self.rare_alert(&format!("inconnue:{player}"), || format!("unknown command from player {player}: {first}"));
+    }
+
+    /// Un script du serveur demande `object` : ce que l'exploitant a décidé pour sa ressource (`Rights::resource_may`). Côté joueur, rien à demander.
+    pub(crate) fn may(&self, res: &Resource, object: &str) -> Result<(), String> {
+        if !self.server() || self.rights.borrow().resource_may(&res.name, object) {
+            return Ok(());
+        }
+        Err(format!("this server does not give '{object}' to {0} (in permissions.cfg: add_ace resource.{0} {object} allow)", res.name))
+    }
+
+    /// `ExecuteCommand` : une ressource a toujours ses propres commandes ; une autre demande `command.<nom>`, comme à un joueur.
+    pub(crate) fn command_from(self: &Rc<Self>, res: &Resource, text: &str) -> Result<(), String> {
+        if let Some(name) = split(text, false).first().map(|w| w.to_lowercase())
+            && self.commands.borrow().get(&name).is_none_or(|c| c.resource.name != res.name)
+        {
+            self.may(res, &format!("command.{name}"))?;
+        }
+        self.command_line(text);
+        Ok(())
     }
 
     /// Une ligne tapée ou donnée par `ExecuteCommand` : ici si on la connaît, sinon chez le serveur.
