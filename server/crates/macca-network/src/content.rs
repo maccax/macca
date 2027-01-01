@@ -4,11 +4,11 @@
 
 use std::collections::HashSet;
 use std::fs::File;
-use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use macca_content::{Hash, Shipping, Preparation};
+use macca_content::{Creations, Hash, Shipping, Preparation};
 use macca_resources::scriptings::Catalog;
 use tokio::sync::watch;
 
@@ -27,6 +27,8 @@ struct Internal {
     requests: Mutex<Requests>,
     signal: Condvar,
     published: watch::Sender<Published>,
+    /// Les créations signées de ce serveur, une fois données ([`ServerContent::follow_creations`]).
+    creations: OnceLock<Arc<Creations>>,
 }
 
 struct Requests {
@@ -62,7 +64,7 @@ impl ServerContent {
         let (published, _) = watch::channel(Published::default());
         let requests =
             Requests { generation: 0, active_resources: Vec::new(), catalog, cleanup: None, startup: None, stop: false, #[cfg(test)] held: false };
-        let internal = Arc::new(Internal { shipping, requests: Mutex::new(requests), signal: Condvar::new(), published });
+        let internal = Arc::new(Internal { shipping, requests: Mutex::new(requests), signal: Condvar::new(), published, creations: OnceLock::new() });
         let for_thread = internal.clone();
         let thread = std::thread::Builder::new()
             .name("macca-contenu".into())
@@ -111,6 +113,25 @@ impl ServerContent {
         d.startup = Some(d.generation);
         drop(d);
         self.internal.signal.notify_one();
+    }
+
+    /// Après chaque préparation, la console dit ce qui a changé dans les créations signées.
+    pub fn follow_creations(&self, creations: Creations) {
+        let _ = self.internal.creations.set(Arc::new(creations));
+    }
+
+    /// La commande `creations` : celles que ce serveur connaît, ou `accept <ressource>`.
+    pub fn creations(&self, words: &str) -> Vec<String> {
+        let Some(creations) = self.internal.creations.get() else { return Vec::new() };
+        let mut words = words.split_whitespace();
+        match (words.next(), words.next()) {
+            (Some("accept"), Some(name)) => {
+                let catalog = self.requests().catalog.clone();
+                vec![creations.accept(&catalog, name)]
+            }
+            (None, _) => Some(creations.lines()).filter(|l| !l.is_empty()).unwrap_or_else(|| vec![macca_locales::say("creation_none", &[])]),
+            _ => vec![macca_locales::say("creation_usage", &[])],
+        }
     }
 
     /// La dernière préparation réussie (pour les essais et le relevé).
@@ -287,6 +308,14 @@ fn work(i: &Internal) {
         }
         done = generation;
         i.published.send_replace(Published { generation, preparation, started });
+        if started && let Some(creations) = i.creations.get().cloned() {
+            // À part : lire tous les fichiers d'une grosse création ne retarde ni un joueur, ni la préparation suivante.
+            let _ = std::thread::Builder::new().name("macca-creations".into()).spawn(move || {
+                for told in creations.look(&catalog, &active_resources) {
+                    if told.alert { tracing::warn!("{}", told.text) } else { tracing::info!("{}", told.text) }
+                }
+            });
+        }
     }
 }
 

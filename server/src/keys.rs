@@ -60,7 +60,7 @@ fn create(data: &Path, path: &Path, key: &ServerKey) -> Result<(Vec<String>, Pat
 }
 
 /// Le premier nom libre après celui-ci : `succession-1.json`.
-fn set_aside(path: &Path) -> Result<PathBuf, String> {
+pub fn set_aside(path: &Path) -> Result<PathBuf, String> {
     let part = |p: Option<&std::ffi::OsStr>| p.unwrap_or_default().to_string_lossy().into_owned();
     let (stem, extension) = (part(path.file_stem()), part(path.extension()));
     let free = (1..).map(|n| path.with_file_name(format!("{stem}-{n}.{extension}"))).find(|p| !p.exists()).unwrap_or_default();
@@ -69,7 +69,7 @@ fn set_aside(path: &Path) -> Result<PathBuf, String> {
 }
 
 /// Les actes du fichier ; absent : aucun.
-fn read(path: &Path) -> Result<Vec<String>, String> {
+pub fn read(path: &Path) -> Result<Vec<String>, String> {
     match std::fs::read_to_string(path) {
         Ok(t) => serde_json::from_str(t.trim_start_matches('\u{feff}')).map_err(|e| e.to_string()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
@@ -77,7 +77,7 @@ fn read(path: &Path) -> Result<Vec<String>, String> {
     }
 }
 
-fn save(path: &Path, list: &[String]) -> Result<(), String> {
+pub fn save(path: &Path, list: &[String]) -> Result<(), String> {
     let text = serde_json::to_string_pretty(list).map_err(|e| e.to_string())?;
     macca_resources::whole::write(path, text.as_bytes()).map_err(|e| told(path, &e))
 }
@@ -117,7 +117,17 @@ fn make(folder: &Path, recovery: &RecoveryKey, renew: bool) -> Result<(Vec<PathB
 /// `--replace-key [--new-recovery]`, dans le dossier courant : demande la clé de secours, puis écrit les fichiers.
 pub fn replace_key(renew: bool) -> ExitCode {
     let folder = std::env::current_dir().unwrap_or_default();
-    println!("{}", texts::tf("replace_intro", &[&folder.display()]));
+    with_recovery(&texts::tf("replace_intro", &[&folder.display()]), |recovery| {
+        let (files, kept) = make(&folder, recovery, renew)?;
+        let names: Vec<String> = files.iter().map(|f| f.display().to_string()).collect();
+        let kept = kept.map(|k| format!("\n{}", texts::tf("replace_new_recovery", &[&k.display()]))).unwrap_or_default();
+        Ok(texts::tf("replace_done", &[&names.join("\n  ")]) + &kept)
+    })
+}
+
+/// Demande une clé de secours, tapée ou collée, puis fait ce qu'elle autorise ; rien de ce qui est tapé ne se redit.
+pub fn with_recovery(intro: &str, make: impl Fn(&RecoveryKey) -> Result<String, String>) -> ExitCode {
+    println!("{intro}");
     let mut lines = std::io::stdin().lock().lines();
     for _ in 0..TRIES {
         print!("> ");
@@ -130,13 +140,9 @@ pub fn replace_key(renew: bool) -> ExitCode {
                 continue;
             }
         };
-        return match make(&folder, &recovery, renew) {
-            Ok((files, kept)) => {
-                let names: Vec<String> = files.iter().map(|f| f.display().to_string()).collect();
-                println!("{}", texts::tf("replace_done", &[&names.join("\n  ")]));
-                if let Some(kept) = kept {
-                    println!("{}", texts::tf("replace_new_recovery", &[&kept.display()]));
-                }
+        return match make(&recovery) {
+            Ok(said) => {
+                println!("{said}");
                 ExitCode::SUCCESS
             }
             Err(e) => {

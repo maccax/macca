@@ -5,6 +5,7 @@
 pub mod lightening;
 pub mod keys;
 pub mod content;
+pub mod creation;
 #[cfg(windows)]
 mod private_file;
 pub mod identity;
@@ -16,6 +17,7 @@ pub mod reserve;
 
 pub use keys::{KeyId, Keyring};
 pub use content::{MAX_MIRRORS, valid_mirror, Hash, Input, Kind, Limits, ContentManifest, CheckedManifest, SentResource};
+pub use creation::Creations;
 pub use identity::{ServerKey, server_key, public_hash};
 pub use recovery::{NotAKey, RecoveryKey};
 pub use preparation::{CONVAR_LIGHTEN, Shipping, Preparation, Report, SendSettings};

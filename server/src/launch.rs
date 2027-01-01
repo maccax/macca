@@ -654,7 +654,10 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
     };
     let tested = databases.clone();
     let database: console::Test = Arc::new(move || test_database(&tested));
-    let console = Arc::new(console::Console { inputs: send_inputs.clone(), snapshot: snapshot.clone(), players, database, output: output.clone() });
+    content.follow_creations(macca_content::Creations::of(&data));
+    let signed = content.clone();
+    let creations: console::Asked = Arc::new(move |words| signed.creations(words));
+    let console = Arc::new(console::Console { inputs: send_inputs.clone(), snapshot: snapshot.clone(), players, database, creations, output: output.clone() });
     console::launch(console.clone());
     let web = open_web(&data, &convars, &endpoint, &snapshot, &content, &secrets, &databases);
     let entered = endpoint.monitor();

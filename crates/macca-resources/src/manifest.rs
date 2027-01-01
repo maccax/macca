@@ -86,6 +86,14 @@ impl Manifest {
         (!written.is_empty()).then_some((good, wrong))
     }
 
+    /// Les fichiers que l'auteur laisse à régler (`editable_files`), relatifs au dossier : une création signée ne les compte pas comme modifiés.
+    pub fn editable(&self) -> Vec<String> {
+        let own = Found { name: self.name.clone(), folder: self.folder.clone(), categories: Vec::new() };
+        let patterns: Vec<String> = self.list("editable_file").into_iter().filter(|p| !p.starts_with('@')).collect();
+        let files = develop(&Disk, &own, &[], &patterns, &mut Vec::new());
+        files.iter().filter_map(|f| f.path.strip_prefix(&self.folder).ok()).map(|p| p.to_string_lossy().replace('\\', "/")).collect()
+    }
+
     /// Les valeurs d'une liste, déclarée au singulier ou au pluriel. Une liste perd son `s` quand elle est rangée :
     /// `dependencies { }` se retrouve sous `dependencie`, lu aussi.
     fn list(&self, singular: &str) -> Vec<String> {

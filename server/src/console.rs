@@ -13,14 +13,14 @@ use macca_resources::{Afar, Decision, Visitor, Wish};
 use crate::{panel, texts};
 
 /// Les commandes du serveur lui-même, celles que la page web propose avec celles des ressources (`docs/reference/commands`).
-pub const COMMANDS: [&str; 31] = [
-    "add_ace", "add_principal", "announce", "ban", "bans", "database", "ensure", "eventmon", "exec", "help", "kick", "list_aces", "list_principals", "profiler", "quit", "refresh", "remove_ace", "remove_principal", "resmon",
+pub const COMMANDS: [&str; 32] = [
+    "add_ace", "add_principal", "announce", "ban", "bans", "creations", "database", "ensure", "eventmon", "exec", "help", "kick", "list_aces", "list_principals", "profiler", "quit", "refresh", "remove_ace", "remove_principal", "resmon",
     "resources", "restart", "set", "setr", "sets", "start", "status", "stop", "test_ace", "unban", "warn", "why",
 ];
 
 /// Les lignes de `help`, dans l'ordre.
-const HELP: [&str; 19] = [
-    "help_1", "help_2", "help_3", "help_4", "help_13", "help_5", "help_10", "help_11", "help_notices", "help_14", "help_rights", "help_12", "help_profiler", "help_eventmon", "help_why", "help_6", "help_7", "help_8",
+const HELP: [&str; 20] = [
+    "help_1", "help_2", "help_3", "help_4", "help_13", "help_5", "help_10", "help_11", "help_creations", "help_notices", "help_14", "help_rights", "help_12", "help_profiler", "help_eventmon", "help_why", "help_6", "help_7", "help_8",
     "help_9",
 ];
 
@@ -29,6 +29,9 @@ pub type Players = Arc<dyn Fn() -> Vec<String> + Send + Sync>;
 
 /// Les lignes de `database` : la base répond-elle, et sinon pourquoi.
 pub type Test = Arc<dyn Fn() -> Vec<String> + Send + Sync>;
+
+/// Les réponses de `creations`, d'après ce qui suit la commande.
+pub type Asked = Arc<dyn Fn(&str) -> Vec<String> + Send + Sync>;
 
 /// Ce que fait une ligne de commande.
 #[derive(Debug, PartialEq, Eq)]
@@ -42,6 +45,8 @@ pub enum Action {
     Status,
     /// L'essai de la base de données.
     Database,
+    /// Les créations signées ; ce qui suit la commande.
+    Creations(String),
     /// Pour le fil du serveur.
     Server(String),
 }
@@ -56,6 +61,7 @@ pub fn understand(line: &str) -> Action {
         "resources" | "list" => Action::List,
         "status" | "players" | "joueurs" => Action::Status,
         "database" => Action::Database,
+        "creations" => Action::Creations(line[first.len()..].trim().to_owned()),
         _ => Action::Server(line.to_owned()),
     }
 }
@@ -66,6 +72,7 @@ pub struct Console {
     pub snapshot: Arc<Mutex<Snapshot>>,
     pub players: Players,
     pub database: Test,
+    pub creations: Asked,
     pub output: Output,
 }
 
@@ -103,6 +110,11 @@ impl Console {
             }
             Action::Database => {
                 for l in (self.database)() {
+                    output.line(&l);
+                }
+            }
+            Action::Creations(words) => {
+                for l in (self.creations)(&words) {
                     output.line(&l);
                 }
             }

@@ -4,6 +4,7 @@
 
 mod stop;
 mod console;
+mod creations;
 mod dev;
 mod directory;
 mod firewall;
@@ -56,6 +57,11 @@ pub struct Arguments {
     pub new_recovery: bool,
     /// `--voice` : la machine des voix seule (`voice.rs`), pour les serveurs de jeu qui s'en servent (`voice_server`).
     pub voice: bool,
+    /// `--sign <dossier>`, `--check <dossier>` : la signature d'une ressource par son auteur (`creations.rs`) ; rien ne démarre.
+    pub sign: Option<PathBuf>,
+    pub check: Option<PathBuf>,
+    /// `--replace-author-key` : une autre clé d'auteur, autorisée par sa clé de secours ; rien ne démarre.
+    pub replace_author_key: bool,
     /// `--licenses` : les travaux d'autres auteurs que porte ce programme, et leur accord ; rien ne démarre.
     pub licenses: bool,
     /// `--version` : le numéro de ce programme ; rien ne démarre.
@@ -83,6 +89,9 @@ impl Arguments {
                 "--replace-key" => a.replace_key = true,
                 "--new-recovery" => a.new_recovery = true,
                 "--voice" => a.voice = true,
+                "--sign" => a.sign = Some(PathBuf::from(next(&mut i, "--sign")?)),
+                "--replace-author-key" => a.replace_author_key = true,
+                "--check" => a.check = Some(PathBuf::from(next(&mut i, "--check")?)),
                 "--licenses" => a.licenses = true,
                 "--version" => a.version = true,
                 "+exec" => {
@@ -172,6 +181,15 @@ fn run() -> ExitCode {
     if arguments.licenses {
         print!("{}", include_str!("../THIRD_PARTY.txt"));
         return ExitCode::SUCCESS;
+    }
+    if let Some(folder) = &arguments.sign {
+        return creations::sign_command(folder);
+    }
+    if let Some(folder) = &arguments.check {
+        return creations::check_command(folder);
+    }
+    if arguments.replace_author_key {
+        return creations::replace_command();
     }
     if arguments.key {
         return launch::write_key(&arguments);

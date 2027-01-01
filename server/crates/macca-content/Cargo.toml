@@ -15,6 +15,10 @@ publish = false
 macca-resources = { path = "../../../crates/macca-resources" }
 # Les messages de la console, dans la langue de l'exploitant (locales/*.json).
 macca-locales = { path = "../../../crates/macca-locales" }
+# La fiche signée d'une création, et les actes de la clé de son auteur.
+macca-listing = { path = "../../../crates/macca-listing" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 # Un fichier compressé puis chiffré : scellé ici, ouvert chez le joueur.
 macca-sealed = { path = "../../../crates/macca-sealed" }
 # Les empreintes des fichiers, et la dérivation des clés (la même version que le jeu).

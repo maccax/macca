@@ -23,7 +23,7 @@ mod tests {
         let keys = [
             "usage", "missing_argument", "unknown_argument", "invalid_argument", "cfg_not_found", "folder_not_found", "startup",
             "secrets_created", "secrets_read", "secrets_closed", "secrets_open", "server_newer", "server_recommended", "console_port_taken", "window_skipped", "gitignore_created", "secret_in_convar", "ready", "stopped", "panic", "help_title", "help_1",
-            "help_2", "help_3", "help_4", "help_5", "help_6", "help_7", "help_8", "help_9", "no_resources",
+            "help_2", "help_3", "help_4", "help_5", "help_6", "help_7", "help_8", "help_9", "no_resources", "help_creations", "creation_broken", "author_replace_intro", "author_replace_done", "sign_done", "sign_same", "sign_taken", "sign_recovery", "sign_recovery_file", "sign_other_deeds", "sign_no_home", "sign_not_resource", "check_unsigned", "check_signed", "check_intact", "check_settled",
             "resource_line", "console_failed", "dev_active", "dev_new", "dev_restarted", "dev_not_started",
             "dev_cfg", "dev_failed", "snapshot_code", "watchdog_error", "watchdog_gave_up",
             "watchdog_restart", "watchdog_frozen", "watchdog_stays", "console_open", "console_closed", "console_unavailable", "console_link", "console_not_running", "console_other_account", "players_closed", "players_unreadable", "players_newer", "firewall_closed", "firewall_closed_files", "firewall_opened", "firewall_refused", "firewall_no_consent", "firewall_ruled", "press_enter", "help_13", "help_14", "help_why", "invalid_convar", "key_failed", "network_failed", "network_listening", "port_default", "console_password_short", "console_remote_open", "console_remote_closed",

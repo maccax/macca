@@ -16,6 +16,8 @@ pub enum Purpose {
     Code,
     /// La clé d'un serveur, nommée par sa clé de secours.
     Deed,
+    /// La fiche d'une création, signée par la clé de son auteur.
+    Creation,
 }
 
 impl Purpose {
@@ -25,6 +27,7 @@ impl Purpose {
             Purpose::List => "Macca server list v1\n",
             Purpose::Code => "Macca server code v1\n",
             Purpose::Deed => "Macca server key deed v1\n",
+            Purpose::Creation => "Macca creation v1\n",
         };
         [context.as_bytes(), content.as_bytes()].concat()
     }
