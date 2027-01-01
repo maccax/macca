@@ -21,7 +21,7 @@ GetForcedWeather(): (Hash, Hash)
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. While the sky moves to another weather, the second one says which. The same name twice: the game has let go of it, and is about to go back to its own.
 
 ## Example
 

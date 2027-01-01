@@ -8,6 +8,10 @@ The same time, weather and police for every player, and the density of the popul
 | Commands (right `command.<name>`) | `time 18:30`, `timescale 2000`, `weather AM_Rain`, `population 50 20 [parked]`, `wanted 0`, `police 0` |
 | Server exports | `SetTime(h, m)`, `GetTime()`, `SetTimeScale(ms)`, `SetWeather(name)`, `GetWeather()`, `SetDensity(peds, vehicles, parked)`, `SetMaxWantedLevel(stars)`, `SetPolice(bool)`, `SetPoliceReports(bool)`, `SetPoliceDispatch(bool)`, `SetRandomCops(bool)`, `GetPolice()` |
 
+**A weather of its own, for one player** (a scene, a photo): a client script sets it (`SetWeatherType`, then `SetWeatherTypeFrozen(true)`), and it
+stays as long as the script keeps it. `ClearWeatherTypePersist()` gives it back: the weather of the server returns, within a second most of
+the time.
+
 `world_maxWantedLevel` is the most wanted stars a player can get: 0 (the default) and the police never chase anyone, 1 to 6, or -1 to
 leave it to the game.
 

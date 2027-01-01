@@ -10,6 +10,9 @@ local DAY_MS = 24 * 60 * 60 * 1000
 local world = nil
 local applied = nil
 
+-- When the weather that was set must be in place (the end of its fade), and how many times it was put back since.
+local settled, again = 0, 0
+
 -- The most stars of the game, before ours.
 local gameWanted = nil
 
@@ -18,16 +21,41 @@ local function nowMs()
     return math.floor(world.dayMs + (GetGameTimer() - world.anchor) * 60000 / world.minuteMs) % DAY_MS
 end
 
+-- The game sometimes lets go of a frozen weather, just after the player arrives or when a script changes the time: it first plans the
+-- same weather for what follows, then slides to its own within two minutes (seen on 31/12/2026). The same one is put back within a
+-- second, before it can be seen, whether it is the one of the server or of a script; and the one of the server when a script gave its
+-- own back (ClearWeatherTypePersist). A fade to another weather is left alone. Returns the hash of the one to put back; five times a
+-- minute at most, for a name that this game does not know.
+local function lostWeather()
+    local since = GetGameTimer() - settled
+    if since > 60000 then again = 0 end
+    if not GetForcedWeather or since < 0 or again >= 5 then return nil end
+    local forced, following = GetForcedWeather()
+    forced, following = forced or 0, following or 0
+    if forced ~= following then return nil end
+    return forced ~= 0 and forced or GetHashKey(world.weather)
+end
+
+local function setWeather(hash, seconds)
+    SetWeatherType(hash, true, true, seconds > 0, seconds, false, false)
+    SetWeatherTypeFrozen(true)
+    settled = GetGameTimer() + math.floor(seconds * 1000) + 500
+end
+
 local function applyClock()
     local ms = nowMs()
     PauseClock(true)
     SetClockTime(ms // 3600000, (ms // 60000) % 60, (ms // 1000) % 60, false)
     if applied ~= world.weather then
         -- At once the first time; then it fades.
-        local fade = applied ~= nil
-        SetWeatherType(GetHashKey(world.weather), true, true, fade, fade and Config.WeatherFadeSeconds or 0.0, false, false)
-        SetWeatherTypeFrozen(true)
-        applied = world.weather
+        setWeather(GetHashKey(world.weather), applied and Config.WeatherFadeSeconds or 0.0)
+        applied, again = world.weather, 0
+        return
+    end
+    local lost = lostWeather()
+    if lost then
+        setWeather(lost, 0.0)
+        again = again + 1
     end
 end
 

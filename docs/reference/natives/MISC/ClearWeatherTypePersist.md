@@ -20,7 +20,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. It releases a weather set by SetWeatherType. With macca-world, the weather of the server comes back, most often within a second; without it, the sky goes back to the game's own.
 
 ## Example
 
