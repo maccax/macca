@@ -17,6 +17,7 @@
 
   function key(e: KeyboardEvent) {
     if (!cars) return;
+    if (!cars.length && e.key !== 'Escape') return;
     if (e.key === 'ArrowDown') chosen = (chosen + 1) % cars.length;
     else if (e.key === 'ArrowUp') chosen = (chosen + cars.length - 1) % cars.length;
     else if (e.key === 'Enter') take(cars[chosen]);
