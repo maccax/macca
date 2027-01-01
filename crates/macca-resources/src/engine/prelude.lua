@@ -1124,11 +1124,30 @@ if not IS_SERVER then
             Wait(0)
         end
     end
-    -- Le 8e argument : la préparation du jeu (son nom ou son empreinte), la voiture telle que le jeu la prépare.
+    -- Le 8e argument : la préparation du jeu (son nom ou son empreinte), la voiture telle que le jeu la prépare. Le jeu en refuse quelques-unes à la naissance (21 sur 3 597, mesuré le 31/12/2026), et les
+    -- prend sur la même voiture une fois née.
     function CreateVehicle(model, ...)
         local x, y, z, cap, network, _mission, preparation = placed(...)
         while M.model_coming(model) do Wait(0) end
-        return creator('CreateVehicle', network, M.create_vehicle(model, x, y, z, cap or 0.0, preparation))
+        local request, reason = M.create_vehicle(model, x, y, z, cap or 0.0, preparation)
+        -- Un booléen : le dernier argument du jeu précédent, sans effet.
+        if not request or not preparation or preparation == true then return creator('CreateVehicle', network, request, reason) end
+        local finished, entity, why
+        repeat
+            Wait(0)
+            finished, entity, why = M.task_state(request)
+        until finished
+        if not entity then
+            local version = type(preparation) == 'string' and GetHashKey(preparation) or preparation
+            entity = DoesVehiclePresetMatchModel(model, version) and creator('CreateVehicle', false, M.create_vehicle(model, x, y, z, cap or 0.0)) or 0
+            if entity == 0 then
+                print(('CreateVehicle: %s'):format(tostring(why)))
+                return 0
+            end
+            ApplyVehiclePreset(entity, version)
+        end
+        if network == true or network == 1 then return shared('CreateVehicle', entity) end
+        return entity
     end
     function CreatePed(_type, model, ...)
         local x, y, z, cap, network = placed(...)
