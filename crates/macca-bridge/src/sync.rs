@@ -38,7 +38,7 @@ pub(crate) fn refusal(reason: u8) -> &'static str {
 
 /// Avant que le jeu tourne.
 pub(crate) fn install() {
-    chosen().install(Surroundings { population: crate::host_api::population });
+    chosen().install(Surroundings { population });
 }
 
 /// La liaison avec le serveur est ouverte.
@@ -153,4 +153,14 @@ impl Network for PoseTable {
         // Le serveur prend le personnage du joueur, pas celui-ci.
         self.poses.send_entity(&macca_sync::EntityMessage::Look { ped: macca_sync::NetId::NONE, outfit, weapon }).is_ok()
     }
+}
+
+/// Les densités de la foule que demande le serveur : par nos accroches, dans tout programme ; sinon, par celles que prête le moteur.
+fn population(peds: f32, traffic: f32, parked: f32) -> bool {
+    if crate::game::population::set(peds, traffic, parked) {
+        // Celles du moteur, s'il en a, se multiplieraient aux nôtres : le choix du joueur dans F1 ne vaut pas chez un serveur.
+        crate::host_api::population(1.0, 1.0, 1.0);
+        return true;
+    }
+    crate::host_api::population(peds, traffic, parked)
 }

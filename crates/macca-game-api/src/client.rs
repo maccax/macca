@@ -373,6 +373,9 @@ pub mod game {
         pub use super::super::raw::prompts::*;
     }
 
+    pub mod population {
+        pub use super::super::raw::population::*;
+    }
     pub mod hud {
         pub use super::super::raw::hud::*;
         pub use crate::shared::hud::*;

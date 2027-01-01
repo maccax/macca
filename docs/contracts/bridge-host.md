@@ -54,6 +54,9 @@ The fields of version 2, then:
 |---|---|
 | `population(peds, traffic, parked)` | the server's densities, from 0 to 1.5: people and scenarios, traffic, parked vehicles. They multiply what the game's density readers return, after the "ThisFrame" natives and the scripts, until the process ends. Before the first call: the starting density (`MACCA_POPULATION`, 1 in multiplayer). |
 
+Since 0.8.5, the bridge sets these densities by itself. It only calls this field to put those of the host back to 1, which would otherwise
+multiply its own. A host with no crowd setting may give a function that does nothing.
+
 **The version**: the bridge exports `macca_bridge_host_versions() -> u32`, the highest version it reads (9). The host reads it
 before `macca_bridge_start` and gives at most that one; without this function (an older bridge), it gives version 2.
 

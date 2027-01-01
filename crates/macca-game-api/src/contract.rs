@@ -433,6 +433,9 @@ macro_rules! contract {
             fn read(key: u32) -> Option<String>;
             fn region(at: [f32; 3], level: i32) -> Option<u32>;
         }
+        mod population {
+            fn set(peds: f32, traffic: f32, parked: f32) -> bool;
+        }
         mod hud {
             fn block_pause_menu(blocked: bool) -> bool;
             fn counts() -> (u64, u64);

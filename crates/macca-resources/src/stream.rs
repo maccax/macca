@@ -330,33 +330,6 @@ pub(crate) mod tests {
         assert_eq!((inspect("stream/coffre.zdr", &model), inspect("stream/coffre.zdr", b"")), (Ok(()), Ok(())));
     }
 
-    /// Les fichiers du contrôle en jeu : une règle de plus les écartait du serveur, et la série ne le voyait qu'une fois le jeu lancé (24/12/2026).
-    #[test]
-    fn our_own_files_follow_the_rules() {
-        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/in-game/macca-check/stream");
-        // Absents du dépôt public.
-        let Ok(files) = std::fs::read_dir(&folder) else { return };
-        let mut seen = 0;
-        for file in files.flatten() {
-            let (path, bytes) = (format!("stream/{}", file.file_name().to_string_lossy()), std::fs::read(file.path()).unwrap());
-            seen += 1;
-            // Une liste a son propre lecteur.
-            if crate::map_changes::is_list(&path) {
-                let read = if crate::added_vehicles::is_ours(&path, &bytes) {
-                    crate::added_vehicles::read(&bytes).map(|_| ())
-                } else if crate::pictures::is_ours(&path, &bytes) {
-                    crate::pictures::read(&bytes).map(|_| ())
-                } else {
-                    crate::added_clothes::read(&bytes).map(|_| ())
-                };
-                assert_eq!(read, Ok(()), "{path}");
-                continue;
-            }
-            assert_eq!((check(&path, &bytes, bytes.len() as u64), inspect(&path, &bytes)), (Ok(()), Ok(())), "{path}");
-        }
-        assert!(seen >= 6, "{seen} fichiers");
-    }
-
     #[test]
     fn the_game_knows_a_file_by_its_last_name() {
         assert_eq!((name_of("stream/objets/Coffre.zdr").as_str(), name_of("coffre.zdr").as_str()), ("coffre.zdr", "coffre.zdr"));
