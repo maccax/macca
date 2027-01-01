@@ -87,6 +87,7 @@
     "macca.server.content_weapons_refused": "{0}/{1} : {0} n'ajoute aucune arme, aucune de ses listes d'armes ne part. {2}",
     "macca.server.content_weapons_disputed": "{0} n'ajoute aucune arme : {1} est déjà ajoutée par {2}, dont le nom vient avant dans l'alphabet",
     "macca.server.content_weapons_limit": "{0} n'ajoute aucune arme. Avec elle, les ressources de ce serveur en ajouteraient {1}, plus que ce qu'un joueur accepte ({2})",
+    "macca.server.content_weapons_part": "{0} : {2} ne va pas sur l'arme {1}. GetWeaponComponents et GetWeaponFinishes donnent celles qui y vont",
     "macca.server.content_weapons_unknown": "{0} : l'arme {1} vient d'une arme que le jeu n'a pas. Les joueurs ne l'auront pas",
     "macca.server.content_pictures_refused": "{0}/{1} : {0} ne change aucune image du jeu, aucune de ses listes d'images ne part. {2}",
     "macca.server.content_pictures_disputed": "{0} ne change aucune image du jeu : {1} porte une image déjà changée par {2}, dont le nom vient avant dans l'alphabet",

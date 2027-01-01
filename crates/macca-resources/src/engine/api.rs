@@ -1216,7 +1216,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             let Some(ped) = m.entities.borrow_mut().reference(number) else { return Ok((None, Some("unknown entity".to_owned()))) };
             // Sans liste, le jeu met lui-même celles d'origine.
             let asked = weapon_with(&weapon, &components).and_then(|(h, components)| {
-                let pieces = if components.is_empty() { components } else { crate::models::mounted(h, components) };
+                let pieces = if components.is_empty() && crate::models::born_with(h).is_empty() { components } else { crate::models::mounted(h, components) };
                 tell_alone(m, r, "GiveWeaponToPed", h, &pieces);
                 m.host.as_deref().ok_or("no game host available")?.weapon_task(ped, h, &pieces)
             });

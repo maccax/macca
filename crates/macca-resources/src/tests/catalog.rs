@@ -517,6 +517,60 @@ fn an_added_weapon_is_given_like_the_others() {
     assert_eq!(given, [crate::hash::joaat(b"macca_rose_pistol")]);
 }
 
+/// Les pièces que son créateur lui donne : à chaque naissance, avec celles d'origine aux autres places ; ce que le script demande passe devant, à la même place.
+#[test]
+fn an_added_weapon_is_born_with_its_own_parts() {
+    let text = r#"{"format":1,"weapons":{"macca_dressed":{"like":"weaponspec_autorifle_carbine_default","parts":["weaponmod_autorifle_carbine_hguard_rail_01","weapondeco_pattern_ss72_004_02","weaponmod_pistol_service_muzzle_suppressor_01"]}}}"#;
+    let own = crate::added_weapons::read(text.as_bytes()).unwrap();
+    assert_eq!(crate::added_weapons::strange_parts(&own["macca_dressed"]), ["weaponmod_pistol_service_muzzle_suppressor_01"]);
+    crate::models::add_weapons(&own);
+    let hash = |n: &str| crate::hash::joaat(n.as_bytes());
+    let (weapon, rail, camo) = (hash("macca_dressed"), hash("weaponmod_autorifle_carbine_hguard_rail_01"), hash("weapondeco_pattern_ss72_004_02"));
+    let parts = crate::models::weapon_parts(weapon);
+    let guards: Vec<u32> = parts.iter().filter(|p| p.slot == parts.iter().find(|p| p.hash == rail).unwrap().slot).map(|p| p.hash).collect();
+    let (only, originals) = (|list: &[u32]| list.iter().filter(|p| guards.contains(p)).copied().collect::<Vec<_>>(), parts.iter().filter(|p| p.original).count());
+    let bare = crate::models::mounted(weapon, Vec::new());
+    assert!(bare.contains(&camo) && only(&bare) == [rail] && bare.len() > originals, "{bare:x?}");
+    // Un autre garde-main et un autre camouflage, demandés par le script : les siens cèdent leur place, elle garde le reste.
+    let other = parts.iter().find(|p| p.original && guards.contains(&p.hash)).unwrap().hash;
+    let pattern = crate::models::weapon_finishes(weapon, "pattern").iter().map(|f| f.1).find(|p| *p != camo).unwrap();
+    let asked = crate::models::mounted(weapon, vec![other, pattern]);
+    assert!(only(&asked) == [other] && asked.contains(&pattern) && !asked.contains(&camo), "{asked:x?}");
+    // Un métal et une couleur vont ensemble sur une zone : la couleur du script laisse le métal du créateur.
+    let on = |zone: &str, kind: &str| crate::models::weapon_finishes(weapon, zone).iter().filter(|f| f.0.kind == kind).map(|f| f.1).collect::<Vec<_>>();
+    let (metals, colors) = (on("metalprimary", "metal"), on("metalprimary", "color"));
+    let text = format!(r#"{{"format":1,"weapons":{{"macca_gilded":{{"like":"weaponspec_autorifle_carbine_default","parts":["{:08x}","{:08x}"]}}}}}}"#, metals[0], colors[0]);
+    crate::models::add_weapons(&crate::added_weapons::read(text.as_bytes()).unwrap());
+    let gilded = crate::models::mounted(hash("macca_gilded"), vec![colors[1]]);
+    assert!(gilded.contains(&metals[0]) && gilded.contains(&colors[1]) && !gilded.contains(&colors[0]), "{gilded:x?}");
+    assert!(!crate::models::mounted(hash("macca_gilded"), vec![metals[1]]).contains(&metals[0]));
+    // Une carcasse donnée par le créateur : l'arme garde sa glissière, son canon et son chargeur ; une allure entière reste seule.
+    let pistol = "weaponspec_pistol_polymer_default";
+    let text = format!(r#"{{"format":1,"weapons":{{"macca_framed":{{"like":"{pistol}","parts":["weaponmod_pistol_polymer_frame_regular_02"]}},
+        "macca_kitted":{{"like":"weaponspec_autorifle_carbine_default","parts":["weaponkit_autorifle_carbine_character_raul_02"]}}}}}}"#);
+    crate::models::add_weapons(&crate::added_weapons::read(text.as_bytes()).unwrap());
+    let framed = crate::models::mounted(hash("macca_framed"), Vec::new());
+    let originals = crate::models::weapon_parts(hash(pistol)).iter().filter(|p| p.original).count();
+    assert!(framed.len() == originals && framed[0] == hash("weaponmod_pistol_polymer_frame_regular_02"), "{framed:x?}");
+    assert_eq!(crate::models::mounted(hash("macca_kitted"), Vec::new()), [hash("weaponkit_autorifle_carbine_character_raul_02")]);
+    // Trente-deux peintures : les pièces d'abord, ce que les autres joueurs ne reçoivent pas n'est que peinture.
+    let paints: Vec<String> = colors.iter().take(32).map(|c| format!("\"{c:08x}\"")).collect();
+    let text = format!(r#"{{"format":1,"weapons":{{"macca_painted":{{"like":"weaponspec_autorifle_carbine_default","parts":[{}]}}}}}}"#, paints.join(","));
+    crate::models::add_weapons(&crate::added_weapons::read(text.as_bytes()).unwrap());
+    let painted = crate::models::mounted(hash("macca_painted"), Vec::new());
+    let pieces = crate::models::weapon_parts(hash("macca_painted")).iter().filter(|p| p.original).map(|p| p.hash).collect::<Vec<_>>();
+    assert!(painted.len() > 40 && painted[..pieces.len()] == pieces[..], "{painted:x?}");
+    // L'arme du jeu dont elle vient, elle, ne porte rien de plus.
+    assert!(!crate::models::mounted(hash("weaponspec_autorifle_carbine_default"), Vec::new()).contains(&camo));
+    let mut b = Bench::new();
+    b.simple("sp-a", "CreateThread(function() GiveWeaponToPed(PlayerPedId(), 'macca_dressed', 1, false, true) end)", "");
+    b.launch_client_alone();
+    for _ in 0..12 {
+        b.round();
+    }
+    assert_eq!(b.host.components.lock().unwrap()[..], [(weapon, bare)]);
+}
+
 /// Des pièces laissées de côté par le jeu se disent, une fois par arme.
 #[test]
 fn pieces_left_out_are_told() {

@@ -84,6 +84,7 @@
     "macca.server.content_weapons_refused": "{0}/{1}: {0} adds no weapon, none of its lists of weapons is sent. {2}",
     "macca.server.content_weapons_disputed": "{0} adds no weapon: {1} is already added by {2}, whose name comes first in the alphabet",
     "macca.server.content_weapons_limit": "{0} adds no weapon. With it, the resources of this server would add {1} weapons, more than a player accepts ({2})",
+    "macca.server.content_weapons_part": "{0}: {2} does not fit the weapon {1}. GetWeaponComponents and GetWeaponFinishes give what does",
     "macca.server.content_weapons_unknown": "{0}: the weapon {1} comes from a weapon the game does not have. Players will not have it",
     "macca.server.content_pictures_refused": "{0}/{1}: {0} changes no picture of the game, none of its lists of pictures is sent. {2}",
     "macca.server.content_pictures_disputed": "{0} changes no picture of the game: {1} has a picture already changed by {2}, whose name comes first in the alphabet",

@@ -440,8 +440,14 @@ fn refused(m: &Manifest, notes: &mut Vec<String>) -> HashSet<String> {
             notes.push(macca_locales::say("content_vehicles_unknown", &[&m.name, &vehicle, &name]));
         }
     }
-    for (weapon, _) in weapons(m, &listed(m, added_weapons::is_ours)).unwrap_or_default().iter().filter(|w| added_weapons::unknown(w.1)) {
-        notes.push(macca_locales::say("content_weapons_unknown", &[&m.name, weapon]));
+    for (weapon, added) in &weapons(m, &listed(m, added_weapons::is_ours)).unwrap_or_default() {
+        if added_weapons::unknown(added) {
+            notes.push(macca_locales::say("content_weapons_unknown", &[&m.name, weapon]));
+            continue;
+        }
+        for part in added_weapons::strange_parts(added) {
+            notes.push(macca_locales::say("content_weapons_part", &[&m.name, weapon, &part]));
+        }
     }
     out
 }

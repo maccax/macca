@@ -273,16 +273,48 @@ pub fn weapon_finishes(weapon: u32, zone: &str) -> Vec<(&'static WeaponFinish, u
     all.iter().filter_map(|f| f.piece(zone).map(|(hash, name)| (f, hash, name))).collect()
 }
 
-/// Les pièces à monter : celles qu'on demande, puis celles d'origine des emplacements qu'elles ne prennent pas. Le jeu, lui, ne met que la liste : une pièce donnée seule laissait
+/// La place d'une pièce sur cette arme : son emplacement, ou la zone qu'elle peint et sa sorte ; une arme en porte une par place, un métal et une couleur sur la même zone. Rien : elle n'y va
+/// pas, ou nous ne la connaissons pas.
+fn spot(weapon: u32, part: u32) -> Option<(&'static str, &'static str)> {
+    if let Some(p) = weapon_parts(weapon).iter().find(|p| p.hash == part) {
+        return Some((p.slot, ""));
+    }
+    let (_, weapons, all) = finishes();
+    let zones = weapons.get(&original(weapon))?;
+    let painted = |f: &WeaponFinish| f.pieces.split(' ').filter_map(|p| p.split_once('=')).find(|(z, piece)| named(piece).0 == part && zones.split(' ').any(|own| own == *z)).map(|(z, _)| (z, f.kind));
+    all.iter().find_map(painted)
+}
+
+/// Cette pièce va-t-elle sur cette arme ?
+pub fn fits(weapon: u32, part: u32) -> bool {
+    spot(weapon, part).is_some()
+}
+
+/// Ce qu'un montage dit aux autres joueurs, au plus (`macca_sync::MAX_PARTS`).
+const MOST_PIECES: usize = 40;
+
+/// Les pièces à monter : celles qu'on demande, celles que son créateur donne à une arme ajoutée, puis celles d'origine des emplacements qu'elles ne prennent pas. Le jeu, lui, ne met que la liste : une pièce donnée seule laissait
 /// une arme invisible (25/12/2026). Une liste qui a la carcasse, ou une allure d'une seule pièce, est entière : les 181 montages du jeu sont faits ainsi, et onze
 /// laissent exprès un emplacement vide.
 pub fn mounted(weapon: u32, mut asked: Vec<u32>) -> Vec<u32> {
     let parts = weapon_parts(weapon);
-    let taken: Vec<&str> = parts.iter().filter(|p| asked.contains(&p.hash)).map(|p| p.slot).collect();
-    if taken.iter().any(|slot| matches!(*slot, "frame" | "whole")) {
+    let slots = |asked: &[u32]| -> Vec<&str> { parts.iter().filter(|p| asked.contains(&p.hash)).map(|p| p.slot).collect() };
+    if slots(&asked).iter().any(|slot| matches!(*slot, "frame" | "whole")) {
+        return asked;
+    }
+    // Ce que le script demande passe devant ce que son créateur lui donne.
+    let spots: Vec<_> = asked.iter().filter_map(|p| spot(weapon, *p)).collect();
+    asked.extend(born_with(weapon).into_iter().filter(|p| !spot(weapon, *p).is_some_and(|s| spots.contains(&s))));
+    let taken = slots(&asked);
+    // Son créateur donne une carcasse : les autres emplacements restent à l'originale. Une allure entière, elle, a déjà tout.
+    if taken.contains(&"whole") {
         return asked;
     }
     asked.extend(parts.iter().filter(|p| p.original && !taken.contains(&p.slot)).map(|p| p.hash));
+    // Les autres joueurs n'en reçoivent que tant : les peintures passent après les pièces, sans quoi le canon manquait.
+    if asked.len() > MOST_PIECES {
+        asked.sort_by_key(|piece| !parts.iter().any(|p| p.hash == *piece));
+    }
     asked
 }
 
@@ -378,7 +410,14 @@ pub fn add_vehicles(all: &crate::added_vehicles::Vehicles) {
 }
 
 /// Les armes que des ressources ajoutent ([`crate::added_weapons`]), par leur empreinte ; avec chacune, celle de l'arme du jeu dont elle vient.
-static ADDED_WEAPONS: RwLock<BTreeMap<u32, (u32, &'static Model)>> = RwLock::new(BTreeMap::new());
+static ADDED_WEAPONS: RwLock<BTreeMap<u32, AddedWeapon>> = RwLock::new(BTreeMap::new());
+
+struct AddedWeapon {
+    like: u32,
+    model: &'static Model,
+    /// Les pièces qu'elle porte à sa naissance.
+    parts: Vec<u32>,
+}
 
 /// Celles-ci existent aussi, rangées comme leur originale, et jusqu'à la fin du programme. Sans nom à elles, elles portent le sien.
 pub fn add_weapons(all: &crate::added_weapons::Weapons) {
@@ -388,24 +427,33 @@ pub fn add_weapons(all: &crate::added_weapons::Weapons) {
         let from = list(Kind::Weapons).iter().find(|m| m.hash == w.like);
         let own = |m: &Model| w.title.as_deref().map_or_else(|| from.map_or(["", ""], |f| f.labels), |t| [t, t]) == m.labels;
         // Un nom ne se garde qu'une fois, même si sa ressource redémarre cent fois.
-        if !added.get(&hash).is_some_and(|(like, m)| *like == w.like && own(m)) {
+        let parts = w.parts.iter().map(|p| p.0).collect();
+        if let Some(there) = added.get_mut(&hash).filter(|a| a.like == w.like && own(a.model)) {
+            there.parts = parts;
+        } else {
             let labels = w.title.clone().map_or_else(|| from.map_or(["", ""], |f| f.labels), |t| [&*Box::leak(t.into_boxed_str()); 2]);
             let (category, family) = from.map_or(("", ""), |m| (m.category, m.family));
-            added.insert(hash, (w.like, Box::leak(Box::new(Model { hash, name: Box::leak(name.clone().into_boxed_str()), labels, category, family }))));
+            let model = Box::leak(Box::new(Model { hash, name: Box::leak(name.clone().into_boxed_str()), labels, category, family }));
+            added.insert(hash, AddedWeapon { like: w.like, model, parts });
         }
     }
 }
 
 /// L'arme du jeu dont celle-ci vient ; elle-même, si elle est du jeu.
 pub fn original(weapon: u32) -> u32 {
-    ADDED_WEAPONS.read().unwrap_or_else(|e| e.into_inner()).get(&weapon).map_or(weapon, |w| w.0)
+    ADDED_WEAPONS.read().unwrap_or_else(|e| e.into_inner()).get(&weapon).map_or(weapon, |w| w.like)
+}
+
+/// Les pièces que son créateur donne à cette arme ajoutée. Vide : aucune, ou une arme du jeu.
+pub fn born_with(weapon: u32) -> Vec<u32> {
+    ADDED_WEAPONS.read().unwrap_or_else(|e| e.into_inner()).get(&weapon).map_or_else(Vec::new, |w| w.parts.clone())
 }
 
 /// Ce modèle, s'il est de ce genre : l'un de ceux du jeu, ou un véhicule ou une arme qu'une ressource ajoute.
 pub fn find(kind: Kind, hash: u32) -> Option<&'static Model> {
     let added = || match kind {
         Kind::Vehicles => ADDED.read().unwrap_or_else(|e| e.into_inner()).get(&hash).copied(),
-        Kind::Weapons => ADDED_WEAPONS.read().unwrap_or_else(|e| e.into_inner()).get(&hash).map(|w| w.1),
+        Kind::Weapons => ADDED_WEAPONS.read().unwrap_or_else(|e| e.into_inner()).get(&hash).map(|w| w.model),
         Kind::Peds => None,
     };
     list(kind).iter().find(|m| m.hash == hash).or_else(added)
@@ -420,7 +468,7 @@ pub fn is_games(kind: Kind, hash: u32) -> bool {
 pub fn all(kind: Kind) -> Vec<&'static Model> {
     let added: Vec<_> = match kind {
         Kind::Vehicles => ADDED.read().unwrap_or_else(|e| e.into_inner()).values().copied().collect(),
-        Kind::Weapons => ADDED_WEAPONS.read().unwrap_or_else(|e| e.into_inner()).values().map(|w| w.1).collect(),
+        Kind::Weapons => ADDED_WEAPONS.read().unwrap_or_else(|e| e.into_inner()).values().map(|w| w.model).collect(),
         Kind::Peds => Vec::new(),
     };
     list(kind).iter().chain(added).collect()

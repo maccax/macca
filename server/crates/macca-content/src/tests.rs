@@ -849,6 +849,10 @@ fn the_lists_of_weapons_reach_the_player() {
     put("[jeu]/sp-a", "rose_pistol", "weaponspec_pistol_nowhere", "2");
     let (files, notes) = sent(&["sp-a"]);
     assert!(files == ["sp-a"] && notes.iter().any(|n| n.starts_with("sp-a") && n.contains("rose_pistol")), "{notes:?}");
+    // Une pièce d'une autre arme se dit, et la liste part.
+    write(data, "resources/[jeu]/sp-a/stream/weapons.json", r#"{"format": 1, "weapons": {"rose_pistol": {"like": "5875b5dc", "parts": ["weaponmod_nowhere"]}}}"#);
+    let (files, notes) = sent(&["sp-a"]);
+    assert!(files == ["sp-a"] && notes.iter().any(|n| n.starts_with("sp-a") && n.contains("weaponmod_nowhere") && n.contains("rose_pistol")), "{notes:?}");
     put("[jeu]/sp-a", "rose_pistol", "5875b5dc", "2");
     put("[core]/sp-lib", "rose_pistol", "5875b5dc", "3");
     let (files, notes) = sent(&["sp-lib", "sp-a"]);

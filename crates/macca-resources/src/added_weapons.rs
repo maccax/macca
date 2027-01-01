@@ -17,6 +17,8 @@ const FORMAT: i64 = 1;
 pub const MAX_FILE: usize = 1 << 20;
 /// Tout un serveur, au plus. Le jeu en a 168.
 pub const MAX_WEAPONS: usize = 256;
+/// Les pièces qu'une arme porte à sa naissance, au plus.
+const MAX_PARTS: usize = 32;
 
 /// Ce que l'on change à une arme : des parts de l'originale, un pour la même.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -68,6 +70,8 @@ pub struct Added {
     pub title: Option<String>,
     /// Son corps, au modèle de son créateur : le nom d'un `.zdr` de la même ressource, sans l'extension. Les autres pièces restent celles de l'originale.
     pub model: Option<String>,
+    /// Les pièces et les peintures qu'elle porte à chaque naissance, par leur code, et telles qu'écrites. Aux autres emplacements, celles de l'originale.
+    pub parts: Vec<(u32, String)>,
 }
 
 /// Les armes d'une liste, par leur nom.
@@ -105,11 +109,14 @@ fn parse(text: &[u8], strict: bool) -> Result<Weapons, String> {
 }
 
 fn one(v: &ScriptValue, at: &str, strict: bool) -> Result<Added, String> {
-    let all = keys(v, at, &["like", "tuning", "title", "model"], strict)?;
+    let all = keys(v, at, &["like", "tuning", "title", "model", "parts"], strict)?;
     // Le nom de sa définition (`weaponspec_…`), ou son code de huit chiffres : `GetModelCatalog('weapons')` donne les deux.
-    let code = |t: &str| (t.len() == 8 && t.bytes().all(|b| b.is_ascii_hexdigit())).then(|| u32::from_str_radix(t, 16).ok()).flatten();
-    let like = all.get("like").and_then(|l| l.as_text()).map(str::to_ascii_lowercase).filter(|l| !l.is_empty() && l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'));
-    let like = like.map(|l| code(&l).unwrap_or_else(|| joaat(l.as_bytes()))).ok_or_else(|| format!("{at}.like: which weapon of the game does it come from?"))?;
+    let code = |v: &ScriptValue| {
+        let t = v.as_text().map(str::to_ascii_lowercase).filter(|t| !t.is_empty() && t.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))?;
+        let digits = (t.len() == 8).then(|| u32::from_str_radix(&t, 16).ok()).flatten();
+        Some((digits.unwrap_or_else(|| joaat(t.as_bytes())), t))
+    };
+    let (like, _) = all.get("like").and_then(|v| code(v)).ok_or_else(|| format!("{at}.like: which weapon of the game does it come from?"))?;
     let mut tuning = Tuning::default();
     if let Some(v) = all.get("tuning") {
         let at = format!("{at}.tuning");
@@ -133,7 +140,13 @@ fn one(v: &ScriptValue, at: &str, strict: bool) -> Result<Added, String> {
             Some(stem.ok_or_else(|| format!("{at}.model: expected the name of a .zdr file of this resource, without its folder"))?)
         }
     };
-    Ok(Added { like, tuning, title, model })
+    let parts = match all.get("parts") {
+        None => Some(Vec::new()),
+        Some(ScriptValue::List(l)) if l.len() <= MAX_PARTS => l.iter().map(code).collect::<Option<Vec<_>>>(),
+        Some(_) => None,
+    }
+    .ok_or_else(|| format!("{at}.parts: expected a list of {MAX_PARTS} names at most, from GetWeaponComponents and GetWeaponFinishes"))?;
+    Ok(Added { like, tuning, title, model, parts })
 }
 
 /// La première arme dont le modèle n'est pas dans sa ressource, ou n'a pas d'os, et ce qu'on en dit : sans eux, le jeu retire la pièce de l'arme sans rien dire. `open` : un fichier de son dossier `stream/`, par le nom que
@@ -153,6 +166,11 @@ pub fn lost_model<F: Read>(all: &Weapons, open: impl Fn(&str) -> Option<F>) -> O
 /// L'arme du jeu que celle-ci nomme, si cette version du jeu ne l'a pas : une faute de frappe, le plus souvent.
 pub fn unknown(added: &Added) -> bool {
     !is_games(Kind::Weapons, added.like)
+}
+
+/// Celles de ses pièces qui ne vont pas sur l'arme dont elle vient, telles qu'écrites.
+pub fn strange_parts(added: &Added) -> Vec<&str> {
+    added.parts.iter().filter(|(part, _)| !crate::models::fits(added.like, *part)).map(|(_, name)| name.as_str()).collect()
 }
 
 /// Ce fichier est-il une de ces listes ?
@@ -186,15 +204,15 @@ mod tests {
     use super::*;
 
     const ARMOURY: &str = r##"{ "format": 1, "name": "Mon armurerie", "weapons": {
-        "rose_pistol": { "like": "weaponspec_klose_50", "tuning": { "damage": 2, "spread": 0.5 }, "title": "Le Rose", "model": "Rose_Body.zdr" },
+        "rose_pistol": { "like": "weaponspec_klose_50", "tuning": { "damage": 2, "spread": 0.5 }, "title": "Le Rose", "model": "Rose_Body.zdr", "parts": ["WeaponDeco_Pink", "1A2B3C4D"] },
         "long_arm": { "like": "5875B5DC", "tuning": { "range": 1.5 } } } }"##;
 
     #[test]
     fn an_armoury_is_read() {
         let all = read(ARMOURY.as_bytes()).unwrap();
         assert_eq!(all.keys().collect::<Vec<_>>(), ["long_arm", "rose_pistol"]);
-        assert_eq!(all["long_arm"], Added { like: 0x5875_b5dc, tuning: Tuning { range: 1.5, ..Tuning::default() }, title: None, model: None });
-        assert_eq!(all["rose_pistol"], Added { like: joaat(b"weaponspec_klose_50"), tuning: Tuning { damage: 2.0, spread: 0.5, ..Tuning::default() }, title: Some("Le Rose".into()), model: Some("rose_body".into()) });
+        assert_eq!(all["long_arm"], Added { like: 0x5875_b5dc, tuning: Tuning { range: 1.5, ..Tuning::default() }, title: None, model: None, parts: Vec::new() });
+        assert_eq!(all["rose_pistol"], Added { like: joaat(b"weaponspec_klose_50"), tuning: Tuning { damage: 2.0, spread: 0.5, ..Tuning::default() }, title: Some("Le Rose".into()), model: Some("rose_body".into()), parts: vec![(joaat(b"weapondeco_pink"), "weapondeco_pink".into()), (0x1a2b_3c4d, "1a2b3c4d".into())] });
         assert!(is_ours("stream/weapons.json", ARMOURY.as_bytes()) && !is_ours("stream/weapons.zft", ARMOURY.as_bytes()) && !is_ours("stream/a.json", br#"{"format":1,"vehicles":{}}"#));
         // Chaque réglage a sa place.
         for (k, (name, _, high)) in Tuning::LIMITS.into_iter().enumerate() {
@@ -221,6 +239,9 @@ mod tests {
             ("Le Rose", "~r~Rose", "weapons.rose_pistol.title"),
             ("Rose_Body.zdr", "Rose_Body.ydr", "weapons.rose_pistol.model"),
             ("Rose_Body.zdr", "../Rose_Body.zdr", "weapons.rose_pistol.model"),
+            ("WeaponDeco_Pink", "~r~", "weapons.rose_pistol.parts: expected a list of 32 names"),
+            ("[\"WeaponDeco_Pink\", \"1A2B3C4D\"]", "\"weapondeco_pink\"", "weapons.rose_pistol.parts"),
+            ("\"WeaponDeco_Pink\"", &["\"a\""; 32].join(","), "weapons.rose_pistol.parts"),
         ] {
             let wrong = ARMOURY.replacen(from, to, 1);
             assert_ne!(wrong, ARMOURY, "{from}");
