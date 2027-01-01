@@ -331,11 +331,18 @@ fn pose_table_between_game_and_macca_net() {
             })
         })
         .collect();
-    let start = Instant::now();
-    while start.elapsed() < Duration::from_millis(300) {
+    // Jusqu'à mille poses écrites et deux cents vues changer, 300 ms au moins : sur un PC plein, les deux fils n'avaient pas commencé au bout de ce temps, et rien n'était vérifié (1/1/2027). Une minute au plus : une
+    // case qui ne se rendrait plus n'y arriverait jamais.
+    let (start, mut last, mut changes) = (Instant::now(), 0, 0);
+    while start.elapsed() < Duration::from_millis(300) || written.load(Relaxed) <= 1000 || changes < 200 {
+        assert!(start.elapsed() < Duration::from_secs(60), "{} écrites, {} refusées, {changes} vues changer", written.load(Relaxed), refused.load(Relaxed));
         if let Ok(slot) = table.read(PoseTable::local(LOCAL_PED).unwrap()) {
-            let p = *slot.latest().unwrap();
-            assert_eq!(p, pose(me, p.header().sequence), "une pose déchirée");
+            // Toutes, pas seulement la dernière : une écriture en cours abîme la plus ancienne.
+            let whole = slot.poses.iter().flatten().filter(|p| **p == pose(me, p.header().sequence)).count();
+            assert_eq!(whole, slot.poses.len().min(slot.count as usize), "une pose déchirée : {slot:?}");
+            let sequence = slot.latest().unwrap().header().sequence;
+            changes += u32::from(sequence != last);
+            last = sequence;
         }
     }
     end.store(true, Relaxed);
@@ -343,7 +350,6 @@ fn pose_table_between_game_and_macca_net() {
         f.join().unwrap();
     }
     println!("deux fils : {} poses écrites, {} refusées (la case déjà en écriture)", written.load(Relaxed), refused.load(Relaxed));
-    assert!(written.load(Relaxed) > 1000);
     drop(net);
 }
 
@@ -383,9 +389,14 @@ fn player_quits_leaves_nothing_at_launcher() {
         }
         // Macca-net s'en va (il ne bat plus) ; le délai de son signe de vie est de 600 ms.
         net.alive.store(false, Relaxed);
+        let cut = || game.steps.lock().unwrap().iter().any(|e| matches!(e, Step::Cut { .. }));
         std::thread::sleep(Duration::from_millis(1500));
-        let cut = game.steps.lock().unwrap().iter().any(|e| matches!(e, Step::Cut { .. }));
-        (path, cut)
+        // Sur un PC chargé, la coupure vient plus tard ; un joueur qui quitte, lui, n'en a jamais.
+        let start = Instant::now();
+        while !at_goodbye && !cut() && start.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        (path, cut())
     };
     let (path, cut) = session("quit", true);
     assert!(!cut, "le joueur quitte : pas de coupure");

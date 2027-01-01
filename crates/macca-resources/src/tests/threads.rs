@@ -363,28 +363,28 @@ fn guard_cut_export_loop_not_resource_calls() {
 /// Une boucle sans fin qui appelle une autre ressource à chaque tour est coupée à son heure : ce que l'autre prend recule son échéance, sans remettre son compte à zéro.
 #[test]
 fn a_loop_of_calls_is_cut_on_time() {
-    // L'horloge réelle, seule à avancer chez l'autre ressource : sur un PC plein, le script peut être coupé pour lenteur ; trois essais.
-    let once = || {
-        let mut b = Bench::with_clock(Clock::real());
+    // Une horloge d'essai : un pas à chaque regard de la garde, et 300 µs à chaque appel, chez l'autre ressource. À la vraie, un PC plein arrêtait parfois le script assez longtemps pour le couper, défaut ou pas.
+    // Jamais coupée, la boucle tournerait sans fin : à part, pour que l'essai échoue au lieu d'attendre.
+    let (done, told) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let clock = Clock::from_guard();
+        let mut b = Bench::with_clock(clock.clone());
+        b.host.at_each_call(move |_| clock.advance(Duration::from_micros(300)));
         b.settings.guard = Duration::from_millis(50);
         b.settings.client_budget = Duration::ZERO;
-        b.simple("sp-lib", "exports('rien', function(f) if f then f() end end)", "");
+        b.simple("sp-lib", "exports('rien', function(f) GetClockHours() if f then f() end end)", "");
         b.simple("sp-a", "CreateThread(function() while true do exports['sp-lib']:rien() end end)", "");
         // Rappelée par l'autre à chaque tour.
         b.simple("sp-b", "CreateThread(function() while true do exports['sp-lib']:rien(function() end) end end)", "");
         b.launch_client_alone();
-        b.lines()
-    };
-    let cut = |l: &[String]| ["sp-a", "sp-b"].iter().all(|r| l.iter().any(|l| l.contains(&format!("{r}/cl.lua:1: script interrupted: did not yield within 50 ms"))));
-    // Jamais coupée, la boucle tournerait sans fin : à part, pour que l'essai échoue au lieu d'attendre.
-    let (done, told) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let mut seen = Vec::new();
-        let good = (0..3).any(|_| { seen = once(); cut(&seen) });
-        let _ = done.send((good, seen));
+        let _ = done.send(b.lines());
     });
-    let (good, seen) = told.recv_timeout(Duration::from_secs(60)).expect("la boucle n'est jamais coupée");
-    assert!(good, "{seen:?}");
+    let seen = told.recv_timeout(Duration::from_secs(60)).expect("la boucle n'est jamais coupée");
+    for r in ["sp-a", "sp-b"] {
+        let said = format!("{r}/cl.lua:1: script interrupted: did not yield within 50 ms, ");
+        let computed = seen.iter().find_map(|l| l.split_once(&said)?.1.split_once(" of them")?.0.parse::<u64>().ok());
+        assert!(computed.is_some_and(|ms| (20..=100).contains(&ms)), "{r} : {seen:?}");
+    }
 }
 
 #[test]

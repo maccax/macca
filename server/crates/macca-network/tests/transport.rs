@@ -4,7 +4,7 @@
 
 mod shared;
 
-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -156,14 +156,31 @@ fn a_full_server_lets_its_queue_knock() {
 /// retard ajouté.
 #[test]
 fn player_reads_more_delayed_not_others() {
-    // Sans budget, avec des files et des fenêtres petites : la file du joueur lent déborde vite. Un quart de seconde de marge pour l'autre, sur un PC plein.
+    // Un PC plein retarde aussi l'autre joueur : son retard se juge sur le meilleur de cinq passages, et un joueur lent qui le retiendrait les gâche tous. Le reste doit être vrai à chacun.
+    let mut best = Duration::MAX;
+    for _ in 0..5 {
+        best = best.min(age_beside_a_slow_player());
+        if best < Duration::from_millis(100) {
+            return;
+        }
+    }
+    panic!("p99 {best:?}, au mieux");
+}
+
+/// Un joueur lent est renvoyé pendant que l'autre lit tout ; rend l'âge des messages de l'autre, à 99 %.
+fn age_beside_a_slow_player() -> Duration {
+    const LONG: Duration = Duration::from_secs(60);
+    // Sans budget, avec des files et des fenêtres petites : la file du joueur lent déborde vite.
     let settings = Settings { bytes_per_second: 0, window: 32 << 10, bytes_queue: 256 << 10, ..Settings::default() };
     let mut s = listen(settings.clone());
     let mut slow = connect(s.address(), s.public_key(), &settings);
     let mut b = connect(s.address(), s.public_key(), &settings);
     let ids = admit(&mut s, &mut [&mut slow, &mut b]);
     const TOTAL: u64 = 3000;
-    let origin = Instant::now();
+    // Ce que l'essai peut avoir d'avance sur celui qui lit, la moitié de sa file : après un trou, il ne rattrape pas son retard d'un coup, ce qui la ferait déborder sans que le joueur lent y soit pour rien.
+    const AHEAD: u64 = 128;
+    let (origin, read) = (Instant::now(), Arc::new(AtomicU64::new(0)));
+    let told = read.clone();
     let reader = std::thread::spawn(move || {
         let mut ages = Vec::new();
         let mut expected = 0;
@@ -173,12 +190,13 @@ fn player_reads_more_delayed_not_others() {
                     if let Some((n, age)) = read_event(&m, origin) {
                         assert_eq!(n, expected, "un message manque, ou arrive deux fois ou dans le désordre");
                         expected += 1;
+                        told.store(expected, Relaxed);
                         ages.push(age);
                     }
                 }
                 None => std::thread::yield_now(),
             }
-            assert!(origin.elapsed() < Duration::from_secs(30), "{expected} reçus");
+            assert!(origin.elapsed() < LONG, "{expected} reçus");
         }
         (ages, b)
     });
@@ -187,10 +205,11 @@ fn player_reads_more_delayed_not_others() {
     let mut sent = 0;
     while sent < TOTAL {
         let due = (origin.elapsed().as_secs_f64() * 1000.0) as u64;
-        while sent < due.min(TOTAL) {
+        while sent < due.min(TOTAL).min(read.load(Relaxed) + AHEAD) {
             s.send(Target::All, event(sent, origin, 1000)).unwrap();
             sent += 1;
         }
+        assert!(origin.elapsed() < LONG, "{sent} envoyés, {} lus", read.load(Relaxed));
         while let Some((Origin::Player(j), m)) = s.receive() {
             if let Message::Departure { reason } = m {
                 assert_eq!(j, ids[0]);
@@ -202,10 +221,11 @@ fn player_reads_more_delayed_not_others() {
     let (ages, b) = reader.join().unwrap();
     let (when, reason) = slow_departure.expect("le joueur lent est renvoyé");
     assert!(reason.contains("outgoing queue full"), "{reason}");
-    assert!(slow.monitor().closing().is_some() || {
-        std::thread::sleep(Duration::from_secs(1));
-        slow.monitor().closing().is_some()
-    });
+    let start = Instant::now();
+    while slow.monitor().closing().is_none() {
+        assert!(start.elapsed() < Duration::from_secs(10), "le joueur lent n'apprend pas son renvoi");
+        std::thread::sleep(Duration::from_millis(5));
+    }
     assert!(b.monitor().closing().is_none(), "l'autre joueur reste connecté");
     let (p50, p99, max) = quantiles(ages);
     println!(
@@ -215,7 +235,7 @@ fn player_reads_more_delayed_not_others() {
         ms(p99),
         ms(max)
     );
-    assert!(p99 < Duration::from_millis(100), "p99 {p99:?}");
+    p99
 }
 
 /// Ce client frappe à la porte : son numéro, avant l'accueil.

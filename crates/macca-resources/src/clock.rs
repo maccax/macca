@@ -170,7 +170,8 @@ mod tests {
         }
     }
 
-    /// Dormir s'attend tout entier. Tourner, seulement ce que la machine a pris : rien de sûr à en dire sur un PC plein, sinon que ce n'est jamais plus que l'heure.
+    /// Dormir s'attend tout entier ; tourner finit par se compter comme du travail, si peu que la machine en donne. Le temps de calcul de Windows ne sert que d'ordre de grandeur : il donne ses 15,6 ms
+    /// entières à qui tourne à cet instant, et en disait 60 quand le fil en avait reçu 24 (1/1/2027).
     #[test]
     fn a_sleep_is_waited_not_worked() {
         let clock = Clock::real();
@@ -178,12 +179,16 @@ mod tests {
         std::thread::sleep(Duration::from_millis(100));
         let waited = clock.waited(&from);
         assert!((90_000..).contains(&waited), "{waited} µs attendues sur 100 ms de sommeil");
-        let (from, start, clock_from) = (clock.mark(), computed(), clock.micros());
-        while computed() - start < 60_000 && clock.micros() - clock_from < 60_000_000 {
+        let (from, start) = (clock.mark(), computed());
+        loop {
+            // L'heure d'abord : arrêté entre les deux lectures, le fil n'y gagne pas de travail.
+            let (wall, waited) = (clock.micros() - from.at, clock.waited(&from));
+            if wall.saturating_sub(waited) >= 60_000 {
+                break;
+            }
+            assert!(wall < 60_000_000 && computed() - start < 1_000_000, "{waited} µs attendues sur {wall}, pour {} de calcul", computed() - start);
             std::hint::spin_loop();
         }
-        let (waited, wall) = (clock.waited(&from), clock.micros() - clock_from);
-        assert!(waited <= wall && wall - waited > 30_000, "{waited} µs attendues sur {wall} de calcul");
     }
 
     #[test]

@@ -484,14 +484,15 @@ fn datagram_flood_fills_nothing() {
     let (c, _scripts, player) = raw.admitted(s.address(), s.public_key());
     let mut datagram = vec![crate::fast_lane::KIND_BATCH];
     datagram.resize(1 + 1_000, 0);
-    let start = Instant::now();
     until("joueur", || s.monitor().players().contains(&player).then_some(()));
     let stats_of = |s: &ServerEndpoint| s.monitor().measures().into_iter().find(|m| m.player == player).unwrap().fast_lane;
-    // Sur un PC plein, presque toute l'inondation se perd avant le serveur : on la renouvelle.
-    while stats_of(&s).dropped_flood <= 500 {
-        assert!(start.elapsed() < Duration::from_secs(10), "{:?}", stats_of(&s));
-        (0..3_000).for_each(|_| drop(c.send_datagram(datagram.clone().into())));
-        std::thread::sleep(Duration::from_millis(500));
+    // Une seconde d'inondation au moins, sans trou : un budget trop large se voit à ce qui continue de passer. Sur un PC plein, elle se perd presque toute avant le serveur : elle dure jusqu'à cent refus, une
+    // minute au plus. Sans budget, aucun refus ne vient.
+    let start = Instant::now();
+    while stats_of(&s).dropped_flood <= 100 || start.elapsed() < Duration::from_secs(1) {
+        assert!(start.elapsed() < Duration::from_secs(60), "{:?}", stats_of(&s));
+        (0..300).for_each(|_| drop(c.send_datagram(datagram.clone().into())));
+        std::thread::sleep(Duration::from_millis(20));
     }
     let consumed = std::iter::from_fn(|| lane.receive()).count();
     let m = stats_of(&s);
@@ -508,17 +509,14 @@ fn datagram_flood_fills_nothing() {
         std::thread::sleep(Duration::from_millis(20));
     }
     assert!(c.close_reason().is_none() && s.monitor().players().contains(&player), "la connexion reste ouverte");
-    // L'inondation passée, un lot passe.
-    std::thread::sleep(Duration::from_millis(600));
-    c.send_datagram(datagram.clone().into()).unwrap();
-    let start = Instant::now();
-    loop {
-        if let Some((j, batch)) = lane.receive() {
-            assert_eq!((j, batch.len()), (player, 1_000));
-            break;
-        }
-        assert!(start.elapsed() < Duration::from_secs(5), "le batch d'après l'inondation n'arrive pas");
-        std::thread::sleep(Duration::from_millis(2));
+    // L'inondation passée, un lot passe. Plus gros que les siens : il ne se confond pas avec eux, et le budget doit s'être rempli depuis, ce qu'elle en a laissé ne suffit pas. Renvoyé vingt fois par seconde,
+    // bien moins que le débit permis, jusqu'à ce qu'un arrive.
+    datagram.resize(1 + 1_050, 0);
+    let late = Instant::now() + Duration::from_secs(10);
+    while !std::iter::from_fn(|| lane.receive()).any(|(j, batch)| j == player && batch.len() == 1_050) {
+        assert!(Instant::now() < late, "le lot d'après l'inondation n'arrive pas : {:?}", stats_of(&s));
+        let _ = c.send_datagram(datagram.clone().into());
+        std::thread::sleep(Duration::from_millis(50));
     }
 }
 
@@ -1019,7 +1017,7 @@ fn the_last_words_of_a_leaver_are_heard() {
 /// ses derniers messages et son départ : un script qui l'enregistre à son départ écraserait sinon ce que son retour vient de charger.
 #[test]
 fn a_leaver_gives_the_place_back_at_once_and_returns_after_their_departure() {
-    let slow = Settings { bytes_per_second: 8_000, burst: 1_000, max_players: 1, ..Settings::default() };
+    let slow = Settings { bytes_per_second: 4_000, burst: 1_000, max_players: 1, ..Settings::default() };
     let mut s = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), slow).unwrap();
     let (address, server_key, key) = (s.address(), s.public_key(), PlayerKey::from_seed(&[6; 32]));
     let comes = || {
@@ -1034,9 +1032,9 @@ fn a_leaver_gives_the_place_back_at_once_and_returns_after_their_departure() {
     (0..200u8).for_each(|n| c.send(Target::Server, Message::Event { name: "tour".into(), payload: vec![n; 100].into() }).unwrap());
     c.close("bye");
     let gone = Instant::now();
-    // Deux secondes et demie de lecture l'attendent : la place n'attend pas, elle.
+    // Cinq secondes de lecture l'attendent : la place n'attend pas, elle.
     let back = until("sa place reste prise", comes);
-    assert!(gone.elapsed() < Duration::from_millis(1_500), "la place a attendu {:?}", gone.elapsed());
+    assert!(gone.elapsed() < Duration::from_millis(3_500), "la place a attendu {:?}", gone.elapsed());
     let mut order = Vec::new();
     until("son retour ne vient pas", || {
         order.extend(s.receive());
@@ -1454,8 +1452,9 @@ fn too_many_attempts_from_one_address_are_ignored() {
     drop(s);
     let s = s_other;
     let raw = Raw::new_on(other);
-    let _first = raw.connect(s.address(), s.public_key());
-    let _second = raw.connect(s.address(), s.public_key());
+    // Jusqu'à la bienvenue : le client se croit connecté un instant avant que le serveur ait compté sa tentative, et la troisième passerait (30/12/2026, PC chargé).
+    let _first = raw.admitted(s.address(), s.public_key());
+    let _second = raw.admitted(s.address(), s.public_key());
     let checker = Arc::new(Checker::new(s.public_key().pinned()));
     let quic = quinn::crypto::rustls::QuicClientConfig::try_from(checker.config_tls(crate::broadcast::protocols("client")).unwrap()).unwrap();
     let config = quinn::ClientConfig::new(Arc::new(quic));

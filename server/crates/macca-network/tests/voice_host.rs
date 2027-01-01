@@ -160,15 +160,20 @@ fn a_cut_keeps_the_talkers_and_forgets_who_left() {
     std::thread::sleep(Duration::from_millis(500));
     road.cut(false);
     let until = Instant::now() + Duration::from_secs(40);
-    while heard(&lines, b) < 35 {
-        assert!(Instant::now() < until, "la radio ne revient pas");
+    // Tant que la liaison n'a pas tout redit, l'ancien relais sert encore, et celui qui est parti y est toujours : les deux se regardent ensemble.
+    let settled = |lines: &[(u32, VoiceLine)]| {
+        let all = speak(lines, a, Routes::RADIO);
+        all.iter().all(|&(p, n)| if p == b { n >= 35 } else { n == 0 })
+    };
+    while !settled(&lines) {
+        assert!(Instant::now() < until, "la radio ne revient pas, ou celui qui est parti l'entend encore");
         // Les billets du retour vont à la même ligne : elle ne se refait pas pour eux.
         for (p, bytes) in link.invites() {
             assert!(p != c, "un billet pour qui est parti");
             assert!(lines.iter().find(|l| l.0 == p).unwrap().1.renew(&Invite::read(&bytes).unwrap()));
         }
     }
-    assert_eq!(heard(&lines, c), 0, "il est parti : sa ligne ne porte plus rien");
+    assert_eq!(heard(&lines, c), 0, "il est parti : sa ligne ne porte plus rien, pour de bon");
 }
 
 #[test]
