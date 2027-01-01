@@ -808,6 +808,55 @@ fn the_lists_of_clothes_reach_the_player() {
     assert!(both.report.notes.iter().any(|n| n.starts_with("sp-lib") && n.contains("mon_tee") && n.contains("sp-a")), "{:?}", both.report.notes);
 }
 
+/// Les images qui passent devant celles du jeu : la liste part si ses dictionnaires sont là et se lisent, sinon elle seule reste, et la console dit pourquoi. Deux ressources ne changent pas la même image,
+/// et toutes ensemble n'en changent pas plus que le jeu n'a de place.
+#[test]
+fn the_lists_of_pictures_reach_the_player() {
+    use fake_files::named_pictures;
+    let d = tempfile::tempdir().unwrap();
+    let data = d.path();
+    test_server(data);
+    let list = |resource: &str, name: &str| write(data, &format!("resources/{resource}/stream/pictures.json"), &format!(r#"{{"format": 1, "pictures": ["{name}"]}}"#));
+    let walls = |resource: &str, name: &str, codes: std::ops::Range<u64>| {
+        let path = data.join(format!("resources/{resource}/stream/{name}"));
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, named_pictures(&codes.map(|c| (c, (64, 64))).collect::<Vec<_>>())).unwrap();
+    };
+    write(data, "resources/[jeu]/sp-a/fxmanifest.lua", "fx_version 'cerulean'\nclient_scripts { 'client/*.lua' }\n");
+    list("[jeu]/sp-a", "my_street.ztd");
+    walls("[jeu]/sp-a", "walls/My_Street.ztd", 1..3);
+    let (catalog, shipping) = (Catalog::read(data), Shipping::open(data, SendSettings::default()).unwrap());
+    let sent = |names: &[&str]| {
+        let prep = shipping.prepare(&catalog, &names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>()).unwrap();
+        let mut files: Vec<String> = prep.content.resources.iter().flat_map(|r| r.files.iter().map(|f| format!("{}/{}", r.name, f.path))).filter(|p| p.contains("/stream/")).collect();
+        files.sort();
+        (files, prep.report.notes)
+    };
+    let all = ["sp-a/stream/pictures.json", "sp-a/stream/walls/My_Street.ztd"];
+    let (files, notes) = sent(&["sp-a"]);
+    assert!(files == all && !notes.iter().any(|n| n.contains("image du jeu") || n.contains("picture of the game")), "{files:?} {notes:?}");
+    let said = |names: &[&str], left: &[&str], word: &str| {
+        let (files, notes) = sent(names);
+        assert!(files == left && notes.iter().any(|n| n.contains(word)), "{word} : {files:?} {notes:?}");
+    };
+    list("[jeu]/sp-a", "my_road.ztd");
+    said(&["sp-a"], &all[1..], "my_road.ztd is not in the stream folder");
+    // Une image que le jeu ne trouverait pas par son nom.
+    list("[jeu]/sp-a", "my_street.ztd");
+    walls("[jeu]/sp-a", "walls/My_Street.ztd", 0..2);
+    said(&["sp-a"], &all[1..], "my_street.ztd has no picture the game could find by its name");
+    walls("[jeu]/sp-a", "walls/My_Street.ztd", 1..3);
+    list("[core]/sp-lib", "its_street.ztd");
+    walls("[core]/sp-lib", "its_street.ztd", 2..4);
+    let both = [all[0], all[1], "sp-lib/stream/its_street.ztd"];
+    said(&["sp-lib", "sp-a"], &both, "its_street.ztd");
+    // Une de trop pour la table du jeu.
+    walls("[core]/sp-lib", "its_street.ztd", 3..3 + macca_resources::pictures::MAX_PICTURES as u64 - 1);
+    said(&["sp-lib", "sp-a"], &both, "121");
+    walls("[core]/sp-lib", "its_street.ztd", 3..3 + macca_resources::pictures::MAX_PICTURES as u64 - 2);
+    assert_eq!(sent(&["sp-lib", "sp-a"]).0.len(), 4);
+}
+
 /// L'écran de chargement se montre avant l'acceptation : sa ressource s'ouvre à la porte, elle seule, et le serveur dit ce que cela découvre.
 #[test]
 fn only_the_loading_screen_opens_at_the_door() {

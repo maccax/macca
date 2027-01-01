@@ -1,7 +1,7 @@
 //! Les fichiers du dossier `stream/` des ressources (modèles, textures, gestes) : inscrits dans le jeu par leur nom avant les premiers scripts, ouverts en mémoire
 //! quand il vient chercher leurs octets. Sur le disque du joueur ils restent chiffrés.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 use std::time::Instant;
@@ -9,6 +9,7 @@ use std::time::Instant;
 use macca_game_api::call::Fill;
 use macca_resources::added_clothes;
 use macca_resources::added_vehicles::{is_ours, read};
+use macca_resources::pictures;
 use macca_resources::map_changes::{MAX_FILE, MAX_FILES, is_list};
 use macca_resources::stream::{HEAD, StreamFile, name_of};
 
@@ -45,6 +46,8 @@ struct Stream {
     names: HashMap<String, (String, PathBuf)>,
     /// Donnés avant que le jeu ait rangé les siens : ils entrent dès qu'il l'a fait, puis les véhicules de ces listes.
     early: Vec<(String, Vec<StreamFile>, Garages)>,
+    /// Les dictionnaires dont les images passent devant celles du jeu, d'après les listes des ressources.
+    first: HashSet<String>,
     /// Les fichiers de types que le jeu n'a pas encore chargés, et depuis quand.
     types: Vec<u32>,
     since: Option<Instant>,
@@ -94,6 +97,9 @@ fn give(name: &str, head: [u8; HEAD], size: u64, kept: Kept) -> Result<u32, Stri
             s.types.push(entered);
             s.since = Some(Instant::now());
         });
+    }
+    if with(|s| s.first.contains(name)) {
+        loose_files::publish_pictures(name, entered)?;
     }
     Ok(entered)
 }
@@ -163,6 +169,13 @@ fn change_map(resource: &str, f: &StreamFile, garages: &mut Garages) -> Result<(
                 }
                 crate::game::added_clothes::give(resource, &text)
             }
+            Ok(text) if pictures::is_ours(&f.path, &text) => match pictures::read(&text) {
+                Ok(all) => {
+                    with(|s| s.first.extend(all));
+                    String::new()
+                }
+                Err(why) => why,
+            },
             Ok(text) => map_changes::give(resource, &f.path, &text),
             Err(why) => why,
         }
@@ -209,6 +222,14 @@ pub fn turn() {
     // Un véhicule ou un vêtement ajouté entre bien après sa ressource : ce que le jeu n'a pas pris se dit alors, à son créateur aussi.
     for (resource, why) in added_vehicles::refusals().lines().filter_map(|l| l.split_once('\t')) {
         macca_resources::console::add(&format!("[{resource}] {why}"));
+    }
+    for (name, why) in loose_files::turn().lines().filter_map(|l| l.split_once('\t')) {
+        if why.is_empty() {
+            tracing::info!(target: "macca_bridge", "stream : {name} a pris la place de celui du jeu");
+        } else {
+            let owner = with(|s| s.names.get(name).map(|(resource, _)| format!("[{resource}] "))).unwrap_or_default();
+            macca_resources::console::add(&format!("{owner}{name}: {why}"));
+        }
     }
     if early && loose_files::ready() {
         for (resource, files, garages) in with(|s| std::mem::take(&mut s.early)) {

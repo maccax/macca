@@ -13,6 +13,7 @@ use macca_resources::added_clothes::{self, Clothes};
 use macca_resources::added_vehicles::{self, Vehicles};
 use macca_resources::manifest::{Manifest, path_on};
 use macca_resources::map_changes::{self, MapChanges};
+use macca_resources::pictures::{self, Changed};
 use macca_resources::scriptings::Catalog;
 use macca_resources::stream::{self, HEAD, HEAVIEST, Load};
 use zeroize::Zeroizing;
@@ -368,14 +369,24 @@ fn clothes(files: &Listed) -> Result<Clothes, (String, String)> {
     added_clothes::folder(files.iter().map(|(path, text)| (path.as_str(), text.as_slice()))).map_err(|(path, why)| (path.to_owned(), why))
 }
 
-/// Ce qu'une ressource ajoute au jeu, sous des noms qu'il garde toute la partie. Le même nom chez une autre, ou trop en tout, et rien de cette ressource ne part : tous les joueurs voient la même chose.
-fn claim<'a>(taken: &mut HashMap<String, &'a str>, name: &'a str, own: Vec<String>, most: usize, [disputed, limit]: [&str; 2], notes: &mut Vec<String>) -> bool {
-    if let Some((one, first)) = own.iter().find_map(|v| Some((v, taken.get(v)?))) {
+fn changed(m: &Manifest, files: &Listed) -> Result<Changed, (String, String)> {
+    if files.is_empty() {
+        return Ok(Changed::new());
+    }
+    let there: HashMap<String, PathBuf> = stream::files_of(&m.folder).into_iter().map(|(path, complete)| (stream::name_of(&path), complete)).collect();
+    let open = |name: &str| std::fs::File::open(there.get(name)?).ok();
+    pictures::folder(files.iter().map(|(path, text)| (path.as_str(), text.as_slice())), open).map_err(|(path, why)| (path.to_owned(), why))
+}
+
+/// Ce qu'une ressource ajoute au jeu ou y change, sous des noms qu'il garde toute la partie ; avec chacun, ce que la console en dit. Le même nom chez une autre, ou trop en tout, et rien de cette ressource ne
+/// part : tous les joueurs voient la même chose.
+fn claim<'a, N: Eq + std::hash::Hash>(taken: &mut HashMap<N, &'a str>, name: &'a str, own: Vec<(N, String)>, most: usize, [disputed, limit]: [&str; 2], notes: &mut Vec<String>) -> bool {
+    if let Some((one, first)) = own.iter().find_map(|(v, said)| Some((said, taken.get(v)?))) {
         notes.push(macca_locales::say(disputed, &[&name, one, first]));
     } else if taken.len() + own.len() > most {
         notes.push(macca_locales::say(limit, &[&name, &(taken.len() + own.len()), &most]));
     } else {
-        taken.extend(own.into_iter().map(|v| (v, name)));
+        taken.extend(own.into_iter().map(|(v, _)| (v, name)));
         return true;
     }
     false
@@ -384,8 +395,15 @@ fn claim<'a>(taken: &mut HashMap<String, &'a str>, name: &'a str, own: Vec<Strin
 /// Les listes (`stream/*.json`) qui ne partent pas : une seule fausse, et aucune de sa sorte ne part. À moitié, une rue refaite serait pire que l'ancienne.
 fn refused(m: &Manifest, notes: &mut Vec<String>) -> HashSet<String> {
     let (maps, garage, closet) = (listed(m, map_changes::is_ours), listed(m, added_vehicles::is_ours), listed(m, added_clothes::is_ours));
+    let walls = listed(m, pictures::is_ours);
     let mut out = HashSet::new();
-    for (said, wrong, files) in [("content_map_refused", changes(&maps).err(), maps), ("content_vehicles_refused", vehicles(&garage).err(), garage), ("content_clothes_refused", clothes(&closet).err(), closet)] {
+    let all = [
+        ("content_map_refused", changes(&maps).err(), maps),
+        ("content_vehicles_refused", vehicles(&garage).err(), garage),
+        ("content_clothes_refused", clothes(&closet).err(), closet),
+        ("content_pictures_refused", changed(m, &walls).err(), walls),
+    ];
+    for (said, wrong, files) in all {
         if let Some((path, why)) = wrong {
             notes.push(macca_locales::say(said, &[&m.name, &path, &why]));
             out.extend(files.into_iter().map(|f| f.0));
@@ -403,7 +421,8 @@ fn refused(m: &Manifest, notes: &mut Vec<String>) -> HashSet<String> {
 /// Les listes de toutes les ressources, dans l'ordre où le jeu les range : par nom. Un même objet dans deux d'entre elles suit la première, et la console le dit. Ce qu'un joueur n'accepterait pas ne part
 /// pas : la ressource et le chemin de ces listes reviennent.
 fn together(catalog: &Catalog, names: &[String], notes: &mut Vec<String>) -> HashSet<(String, String)> {
-    let (mut garage, mut closet) = (HashMap::new(), HashMap::new());
+    let (mut garage, mut closet, mut walls) = (HashMap::new(), HashMap::new(), HashMap::new());
+    let named = |own: Vec<String>| own.into_iter().map(|v| (v.clone(), v)).collect();
     let (mut total, mut left, mut kept) = (0, HashSet::new(), Vec::new());
     let mut names: Vec<&String> = names.iter().collect();
     names.sort_unstable();
@@ -413,13 +432,19 @@ fn together(catalog: &Catalog, names: &[String], notes: &mut Vec<String>) -> Has
         let mut leave = |files: Listed| left.extend(files.into_iter().map(|f| (name.clone(), f.0)));
         let files = listed(m, added_vehicles::is_ours);
         if let Ok(own) = vehicles(&files)
-            && !claim(&mut garage, name, own.into_keys().collect(), added_vehicles::MAX_VEHICLES, ["content_vehicles_disputed", "content_vehicles_limit"], notes)
+            && !claim(&mut garage, name, named(own.into_keys().collect()), added_vehicles::MAX_VEHICLES, ["content_vehicles_disputed", "content_vehicles_limit"], notes)
         {
             leave(files);
         }
         let files = listed(m, added_clothes::is_ours);
         if let Ok(own) = clothes(&files)
-            && !claim(&mut closet, name, own.into_keys().collect(), added_clothes::MAX_CLOTHES, ["content_clothes_disputed", "content_clothes_limit"], notes)
+            && !claim(&mut closet, name, named(own.into_keys().collect()), added_clothes::MAX_CLOTHES, ["content_clothes_disputed", "content_clothes_limit"], notes)
+        {
+            leave(files);
+        }
+        let files = listed(m, pictures::is_ours);
+        if let Ok(own) = changed(m, &files)
+            && !claim(&mut walls, name, own.into_iter().collect(), pictures::MAX_PICTURES, ["content_pictures_disputed", "content_pictures_limit"], notes)
         {
             leave(files);
         }
@@ -684,6 +709,7 @@ impl Shipping {
                     && !map_changes::is_ours(&f.path, &raw)
                     && !added_vehicles::is_ours(&f.path, &raw)
                     && !added_clothes::is_ours(&f.path, &raw)
+                    && !pictures::is_ours(&f.path, &raw)
                     && let Err(problem) = stream::check(&f.path, &raw[..raw.len().min(HEAD)], size).and_then(|()| stream::inspect(&f.path, &raw))
                 {
                     report.notes.push(macca_locales::say(problem.text(), &[&name, &f.path]));

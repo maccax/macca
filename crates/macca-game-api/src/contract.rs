@@ -449,10 +449,14 @@ macro_rules! contract {
         mod loose_files {
             fn keep(number: u32) -> Result<(), String>;
             fn loaded(number: u32) -> bool;
+            // Les images de ce dictionnaire à nous passent devant celles du jeu de même nom, une fois chargé. Sur un fil de script du jeu.
+            fn publish_pictures(name: &str, number: u32) -> Result<(), String>;
             fn ready() -> bool;
             fn register(path: &str) -> Result<u32, String>;
             // Les octets restent chez le pont : `fill` les donne, sous ce numéro, quand le jeu les demande.
             fn serve(name: &str, head: [u8; 16], size: u64, number: u64, fill: Fill) -> Result<u32, String>;
+            // Les fichiers qui attendaient que le jeu lâche le sien : ce qui vient d'entrer, ou n'entrera pas ; le nom, une tabulation, la raison ou rien, une ligne chacun. À chaque tour.
+            fn turn() -> String;
         }
         // Les objets du jeu qu'une ressource déplace ou cache : `give`, chacune de ses listes, rend pourquoi une n'est pas prise ; `settle` les fait valoir toutes, et rend ce qui n'aura pas d'effet ;
         // `withdraw` les retire. Sur tout fil.

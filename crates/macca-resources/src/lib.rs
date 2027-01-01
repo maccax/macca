@@ -36,6 +36,7 @@ pub mod reserved;
 pub mod scriptings;
 pub mod server;
 pub mod output;
+pub mod pictures;
 pub mod source;
 pub mod stream;
 pub mod sync;

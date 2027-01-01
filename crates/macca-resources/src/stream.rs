@@ -149,50 +149,78 @@ pub fn load(path: &str, file: &mut (impl Read + Seek)) -> Load {
 /// Plus de morceaux, de modèles ou d'images que ça : le fichier est faux.
 const MOST: usize = 4_096;
 
+/// La première partie d'un fichier du jeu : des mots, et des adresses qui y commencent toutes par 5.
+struct System(Vec<u8>);
+
+impl System {
+    fn read(file: &mut (impl Read + Seek)) -> Option<Self> {
+        let mut head = [0; HEAD];
+        file.seek(SeekFrom::Start(0)).ok()?;
+        file.read_exact(&mut head).ok()?;
+        let size = u32::from_le_bytes(*head[8..].first_chunk()?) & 0x7fff_fff0;
+        let mut bytes = Vec::new();
+        file.take(u64::from(size)).read_to_end(&mut bytes).ok()?;
+        (bytes.len() == size as usize).then_some(Self(bytes))
+    }
+    fn word(&self, at: usize) -> Option<u64> {
+        Some(u64::from_le_bytes(*self.0.get(at..)?.first_chunk()?))
+    }
+    fn half(&self, at: usize) -> Option<usize> {
+        Some(usize::from(u16::from_le_bytes(*self.0.get(at..)?.first_chunk()?)))
+    }
+    fn place(&self, at: usize) -> Option<usize> {
+        self.word(at).filter(|a| a >> 28 == 5).map(|a| (a & 0x0fff_ffff) as usize)
+    }
+}
+
+/// Les images d'un dictionnaire (`.ztd`), par le code que le jeu cherche ; lues comme il les lit pour les montrer avant les siennes. `None` : un fichier faux, ou une image sans code.
+pub fn picture_codes(file: &mut (impl Read + Seek)) -> Option<Vec<u64>> {
+    const BY_CODE: u64 = 5;
+    let s = System::read(file)?;
+    let list = s.place(0x30)?;
+    let one = |k: usize| {
+        let name = s.place(s.place(list + 8 * k)? + 0x30)?;
+        if s.word(name)? & 7 == BY_CODE { s.word(name + 8) } else { None }
+    };
+    (0..s.half(0x28)?.min(MOST)).map(one).collect()
+}
+
 fn parts(kind: &str, file: &mut (impl Read + Seek)) -> Option<Load> {
-    let mut head = [0; HEAD];
-    file.seek(SeekFrom::Start(0)).ok()?;
-    file.read_exact(&mut head).ok()?;
-    let size = u32::from_le_bytes(*head[8..].first_chunk()?) & 0x7fff_fff0;
-    let mut system = Vec::new();
-    file.take(u64::from(size)).read_to_end(&mut system).ok()?;
-    let word = |at: usize| Some(u64::from_le_bytes(*system.get(at..)?.first_chunk()?));
-    let half = |at: usize| Some(usize::from(u16::from_le_bytes(*system.get(at..)?.first_chunk()?)));
-    let place = |at: usize| word(at).filter(|a| a >> 28 == 5).map(|a| (a & 0x0fff_ffff) as usize);
+    let s = System::read(file)?;
     let mut out = Load::default();
     let pictures = if kind == "ztd" {
         Some(0)
     } else {
-        let drawing = if kind == "zft" { place(0x18)? } else { 0 };
+        let drawing = if kind == "zft" { s.place(0x18)? } else { 0 };
         if kind == "zft" {
             // Un véhicule tient en trois fichiers : le proche a un niveau, le moyen deux, le lointain un.
-            let first = if name_end(&system, drawing).ends_with("_hi") { 0 } else if name_end(&system, drawing).ends_with("_mid") { 1 } else { 3 };
+            let first = if name_end(&s, drawing).ends_with("_hi") { 0 } else if name_end(&s, drawing).ends_with("_mid") { 1 } else { 3 };
             for level in 0..4 - first {
-                let Some(list) = place(drawing + 0x50 + 8 * level) else { continue };
-                let (models, n) = (place(list)?, half(list + 8)?.min(MOST));
+                let Some(list) = s.place(drawing + 0x50 + 8 * level) else { continue };
+                let (models, n) = (s.place(list)?, s.half(list + 8)?.min(MOST));
                 for model in 0..n {
-                    let model = place(models + 8 * model)?;
-                    let shapes = place(model + 8)?;
-                    for k in 0..half(model + 0x10)?.min(MOST) {
-                        let index = place(place(place(shapes + 8 * k)? + 0x40)?)?;
-                        let at = word(index + 0x18).filter(|a| a >> 28 == 6)? & 0x0fff_ffff;
+                    let model = s.place(models + 8 * model)?;
+                    let shapes = s.place(model + 8)?;
+                    for k in 0..s.half(model + 0x10)?.min(MOST) {
+                        let index = s.place(s.place(s.place(shapes + 8 * k)? + 0x40)?)?;
+                        let at = s.word(index + 0x18).filter(|a| a >> 28 == 6)? & 0x0fff_ffff;
                         let mut count = [0; 4];
-                        file.seek(SeekFrom::Start(HEAD as u64 + u64::from(size) + at + 4)).ok()?;
+                        file.seek(SeekFrom::Start((HEAD + s.0.len()) as u64 + at + 4)).ok()?;
                         file.read_exact(&mut count).ok()?;
                         out.triangles[first + level] = out.triangles[first + level].saturating_add(u32::from_le_bytes(count));
                     }
                 }
             }
         }
-        place(drawing + 0x10).and_then(|group| place(group + 8))
+        s.place(drawing + 0x10).and_then(|group| s.place(group + 8))
     };
     if let Some(all) = pictures
-        && let Some(list) = place(all + 0x30)
+        && let Some(list) = s.place(all + 0x30)
     {
-        for k in 0..half(all + 0x38)?.min(MOST) {
-            let one = place(list + 8 * k)?;
-            let bytes = (word(one + 8)? & 0xffff_ffff) * half(one + 0xc)? as u64;
-            out.side = out.side.max(half(one + 0x38)?.max(half(one + 0x3a)?) as u32);
+        for k in 0..s.half(all + 0x38)?.min(MOST) {
+            let one = s.place(list + 8 * k)?;
+            let bytes = (s.word(one + 8)? & 0xffff_ffff) * s.half(one + 0xc)? as u64;
+            out.side = out.side.max(s.half(one + 0x38)?.max(s.half(one + 0x3a)?) as u32);
             out.image = out.image.max(bytes);
         }
     }
@@ -200,9 +228,8 @@ fn parts(kind: &str, file: &mut (impl Read + Seek)) -> Option<Load> {
 }
 
 /// Le nom que le fichier se donne, sans ce qui suit le point : c'est lui, pas celui du disque, qui dit sa distance.
-fn name_end(system: &[u8], drawing: usize) -> &str {
-    let at = system.get(drawing + 0xa8..).and_then(|b| b.first_chunk()).map(|b| u64::from_le_bytes(*b)).filter(|a| a >> 28 == 5).map(|a| (a & 0x0fff_ffff) as usize);
-    let bytes = at.and_then(|at| system.get(at..)).unwrap_or_default();
+fn name_end(s: &System, drawing: usize) -> &str {
+    let bytes = s.place(drawing + 0xa8).and_then(|at| s.0.get(at..)).unwrap_or_default();
     let end = bytes.iter().take(MAX_NAME).position(|b| matches!(b, 0 | b'.')).unwrap_or(0);
     std::str::from_utf8(&bytes[..end]).unwrap_or_default()
 }
@@ -245,6 +272,23 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_dictionary_says_the_codes_of_its_pictures() {
+        let seen = |file: &[u8]| picture_codes(&mut std::io::Cursor::new(file));
+        let two = named_pictures(&[(0x7ab1_a787_474a_9ff4, (256, 1024)), (0x3049_3a0a_ef79_bf54, (64, 64))]);
+        assert_eq!(seen(&two), Some(vec![0x7ab1_a787_474a_9ff4, 0x3049_3a0a_ef79_bf54]));
+        assert_eq!(seen(&pictures(&[(64, 64)])), None, "une image sans nom");
+        assert_eq!((seen(&[]), seen(&file(0x0e, 4096, 16))), (None, None), "ce n'est pas un dictionnaire");
+        for cut in 0..two.len() - 16 {
+            assert_eq!(seen(&two[..cut]), None, "coupé à {cut}");
+        }
+        for at in 0..two.len() {
+            let mut wrong = two.clone();
+            wrong[at] = 0xff;
+            seen(&wrong);
+        }
+    }
+
+    #[test]
     fn a_file_of_the_game_is_recognized_by_its_head() {
         let model = file(0xb1, 4096, 160);
         let seen = |path: &str, head: &[u8], size: usize| check(path, head, size as u64);
@@ -284,6 +328,33 @@ pub(crate) mod tests {
         // Un objet sans squelette, ou un fichier vide : rien à dire.
         model[HEAD + 0x18..HEAD + 0x20].fill(0);
         assert_eq!((inspect("stream/coffre.zdr", &model), inspect("stream/coffre.zdr", b"")), (Ok(()), Ok(())));
+    }
+
+    /// Les fichiers du contrôle en jeu : une règle de plus les écartait du serveur, et la série ne le voyait qu'une fois le jeu lancé (24/12/2026).
+    #[test]
+    fn our_own_files_follow_the_rules() {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/in-game/macca-check/stream");
+        // Absents du dépôt public.
+        let Ok(files) = std::fs::read_dir(&folder) else { return };
+        let mut seen = 0;
+        for file in files.flatten() {
+            let (path, bytes) = (format!("stream/{}", file.file_name().to_string_lossy()), std::fs::read(file.path()).unwrap());
+            seen += 1;
+            // Une liste a son propre lecteur.
+            if crate::map_changes::is_list(&path) {
+                let read = if crate::added_vehicles::is_ours(&path, &bytes) {
+                    crate::added_vehicles::read(&bytes).map(|_| ())
+                } else if crate::pictures::is_ours(&path, &bytes) {
+                    crate::pictures::read(&bytes).map(|_| ())
+                } else {
+                    crate::added_clothes::read(&bytes).map(|_| ())
+                };
+                assert_eq!(read, Ok(()), "{path}");
+                continue;
+            }
+            assert_eq!((check(&path, &bytes, bytes.len() as u64), inspect(&path, &bytes)), (Ok(()), Ok(())), "{path}");
+        }
+        assert!(seen >= 6, "{seen} fichiers");
     }
 
     #[test]

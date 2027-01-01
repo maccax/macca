@@ -60,9 +60,19 @@ pub fn vehicle(name: &str, levels: &[&[u32]]) -> Vec<u8> {
 
 /// Un faux dictionnaire d'images : la largeur et la hauteur de chacune, à un octet par point.
 pub fn pictures(all: &[(u16, u16)]) -> Vec<u8> {
+    named_pictures(&all.iter().map(|size| (0, *size)).collect::<Vec<_>>())
+}
+
+/// Le même, avec le code du nom de chaque image, comme le jeu l'écrit : un maillon marqué 5, puis le code. Zéro : une image sans nom.
+pub fn named_pictures(all: &[(u64, (u16, u16))]) -> Vec<u8> {
     let mut s = Block(vec![0; 0x40]);
-    let own: Vec<usize> = all.iter().map(|(wide, high)| {
+    let own: Vec<usize> = all.iter().map(|(code, (wide, high))| {
         let at = s.room(0x60);
+        if *code != 0 {
+            let name = s.room(0x10);
+            s.put(name, &[(0x5000_0000 + name as u64) | 5, *code].map(u64::to_le_bytes).concat());
+            s.point(at + 0x30, name);
+        }
         s.put(at + 8, &(u32::from(*wide) * u32::from(*high) / 16).to_le_bytes());
         s.put(at + 0xc, &16u16.to_le_bytes());
         s.put(at + 0x38, &[wide.to_le_bytes(), high.to_le_bytes()].concat());
@@ -70,6 +80,7 @@ pub fn pictures(all: &[(u16, u16)]) -> Vec<u8> {
     }).collect();
     let list = s.list(&own);
     s.point(0x30, list);
+    s.put(0x28, &(all.len() as u16).to_le_bytes());
     s.put(0x38, &(all.len() as u16).to_le_bytes());
     s.close(0x0e, &[0; 16])
 }
