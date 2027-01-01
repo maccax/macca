@@ -156,9 +156,9 @@ pub fn resmon() -> Vec<ResmonLine> {
     LAYER.get().map(Layer::resmon).unwrap_or_default()
 }
 
-/// Le tableau de `resmon`, pour le panneau en direct de la console F8 (`resmon 1`) : chaque ligne, et si elle vaut un coup d'œil. De n'importe quel fil.
-pub fn marked_resmon() -> Vec<(String, bool)> {
-    resmon::marked(&resmon())
+/// Le tableau de `resmon`, pour le panneau en direct de la console F8 (`resmon 1`), en `room` rangées au plus : chaque ligne, et si elle vaut un coup d'œil ; puis combien n'y sont pas. De n'importe quel fil.
+pub fn marked_resmon(choice: &mut resmon::Choice, room: usize) -> (Vec<(String, bool)>, usize) {
+    choice.table(&resmon(), room, std::time::Instant::now())
 }
 
 /// L'enregistreur tourne-t-il du côté du joueur ? De n'importe quel fil.

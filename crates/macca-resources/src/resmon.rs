@@ -1,5 +1,7 @@
 //! Le temps passé par ressource, pour `resmon` : chaque ressource garde ses [`WINDOW`] derniers ticks de
 //! travail ; moyenne et maximum se calculent à la demande, un tick sans travail comptant pour zéro sans rien noter.
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::time::{Duration, Instant};
 
 /// La fenêtre glissante, en ticks.
 pub const WINDOW: usize = 64;
@@ -143,25 +145,74 @@ const HEAVY: [(f32, u32); 2] = [(500.0, 2_000), (2_500.0, 10_000)];
 
 /// Le même, et si la ligne vaut un coup d'œil.
 pub fn marked(lines: &[ResmonLine]) -> Vec<(String, bool)> {
+    let (title, rows) = rows(lines);
+    std::iter::once((title, false)).chain(rows.into_iter().map(|(_, line, look)| (line, look))).collect()
+}
+
+/// La ligne des titres, puis chaque ressource, par nom : son nom, sa ligne, et si elle vaut un coup d'œil.
+fn rows(lines: &[ResmonLine]) -> (String, Vec<(&str, String, bool)>) {
     // Une seule lecture des lignes, rangées par nom, plutôt qu'une recherche de chaque ressource dans toute la liste.
-    let mut per_name: std::collections::BTreeMap<&str, [Option<&ResmonLine>; 2]> = std::collections::BTreeMap::new();
+    let mut per_name: BTreeMap<&str, [Option<&ResmonLine>; 2]> = BTreeMap::new();
     for l in lines {
         per_name.entry(l.resource.as_str()).or_default()[usize::from(l.server)].get_or_insert(l);
     }
     let large = per_name.keys().map(|n| n.chars().count()).max().unwrap_or(9).max(10);
     let title = |key: &str| macca_locales::text(&format!("macca.console.resmon_{key}")).to_owned();
-    let mut output = vec![(format!("{:large$}  {:>23}  {:>23}  {:>9}", title("resource"), title("client"), title("server"), title("memory")), false)];
+    let titles = format!("{:large$}  {:>23}  {:>23}  {:>9}", title("resource"), title("client"), title("server"), title("memory"));
     let unit = title("unit");
     let heavy = |l: Option<&ResmonLine>| l.is_some_and(|l| l.us_mean > HEAVY[usize::from(l.server)].0 || l.max_us > HEAVY[usize::from(l.server)].1);
     let side = |l: Option<&ResmonLine>| match l {
         Some(l) => format!("{:.3} / {:.3}", l.us_mean / 1000.0, l.max_us as f32 / 1000.0),
         None => "-".to_owned(),
     };
-    for (name, [client, server]) in per_name {
+    let rows = per_name.into_iter().map(|(name, [client, server])| {
         let memory: u64 = client.iter().chain(server.iter()).map(|l| l.memory).sum();
-        output.push((format!("{name:large$}  {:>23}  {:>23}  {:>6} {unit:>2}", side(client), side(server), memory / 1024), heavy(client) || heavy(server)));
+        (name, format!("{name:large$}  {:>23}  {:>23}  {:>6} {unit:>2}", side(client), side(server), memory / 1024), heavy(client) || heavy(server))
+    });
+    (titles, rows.collect())
+}
+
+/// Le temps entre deux choix : la moyenne d'une ligne ne porte que sur une seconde, et choisir d'après elle ferait sauter les lignes.
+const CHOICE: Duration = Duration::from_secs(5);
+
+/// Les ressources qu'un panneau montre quand elles n'y tiennent pas toutes : celles qui ont pris le plus de temps depuis le choix d'avant, toujours rangées par nom.
+#[derive(Default)]
+pub struct Choice {
+    /// L'heure du dernier choix, et ce que chaque ressource avait pris depuis son démarrage.
+    last: Option<(Instant, HashMap<String, u64>)>,
+    shown: HashSet<String>,
+}
+
+impl Choice {
+    /// Le tableau en `room` rangées au plus, titres compris, et combien de ressources n'y sont pas ; leur compte prend la dernière. Une ligne qui vaut un coup d'œil entre aussitôt.
+    pub fn table(&mut self, lines: &[ResmonLine], room: usize, now: Instant) -> (Vec<(String, bool)>, usize) {
+        let (title, rows) = rows(lines);
+        let places = if rows.len() < room { rows.len() } else { room.saturating_sub(2) };
+        if places < rows.len() {
+            let (mut totals, mut means) = (HashMap::<&str, u64>::new(), HashMap::<&str, f32>::new());
+            for l in lines {
+                *totals.entry(&l.resource).or_default() += l.total_us;
+                *means.entry(&l.resource).or_default() += l.us_mean;
+            }
+            let due = self.last.as_ref().is_none_or(|(at, _)| now.duration_since(*at) >= CHOICE);
+            // Redémarrée depuis, une ressource repart de zéro ; au premier choix, il n'y a que la moyenne.
+            let spent = |name: &str| self.last.as_ref().map_or(0, |(_, before)| {
+                let (total, before) = (totals[name], before.get(name).copied().unwrap_or(0));
+                total.checked_sub(before).unwrap_or(total)
+            });
+            let mut order: Vec<_> = rows.iter().map(|(name, _, look)| (*look, !due && self.shown.contains(*name), spent(name), means[name], *name)).collect();
+            order.sort_by(|a, b| (b.0, b.1, b.2).cmp(&(a.0, a.1, a.2)).then(b.3.total_cmp(&a.3)).then(a.4.cmp(b.4)));
+            self.shown = order[..places].iter().map(|o| o.4.to_owned()).collect();
+            if due {
+                self.last = Some((now, totals.into_iter().map(|(name, total)| (name.to_owned(), total)).collect()));
+            }
+        } else {
+            *self = Choice::default();
+        }
+        let hidden = rows.len() - places;
+        let kept = rows.into_iter().filter(|(name, ..)| hidden == 0 || self.shown.contains(*name)).map(|(_, line, look)| (line, look));
+        (std::iter::once((title, false)).chain(kept).collect(), hidden)
     }
-    output
 }
 
 #[cfg(test)]
@@ -175,6 +226,42 @@ mod tests {
         let all = [line("a", false, 20.0, 3_000), line("b", true, 20.0, 3_000), line("c", false, 600.0, 900), line("d", true, 3_000.0, 9_000), line("e", false, 100.0, 1_000)];
         let marks: Vec<bool> = marked(&all).into_iter().map(|(_, look)| look).collect();
         assert_eq!(marks, [false, true, false, true, true, false]);
+    }
+
+    /// Quarante ressources pour vingt rangées, et la plus lourde est la dernière de l'alphabet.
+    #[test]
+    fn the_heaviest_resource_is_never_hidden() {
+        let line = |resource: &str, us_mean: f32, max_us, total_us| ResmonLine { resource: resource.into(), server: false, us_mean, max_us, total_us, memory: 0, sent: 0, errors: 0, us_cleanup: 0, threads: 0, handlers: 0 };
+        // Chacune coûte son rang, et rien ne vaut un coup d'œil ; `extra` : ce que celle-là a pris depuis.
+        let all = |extra: &[(&str, u64)]| -> Vec<ResmonLine> {
+            let names = (1..40u64).map(|i| (format!("r{i:02}"), i)).chain([("zone".to_owned(), 100)]);
+            names.map(|(name, cost)| line(&name, cost as f32, 0, 1_000_000 + extra.iter().find(|(n, _)| *n == name).map_or(0, |(_, t)| *t))).collect()
+        };
+        let names = |table: &[(String, bool)]| -> Vec<String> { table[1..].iter().map(|(l, _)| l.split(' ').next().unwrap().to_owned()).collect() };
+        let (mut choice, start) = (Choice::default(), Instant::now());
+        let (table, hidden) = choice.table(&all(&[]), 20, start);
+        let first = names(&table);
+        assert_eq!((table.len(), hidden, first.len()), (19, 22, 18));
+        assert!(first.contains(&"zone".to_owned()) && first.is_sorted() && first[0] == "r23", "{first:?}");
+
+        // Une autre se met à peser : rien ne bouge avant cinq secondes, puis elle entre, et le temps d'avant ne compte plus.
+        let (table, _) = choice.table(&all(&[("r01", 9_000)]), 20, start + Duration::from_secs(4));
+        assert_eq!(names(&table), first, "aucune ligne ne saute");
+        let (table, _) = choice.table(&all(&[("r01", 9_000)]), 20, start + CHOICE);
+        assert!(names(&table).contains(&"r01".to_owned()));
+
+        // En rose, elle entre tout de suite, à la place de la moins coûteuse, et reste même si la suivante lui ressemble.
+        let mut pink = all(&[("r01", 9_000)]);
+        pink[1].max_us = 9_000;
+        let later = start + CHOICE + Duration::from_millis(500);
+        let (table, hidden) = choice.table(&pink, 20, later);
+        assert!(hidden == 22 && names(&table).contains(&"r02".to_owned()) && table.iter().any(|(l, look)| *look && l.starts_with("r02")));
+        let (calm, _) = choice.table(&all(&[("r01", 9_000)]), 20, later + Duration::from_millis(500));
+        assert_eq!(names(&calm), names(&table));
+
+        // Tout tient, titres compris : tout se montre. Un rang de moins, et le compte prend sa place.
+        assert_eq!(choice.table(&all(&[]), 41, later), (marked(&all(&[])), 0));
+        assert_eq!(choice.table(&all(&[]), 40, later).1, 2);
     }
 
     #[test]

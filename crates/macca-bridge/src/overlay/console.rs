@@ -799,11 +799,13 @@ pub(super) fn thread() {
             continue;
         }
         let scale = Scale::for_picture(height);
-        dirty |= panels.refresh(width, height, scale);
+        let margin = scale.px(12);
         let (version, panel) = {
             let e = state();
             (e.version, if open { ((e.height * height as f32).round() as u32).clamp(1, height) } else { 0 })
         };
+        let top = tools::top(height, panel, margin);
+        dirty |= panels.refresh(width, height.saturating_sub(top + margin).max(1), scale);
         let key = (version, width, panel, shown);
         if painted == Some(key) && dirty == 0 {
             continue;
@@ -811,8 +813,7 @@ pub(super) fn thread() {
         if last_paint.is_some_and(|t| t.elapsed() < BETWEEN_PAINTS) {
             continue;
         }
-        let margin = scale.px(12);
-        let placed = panels.placed(width, height, if panel > 0 { panel + margin } else { margin }, margin);
+        let placed = panels.placed(width, height, top, margin);
         let total = placed.iter().map(|(_, b, (_, y))| y + b.height).fold(panel, u32::max).clamp(1, height);
         // Des chiffres qui changent ne repeignent que les lignes de leur panneau : ni la console au-dessus, ni les autres.
         let now: Vec<[u32; 4]> = placed.iter().map(|(_, b, (x, y))| [*x, *y, b.width, b.height]).collect();

@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 use macca_link::frames::NetStats;
 use macca_locales::{format as say, text};
 use macca_resources::ScriptValue;
+use macca_resources::resmon::Choice;
 use macca_resources::traffic::{self, Count, Seen, Way};
 
 use super::canvas::{Canvas, Rgb, Scale, theme};
@@ -323,15 +324,29 @@ fn boxed(title: &str, inside: (i32, i32), scale: Scale) -> Option<(Canvas, i32, 
 
 /// Un titre et un tableau, dans une boîte aussi large que son texte ; ce qui ne tient pas se compte.
 pub fn paint_table(title: &str, lines: &[Line], max_width: u32, max_height: u32, scale: Scale) -> Option<Canvas> {
+    let room = rows_in(max_height, scale)?;
+    let (shown, rest) = if lines.len() > room { (&lines[..room - 1], lines.len() - (room - 1)) } else { (lines, 0) };
+    paint_rows(title, shown, rest, max_width, scale)
+}
+
+fn row_height(c: &Canvas, scale: Scale) -> i32 {
+    c.line_height(scale.font(13)) + scale.px(2) as i32
+}
+
+/// Les rangées qui tiennent dans cette hauteur, sous le titre.
+fn rows_in(max_height: u32, scale: Scale) -> Option<usize> {
+    let row = row_height(&Canvas::new(1, 1)?, scale);
+    Some(((max_height as i32 - 2 * scale.px(10) as i32) / row - 1).max(1) as usize)
+}
+
+/// Ces lignes, et combien n'y sont pas.
+fn paint_rows(title: &str, shown: &[Line], rest: usize, max_width: u32, scale: Scale) -> Option<Canvas> {
     let (font, margin) = (scale.font(13), scale.px(10) as i32);
     let measure = Canvas::new(1, 1)?;
-    let row = measure.line_height(font) + scale.px(2) as i32;
-    let room = ((max_height as i32 - 2 * margin) / row - 1).max(1) as usize;
-    let (shown, rest) = if lines.len() > room { (&lines[..room - 1], lines.len() - (room - 1)) } else { (lines, 0) };
     let note = (rest > 0).then(|| say("macca.console.resmon_more", &[&rest]));
     let wide = std::iter::once(title).chain(shown.iter().map(|(l, _)| l.as_str())).chain(note.as_deref()).map(|t| measure.text_width(t, font)).max().unwrap_or(0);
     let rows = shown.len() + usize::from(note.is_some());
-    let (mut c, row, mut y) = boxed(title, (wide.min(max_width as i32 - 2 * margin), rows as i32 * row), scale)?;
+    let (mut c, row, mut y) = boxed(title, (wide.min(max_width as i32 - 2 * margin), rows as i32 * row_height(&measure, scale)), scale)?;
     for (i, (l, look)) in shown.iter().enumerate() {
         c.text(margin, y, l, font, if i == 0 { theme::MUTED } else if *look { theme::ACCENT } else { theme::TEXT });
         y += row;
@@ -344,13 +359,13 @@ pub fn paint_table(title: &str, lines: &[Line], max_width: u32, max_height: u32,
 
 /// La largeur de la courbe, puis celle de la place à part où vont les noms des repères : ils ne passent jamais sur elle.
 fn graph_width(scale: Scale) -> Option<(i32, i32)> {
-    Some((COLUMNS as i32 * scale.line().max(1) as i32, Canvas::new(1, 1)?.text_width("16 Mo/s", scale.font(13)) + scale.px(6) as i32))
+    Some((scale.px(COLUMNS as u32) as i32, Canvas::new(1, 1)?.text_width("16 Mo/s", scale.font(13)) + scale.px(6) as i32))
 }
 
 /// Deux lignes de chiffres, puis une courbe en colonnes, la dernière à droite. Une valeur va de 0 à 1 ; chaque repère, un trait et son nom.
 fn paint_graph(tool: Tool, lines: &[String; 2], bars: impl ExactSizeIterator<Item = (f32, Rgb)>, marks: &[(f32, &str)], scale: Scale) -> Option<Canvas> {
     let (font, margin, rule) = (scale.font(13), scale.px(10) as i32, scale.line());
-    let (step, high, gap) = (scale.line().max(1) as i32, scale.px(90) as i32, scale.px(6) as i32);
+    let (high, gap) = (scale.px(90) as i32, scale.px(6) as i32);
     let row = Canvas::new(1, 1)?.line_height(font) + scale.px(2) as i32;
     let (wide, names) = graph_width(scale)?;
     let (mut c, _, mut y) = boxed(&tool.title(), (wide + names, 2 * row + gap + high), scale)?;
@@ -359,14 +374,16 @@ fn paint_graph(tool: Tool, lines: &[String; 2], bars: impl ExactSizeIterator<Ite
     y += 2 * row + gap;
     let (left, bottom) = (margin, y + high);
     c.fill_rect(left as u32, y as u32, (left + wide) as u32, bottom as u32, theme::DIVIDER);
-    let first = left + (COLUMNS - bars.len().min(COLUMNS)) as i32 * step;
+    // La courbe grandit comme le texte, pas par pixels entiers : une colonne en prend un ou deux, sans trou entre elles.
+    let edge = |column: usize| left + (column * wide as usize / COLUMNS) as i32;
+    let first = COLUMNS - bars.len().min(COLUMNS);
     let skip = bars.len().saturating_sub(COLUMNS);
     for (i, (value, colour)) in bars.skip(skip).enumerate() {
-        let x = first + i as i32 * step;
+        let (x, end) = (edge(first + i), edge(first + i + 1));
         let tall = ((value.clamp(0.0, 1.0) * high as f32).round() as i32).max(1);
         // Ce qui cloche est plus large : une colonne d'un pixel se perdrait dans l'image du jeu.
-        let from = if colour == QUIET { x } else { (x - step).max(left) };
-        c.fill_rect(from as u32, (bottom - tall) as u32, (x + step) as u32, bottom as u32, colour);
+        let from = if colour == QUIET { x } else { (2 * x - end).max(left) };
+        c.fill_rect(from as u32, (bottom - tall) as u32, end as u32, bottom as u32, colour);
     }
     let text_height = c.line_height(font);
     for (at, name) in marks {
@@ -385,11 +402,24 @@ fn paint_graph(tool: Tool, lines: &[String; 2], bars: impl ExactSizeIterator<Ite
 pub struct Panels {
     boxes: [Option<Canvas>; 5],
     read: [Option<Instant>; 5],
-    resources: Vec<Line>,
+    /// Les lignes du tableau, combien n'y tiennent pas, et le choix qui les tient.
+    resources: (Vec<Line>, usize),
+    choice: Choice,
     pages: Vec<Line>,
     /// Les événements des dernières lectures : ce qui s'est passé entre la plus vieille et maintenant.
     events: VecDeque<(Instant, Seen)>,
     drawn: Option<(u8, Scale)>,
+    /// La hauteur qu'ils avaient sous leur place, au dernier passage.
+    high: u32,
+}
+
+/// Le haut des panneaux, en part de la hauteur de l'image : sous le compteur du moteur, ouvert ou fermé, et sous l'argent du
+/// joueur. Toujours le même, pour que rien ne bouge quand le compteur s'ouvre.
+const TOP: f32 = 0.185;
+
+/// Où ils commencent : à leur place, ou sous la console quand elle descend plus bas. `console` : sa hauteur, 0 quand elle est fermée.
+pub fn top(height: u32, console: u32, margin: u32) -> u32 {
+    ((height as f32 * TOP).round() as u32).max(console + margin)
 }
 
 fn every(t: Tool) -> Duration {
@@ -401,44 +431,49 @@ fn every(t: Tool) -> Duration {
 }
 
 impl Panels {
-    /// Relit et repeint ceux dont l'heure est venue, dans une image de `width` sur `height`. Rend ceux qui ont changé, un bit chacun.
-    pub fn refresh(&mut self, width: u32, height: u32, scale: Scale) -> u8 {
+    /// Relit et repeint ceux dont l'heure est venue, dans une image large de `width` ; `high` : ce qui reste sous leur place. Rend ceux qui ont changé, un bit chacun.
+    pub fn refresh(&mut self, width: u32, high: u32, scale: Scale) -> u8 {
         let all = all_shown();
         let same = self.drawn.replace((all, scale)) == Some((all, scale));
+        let fits = std::mem::replace(&mut self.high, high) == high;
         let mut changed = 0;
         for t in Tool::ALL {
             let i = t as usize;
             if all & 1 << i == 0 {
                 (self.boxes[i], self.read[i]) = (None, None);
-                if t == Tool::Events {
-                    self.events.clear();
+                match t {
+                    Tool::Events => self.events.clear(),
+                    Tool::Resources => self.choice = Choice::default(),
+                    _ => {}
                 }
                 continue;
             }
-            if same && self.read[i].is_some_and(|r| r.elapsed() < every(t)) {
+            // La console s'ouvre ou s'allonge : les tableaux qui peuvent être longs suivent aussitôt.
+            let waits = fits || !matches!(t, Tool::Resources | Tool::Pages);
+            if same && waits && self.read[i].is_some_and(|r| r.elapsed() < every(t)) {
                 continue;
             }
             self.read[i] = Some(Instant::now());
-            let (most_wide, most_high) = (width.min(scale.px(1400)).max(1), ((height as f32 * 0.85) as u32).max(1));
+            let most_wide = width.min(scale.px(1400)).max(1);
             self.boxes[i] = match t {
                 Tool::Resources => {
-                    let lines = macca_resources::marked_resmon();
+                    let lines = macca_resources::marked_resmon(&mut self.choice, rows_in(high, scale).unwrap_or(1));
                     if same && self.boxes[i].is_some() && lines == self.resources {
                         continue;
                     }
                     self.resources = lines;
-                    paint_table(&t.title(), &self.resources, most_wide, most_high, scale)
+                    paint_rows(&t.title(), &self.resources.0, self.resources.1, most_wide, scale)
                 }
                 Tool::Pages => {
                     let mut lines = lock(&PAGES).clone();
                     if lines.is_empty() {
                         lines.push((text("macca.console.pages_none").to_owned(), false));
                     }
-                    if same && self.boxes[i].is_some() && lines == self.pages {
+                    if same && fits && self.boxes[i].is_some() && lines == self.pages {
                         continue;
                     }
                     self.pages = lines;
-                    paint_table(&t.title(), &self.pages, most_wide, most_high, scale)
+                    paint_table(&t.title(), &self.pages, most_wide, high, scale)
                 }
                 // Copiés d'abord : le fil du jeu n'attend jamais un dessin.
                 Tool::Frames => {
@@ -458,7 +493,7 @@ impl Panels {
                     let (since, before) = self.events.front().map_or((0.5, &none), |(at, seen)| ((now.0 - *at).as_secs_f32().max(0.1), seen));
                     let lines = events(before, &now.1, since);
                     self.events.push_back(now);
-                    paint_table(&t.title(), &lines, most_wide, most_high, scale)
+                    paint_table(&t.title(), &lines, most_wide, high, scale)
                 }
             };
             changed |= 1 << i;
@@ -598,10 +633,35 @@ pub(super) mod tests {
         assert!(full.iter().all(|c| c.width < 1100 && c.height < 500));
     }
 
-    /// Dans chaque langue, avec les plus grands nombres.
+    /// Sous le compteur et l'argent, qui finissent plus haut ; sous la console quand elle descend plus bas.
+    #[test]
+    fn panels_start_under_the_counter_and_the_money() {
+        assert_eq!([top(1080, 0, 12), top(1080, 162, 12), top(1080, 432, 12), top(720, 0, 8)], [200, 200, 444, 133]);
+    }
+
+    /// Un tableau plein, son compte en dernière rangée, prend la hauteur qui reste sous sa place, console ouverte ou non, sans la dépasser.
+    #[test]
+    fn a_full_table_stays_in_its_height() {
+        for (picture, console) in [720u32, 1080, 1440, 2160].into_iter().flat_map(|p| [(p, 0), (p, p * 2 / 5), (p, p * 7 / 10)]) {
+            let (scale, margin) = (Scale::for_picture(picture), Scale::for_picture(picture).px(12));
+            let high = picture - top(picture, console, margin) - margin;
+            let shown = vec![("ressource".to_owned(), false); rows_in(high, scale).unwrap() - 1];
+            let height = |lines: &[Line]| paint_rows("Ressources", lines, 9, 1400, scale).unwrap().height;
+            let one_more = [shown.as_slice(), &shown[..1]].concat();
+            assert!(height(&shown) <= high && height(&one_more) > high, "{picture}, console {console} : {} pour {high}", height(&shown));
+        }
+    }
+
+    /// Dans chaque langue, avec les plus grands nombres, à chaque hauteur d'image : à 1440, la courbe restait celle de 1080 et le
+    /// texte débordait.
     #[test]
     fn the_numbers_fit_beside_their_graph() {
-        let scale = Scale::for_picture(1080);
+        for height in [720, 1080, 1200, 1353, 1440, 1600, 1800, 2160] {
+            fit_at(Scale::for_picture(height), height);
+        }
+    }
+
+    fn fit_at(scale: Scale, height: u32) {
         let (measure, (wide, names)) = (Canvas::new(1, 1).unwrap(), graph_width(scale).unwrap());
         let speed = "1024.0 KB/s";
         for (key, values) in [
@@ -613,7 +673,7 @@ pub(super) mod tests {
         ] {
             for text in macca_locales::in_every_language(&format!("macca.console.{key}")) {
                 let line = values.iter().enumerate().fold(text.to_owned(), |t, (i, v)| t.replace(&format!("{{{i}}}"), v));
-                assert!(measure.text_width(&line, scale.font(13)) <= wide + names, "« {line} » dépasse");
+                assert!(measure.text_width(&line, scale.font(13)) <= wide + names, "à {height}, « {line} » dépasse");
             }
         }
     }
