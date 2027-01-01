@@ -7,10 +7,12 @@ use std::sync::{Mutex, MutexGuard};
 use std::time::Instant;
 
 use macca_game_api::call::Fill;
+use macca_resources::added_clothes;
+use macca_resources::added_vehicles::{is_ours, read};
 use macca_resources::map_changes::{MAX_FILE, MAX_FILES, is_list};
 use macca_resources::stream::{HEAD, StreamFile, name_of};
 
-use crate::game::{loose_files, map_changes};
+use crate::game::{added_vehicles, loose_files, map_changes};
 use crate::models;
 
 /// Un fichier de types déclare des objets : ses modèles d'abord, puis lui, gardé en mémoire toute la partie.
@@ -41,12 +43,15 @@ struct Stream {
     kept: Vec<Kept>,
     /// Par nom dans le jeu : la ressource, et l'objet d'où il vient.
     names: HashMap<String, (String, PathBuf)>,
-    /// Donnés avant que le jeu ait rangé les siens : ils entrent dès qu'il l'a fait.
-    early: Vec<(String, Vec<StreamFile>)>,
+    /// Donnés avant que le jeu ait rangé les siens : ils entrent dès qu'il l'a fait, puis les véhicules de ces listes.
+    early: Vec<(String, Vec<StreamFile>, Garages)>,
     /// Les fichiers de types que le jeu n'a pas encore chargés, et depuis quand.
     types: Vec<u32>,
     since: Option<Instant>,
 }
+
+/// Des listes de véhicules, ouvertes : leur chemin et leur texte.
+type Garages = Vec<(String, Vec<u8>)>;
 
 static STREAM: Mutex<Option<Stream>> = Mutex::new(None);
 
@@ -93,19 +98,25 @@ fn give(name: &str, head: [u8; HEAD], size: u64, kept: Kept) -> Result<u32, Stri
     Ok(entered)
 }
 
-/// Une ressource démarre : ses fichiers vont au jeu, ses listes d'objets à déplacer ou à cacher à ce qui change ses cartes. Rend ce qui n'est pas entré, et pourquoi.
+/// Une ressource démarre : ses fichiers vont au jeu, ses listes à ce qui change ses cartes ou lui ajoute des véhicules et des vêtements. Rend ce qui n'est pas entré, et pourquoi.
 pub fn enter(resource: &str, files: &[StreamFile]) -> Vec<String> {
     let (lists, files): (Vec<StreamFile>, Vec<StreamFile>) = files.iter().cloned().partition(|f| is_list(&f.path));
-    let mut problems = change_maps(resource, &lists);
-    if files.is_empty() {
+    let (mut problems, garages) = change_maps(resource, &lists);
+    if files.is_empty() && garages.is_empty() {
         return problems;
     }
     if loose_files::ready() {
         problems.extend(give_all(resource, &files));
+        problems.extend(add_vehicles(resource, &garages));
     } else {
-        with(|s| s.early.push((resource.to_owned(), files)));
+        with(|s| s.early.push((resource.to_owned(), files, garages)));
     }
     problems
+}
+
+/// Après ses fichiers : la carrosserie d'un véhicule peut en être un.
+fn add_vehicles(resource: &str, garages: &Garages) -> Vec<String> {
+    garages.iter().map(|(path, text)| (path, added_vehicles::give(resource, text))).filter(|g| !g.1.is_empty()).map(|(path, why)| format!("{path}: {why}")).collect()
 }
 
 /// Elle s'arrête : les cartes qui arrivent ensuite sont de nouveau celles du jeu. Ses fichiers, eux, restent : le jeu les garde toute la partie.
@@ -113,13 +124,15 @@ pub fn leave(resource: &str) {
     map_changes::withdraw(resource);
 }
 
-/// Ses listes valent toutes ensemble, ou aucune : à moitié, une rue refaite serait pire que l'ancienne.
-fn change_maps(resource: &str, lists: &[StreamFile]) -> Vec<String> {
+/// Ses listes de cartes valent toutes ensemble, ou aucune : à moitié, une rue refaite serait pire que l'ancienne. Rend aussi celles de véhicules, ouvertes.
+fn change_maps(resource: &str, lists: &[StreamFile]) -> (Vec<String>, Garages) {
+    let mut garages = Garages::new();
     if lists.is_empty() {
-        return Vec::new();
+        return (Vec::new(), garages);
     }
     let light = lists.iter().map(|f| f.size).sum::<u64>() <= MAX_FILES as u64;
-    let given = if light { lists.iter().try_for_each(|f| change_map(resource, f)) } else { Err(format!("its lists of objects of the game weigh more than {} MB", MAX_FILES >> 20)) };
+    // Toutes se lisent, même après une fausse : une liste de véhicules ne pâtit pas d'une carte.
+    let given = if light { lists.iter().map(|f| change_map(resource, f, &mut garages)).fold(Ok(()), Result::and) } else { Err(format!("its lists of objects of the game weigh more than {} MB", MAX_FILES >> 20)) };
     let why = match given {
         Ok(()) => map_changes::settle(resource),
         Err(why) => {
@@ -127,15 +140,29 @@ fn change_maps(resource: &str, lists: &[StreamFile]) -> Vec<String> {
             why
         }
     };
-    if why.is_empty() { Vec::new() } else { vec![why] }
+    (if why.is_empty() { Vec::new() } else { vec![why] }, garages)
 }
 
 /// Trop grosse pour une liste, elle ne s'ouvre pas : un fichier de `stream/` peut en faire soixante fois la taille.
-fn change_map(resource: &str, f: &StreamFile) -> Result<(), String> {
+fn change_map(resource: &str, f: &StreamFile, garages: &mut Garages) -> Result<(), String> {
     let why = if f.size > MAX_FILE as u64 {
         format!("more than {} MB", MAX_FILE >> 20)
     } else {
         match Kept::Sealed(f.object.clone(), f.key).open(f.size as usize) {
+            Ok(text) if is_ours(&f.path, &text) => {
+                // Ses scripts les connaissent dès leur première ligne ; le jeu, dès qu'il a lu les siens.
+                if let Ok(all) = read(&text) {
+                    macca_resources::models::add_vehicles(&all);
+                }
+                garages.push((f.path.clone(), text));
+                String::new()
+            }
+            Ok(text) if added_clothes::is_ours(&f.path, &text) => {
+                if let Ok(all) = added_clothes::read(&text) {
+                    macca_resources::clothes::add(&all);
+                }
+                crate::game::added_clothes::give(resource, &text)
+            }
             Ok(text) => map_changes::give(resource, &f.path, &text),
             Err(why) => why,
         }
@@ -180,8 +207,8 @@ fn give_all(resource: &str, files: &[StreamFile]) -> Vec<String> {
 pub fn turn() {
     let (early, types) = with(|s| (!s.early.is_empty(), !s.types.is_empty()));
     if early && loose_files::ready() {
-        for (resource, files) in with(|s| std::mem::take(&mut s.early)) {
-            for problem in give_all(&resource, &files) {
+        for (resource, files, garages) in with(|s| std::mem::take(&mut s.early)) {
+            for problem in give_all(&resource, &files).into_iter().chain(add_vehicles(&resource, &garages)) {
                 tracing::warn!(target: "macca_bridge", "stream : {resource} : {problem}");
             }
         }

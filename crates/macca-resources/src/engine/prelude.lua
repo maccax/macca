@@ -1127,6 +1127,7 @@ if not IS_SERVER then
     -- Le 8e argument : la préparation du jeu (son nom ou son empreinte), la voiture telle que le jeu la prépare.
     function CreateVehicle(model, ...)
         local x, y, z, cap, network, _mission, preparation = placed(...)
+        while M.model_coming(model) do Wait(0) end
         return creator('CreateVehicle', network, M.create_vehicle(model, x, y, z, cap or 0.0, preparation))
     end
     function CreatePed(_type, model, ...)
@@ -1278,6 +1279,10 @@ if not IS_SERVER then
             end
         end
         CreateThread(function()
+            -- Un vêtement ajouté par une ressource : le jeu le prend un instant après son démarrage.
+            for i = 1, #flat, 2 do
+                while M.piece_coming(flat[i]) do Wait(0) end
+            end
             local put = M.pieces_to_put(ped or 0, flat)
             for i = 1, #put, 2 do
                 local request, reason = M.ped_piece(ped or 0, put[i], put[i + 1])

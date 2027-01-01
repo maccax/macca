@@ -568,6 +568,16 @@ pub trait Host: Send + Sync {
         false
     }
 
+    /// Une ressource ajoute ce véhicule, et le jeu ne l'a pas encore pris.
+    fn model_coming(&self, _joaat: u32) -> bool {
+        false
+    }
+
+    /// Une ressource ajoute ce vêtement, et le jeu ne l'a pas encore pris.
+    fn piece_coming(&self, _kit: u32) -> bool {
+        false
+    }
+
     /// `RequestModel` : note la demande de chargement et rend la main aussitôt (elle avance à chaque image). Gardé jusqu'à [`Host::model_release`].
     fn model_request(&self, _joaat: u32) {}
 
@@ -793,7 +803,7 @@ impl FakeHost {
     /// Une création simulée : un modèle du catalogue de ce genre se crée (en cours au premier relevé, fait ensuite) ;
     /// un autre est refusé.
     fn catalog_task(&self, kind: crate::models::Kind, joaat: u32) -> Result<u64, String> {
-        if !crate::models::list(kind).iter().any(|m| m.hash == joaat) {
+        if crate::models::find(kind, joaat).is_none() {
             return Err("model not found".to_owned());
         }
         let mut tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner());
@@ -1300,8 +1310,8 @@ impl Host for FakeHost {
     }
 
     fn valid_model(&self, joaat: u32) -> bool {
-        use crate::models::{Kind, list};
-        [Kind::Vehicles, Kind::Peds].into_iter().any(|g| list(g).iter().any(|m| m.hash == joaat))
+        use crate::models::{Kind, find};
+        [Kind::Vehicles, Kind::Peds].into_iter().any(|g| find(g, joaat).is_some())
     }
 
     fn model_request(&self, joaat: u32) {

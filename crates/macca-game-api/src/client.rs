@@ -390,6 +390,14 @@ pub mod game {
         pub use super::super::raw::map_changes::*;
     }
 
+    pub mod added_clothes {
+        pub use super::super::raw::added_clothes::*;
+    }
+
+    pub mod added_vehicles {
+        pub use super::super::raw::added_vehicles::*;
+    }
+
     pub mod start_media {
         pub use super::super::raw::start_media::*;
     }

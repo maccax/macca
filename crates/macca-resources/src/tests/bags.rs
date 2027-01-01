@@ -344,6 +344,24 @@ fn the_server_creates_and_deletes_vehicles() {
     assert_eq!(*cars.gone.borrow(), [NEW_CAR + 1, 77, CAR, NEW_CAR + 2], "le premier n'est pas retiré deux fois");
 }
 
+/// Un véhicule qu'une ressource ajoute se crée au serveur dès ses premiers scripts ; d'une liste fausse, aucun.
+#[test]
+fn the_server_creates_a_vehicle_of_a_resource() {
+    let mut b = bench();
+    let list = |like: &str| format!(r#"{{"format":1,"vehicles":{{"macca_akane_{like}":{{"like":"{like}"}}}}}}"#);
+    b.write("sp-a/stream/garage/vehicles.json", &list("akane"));
+    b.simple("sp-b", "", "print('sp-b')");
+    b.write("sp-b/stream/vehicles.json", &list("dump").replace("like\":\"", "likes\":\""));
+    let cars = Rc::new(Cars::default());
+    b.sync = Some(cars.clone());
+    b.launch();
+    assert_eq!(b.server_side::<i64>("sp-a", "return CreateVehicle('macca_akane_akane', 1.0, 2.0, 3.0, 90.0, true, true)"), NEW_CAR + 1);
+    assert_eq!(cars.made.borrow()[0].0, crate::hash::code64(b"macca_akane_akane"));
+    assert!(!b.server_side::<bool>("sp-a", "return (pcall(function() return CreateVehicle('macca_akane_dump', 1.0, 2.0, 3.0, 90.0) end))"));
+    // Son modèle se dit comme celui du jeu : par l'empreinte de son nom.
+    assert_eq!(crate::models::hash_of(crate::hash::code64(b"macca_akane_akane")), Some(crate::hash::joaat(b"macca_akane_akane")));
+}
+
 /// Un personnage du serveur : son genre en premier, comme dans les autres scripts, puis le modèle, la place et le cap ; il part avec sa ressource.
 #[test]
 fn the_server_creates_a_character() {

@@ -461,6 +461,18 @@ macro_rules! contract {
             fn settle(resource: &str) -> String;
             fn withdraw(resource: &str);
         }
+        // Les vêtements qu'une ressource ajoute : la liste d'un de ses fichiers. Ils entrent dès que le jeu a les pièces dont ils partent ; rend ce qui est faux dans la liste. Sur tout fil.
+        mod added_clothes {
+            fn give(resource: &str, list: &[u8]) -> String;
+            // Celui de cette empreinte est donné, et pas encore dans le jeu.
+            fn is_coming(kit: u32) -> bool;
+        }
+        // Les véhicules qu'une ressource ajoute : la liste d'un de ses fichiers, ses carrosseries déjà données. Ils s'inscrivent dès que le jeu a lu les siens ; rend ce qui est faux dans la liste. Sur tout fil.
+        mod added_vehicles {
+            fn give(resource: &str, list: &[u8]) -> String;
+            // Celui de ce nom, par son empreinte ou son code de 64 bits, est donné, et pas encore dans le jeu.
+            fn is_coming(name: u64) -> bool;
+        }
         mod start_media {
             fn start_state() -> (bool, bool);
             fn in_load_menu() -> bool;

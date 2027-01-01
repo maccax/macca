@@ -2538,6 +2538,11 @@ impl Engine {
                 self.output.alert(&format!("{} error: {}", res.label, error_message(&e)));
             }
         }
+        // Les véhicules et les vêtements qu'elle ajoute existent au serveur dès ses premiers scripts.
+        if self.server() {
+            crate::models::add_vehicles(&crate::added_vehicles::of(&manifest.folder));
+            crate::clothes::add(&crate::added_clothes::of(&manifest.folder));
+        }
         // Ses fichiers pour le jeu d'abord : ses scripts les demandent par leur nom.
         if !self.server() && let Some(host) = &self.host {
             let files = catalog.source.stream(name);

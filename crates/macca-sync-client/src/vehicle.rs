@@ -1414,6 +1414,8 @@ impl RemoteVehicle {
                         tracing::info!(target: "macca_bridge", "véhicules : {:?}, modèle {id:#x} trouvé ({joaat:#x})", self.netid);
                         (self.model, self.state) = (joaat, State::Loading);
                     }
+                    // Celui d'une ressource, que mon jeu prendra dès qu'il aura lu les siens.
+                    None if game::added_vehicles::is_coming(id) => {}
                     None if tries <= 1 => self.fail(&format!("modèle {id:#x} inconnu ici")),
                     None => self.state = State::Unknown(id, tries - 1),
                 }

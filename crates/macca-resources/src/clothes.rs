@@ -1,8 +1,8 @@
 //! Le vestiaire du jeu : ses vêtements, ses coiffures, ses barbes, ses couleurs et ses tatouages, rangés par place sur le corps, sous le nom que le jeu
 //! leur donne. Une liste par version du jeu (du SDK, sinon `data/sample`), lue une fois, au premier appel.
 
-use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{OnceLock, RwLock};
 
 use crate::{hash::joaat, models};
 
@@ -105,14 +105,28 @@ impl Names {
     }
 }
 
+/// Les vêtements que des ressources ajoutent au jeu ([`crate::added_clothes`]), par leur empreinte. Comme chez le jeu, ils restent jusqu'à la fin.
+static ADDED: RwLock<BTreeMap<u32, &'static str>> = RwLock::new(BTreeMap::new());
+/// L'état ordinaire d'une pièce : le seul que l'on nomme d'un vêtement ajouté, les autres sont ceux de son original.
+const ORDINARY: u32 = 0x44e2_1c90;
+
+/// Ces vêtements se nomment comme ceux du jeu, dès la première ligne des scripts.
+pub fn add(all: &crate::added_clothes::Clothes) {
+    let mut added = ADDED.write().unwrap_or_else(|e| e.into_inner());
+    for name in all.keys() {
+        added.entry(joaat(name.as_bytes())).or_insert_with(|| Box::leak(name.clone().into_boxed_str()));
+    }
+}
+
 /// La pièce (kit, état) de ce nom, faite pour ce corps ; à défaut celle qui va aux deux, puis celle de l'autre.
 pub fn named(name: &str, male: Option<bool>) -> Option<(u32, u32)> {
-    names().find(name, male)
+    let ours = || Some(joaat(name.trim().to_ascii_lowercase().as_bytes())).filter(|kit| ADDED.read().unwrap_or_else(|e| e.into_inner()).contains_key(kit)).map(|kit| (kit, ORDINARY));
+    names().find(name, male).or_else(ours)
 }
 
 /// Le nom d'une pièce ; `None` : elle n'en a pas chez nous.
 pub fn name_of(kit: u32, state: u32) -> Option<&'static str> {
-    names().names.get(&(kit, state)).copied()
+    names().names.get(&(kit, state)).copied().or_else(|| ADDED.read().unwrap_or_else(|e| e.into_inner()).get(&kit).copied())
 }
 
 /// Le nom d'une place d'après son code dans le jeu ; le code lui-même, en hexadécimal, si elle n'a pas de nom.
@@ -133,6 +147,15 @@ mod tests {
         assert_eq!((all.find("cap_red", Some(true)), all.find("cap_red", None)), (Some((0x33, 4)), Some((0x33, 4))));
         assert_eq!(all.find("skirt_blue", Some(true)), Some((0x55, 6)), "un seul corps : le script l'a voulu");
         assert_eq!((all.find("illisible", None), all.names.get(&(0x11, 2)), all.names.len()), (None, Some(&"body_armor_brown"), 4));
+    }
+
+    #[test]
+    fn an_added_garment_is_named_like_the_others() {
+        let all = crate::added_clothes::read(br#"{"format":1,"clothes":{"macca_essai_tee":{"like":"b0aaf489","tints":[1,2,3]}}}"#).unwrap();
+        assert_eq!(named("macca_essai_tee", None), None);
+        add(&all);
+        let kit = joaat(b"macca_essai_tee");
+        assert_eq!((named("Macca_Essai_Tee", Some(true)), name_of(kit, 0x44e2_1c90), name_of(kit, 5)), (Some((kit, 0x44e2_1c90)), Some("macca_essai_tee"), Some("macca_essai_tee")));
     }
 
     /// Chaque nom est écrit comme un script l'écrit, et ne vise qu'une pièce par corps.

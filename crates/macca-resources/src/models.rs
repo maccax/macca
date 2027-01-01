@@ -3,8 +3,8 @@
 //! `build.rs`) ; celle de la version qui tourne ([`choose`]), lue une fois ; les ressources la reçoivent par `GetModelCatalog` et
 //! `GetAllVehicleModels` (le prélude).
 
-use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{OnceLock, RwLock};
 
 /// Un modèle du catalogue. Le nom est vide quand on ne le connaît pas, les libellés quand le jeu n'en donne pas.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -286,8 +286,8 @@ pub fn mounted(weapon: u32, mut asked: Vec<u32>) -> Vec<u32> {
     asked
 }
 
-/// Le même montage, chaque allure entière remplacée par ses pièces : le jeu ne charge leurs modèles que pour une arme donnée à un personnage. Posée, elle restait invisible (vu par MACCA
-/// CATALOGUE, 25/12/2026).
+/// Le même montage, chaque allure entière remplacée par ses pièces : le jeu ne charge leurs modèles que pour une arme donnée à un personnage. Posée, elle restait invisible
+/// (25/12/2026).
 pub fn unfolded(weapon: u32, pieces: Vec<u32>) -> Vec<u32> {
     let held = |piece: u32| weapon_parts(weapon).iter().find(|p| p.hash == piece && !p.holds.is_empty()).map(|p| p.holds);
     let all = |piece: u32| held(piece).map_or_else(|| vec![piece], |holds| holds.split(' ').filter_map(|h| u32::from_str_radix(h, 16).ok()).collect());
@@ -358,7 +358,35 @@ pub fn hash_of(code: u64) -> Option<u32> {
         let named = [Kind::Vehicles, Kind::Peds].into_iter().flat_map(list).filter(|m| !m.name.is_empty());
         named.map(|m| (crate::hash::code64(m.name.to_ascii_lowercase().as_bytes()), m.hash)).collect()
     });
-    codes.get(&code).copied()
+    codes.get(&code).copied().or_else(|| ADDED.read().unwrap_or_else(|e| e.into_inner()).values().find(|m| crate::hash::code64(m.name.as_bytes()) == code).map(|m| m.hash))
+}
+
+/// Les véhicules que des ressources ajoutent au jeu ([`crate::added_vehicles`]), par leur empreinte.
+static ADDED: RwLock<BTreeMap<u32, &'static Model>> = RwLock::new(BTreeMap::new());
+
+/// Ceux-ci existent aussi, rangés comme leur original, et jusqu'à la fin du programme : le jeu garde les siens toute la partie.
+pub fn add_vehicles(all: &crate::added_vehicles::Vehicles) {
+    let mut added = ADDED.write().unwrap_or_else(|e| e.into_inner());
+    for (name, v) in all {
+        let (hash, like) = (crate::hash::joaat(name.as_bytes()), crate::hash::joaat(v.like.as_bytes()));
+        let (category, family) = list(Kind::Vehicles).iter().find(|m| m.hash == like).map_or(("", ""), |m| (m.category, m.family));
+        // Un nom ne se garde qu'une fois, même si sa ressource redémarre cent fois.
+        if added.get(&hash).is_none_or(|m| m.category != category) {
+            added.insert(hash, Box::leak(Box::new(Model { hash, name: Box::leak(name.clone().into_boxed_str()), labels: ["", ""], category, family })));
+        }
+    }
+}
+
+/// Ce modèle, s'il est de ce genre : l'un de ceux du jeu, ou un véhicule qu'une ressource ajoute.
+pub fn find(kind: Kind, hash: u32) -> Option<&'static Model> {
+    let added = || (kind == Kind::Vehicles).then(|| ADDED.read().unwrap_or_else(|e| e.into_inner()).get(&hash).copied()).flatten();
+    list(kind).iter().find(|m| m.hash == hash).or_else(added)
+}
+
+/// Tous ceux de ce genre : ceux du jeu dans l'ordre de leur liste, puis les véhicules que des ressources ajoutent.
+pub fn all(kind: Kind) -> Vec<&'static Model> {
+    let added: Vec<_> = if kind == Kind::Vehicles { ADDED.read().unwrap_or_else(|e| e.into_inner()).values().copied().collect() } else { Vec::new() };
+    list(kind).iter().chain(added).collect()
 }
 
 /// La liste du vestiaire de cette version ([`crate::clothes`]), telle qu'écrite.
@@ -405,7 +433,7 @@ fn outfits_of(written: &str) -> Vec<Outfit> {
     }
 }
 
-/// Les modèles d'un genre, dans l'ordre de leur liste.
+/// Les modèles du jeu d'un genre, dans l'ordre de leur liste.
 pub fn list(kind: Kind) -> &'static [Model] {
     static READ: OnceLock<[Vec<Model>; 3]> = OnceLock::new();
     let [v, p, a] = READ.get_or_init(|| {

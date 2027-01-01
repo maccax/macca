@@ -412,6 +412,14 @@ impl Host for GameHost {
         models::exists(joaat)
     }
 
+    fn model_coming(&self, joaat: u32) -> bool {
+        crate::game::added_vehicles::is_coming(joaat.into())
+    }
+
+    fn piece_coming(&self, kit: u32) -> bool {
+        crate::game::added_clothes::is_coming(kit)
+    }
+
     fn model_request(&self, joaat: u32) {
         models::keep(joaat);
     }

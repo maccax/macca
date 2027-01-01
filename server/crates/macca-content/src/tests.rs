@@ -698,6 +698,56 @@ fn the_lists_of_a_map_reach_the_player() {
     assert_eq!((from("sp-a"), from("sp-lib")), (Some(6), Some(0)), "{:?}", sent(&many));
 }
 
+/// Les véhicules ajoutés : la liste part avec le reste du dossier `stream/`. Une faute, ou un nom déjà pris par une autre ressource, et rien de sa ressource ne part ; ses cartes, si.
+#[test]
+fn the_lists_of_vehicles_reach_the_player() {
+    let d = tempfile::tempdir().unwrap();
+    let data = d.path();
+    test_server(data);
+    let put = |path: &str, text: &str| write(data, &format!("resources/{path}"), text);
+    let garage = |name: &str| format!(r##"{{"format": 1, "vehicles": {{"{name}": {{"like": "cometretro", "paint": "#ff2878"}}}}}}"##);
+    put("[jeu]/sp-a/fxmanifest.lua", "fx_version 'cerulean'\nclient_scripts { 'client/*.lua' }\n");
+    put("[jeu]/sp-a/stream/vehicles.json", &garage("comet_rose"));
+    put("[jeu]/sp-a/stream/rue.json", r#"{"format": 1, "maps": {}}"#);
+    let (catalog, shipping) = (Catalog::read(data), Shipping::open(data, SendSettings::default()).unwrap());
+    let sent = |prep: &Preparation| -> Vec<String> { prep.content.resources.iter().flat_map(|r| r.files.iter().map(|f| format!("{}/{}", r.name, f.path))).filter(|p| p.contains("/stream/")).collect() };
+    let one = ["sp-a".to_owned()];
+    assert_eq!(sent(&shipping.prepare(&catalog, &one).unwrap()), ["sp-a/stream/rue.json", "sp-a/stream/vehicles.json"]);
+    put("[jeu]/sp-a/stream/vehicles.json", &garage("cometretro"));
+    let wrong = shipping.prepare(&catalog, &one).unwrap();
+    assert_eq!(sent(&wrong), ["sp-a/stream/rue.json"]);
+    assert!(wrong.report.notes.iter().any(|n| n.starts_with("sp-a/stream/vehicles.json") && n.contains("never replaced")), "{:?}", wrong.report.notes);
+    put("[jeu]/sp-a/stream/vehicles.json", &garage("comet_rose"));
+    put("[core]/sp-lib/stream/vehicles.json", &garage("comet_rose"));
+    let both = shipping.prepare(&catalog, &["sp-lib".to_owned(), "sp-a".to_owned()]).unwrap();
+    assert_eq!(sent(&both), ["sp-a/stream/rue.json", "sp-a/stream/vehicles.json"]);
+    assert!(both.report.notes.iter().any(|n| n.starts_with("sp-lib") && n.contains("comet_rose") && n.contains("sp-a")), "{:?}", both.report.notes);
+}
+
+/// Les vêtements ajoutés, de la même façon.
+#[test]
+fn the_lists_of_clothes_reach_the_player() {
+    let d = tempfile::tempdir().unwrap();
+    let data = d.path();
+    test_server(data);
+    let put = |path: &str, text: &str| write(data, &format!("resources/{path}"), text);
+    let closet = |name: &str, like: &str| format!(r#"{{"format": 1, "clothes": {{"{name}": {{"like": "{like}", "tints": [30, 0, 255]}}}}}}"#);
+    put("[jeu]/sp-a/fxmanifest.lua", "fx_version 'cerulean'\nclient_scripts { 'client/*.lua' }\n");
+    put("[jeu]/sp-a/stream/clothes.json", &closet("mon_tee", "b0aaf489"));
+    let (catalog, shipping) = (Catalog::read(data), Shipping::open(data, SendSettings::default()).unwrap());
+    let sent = |prep: &Preparation| -> Vec<String> { prep.content.resources.iter().flat_map(|r| r.files.iter().map(|f| format!("{}/{}", r.name, f.path))).filter(|p| p.contains("/stream/")).collect() };
+    let one = ["sp-a".to_owned()];
+    assert_eq!(sent(&shipping.prepare(&catalog, &one).unwrap()), ["sp-a/stream/clothes.json"]);
+    put("[jeu]/sp-a/stream/clothes.json", &closet("mon_tee", "tshirt"));
+    let wrong = shipping.prepare(&catalog, &one).unwrap();
+    assert!(sent(&wrong).is_empty() && wrong.report.notes.iter().any(|n| n.starts_with("sp-a/stream/clothes.json") && n.contains("clothes.mon_tee.like")), "{:?}", wrong.report.notes);
+    put("[jeu]/sp-a/stream/clothes.json", &closet("mon_tee", "b0aaf489"));
+    put("[core]/sp-lib/stream/clothes.json", &closet("mon_tee", "0000000a"));
+    let both = shipping.prepare(&catalog, &["sp-lib".to_owned(), "sp-a".to_owned()]).unwrap();
+    assert_eq!(sent(&both), ["sp-a/stream/clothes.json"]);
+    assert!(both.report.notes.iter().any(|n| n.starts_with("sp-lib") && n.contains("mon_tee") && n.contains("sp-a")), "{:?}", both.report.notes);
+}
+
 /// L'écran de chargement se montre avant l'acceptation : sa ressource s'ouvre à la porte, elle seule, et le serveur dit ce que cela découvre.
 #[test]
 fn only_the_loading_screen_opens_at_the_door() {

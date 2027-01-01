@@ -27,6 +27,21 @@ fn resource_reads_catalog() {
     assert!(lines[2].contains("false\tstring\t") && lines[2].contains("'vehicles'"), "un script attrape un texte, d'une ligne : {lines:?}");
     assert_eq!(lines[3], "[sp-a] fr\tBatte de baseball\tBaseball Bat\tBaseball Bat", "{lines:?}");
     assert!(lines[4].contains("false") && lines[4].contains("a string is expected"), "{lines:?}");
+    // Une ressource ajoute un véhicule : il est dans la liste avec les autres, rangé comme son original, et `CreateVehicle` le prend. Après les comptes d'ici : la liste vaut pour tout le programme.
+    let own = crate::added_vehicles::read(br#"{"format":1,"vehicles":{"macca_streamer_rose":{"like":"216cstreamer"}}}"#).unwrap();
+    crate::models::add_vehicles(&own);
+    let mut b = Bench::new();
+    let code = r#"
+        local own
+        for _, m in ipairs(GetModelCatalog('vehicles')) do if m.model == 'macca_streamer_rose' then own = m end end
+        print(own.category, own.family, own.label == '', own.hash == GetHashKey('macca_streamer_rose'), IsModelAVehicle('macca_streamer_rose'), IsModelAPed('macca_streamer_rose'))
+        CreateThread(function() print(CreateVehicle('macca_streamer_rose', 1.0, 2.0, 3.0, 90.0, false, false) ~= 0) end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    b.rounds(8);
+    let lines = b.lines();
+    assert_eq!(lines[..2], ["[sp-a] plane\taircraft\ttrue\ttrue\ttrue\tfalse", "[sp-a] true"], "{lines:?}");
 }
 
 /// Les tenues d'un personnage, au client comme au serveur ; un modèle inconnu n'en a aucune, et rien n'est pas un modèle.

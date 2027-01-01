@@ -40,7 +40,7 @@ impl Engine {
     }
 
     fn create_model(&self, r: &Resource, (kind, wrong): (Kind, &str), model: u32, position: [f32; 3], heading: f32, create: impl FnOnce(&dyn EntitySync, u64) -> Option<i64>) -> Result<i64, String> {
-        let known = models::list(kind).iter().find(|m| m.hash == model).ok_or(wrong)?;
+        let known = models::find(kind, model).ok_or(wrong)?;
         if !heading.is_finite() || !position.iter().all(|x| x.abs() < LIMIT_M) {
             return Err("a position in the world and a heading in degrees are expected".to_owned());
         }

@@ -140,7 +140,7 @@ fn order(c: &Change) -> (u16, Option<u16>) {
 }
 
 /// Les valeurs d'un objet JSON, par leur nom. Un nom inconnu se dit : une faute de frappe ne doit pas faire croire que tout va bien.
-fn keys<'a>(v: &'a ScriptValue, at: &str, known: &[&str]) -> Result<HashMap<&'a str, &'a ScriptValue>, String> {
+pub(crate) fn keys<'a>(v: &'a ScriptValue, at: &str, known: &[&str]) -> Result<HashMap<&'a str, &'a ScriptValue>, String> {
     let ScriptValue::Table(pairs) = v else { return Err(format!("{at}{}expected an object", if at.is_empty() { "" } else { ": " })) };
     let mut all = HashMap::new();
     for (k, v) in pairs {

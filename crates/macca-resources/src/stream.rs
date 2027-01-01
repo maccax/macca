@@ -1,7 +1,7 @@
 //! Le dossier `stream/` d'une ressource : des fichiers du jeu faits par son auteur (modèles, textures, gestes, cartes). Aucun script ne les lit : le jeu les connaît
 //! par leur nom, et vient chercher leurs octets quand il en a besoin.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub const FOLDER: &str = "stream/";
 /// Un fichier du jeu commence par là : ce qu'il est, sa version, ses tailles.
@@ -58,6 +58,25 @@ impl Problem {
 /// Le nom sous lequel le jeu le connaît : le dernier morceau du chemin, en minuscules.
 pub fn name_of(path: &str) -> String {
     path.rsplit('/').next().unwrap_or(path).to_ascii_lowercase()
+}
+
+/// Les fichiers du dossier `stream/` d'une ressource, ses sous-dossiers compris, dans l'ordre des noms ; ceux dont le nom commence par un point, non.
+pub fn files_of(resource: &Path) -> Vec<(String, PathBuf)> {
+    let (mut found, mut to_see) = (Vec::new(), vec![(FOLDER.trim_end_matches('/').to_owned(), resource.join("stream"))]);
+    while let Some((path, folder)) = to_see.pop() {
+        for f in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            let name = f.file_name().to_string_lossy().into_owned();
+            let path = format!("{path}/{name}");
+            match f.file_type() {
+                _ if name.starts_with('.') => {}
+                Ok(t) if t.is_dir() => to_see.push((path, f.path())),
+                Ok(t) if t.is_file() => found.push((path, f.path())),
+                _ => {}
+            }
+        }
+    }
+    found.sort();
+    found
 }
 
 /// Regarde le nom et le début d'un fichier de `size` octets, sans lire le reste. Le jeu s'arrête net sur certains fichiers faux : ils ne partent pas.

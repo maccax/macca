@@ -786,7 +786,7 @@ fn primitives(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>)
                 e.raw_set("family", md.family)?;
                 Ok(e)
             };
-            let all = crate::models::list(kind).iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(lua_error)?;
+            let all = crate::models::all(kind).into_iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(lua_error)?;
             sequence(lua, all).map(|t| vec![t])
         })?,
     )?;
@@ -1099,7 +1099,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                         None => return Ok((None, Some("invalid preparation".to_owned()))),
                     },
                 };
-                if !crate::models::list(kind).iter().any(|e| e.hash == h) {
+                if crate::models::find(kind, h).is_none() {
                     let what = if ped { "a ped" } else { "a vehicle" };
                     return Ok((None, Some(format!("this model is not {what}"))));
                 }
@@ -1147,6 +1147,8 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             Ok(())
         })?,
     )?;
+    // Un véhicule qu'une ressource ajoute, et que le jeu n'a pas encore pris : une création l'attend.
+    m.set("model_coming", links.direct(lua, |_, m, _, model: Value| Ok(model_hash(&model).zip(m.host.as_deref()).is_some_and(|(h, host)| host.model_coming(h))))?)?;
     // Pourquoi un modèle demandé ne viendra pas, à dire après son nom ; rien tant qu'il peut encore venir.
     m.set(
         "model_failure",
@@ -1265,6 +1267,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     )?;
     // La pièce de ce nom (kit, état), faite pour ce corps : `male` vrai, faux, ou nil sans savoir.
     m.set("piece_named", links.direct(lua, |_, _, _, (name, male): (String, Option<bool>)| Ok(crate::clothes::named(&name, male).map(|(kit, state)| (i64::from(kit), i64::from(state))).unzip()))?)?;
+    m.set("piece_coming", links.direct(lua, |_, m, _, kit: i64| Ok(m.host.as_deref().is_some_and(|h| h.piece_coming(kit as u32))))?)?;
     // Ce que `SetPedClothes` a vraiment à mettre, dans l'ordre : kit, état, kit, état…
     m.set(
         "pieces_to_put",
@@ -2618,7 +2621,7 @@ fn direct(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>) -> 
         )?;
         let from_kind = |kind: crate::models::Kind| {
             move |_: &Lua, v: Value| {
-                Ok(model_hash(&v).is_some_and(|h| crate::models::list(kind).iter().any(|m| m.hash == h)))
+                Ok(model_hash(&v).is_some_and(|h| crate::models::find(kind, h).is_some()))
             }
         };
         d.set("IsModelAVehicle", lua.create_function(from_kind(crate::models::Kind::Vehicles))?)?;
