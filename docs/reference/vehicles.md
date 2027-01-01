@@ -23,7 +23,7 @@ end)
 | `chavosxs` | Chavos XS | Dinka | 4 | 184 | 7.0 | 527 | 575 | 558 | 399 |
 | `cometretro` | '88 Comet | Pfister | 2 | 209 | 4.5 | 624 | 643 | 658 | 622 |
 | `dominatorbuggy` | '67 Dominator Buggy | Vapid | 2 | 181 | 5.6 | 507 | 615 | 562 | 356 |
-| `dominatorclassic` | '65 Dominator | Vapid |  | 184 | 5.7 | 516 | 565 | 513 | 373 |
+| `dominatorclassic` | '65 Dominator | Vapid | 2 | 184 | 5.7 | 516 | 565 | 513 | 373 |
 | `emperor` | '85 Emperor | Albany | 4 | 143 | 12.7 | 339 | 309 | 502 | 278 |
 | `greta` | Greta | BF | 4 | 166 | 8.6 | 431 | 478 | 566 | 417 |
 | `grouse` | '92 Grouse | Willard | 4 | 161 | 10.7 | 412 | 383 | 513 | 318 |
@@ -34,11 +34,11 @@ end)
 | `mambagt` | '64 Mamba GT | Declasse | 2 | 226 | 4.0 | 699 | 720 | 591 | 638 |
 | `meritlx` | '20 Impaler | Declasse | 4 | 174 | 7.3 | 464 | 533 | 562 | 398 |
 | `parkland` | '71 Parkland | Declasse | 4 | 148 | 10.3 | 358 | 336 | 497 | 323 |
-| `patriot3` | '92 Patriot | Mammoth |  | 144 | 12.7 | 253 | 186 | 481 | 276 |
+| `patriot3` | '92 Patriot | Mammoth | 5 | 144 | 12.7 | 253 | 186 | 481 | 276 |
 | `pmp700` | PMP 700 | Schyster | 4 | 200 | 4.9 | 586 | 648 | 541 | 432 |
 | `primo` | Primo | Albany | 4 | 159 | 9.7 | 407 | 416 | 460 | 306 |
 | `schafters` | Schafter S | Benefactor | 4 | 180 | 6.2 | 490 | 572 | 642 | 447 |
-| `schutzen` | Schutzen | Benefactor |  | 222 | 4.0 | 675 | 717 | 645 | 598 |
+| `schutzen` | Schutzen | Benefactor | 2 | 222 | 4.0 | 675 | 717 | 645 | 598 |
 | `sentinelclassic2` | '85 Sentinel | Übermacht | 2 | 176 | 7.9 | 471 | 492 | 529 | 420 |
 | `stallion` | '68 Stallion | Classique | 2 | 193 | 5.6 | 554 | 572 | 538 | 373 |
 | `stanier` | '98 Stanier | Vapid | 4 | 172 | 8.7 | 453 | 463 | 567 | 403 |
@@ -88,15 +88,15 @@ end)
 | `crawler` | '82 Crawler | Canis | 2 | 126 | 15.9 | 276 | 309 | 522 | 333 |
 | `declasse500` | '55 Bobcat 500 | Declasse | 2 | 134 | 16.2 | 308 | 267 | 534 | 315 |
 | `dubsta` | Dubsta | Benefactor | 4 | 160 | 7.2 | 477 | 556 | 589 | 398 |
-| `ganado` | '70 Ganado | Vapid |  | 176 | 6.6 | 478 | 536 | 582 | 362 |
+| `ganado` | '70 Ganado | Vapid | 2 | 176 | 6.6 | 478 | 536 | 582 | 362 |
 | `kamacho` | Kamacho | Canis | 4 | 154 | 8.9 | 380 | 479 | 565 | 348 |
 | `montagnepu` | Montagne Pickup | Vapid | 4 | 136 | 9.6 | 354 | 433 | 570 | 385 |
-| `picador` | '72 Picador | Declasse |  | 186 | 7.6 | 512 | 489 | 534 | 348 |
+| `picador` | '72 Picador | Declasse | 2 | 186 | 7.6 | 512 | 489 | 534 | 348 |
 | `rancher` | '86 Rancher | Declasse | 2 | 138 | 13.4 | 318 | 313 | 523 | 311 |
 | `rebel` | '84 Rebel | Karin | 2 | 156 | 9.0 | 385 | 442 | 514 | 340 |
 | `reclaimer` | Reclaimer | Vapid | 4 | 161 | 7.1 | 430 | 552 | 570 | 357 |
 | `reclaimerclassic` | '70 Reclaimer | Vapid | 2 | 120 | 16.2 | 268 | 252 | 471 | 298 |
-| `riata` | Riata | Vapid |  | 171 | 6.1 | 449 | 577 | 524 | 380 |
+| `riata` | Riata | Vapid | 5 | 171 | 6.1 | 449 | 577 | 524 | 380 |
 | `riataclassic` | '70 Riata | Vapid | 2 | 128 | 16.8 | 282 | 264 | 499 | 327 |
 | `sandking_4dr` | Sandking XL | Vapid | 4 | 151 | 8.8 | 365 | 435 | 553 | 343 |
 | `sandkingxt` | Sandking XT | Vapid | 4 | 149 | 8.8 | 361 | 433 | 565 | 306 |
@@ -128,7 +128,7 @@ end)
 | Name | Vehicle | Make | Seats | Top speed | Sprint | Speed | Acceleration | Brakes | Handling |
 |---|---|---|---|---|---|---|---|---|---|
 | `cypher` | Cypher | Übermacht | 2 | 216 | 4.1 | 659 | 725 | 646 | 494 |
-| `devanity` | '59 Devanity | Albany |  | 170 | 8.4 | 449 | 459 | 560 | 328 |
+| `devanity` | '59 Devanity | Albany | 2 | 170 | 8.4 | 449 | 459 | 560 | 328 |
 | `dominator7` | Dominator ASP | Vapid | 2 | 199 | 5.3 | 574 | 622 | 595 | 466 |
 | `drafter` | 8F Drafter | Obey | 2 | 191 | 4.7 | 535 | 664 | 640 | 507 |
 | `fr36` | FR36 | Fathom | 2 | 192 | 5.7 | 533 | 580 | 579 | 424 |
@@ -136,10 +136,10 @@ end)
 | `penumbra` | Penumbra | Maibatsu | 2 | 191 | 6.7 | 538 | 579 | 568 | 426 |
 | `penumbraff` | '97 Penumbra FF | Maibatsu | 2 | 186 | 6.8 | 516 | 557 | 568 | 442 |
 | `sugoi` | Sugoi | Dinka | 4 | 183 | 6.3 | 507 | 582 | 600 | 436 |
-| `sungrazer` | '61 Sungrazer | Sirius |  | 150 | 10.0 | 367 | 365 | 522 | 340 |
+| `sungrazer` | '61 Sungrazer | Sirius | 2 | 150 | 10.0 | 367 | 365 | 522 | 340 |
 | `vectre` | Vectre | Emperor | 2 | 190 | 4.7 | 574 | 651 | 637 | 501 |
 | `vigero3` | Vigero ZX Convertible | Declasse | 2 | 219 | 4.6 | 666 | 685 | 663 | 546 |
-| `windsor2` | Windsor Drop | Buckingham |  | 204 | 4.7 | 610 | 692 | 648 | 470 |
+| `windsor2` | Windsor Drop | Buckingham | 2 | 204 | 4.7 | 610 | 692 | 648 | 470 |
 | `zion2` | APOC | Übermacht | 2 | 179 | 6.8 | 483 | 543 | 595 | 432 |
 
 ## Sports car
@@ -168,7 +168,7 @@ end)
 | `coquette2` | '64 Coquette | Invetero | 2 | 201 | 6.0 | 593 | 576 | 541 | 337 |
 | `hermes` | '50 Hermes | Albany | 2 | 192 | 5.8 | 554 | 615 | 522 | 389 |
 | `infernus2` | '96 Infernus | Pegassi | 2 | 231 | 3.9 | 717 | 736 | 692 | 665 |
-| `manana` | '77 Manana | Albany |  | 153 | 9.9 | 379 | 366 | 553 | 350 |
+| `manana` | '77 Manana | Albany | 2 | 153 | 9.9 | 379 | 366 | 553 | 350 |
 | `stanier55` | '55 Stanier | Vapid | 2 | 155 | 10.8 | 391 | 377 | 483 | 326 |
 | `tulip` | '72 Tulip | Declasse | 4 | 177 | 7.5 | 508 | 485 | 551 | 337 |
 | `tulip2` | '78 Tulip M-100 | Declasse | 2 | 153 | 9.9 | 377 | 375 | 547 | 326 |
@@ -235,7 +235,7 @@ end)
 | Name | Vehicle | Make | Seats | Top speed | Sprint | Speed | Acceleration | Brakes | Handling |
 |---|---|---|---|---|---|---|---|---|---|
 | `aphid` | Aphid | Bravado | 1 | 103 | 13.0 | 215 | 362 | 522 | 298 |
-| `bmx` | BMX | Tuff |  |  |  |  |  |  |  |
+| `bmx` | BMX | Tuff | 1 |  |  |  |  |  |  |
 | `cruiser` | Cruiser | Walter | 1 |  |  |  |  |  |  |
 | `crusher` | Crusher | Walter | 1 |  |  |  |  |  |  |
 | `erode` | Erode | Del Perro | 1 |  |  |  |  |  |  |
@@ -259,17 +259,17 @@ end)
 | `dinghy` | Como | Dingus | 4 | 83 |  |  |  |  |  |
 | `flatdeck` | Flatdeck | Hulls | 1 | 29 |  |  |  |  |  |
 | `fortune` | Fortune | Rugger | 1 | 38 |  |  |  |  |  |
-| `hemming` | Hemming | Rugger |  | 49 |  |  |  |  |  |
+| `hemming` | Hemming | Rugger | 1 | 49 |  |  |  |  |  |
 | `inflatableflamingo` | Inflatable Flamingo |  | 1 |  |  |  |  |  |  |
 | `inflatabletowring` | Inflatable Tow Ring |  | 1 |  |  |  |  |  |  |
 | `kayak` | Kayak | Crest | 1 | 40 |  |  |  |  |  |
-| `lurepredator` | L35P | Lure Predator |  | 92 |  |  |  |  |  |
+| `lurepredator` | L35P | Lure Predator | 3 | 92 |  |  |  |  |  |
 | `marquis` | Marquis | Calder | 4 | 20 |  |  |  |  |  |
 | `nepa` | Nepa | Dingus | 3 | 104 | 4.3 |  |  |  |  |
-| `pontoon` | Pontoon | Hulls |  | 19 |  |  |  |  |  |
-| `rhode` | Rhode | Rugger |  | 97 | 8.0 |  |  |  |  |
-| `seacab` | Seacab | Hulls |  | 31 |  |  |  |  |  |
-| `seaenchantress` | Sea Enchantress | Hulls |  | 48 |  |  |  |  |  |
+| `pontoon` | Pontoon | Hulls | 1 | 19 |  |  |  |  |  |
+| `rhode` | Rhode | Rugger | 1 | 97 | 8.0 |  |  |  |  |
+| `seacab` | Seacab | Hulls | 1 | 31 |  |  |  |  |  |
+| `seaenchantress` | Sea Enchantress | Hulls | 2 | 48 |  |  |  |  |  |
 | `seashark` | Hydroblast | Seashark | 2 | 95 |  |  |  |  |  |
 | `sedna` | Sedna | Seashark | 2 | 100 | 6.3 |  |  |  |  |
 | `shasa` | Shasa | Calder | 2 | 56 |  |  |  |  |  |
@@ -278,7 +278,7 @@ end)
 | `squalo` | Squalo | Shitzu | 3 | 69 |  |  |  |  |  |
 | `tao` | Tao | Nagasaki | 2 | 71 |  |  |  |  |  |
 | `torlan` | Torlan | Calder | 1 | 65 |  |  |  |  |  |
-| `yakuruna` | Yakuruna | Calder |  | 57 |  |  |  |  |  |
+| `yakuruna` | Yakuruna | Calder | 1 | 57 |  |  |  |  |  |
 
 ## Plane
 
@@ -300,7 +300,7 @@ end)
 | Name | Vehicle | Make | Seats | Top speed | Sprint | Speed | Acceleration | Brakes | Handling |
 |---|---|---|---|---|---|---|---|---|---|
 | `buzzard` | Buzzard | Bottcher | 4 | 241 | 7.2 |  |  |  |  |
-| `cargobob` | Cargobob | Hauners |  | 165 | 11.6 |  |  |  |  |
+| `cargobob` | Cargobob | Hauners | 2 | 165 | 11.6 |  |  |  |  |
 | `crake` | Crake | Decker | 4 | 198 | 6.0 |  |  |  |  |
 | `dzy200` | DZY 200 |  |  | 90 |  |  |  |  |  |
 | `dzy80` | DZY 80 |  |  | 39 |  |  |  |  |  |
@@ -317,19 +317,19 @@ end)
 | Name | Vehicle | Make | Seats | Top speed | Sprint | Speed | Acceleration | Brakes | Handling |
 |---|---|---|---|---|---|---|---|---|---|
 | `boxville` | Boxville | Brute | 6 | 124 | 14.9 | 270 | 275 | 462 | 277 |
-| `burrito` | '98 Burrito | Declasse |  | 145 | 11.7 | 346 | 382 | 500 | 343 |
+| `burrito` | '98 Burrito | Declasse | 4 | 145 | 11.7 | 346 | 382 | 500 | 343 |
 | `journey` | '78 Journey | Osprey | 6 | 99 | 20.9 | 248 | 185 | 475 | 255 |
-| `minivan` | Sojourn | Bravado |  | 171 | 9.3 | 453 | 486 | 556 | 392 |
-| `moocher` | '83 Moocher | Willard |  | 119 | 25.3 | 254 | 149 | 466 | 280 |
-| `rumpo` | Rumpo | Vapid |  | 126 | 12.1 | 329 | 374 | 522 | 319 |
+| `minivan` | Sojourn | Bravado | 4 | 171 | 9.3 | 453 | 486 | 556 | 392 |
+| `moocher` | '83 Moocher | Willard | 2 | 119 | 25.3 | 254 | 149 | 466 | 280 |
+| `rumpo` | Rumpo | Vapid | 4 | 126 | 12.1 | 329 | 374 | 522 | 319 |
 | `shifter` | Shifter | Vapid | 6 | 151 | 10.0 | 368 | 425 | 506 | 365 |
-| `shuttle` | Shuttle | Vapid |  | 132 | 13.6 | 295 | 316 | 599 | 364 |
-| `speedo` | Speedo | Vapid |  | 146 | 11.6 | 348 | 366 | 496 | 313 |
+| `shuttle` | Shuttle | Vapid | 6 | 132 | 13.6 | 295 | 316 | 599 | 364 |
+| `speedo` | Speedo | Vapid | 4 | 146 | 11.6 | 348 | 366 | 496 | 313 |
 | `spritz` | Spritz | Benefactor | 2 | 111 | 21.8 | 233 | 228 | 539 | 282 |
 | `taco` | Taco Van | Brute | 2 | 127 | 16.6 | 282 | 245 | 465 | 273 |
 | `vivanite` | Vivanite | Karin | 4 | 172 | 9.3 | 455 | 427 | 585 | 402 |
 | `youga2` | '74 Youga | Bravado | 2 | 133 | 16.3 | 302 | 261 | 479 | 327 |
-| `yougaxl` | '79 Youga XL | Bravado |  | 126 | 14.1 | 322 | 314 | 501 | 324 |
+| `yougaxl` | '79 Youga XL | Bravado | 4 | 126 | 14.1 | 322 | 314 | 501 | 324 |
 
 ## Commercial
 
@@ -343,8 +343,8 @@ end)
 | `mb210` | MB2-10 | JoBuilt | 2 | 102 | 34.7 | 187 | 144 | 536 | 225 |
 | `mule` | Mule | Maibatsu | 2 | 121 | 24.8 | 270 | 197 | 464 | 251 |
 | `packer` | Packer | MTL | 2 | 107 | 25.6 | 262 | 179 | 369 | 220 |
-| `phantom3` | '81 Phantom Custom | JoBuilt |  | 102 | 37.0 | 203 | 151 | 430 | 222 |
-| `stockade` | '99 Stockade | Interstate |  | 120 | 25.4 | 240 | 145 | 468 | 292 |
+| `phantom3` | '81 Phantom Custom | JoBuilt | 2 | 102 | 37.0 | 203 | 151 | 430 | 222 |
+| `stockade` | '99 Stockade | Interstate | 4 | 120 | 25.4 | 240 | 145 | 468 | 292 |
 | `wastelander` | Wastelander | HVY | 2 | 138 | 10.3 | 319 | 386 | 473 | 268 |
 
 ## Industrial
@@ -353,7 +353,7 @@ end)
 |---|---|---|---|---|---|---|---|---|---|
 | `bison1800` | Bison 1800 | Bravado | 4 | 161 | 8.0 | 407 | 480 | 562 | 325 |
 | `blast` | Blast | Mer-Can | 2 | 103 | 12.5 | 205 | 349 | 541 | 251 |
-| `bulldozer` | Bulldozer | HVY |  | 27 |  |  |  |  |  |
+| `bulldozer` | Bulldozer | HVY | 1 | 27 |  |  |  |  |  |
 | `crane` | CR5013 | MTL | 1 | 12 |  |  |  |  |  |
 | `digger` | B3000 Excavator | Brute | 1 | 23 |  |  |  |  |  |
 | `dump` | Dump | MTL | 1 | 43 |  |  |  |  |  |
@@ -368,7 +368,7 @@ end)
 |---|---|---|---|---|---|---|---|---|---|
 | `airtug` | Airtug | HVY | 2 | 36 |  |  |  |  |  |
 | `baletrailer` | Bale Trailer |  |  |  |  |  |  |  |  |
-| `caddy` | Caddy | Maibatsu |  | 63 |  |  |  |  |  |
+| `caddy` | Caddy | Maibatsu | 2 | 63 |  |  |  |  |  |
 | `caddy2` | '82 Caddy | Maibatsu | 2 | 63 |  |  |  |  |  |
 | `forklift` | Lifta | HVY | 1 | 18 |  |  |  |  |  |
 | `freighttrailer` | Freight Trailer |  |  |  |  |  |  |  |  |
@@ -383,41 +383,41 @@ end)
 | `towtruck` | '80 Yankee | Interstate | 2 | 123 | 20.8 | 260 | 197 | 532 | 312 |
 | `tractor2` | '99 Fieldmaster | Jack Sheepe | 1 | 40 |  |  |  |  |  |
 | `traileradvert` | Advert Trailer |  |  |  |  |  |  |  |  |
-| `trailerbaggage1` | Trailer | HVY |  |  |  |  |  |  |  |
-| `trailerbaggage2` | Trailer | HVY |  |  |  |  |  |  |  |
+| `trailerbaggage1` | Baggage trailer | HVY |  |  |  |  |  |  |  |
+| `trailerbaggage2` | Baggage trailer 2 | HVY |  |  |  |  |  |  |  |
 | `trailerboats1` | Boat Trailer |  |  |  |  |  |  |  |  |
 | `trailerboats2` | Boat Trailer |  |  |  |  |  |  |  |  |
 | `trailerboats3` | Boat Trailer |  |  |  |  |  |  |  |  |
 | `trailerboats4` | Boat Trailer |  |  |  |  |  |  |  |  |
 | `trailerboats5` | Boat Trailer |  |  |  |  |  |  |  |  |
-| `trailerbox` | Trailer |  |  |  |  |  |  |  |  |
-| `trailercar` | Trailer |  |  |  |  |  |  |  |  |
-| `trailerfood` | Trailer |  |  |  |  |  |  |  |  |
-| `trailerfuel` | Trailer |  |  |  |  |  |  |  |  |
-| `trailergenerator` | Trailer |  |  |  |  |  |  |  |  |
-| `trailergooseneck` | Trailer |  |  |  |  |  |  |  |  |
-| `trailerjetfuel` | Trailer |  |  |  |  |  |  |  |  |
-| `trailerlivestock` | Trailer |  |  |  |  |  |  |  |  |
-| `trailermotorbike` | Trailer |  |  |  |  |  |  |  |  |
+| `trailerbox` | Box trailer |  |  |  |  |  |  |  |  |
+| `trailercar` | Car trailer |  |  |  |  |  |  |  |  |
+| `trailerfood` | Food trailer |  |  |  |  |  |  |  |  |
+| `trailerfuel` | Fuel trailer |  |  |  |  |  |  |  |  |
+| `trailergenerator` | Generator trailer |  |  |  |  |  |  |  |  |
+| `trailergooseneck` | Gooseneck trailer |  |  |  |  |  |  |  |  |
+| `trailerjetfuel` | Jet fuel trailer |  |  |  |  |  |  |  |  |
+| `trailerlivestock` | Livestock trailer |  |  |  |  |  |  |  |  |
+| `trailermotorbike` | Motorbike trailer |  |  |  |  |  |  |  |  |
 | `trailers` | Trailer |  |  |  |  |  |  |  |  |
-| `trailersmall` | Trailer |  |  |  |  |  |  |  |  |
-| `trailersmoker` | Trailer |  |  |  |  |  |  |  |  |
+| `trailersmall` | Small trailer |  |  |  |  |  |  |  |  |
+| `trailersmoker` | Smoker trailer |  |  |  |  |  |  |  |  |
 | `trailertip` | Trailer |  |  |  |  |  |  |  |  |
 | `traileruld1` | Trailer |  |  |  |  |  |  |  |  |
 | `traileruld2` | Trailer |  |  |  |  |  |  |  |  |
 | `trailerwyman` | Wyman Trailer |  |  |  |  |  |  |  |  |
 | `voyager` | Voyager |  |  |  |  |  |  |  |  |
-| `wheelchair` | Wheelchair | Obey |  | 13 |  |  |  |  |  |
+| `wheelchair` | Wheelchair | Obey | 1 | 13 |  |  |  |  |  |
 
 ## Service
 
 | Name | Vehicle | Make | Seats | Top speed | Sprint | Speed | Acceleration | Brakes | Handling |
 |---|---|---|---|---|---|---|---|---|---|
-| `airbus` | Airport Bus | Whiffler |  | 95 |  | 215 | 143 | 414 | 215 |
-| `bus2` | Bus | Whiffler |  | 104 | 31.2 | 212 | 150 | 402 | 217 |
-| `bus2_dmg` | Bus | Whiffler |  | 103 | 34.9 | 225 | 165 | 402 | 217 |
-| `bus2_frag` | Bus | Whiffler |  | 110 | 37.7 | 226 | 124 | 411 | 200 |
-| `coach` | Dashound | Whiffler |  | 96 |  | 208 | 132 | 389 | 215 |
+| `airbus` | Airport Bus | Whiffler | 1 | 95 |  | 215 | 143 | 414 | 215 |
+| `bus2` | Bus | Whiffler | 1 | 104 | 31.2 | 212 | 150 | 402 | 217 |
+| `bus2_dmg` | Bus, damaged | Whiffler | 1 | 103 | 34.9 | 225 | 165 | 402 | 217 |
+| `bus2_frag` | Bus | Whiffler | 1 | 110 | 37.7 | 226 | 124 | 411 | 200 |
+| `coach` | Dashound | Whiffler | 3 | 96 |  | 208 | 132 | 389 | 215 |
 | `rentalbus` | Rental Bus | Declasse | 1 | 115 | 16.0 | 277 | 240 | 498 | 283 |
 | `trotter` | '95 Trotter | Willard | 2 | 115 | 25.3 | 241 | 169 | 408 | 283 |
 
@@ -425,8 +425,8 @@ end)
 
 | Name | Vehicle | Make | Seats | Top speed | Sprint | Speed | Acceleration | Brakes | Handling |
 |---|---|---|---|---|---|---|---|---|---|
-| `ambulance` | Ambulance | Declasse |  | 121 | 14.9 | 309 | 267 | 510 | 292 |
-| `ambulance2` | Ambulance | Interstate |  | 128 | 17.2 | 281 | 236 | 528 | 309 |
+| `ambulance` | Ambulance | Declasse | 4 | 121 | 14.9 | 309 | 267 | 510 | 292 |
+| `ambulance2` | Ambulance | Interstate | 4 | 128 | 17.2 | 281 | 236 | 528 | 309 |
 | `firetruk2` | Pumper | MTL | 5 | 104 | 22.8 | 251 | 185 | 419 | 214 |
 | `riot` | Police Riot | Brute | 8 | 121 | 22.0 | 243 | 202 | 465 | 287 |
 
@@ -436,9 +436,8 @@ end)
 |---|---|---|---|---|---|---|---|---|---|
 | `apc` | APC | Hauners | 2 | 82 |  |  |  |  |  |
 | `lazer` | P-996 LAZER | Hauners | 1 | 417 | 1.8 |  |  |  |  |
-| `rhino` | Rhino Tank | Hauners |  | 53 |  |  |  |  |  |
+| `rhino` | Rhino Tank | Hauners | 1 | 53 |  |  |  |  |  |
 | `ridgway` | Ridgway | Hauners | 2 | 66 |  |  |  |  |  |
-| `traincar2` | AML C2 | AmLoco |  |  |  |  |  |  |  |
 
 ## Train
 
@@ -452,3 +451,4 @@ end)
 | `metrotrain2` | Metrotrain |  | 1 |  |  |  |  |  |  |
 | `tankercar` | TR5000 | XTRX |  |  |  |  |  |  |  |
 | `train` | AML 205 | AmLoco | 2 |  |  |  |  |  |  |
+| `traincar2` | AML C2 | AmLoco |  |  |  |  |  |  |  |

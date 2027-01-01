@@ -18,7 +18,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 18 | yes |
 | `0x17D04B4B` | Bin, masks · Stand, glass · Tank top, casual, on a hanger | 6 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 | `lo_orc02_gas_1_gfa_com_drugs` | Drugs | 4 |  |
 | `lo_orc02_gas_1_gfa_com_cash` | Cash | 3 |  |
 
@@ -28,14 +28,14 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 19 | yes |
 | `0x17D04B4B` | Bin, masks · Stand, glass · T-shirt, round neck, on a hanger | 6 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 
 ## 247, convenience store, floor 1: `DN11_CNV_1_F1A`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 13 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 | `0x17D04B4B` | T-shirt, round neck, on a hanger | 3 | yes |
 
 ## 247, convenience store, ground floor: `NM08_CNV_1_GF`
@@ -45,7 +45,7 @@ end
 | `0xC4349EC6` | Juice, row · Juice, jug, Tucker's · Juice, carton, Juice Loose | 118 |  |
 | `0xF2C592A7` | Doors · Row of groceries, 2 m · Milk | 21 | yes |
 | `grocery_interactive` | Food and drinks to buy | 16 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 | `0x17D04B4B` | Stand, glass · Bin, masks · T-shirt, round neck, on a hanger | 3 | yes |
 
 ## 247, convenience store, ground floor: `SB28B_CNV_1_GF`
@@ -53,7 +53,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 23 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 | `0x17D04B4B` | Stand, glass · Bin, masks · Tank top, casual, on a hanger | 4 | yes |
 | `0x6FF2A270` | Notepad | 1 |  |
 
@@ -62,7 +62,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 15 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 7 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 7 |  |
 | `0x17D04B4B` | Stand, glass · Bin, masks · Till | 3 | yes |
 | `0x6363DFC6` | Tank top, casual, on a hanger | 2 | yes |
 | `0x2EF74352` | Tank top, casual, on a hanger | 1 | yes |
@@ -72,7 +72,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 15 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 7 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 7 |  |
 | `0x17D04B4B` | Stand, glass · Bin, masks | 2 | yes |
 | `0x2EF74352` | Tank top, casual, on a hanger | 2 | yes |
 | `0x6363DFC6` | Tank top, casual, on a hanger | 1 | yes |
@@ -83,7 +83,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 18 | yes |
 | `0x9DC310B7` | Bath, cabinet · Toolbox · Bag, commercial, first aid kit | 6 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 5 |  |
 | `0x17D04B4B` | Stand, glass · Bin, masks · Tank top, casual, on a hanger | 4 | yes |
 
 ## 247, petrol station, ground floor: `KY28_GAS_1_GF`
@@ -91,7 +91,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 16 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 7 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 7 |  |
 | `0x17D04B4B` | Stand, glass · Tank top, casual, on a hanger, gas | 3 | yes |
 | `0x2EF74352` | Nothing to see | 0 | yes |
 | `0x6363DFC6` | Nothing to see | 0 | yes |
@@ -107,7 +107,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 16 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 7 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 7 |  |
 | `0x17D04B4B` | Stand, glass · Bin, masks | 2 | yes |
 | `0x2EF74352` | Tank top, casual, on a hanger | 2 | yes |
 | `0x6363DFC6` | Tank top, casual, on a hanger | 1 | yes |
@@ -117,7 +117,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 18 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## 3rd Eye Psychic, ground floor: `FH_SHL01_PSY_1_GFA_BESPOKE`
@@ -138,7 +138,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Flip-flops, rack · Stand, glass · Tank top, casual, on a hanger, souvenir | 9 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 9 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 9 |  |
 | `grocery_interactive` | Food and drinks to buy | 7 | yes |
 
 ## ACPC, electronics shop, ground floor: `SB04_ELC_1_GF`
@@ -146,7 +146,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 12 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 
 ## Abandoned Hangar, warehouse, ground floor: `MA_MAR02_WHS_1_GFA_BESPOKE`
 
@@ -166,7 +166,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x0C4DBE77` | Rubbish, cardboard · Moonshine still · Fruit and vegetables, sugar | 169 | yes |
-| `0x9FFEAD9A` | Rubbish · Tarp · Table, kitchen | 64 |  |
+| `0x9FFEAD9A` | Rubbish, scrap pile · Tarp · Table, kitchen | 64 |  |
 
 ## Acai Dreams, bar, floor 1: `SB40_BAR_1_F1A_BESPOKE`
 
@@ -186,8 +186,8 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0x18C21305` | Utility light, fluorescent · High-bay light · Ceiling light | 27 |  |
-| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
+| `0x18C21305` | Fluorescent work light · High-bay light · Ceiling light | 27 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 5 |  |
 | `0x2EF74352` | T-shirt, on a hanger · T-shirt, on a hanger, gym | 4 | yes |
 | `0x6363DFC6` | T-shirt, cropped, on a hanger · T-shirt, cropped, on a hanger, gym | 4 | yes |
 | `grocery_interactive` | Food and drinks to buy | 3 | yes |
@@ -205,18 +205,18 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xE2E68B20` | Curtains, closed · Candle | 220 |  |
+| `roleplay` | Role play | 220 |  |
 | `0x053BB424` | Tray, wood · Tissues, box · Vodka, bottle | 192 |  |
 | `nb13b_hot_1_trashed` | Wrecked | 153 | yes |
-| `0x580B0A57` | Pillow · Champagne, Blêuter'd, cooler · Shoes, shoe, simple | 144 |  |
+| `0x580B0A57` | Pillow · Champagne, Blêuter'd, ice bucket · Shoes, shoe, simple | 144 |  |
 | `nb13b_hot_1_party` | Party | 131 |  |
 | `0x81319EB2` | Bed · Cloth · Modern chair | 120 |  |
 | `0x87C0E9C2` | Phone, desk · Cup, paper · Radio, alarm | 98 |  |
 | `0x62EC2019` | Beer, Pindayho, pack · Plate · Beer, Pindayho, open bottle | 64 |  |
-| `0xFF4BD6C6` | Toys, hot · Cocktail, coconut · Lotion | 64 |  |
+| `dominatrix` | Dominatrix | 64 |  |
 | `0xCC01098A` | Bed, horror, flat · Modern chair · Floor lamp | 51 |  |
 | `0xDF2BB8F1` | Bed · Cloth · Bedroom, base | 51 | yes |
-| `0xA3A72D33` | Modern chair · Platter, roses · Cocktail, coconut | 49 |  |
+| `massage` | Massage | 49 |  |
 | `nb13b_hot_1_clean` | Clean | 48 |  |
 | `0xC48929D9` | Modern chair · Side table · Phone, desk | 24 | yes |
 | `0x78FD6BE9` | Stool | 11 |  |
@@ -224,14 +224,14 @@ end
 | `0x87D77149` | Curtains, closed | 8 |  |
 | `0xF14AFAA2` | Cloth | 8 | yes |
 | `0x637EF002` | Bedroom, base · Mattress | 2 |  |
-| `0x1F4D5D4E` | Bed | 1 |  |
+| `0x1F4D5D4E` | Double bed | 1 |  |
 
 ## Aline's Thrift Store, clothes shop, ground floor: `SN16_CLT_1_GF`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Jacket, trucker cap, on a hanger · T-shirt, sports, American football, on a hanger · Bin, masks | 96 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 74 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 74 |  |
 | `0x6363DFC6` | T-shirt, round neck, on a hanger · Rug · Trousers, jeans, mix, on a hanger | 34 | yes |
 | `0x2EF74352` | Shirt, casual, mix, on a hanger · Trousers, jeans, mix, on a hanger · T-shirt, round neck, on a hanger | 27 | yes |
 
@@ -252,7 +252,7 @@ end
 | `0x24433F97` | Shelf, groceries, 1 m · Bread, row · Cereal box, row | 12 | yes |
 | `0xFD6399F6` | Fridge · Shelf, fruit · Groceries, protein, bars, row | 10 |  |
 | `0x2EF74352` | Cardboard box · Hat, bucket | 6 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 5 |  |
 | `0x17D04B4B` | Shirt, casual, on a hanger · T-shirt, round neck, on a hanger | 4 | yes |
 | `0x2E283378` | T-shirt, round neck, on a hanger | 1 |  |
 
@@ -261,14 +261,14 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 22 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Alpha Sports, clothes shop, ground floor: `INT_CLT_5_GFA`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Shop markers, unseen | 73 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 73 |  |
 | `0x6363DFC6` | Sweatshirt, round neck, on a hanger · Hoodie, pullover, on a hanger · Hoodie, pullover, cropped, on a hanger | 72 | yes |
 | `0x2EF74352` | Sweatshirt, on a hanger · Track trousers, on a hanger · T-shirt, round neck, on a hanger | 62 | yes |
 | `0x17D04B4B` | Cap · Shoes, shoe · Shoes, trainer | 61 | yes |
@@ -360,9 +360,9 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xEF82BB20` | Bin bag · Chair · Paper shredder | 27 |  |
+| `0xEF82BB20` | Bin bag · Waiting room chair · Paper shredder | 27 |  |
 | `sn39_blb_1_default` | As usual | 11 | yes |
-| `0x26587A79` | Chair · Folder · Notebook | 5 | yes |
+| `0x26587A79` | Waiting room chair · Folder · Notebook | 5 | yes |
 | `sn39_blb_1_igm` | Diplomas, business · Picture frame | 3 |  |
 
 ## Aural Expert, electronics shop, ground floor: `SB53_ELC_1_GF`
@@ -370,7 +370,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 9 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 4 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 4 |  |
 
 ## Autograph Aviation, hangar, ground floor: `INT_HNG_1_GFA_BESPOKE`
 
@@ -421,7 +421,7 @@ end
 | `set_int_brm_2_gun_off_1` | Weapon, removed 1 | 67 | in some copies |
 | `set_int_brm_2_office_1` | Office 1 | 50 | yes |
 | `set_int_brm_2_cardboard` | Cardboard | 12 | in some copies |
-| `0xD9EF6740` | Hammer · Snacks, crisps, bag · Wallet | 5 | in some copies |
+| `0xD9EF6740` | Hammer · Crisps, bag · Wallet | 5 | in some copies |
 | `set_int_brm_2_base` | Base furnishing | 4 | yes |
 | `0xA8129461` | Sign, safety, gun · Gun · Calendar, weapons | 4 | in some copies |
 | `set_int_brm_2_myways` | My Ways posters and road signs | 3 | in some copies |
@@ -454,7 +454,7 @@ end
 | `0xA281248F` | Puzzle piece, alligator · Picture frame | 4 | in some copies |
 | `0x5846C47B` | Bag, commercial, first aid kit · Cigarettes, Redwood · Pills, commercial, bottle | 3 | in some copies |
 | `0x87D2240F` | Bag, commercial, first aid kit · Ammo box, shotgun · Cigarettes, Redwood | 3 | in some copies |
-| `0x951DF0A0` | Fuel, can · First aid kit · Ammo box, assault rifle | 3 | in some copies |
+| `0x951DF0A0` | Fuel can · First aid kit · Ammo box, assault rifle | 3 | in some copies |
 | `0x12103488` | Marks | 2 | in some copies |
 | `set_int_brm_3_floor_1` | Floor 1 | 2 | in some copies |
 | `0x863C4766` | Ammo box · Wallet | 2 | in some copies |
@@ -480,12 +480,12 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0x17D04B4B` | Mix, on a hanger · Stand, glass · Bin, masks | 79 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 75 |  |
-| `0x6363DFC6` | Shirt, casual, mix, on a hanger · Mix, on a hanger · Dress, mix, on a hanger | 46 | yes |
-| `0x2EF74352` | Mix, on a hanger · Shirt, casual, mix, on a hanger · Trousers, jeans, mix, on a hanger | 26 | yes |
+| `0x17D04B4B` | Tops, mix, on a hanger · Stand, glass · Bin, masks | 79 | yes |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 75 |  |
+| `0x6363DFC6` | Shirt, casual, mix, on a hanger · Tops, mix, on a hanger · Bottoms, mix, on a hanger | 46 | yes |
+| `0x2EF74352` | Tops, mix, on a hanger · Shirt, casual, mix, on a hanger · Trousers, jeans, mix, on a hanger | 26 | yes |
 | `0x81445D43` | Clothes rail, high stand · Bag, canvas, souvenir · Luggage | 13 |  |
-| `0x704F4440` | Side table, small · Vase · Tape, holder | 6 | yes |
+| `0x704F4440` | Side table, small · Vase · VHS tape shelf | 6 | yes |
 
 ## Barnacle Beauties, hair salon, ground floor: `KY24_HAR_1_GF`
 
@@ -500,7 +500,7 @@ end
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 33 | yes |
 | `0x17D04B4B` | Parachute, rack · Gun locker · Gun, on a hanger | 22 | yes |
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 22 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 17 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 17 |  |
 | `set_mouse_001` | Computer mouse 1 | 1 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
@@ -516,14 +516,14 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Bin, masks · T-shirt, round neck, on a hanger, souvenir · Top, round neck, on a hanger, souvenir | 29 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 10 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 10 |  |
 
 ## Belville Electronics, electronics shop, ground floor: `TW5_06_ELC_1_GFA_BESPOKE`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed | 33 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 8 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 8 |  |
 
 ## Benson Rentals, abandoned building, ground floor: `INT_ABD_1_GFA_BESPOKE`
 
@@ -537,7 +537,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 4 | yes |
 
 ## Beta Audio, electronics shop, ground floor: `SB47_ELC_2_GFA_BESPOKE`
@@ -545,7 +545,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 28 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 
 ## Biff's Gun Supply, gun shop, ground floor: `TW3_05_GUN_1_GFA`
 
@@ -554,7 +554,7 @@ end
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Slats, bracket | 35 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Bait, box | 22 | yes |
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 22 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 12 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 12 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
 ## Big Day Motel, ground floor: `INT_MOT_3_GFA_BESPOKE`
@@ -565,7 +565,7 @@ end
 | `set_int_mot_3_c` | Double bed · Bin · Cardboard box | 10 | in some copies |
 | `0xF4907633` | Double bed · Wall, wood · Bin | 9 |  |
 | `set_int_mot_3_a` | Double bed · Beach bag · Bin | 7 | in some copies |
-| `0x74758EAC` | Table, dinner · Armchair · Table lamp | 5 | yes |
+| `0x74758EAC` | Table, dinner · Armchair · Desk lamp | 5 | yes |
 | `0x8E67610F` | Sofa · Armchair · Coffee table | 4 |  |
 | `0x54E53372` | Luggage · Pills, commercial, bottle | 2 | in some copies |
 | `n06_w10_054_lod` | Cigarettes, Redwood · Pile of cash, commercial | 2 | in some copies |
@@ -590,7 +590,7 @@ end
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 82 | yes |
 | `0xFB61630F` | Gun, rack · Counter, gun, display · Rifle, assault rifle | 76 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Parachute, bag, display | 28 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 25 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 25 |  |
 | `0x2219CB9B` | T-shirt, round neck, folded · Mannequin, base · Mannequin | 3 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 | `set_mission_off` | Outside missions | 1 | yes |
@@ -599,7 +599,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Shop markers, unseen | 27 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 27 |  |
 | `0x17D04B4B` | Flip-flops, rack · Stand, glass · Bin, masks | 26 | yes |
 | `0x6363DFC6` | Swimming, sport, on a hanger | 5 | yes |
 | `0x2EF74352` | Shorts, swimming, on a hanger | 3 | yes |
@@ -610,7 +610,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Counter, gun, display · Rifle, assault rifle · Shotgun | 142 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Parachute, bag, display | 31 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 24 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 24 |  |
 | `0xB8CF488E` | Rifle, assault rifle · Rifle, sniper rifle · Weapon, bracket | 10 | yes |
 | `0x6FF2A270` | Clipboard, Black Eagle | 1 |  |
 | `grocery_interactive` | Food and drinks to buy | 0 | yes |
@@ -634,7 +634,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 15 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Blood Sugar Tattoo, tattoo parlour, ground floor: `TW3_13_TAT_1_GFA`
@@ -687,16 +687,16 @@ end
 | `set_int_bct_6_clutter_4` | Clutter 4 | 48 | in some copies |
 | `set_int_bct_6_clutter_3` | Clutter 3 | 47 | in some copies |
 | `0xD2CA9208` | Chair, metal · Cardboard box · Light switch | 14 | in some copies |
-| `0x1919E0CB` | Fuel, can · Beer, Lavazas, pack · Wallet | 4 | in some copies |
+| `0x1919E0CB` | Fuel can · Beer, Lavazas, pack · Wallet | 4 | in some copies |
 | `0x55E069B3` | Cool box · Bag, commercial, first aid kit · Ammo box, pistol | 4 | in some copies |
 | `0x2F90902C` | Toolbox · Ammo box, shotgun · Pile of cash, commercial | 3 | in some copies |
 | `0x4845D744` | Oil, lamp · Ammo box · Cigarettes, Redwood | 3 | in some copies |
 | `0x5FAF8B0A` | Oil, lamp · Protein bar, EgoChaser · Wallet | 3 | in some copies |
 | `0x973B31EE` | Toolbox · Lockbox · Cigarettes, Redwood | 3 | in some copies |
-| `0x9760A66D` | Fuel, can · Beer, Lavazas, pack · Cigarettes, Redwood | 3 | in some copies |
+| `0x9760A66D` | Fuel can · Beer, Lavazas, pack · Cigarettes, Redwood | 3 | in some copies |
 | `0xB3C5A4CC` | Toolbox · Ammo box · Bar, protein | 3 | in some copies |
 | `0x12ED9953` | Ammo box, pistol · Wallet | 2 | in some copies |
-| `0x3F95AAC9` | Fuel, can · Pile of cash, commercial | 2 | in some copies |
+| `0x3F95AAC9` | Fuel can · Pile of cash, commercial | 2 | in some copies |
 | `0x488A8254` | Hammer · Cigarettes, Redwood | 2 | in some copies |
 | `0xE541165B` | Oil, lamp · Wallet | 2 | in some copies |
 | `set_int_bct_6_cracks` | Cracks | 2 | in some copies |
@@ -707,7 +707,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x16420987` | Life ring · Cardboard box · Food bag | 50 | in some copies |
-| `0x40366AC3` | Fuel, can · Beer, Logger, pack · Ammo box, sniper rifle | 6 | in some copies |
+| `0x40366AC3` | Fuel can · Beer, Logger, pack · Ammo box, sniper rifle | 6 | in some copies |
 | `0xB9837FF5` | Gas tank · Ammo box, shotgun · Drugs, commercial, wrapped | 5 | in some copies |
 | `0x790BAA43` | Puzzle piece, mermaid | 1 | in some copies |
 
@@ -920,7 +920,7 @@ end
 | `ds22_storefront` | Shop front, district DS | 34 | in some copies |
 | `0x72A0A7D5` | Shop, front · Milk, brand sign · Sign, mascot, ice cream | 32 | in some copies |
 | `0xBAF2852E` | Brand sign · Shop front · Sign, mascot, ice cream | 32 | in some copies |
-| `0x1CC7D77B` | TV · Poster · Wall art | 13 |  |
+| `0x1CC7D77B` | TV · Poster, Available Here · Wall art | 13 |  |
 | `mesh_tinting` | Room, colour to choose | 2 | yes |
 | `0x33CB9C6A` | Wall light, picture | 2 | in some copies |
 | `0x128F5658` | Nothing to see | 0 | yes |
@@ -936,7 +936,7 @@ end
 | `0x9EF6CB70` | Cup, paper, stack · Cup, paper | 25 | yes |
 | `0x0007CAF9` | Café, Orquídea · Blind · Sign, wet floor | 23 | in some copies |
 | `prop_tinting` | Object, colour to choose | 22 | yes |
-| `0x065CE75A` | Chair, metal · Stool · Rubbish, litter | 17 | yes |
+| `0x065CE75A` | Chair, metal · Stool · Litter | 17 | yes |
 | `ds28_wall` | Walls, district DS | 17 |  |
 | `0xD06964E3` | Row of groceries, sandwich · Chicken, basket | 5 | in some copies |
 | `mesh_tinting` | Room, colour to choose | 2 | yes |
@@ -1042,11 +1042,11 @@ end
 | `shop_front_ds09` | Shop front, district DS 9 | 19 | in some copies |
 | `0x7B9A5D2E` | Shop · Brand sign · Dining table | 17 | in some copies |
 | `shop_front_sb39` | Shop front, district SB 39 | 14 | in some copies |
-| `0xCF909FE3` | Groceries, crisps, display · Dispenser · Coffee machine | 12 | yes |
+| `0xCF909FE3` | Crisps, display · Dispenser · Coffee machine | 12 | yes |
 | `0x243FB752` | Bowl, fruit · Ammo box · Cigarettes, Redwood | 4 | in some copies |
 | `0xD94C0B29` | Ammo box, shotgun · Pills, commercial, bottle · Cash, commercial | 4 | in some copies |
 | `0xE1648042` | Beer, Logger, pack · Bowl, fruit · Cigar box, Macizo | 4 | in some copies |
-| `0x0A7BC400` | Menu, café · Poster, deli · Sign | 3 |  |
+| `0x0A7BC400` | Menu, café · Poster, deli · Sign, Restricted Area | 3 |  |
 | `0x0C2B6419` | Stool | 2 | in some copies |
 | `mesh_tinting` | Room, colour to choose | 2 | yes |
 | `0x527DF0BD` | Stool | 2 | in some copies |
@@ -1132,7 +1132,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0x03DAF0F4` | Coffee, tin · Coffee, bean machine, pack · Coffee, bean machine, pack, used | 64 | in some copies |
+| `0x03DAF0F4` | Coffee, tin · Coffee, Bean Machine, pack · Coffee, Bean Machine, pack, used | 64 | in some copies |
 | `0xF2E9A9B8` | Ornament · Vase · Horse | 30 | in some copies |
 | `chairs_tint` | Chairs, colour to choose | 13 | yes |
 | `sb15_wall` | Walls, district SB | 9 | in some copies |
@@ -1174,10 +1174,10 @@ end
 |---|---|---|---|
 | `0x2EF74352` | Shoes, shoe, simple · Shoes, shoe · Shoes, trainer | 47 | yes |
 | `0x359B429A` | Store · Store, display · Sofa | 41 | in some copies |
-| `0xBA85A1C5` | Shop markers, unseen | 37 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 37 |  |
 | `0x17D04B4B` | Shoes, shoe | 36 | yes |
 | `0x6363DFC6` | Shoes, trainer · Shoes, boot · Shoes, sandals | 34 | yes |
-| `0x2B5D2E1E` | Store · Store, display · Bag | 28 | in some copies |
+| `0x2B5D2E1E` | Store · Store, display · Doctor's bag | 28 | in some copies |
 | `0xC13A59E2` | Store · Handbag, commercial · Track light | 20 | in some copies |
 | `0xBA1D3B8B` | Antenna, security | 2 | in some copies |
 | `0xB69A7845` | Front | 1 | in some copies |
@@ -1208,8 +1208,8 @@ end
 | `0x2218B7AC` | Gas tank · Pile of cash, commercial | 2 | in some copies |
 | `0x2C9F7A75` | Luggage · Lockbox | 2 | in some copies |
 | `0x47B2331C` | Cool box · Toolbox | 2 | in some copies |
-| `0x5889341A` | Golf, bag · Fuel, can | 2 | in some copies |
-| `0x5FD377FE` | Bag, groceries, empty · Bag, clutch bag | 2 | in some copies |
+| `0x5889341A` | Golf, bag · Fuel can | 2 | in some copies |
+| `0x5FD377FE` | Bag, groceries, empty · Clutch bag | 2 | in some copies |
 | `0x7470417F` | First aid kit · Pills, commercial, bottle | 2 | in some copies |
 | `0x85CCABD7` | Crate, beer, Barracho · Ammo box | 2 | in some copies |
 | `0xBD627C2A` | Beer, Lavazas, pack · Cash, commercial, roll | 2 | in some copies |
@@ -1254,7 +1254,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 8 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 5 |  |
 
 ## Cell Tower, utility room, ground floor: `LO_DHL01_UTL_1_GFA_BESPOKE`
 
@@ -1346,7 +1346,7 @@ end
 |---|---|---|---|
 | `0xB04EC79C` | Counter, gun, display · Rifle, assault rifle · Shotgun | 109 | yes |
 | `0x17D04B4B` | Gun locker · Cap, curved peak, on a hanger, gun · Stand, glass | 56 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 30 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 30 |  |
 | `0xB8CF488E` | Weapon, bracket · Handgun, small | 6 | yes |
 | `0x2EF74352` | Top, round neck, on a hanger, gun · T-shirt, round neck, on a hanger | 3 | yes |
 | `0x6363DFC6` | T-shirt, round neck, on a hanger | 2 | yes |
@@ -1363,7 +1363,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Stand, glass · T-shirt, round neck, on a hanger · Tank top, casual, on a hanger | 12 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 5 |  |
 | `set_camera_collision` | Limits for the camera | 1 |  |
 
 ## Coastal Souvenirs, clothes shop, ground floor: `SB17_CLT_2_GF`
@@ -1371,7 +1371,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Bin, masks · T-shirt, round neck, on a hanger, souvenir · Top, round neck, on a hanger, souvenir | 27 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 10 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 10 |  |
 
 ## Community Center, abandoned building, ground floor: `SS58_ABD_1_GFA_BESPOKE`
 
@@ -1433,9 +1433,9 @@ end
 | `0x9AB81FB6` | Cool box · Cardboard box · Till | 13 | in some copies |
 | `0xFE8BE760` | Laptop · Clutter, desk · Lockbox | 10 | in some copies |
 | `0x82203B54` | Brand sign, cloth · National flag · Flag, seal | 9 |  |
-| `0x7B832C78` | Crate, beer, Patriot · Fuel, can · Tobacco | 5 | in some copies |
-| `0x5BD67BB8` | Fuel, can · Cigarettes, Redwood · Pills, commercial, bottle | 4 | in some copies |
-| `0xB05218E9` | Bag, commercial, first aid kit · Snacks, crisps, bag · Candy bar, meteorite | 4 | in some copies |
+| `0x7B832C78` | Crate, beer, Patriot · Fuel can · Tobacco | 5 | in some copies |
+| `0x5BD67BB8` | Fuel can · Cigarettes, Redwood · Pills, commercial, bottle | 4 | in some copies |
+| `0xB05218E9` | Bag, commercial, first aid kit · Crisps, bag · Candy bar, Meteorite | 4 | in some copies |
 | `0x721548C7` | Mug, alien | 3 | in some copies |
 | `0x51064B0A` | Brand sign, banner · Brand sign | 2 | in some copies |
 | `0xA1C4AB25` | Cash, commercial, envelope · Cash, commercial | 2 | in some copies |
@@ -1460,7 +1460,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x6363DFC6` | Chinos, on a hanger, linen · Dress, mix, on a hanger · Dress, cocktail, on a hanger | 80 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 58 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 58 |  |
 | `0x2EF74352` | Shirt, casual, mix, on a hanger · Swimming, mix, on a hanger · Shirt, office, on a hanger | 47 | yes |
 | `0x17D04B4B` | Display, sunglasses, tray · Display, scarves, tray · Hat, bucket | 24 | yes |
 
@@ -1469,7 +1469,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 16 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 4 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 4 |  |
 | `0x17D04B4B` | T-shirt, round neck, on a hanger, ID card · Bin, masks | 2 | yes |
 
 ## Delights Cabaret, strip club, ground floor: `TW10_04_STP_1_GFA_BESPOKE`
@@ -1496,7 +1496,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Shop markers, unseen | 8 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 8 |  |
 | `0x17D04B4B` | Tank top, casual, on a hanger · T-shirt, round neck, on a hanger · Cap | 7 | yes |
 | `0x2EF74352` | T-shirt, round neck, on a hanger | 1 | yes |
 | `0x6363DFC6` | T-shirt, round neck, on a hanger | 1 | yes |
@@ -1561,10 +1561,10 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Shop markers, unseen | 73 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 73 |  |
 | `0x17D04B4B` | Jacket, trucker cap, on a hanger · Jacket, on a hanger · Bin, masks | 56 | yes |
-| `0x2EF74352` | Trousers, jeans, mix, on a hanger · Mix, on a hanger · Shirt, casual, mix, on a hanger | 37 | yes |
-| `0x6363DFC6` | Mix, on a hanger · Trousers, jeans, mix, on a hanger · Shirt, casual, mix, on a hanger | 37 | yes |
+| `0x2EF74352` | Trousers, jeans, mix, on a hanger · Bottoms, mix, on a hanger · Shirt, casual, mix, on a hanger | 37 | yes |
+| `0x6363DFC6` | Tops, mix, on a hanger · Trousers, jeans, mix, on a hanger · Shirt, casual, mix, on a hanger | 37 | yes |
 
 ## Drawbridge control cabin, ground floor: `INT_BCT_7_GFA_BESPOKE`
 
@@ -1590,7 +1590,7 @@ end
 | `0x5CFE4A3F` | Stickers | 1 | in some copies |
 | `0x6BBFD7EF` | Posters | 1 | in some copies |
 | `0x70AF9F38` | Hammer | 1 | in some copies |
-| `0xB0F6C41C` | Bag, clutch bag | 1 | in some copies |
+| `0xB0F6C41C` | Clutch bag | 1 | in some copies |
 | `0xD21A1BF1` | Cigarettes, Redwood | 1 | in some copies |
 | `0xF600A6F6` | Motion sensor | 1 | in some copies |
 | `0xEDE72701` | Nothing to see | 0 |  |
@@ -1600,7 +1600,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | T-shirt, round neck, on a hanger · Hoodie, pullover, on a hanger · Track trousers, on a hanger | 24 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 14 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 14 |  |
 | `set_sn17_sho_1_cash` | Cash | 11 | yes |
 | `0x2EF74352` | Sweatshirt, round neck, on a hanger | 4 | yes |
 | `0x6363DFC6` | Hoodie, pullover, cropped, on a hanger | 3 | yes |
@@ -1642,7 +1642,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Shop markers, unseen | 3 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 3 |  |
 | `0x2EF74352` | T-shirt, on a hanger, gym | 2 | yes |
 | `0x6363DFC6` | Tank top, casual, on a hanger, gym | 2 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
@@ -1667,7 +1667,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 14 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 5 |  |
 
 ## Easy Inn, motel, ground floor: `INT_MOT_4_GFA_BESPOKE`
 
@@ -1684,7 +1684,7 @@ end
 | `retail_display_full` | Display cases, full | 30 | yes |
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 9 | yes |
 | `retail_display_robbed` | Display cases, robbed | 7 |  |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 | `retail_display_partial` | Display cases, half empty | 5 |  |
 | `character_pickups` | Things of the characters | 1 | yes |
 
@@ -1703,7 +1703,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0xD68DBEF3` | Display, phone · Headphones, boxed · Earbuds | 10 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 5 |  |
 
 ## Elm Row Treatment, mansion, ground floor: `VK05_MAN_1_GFA_BESPOKE`
 
@@ -1731,7 +1731,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 10 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Endzone, clothes shop, ground floor: `INT_CLT_4_GFA`
@@ -1739,7 +1739,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Jacket, baseball, on a hanger, flamingos · Jacket, baseball, on a hanger · Track jacket, on a hanger | 46 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 37 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 37 |  |
 | `0x6363DFC6` | T-shirt, sports, baseball, on a hanger · Tank top, sports, basketball, on a hanger · T-shirt, sports, American football, on a hanger | 35 | yes |
 | `0x2EF74352` | T-shirt, sports, American football, on a hanger · T-shirt, sports, baseball, on a hanger · Tank top, sports, basketball, on a hanger | 30 | yes |
 | `shop_front_nb_57` | Shop front 57, district NB | 18 | in some copies |
@@ -1754,14 +1754,14 @@ end
 | `entity_set_eris_messy_state` | Eris, untidy | 287 |  |
 | `entity_set_eris_event_state` | Eris, during an event | 282 |  |
 | `0x17D04B4B` | Track jacket, on a hanger, Eris · Track jacket, on a hanger · T-shirt, sports, baseball, on a hanger | 166 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 131 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 131 |  |
 | `dj_set_1` | DJ equipment 1 | 65 | yes |
 | `0x6363DFC6` | Top, round neck, cropped, on a hanger · Hoodie, pullover, cropped, on a hanger · Tank top, cropped, on a hanger | 36 | yes |
 | `0x2EF74352` | Top, round neck, on a hanger · T-shirt, round neck, on a hanger · T-shirt, on a hanger | 32 | yes |
 | `entity_set_eris_default_state` | Eris, as usual | 17 | yes |
 | `0x42BDAB2B` | Nothing to see | 1 |  |
 | `0x4BCC49D5` | Nothing to see | 1 |  |
-| `0x679D6BDE` | Shop markers, unseen | 1 |  |
+| `0x679D6BDE` | Developer markers: grey dummies and arrows on the floor | 1 |  |
 | `0xE5DA2632` | Forest | 1 | yes |
 
 ## Ernesto's Pawn Shop, ground floor: `SS60_PWN_1_GF`
@@ -1853,7 +1853,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x6363DFC6` | Chino shorts, on a hanger · Trousers, leggings, on a hanger · Jacket, blazer, on a hanger | 74 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 55 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 55 |  |
 | `0x2EF74352` | Shirt, office, on a hanger · T-shirt, round neck, on a hanger · Jacket, blazer, on a hanger | 52 | yes |
 | `0x17D04B4B` | Display, sunglasses, tray · Watch, display case | 2 | yes |
 | `shop_front_a` | Shop front A | 2 | in some copies |
@@ -1878,7 +1878,7 @@ end
 | `set_int_con_1_party_3` | Party 3 | 463 | in some copies |
 | `set_int_con_1_party_1` | Party 1 | 421 | in some copies |
 | `0x6F376DEC` | Bed, folded · Fridge · Sofa | 407 | in some copies |
-| `0x8DA5B907` | Bed, twin · Fridge · Sofa | 355 | in some copies |
+| `0x8DA5B907` | Single bed · Fridge · Sofa | 355 | in some copies |
 | `set_int_con_1_party_2` | Party 2 | 350 | in some copies |
 | `0x5C076F1A` | Carpet, bedroom · Clutter, bedroom, cloth · Bed, folded | 317 | in some copies |
 | `set_int_con_1_fastfood_1` | Fast food 1 | 285 | in some copies |
@@ -1891,7 +1891,7 @@ end
 | `0x7D58C66C` | Double bed · Fridge · Sofa | 252 | in some copies |
 | `0xFE2C6DCB` | Bed, folded · Sofa · Fridge | 250 | in some copies |
 | `0x3A76E65F` | Bed, folded · Sofa · Fridge | 249 | in some copies |
-| `0xE6797829` | Living room, spiritual · Bed, twin · Spiritual, bedroom | 246 | in some copies |
+| `0xE6797829` | Living room, spiritual · Single bed · Spiritual, bedroom | 246 | in some copies |
 | `set_int_con_1_plant_decor_1` | Decoration, plants 1 | 240 | in some copies |
 | `set_int_con_1_airbnb_1` | Holiday rental 1 | 238 | in some copies |
 | `0x805AEA2A` | Bed, folded · Sofa · Fridge | 230 | in some copies |
@@ -1911,8 +1911,8 @@ end
 | `0x0EE88D8C` | Laundry basket · Wall shelf · Luggage | 82 | in some copies |
 | `set_int_con_1_cleaner_1` | Cleaning materials 1 | 76 | in some copies |
 | `set_int_con_1_commercial_1` | Office style 1 | 73 | in some copies |
-| `0x572D771B` | Fridge · Rubbish, cardboard, flat · Shelving | 67 | in some copies |
-| `0x218419BE` | Bed, twin · Fridge · Sofa | 57 | in some copies |
+| `0x572D771B` | Fridge · Rubbish, cardboard, flat · Charity shop shelving | 67 | in some copies |
+| `0x218419BE` | Single bed · Fridge · Sofa | 57 | in some copies |
 | `con_1_shl_ceiling_3` | Ceiling 3 | 55 |  |
 | `set_int_con_1_clutter_4` | Clutter 4 | 47 | in some copies |
 | `0xE9BF3C1C` | TV · Fan, tower · Cushion | 47 | in some copies |
@@ -1938,53 +1938,53 @@ end
 | `0x83849C86` | Poster, comic · Bag, commercial, first aid kit · Calendar, construction site | 8 | in some copies |
 | `set_int_con_1_damaged_1` | Damaged 1 | 8 | in some copies |
 | `0xDDA908F3` | Wall, Leonida, bird, painting · Beer, Logger, pack · Drugs, commercial, meth, wrapped | 8 | in some copies |
-| `0x072B26FA` | Puzzle piece, mermaid · Bowl, fruit · Crisps, flamingos | 7 | in some copies |
-| `0x6075FD53` | Drugs, commercial, cannabis, wrapped · Crisps, flamingos · Ammo box | 7 | in some copies |
+| `0x072B26FA` | Puzzle piece, mermaid · Bowl, fruit · Crisps, Flaming-Os | 7 | in some copies |
+| `0x6075FD53` | Drugs, commercial, cannabis, wrapped · Crisps, Flaming-Os · Ammo box | 7 | in some copies |
 | `0x77E49DA2` | Bowl, fruit · Beer, Barracho, pack · Ammo box, pistol | 7 | in some copies |
 | `set_int_con_1_squatters_var_1` | Squatters, variant 1 | 7 | in some copies |
-| `0xBAC2CF4F` | Beer, Logger, pack · Bowl, fruit · Snacks, crisps, bag | 7 | in some copies |
-| `0xBD5B2B11` | Beer, Logger, pack · Bag, clutch bag · Crisps | 7 | in some copies |
+| `0xBAC2CF4F` | Beer, Logger, pack · Bowl, fruit · Crisps, bag | 7 | in some copies |
+| `0xBD5B2B11` | Beer, Logger, pack · Clutch bag · Crisps | 7 | in some copies |
 | `0xC23562BE` | Bowl, fruit · Beer, Patriot, pack · Crisps | 7 | in some copies |
 | `0xDD5B1468` | Living room, graffiti · Toilet, bathroom, cement · Graffiti, bedroom | 7 | in some copies |
-| `0x02581DE5` | Ceiling fan with light · Utility light, fluorescent · Flush light, bowl | 6 | in some copies |
-| `0x24731090` | Snacks, crisps, bag · Ammo box · Knife | 6 | in some copies |
+| `0x02581DE5` | Ceiling fan with light · Fluorescent work light · Flush light, bowl | 6 | in some copies |
+| `0x24731090` | Crisps, bag · Ammo box · Knife | 6 | in some copies |
 | `0x2EA972EB` | Picture frame · Drugs, commercial, wrapped · Ammo box | 6 | in some copies |
 | `0x319A5C01` | Beer, Logger, pack · Calendar, animal · Ammo box, shotgun | 6 | in some copies |
-| `0x46F57139` | Beer, Lavazas, pack · Bowl, fruit · Snacks, crisps, bag | 6 | in some copies |
+| `0x46F57139` | Beer, Lavazas, pack · Bowl, fruit · Crisps, bag | 6 | in some copies |
 | `0x64B2058C` | Beer, Barracho, pack · Crisps · Drugs, commercial, wrapped | 6 | in some copies |
 | `0x70D04F5A` | Beer, Logger, pack · Calendar, construction site · Wallet | 6 | in some copies |
-| `0x79EEE013` | Bag, groceries, empty · Crisps, flamingos · Screwdriver | 6 | in some copies |
+| `0x79EEE013` | Bag, groceries, empty · Crisps, Flaming-Os · Screwdriver | 6 | in some copies |
 | `0x9F240ABE` | Beer, Logger, pack · Drugs, commercial, wrapped · Ammo box, pistol | 6 | in some copies |
 | `0xAE5FD47B` | Beer, Logger, pack · Bowl, fruit · Crisps | 6 | in some copies |
 | `0xB5844C30` | Bowl, fruit · Beer, Barracho, pack · Bag, commercial, first aid kit | 6 | in some copies |
 | `0xB943A3BB` | Picture frame · Bowl, fruit · Bag, commercial, first aid kit | 6 | in some copies |
-| `0xC5110B53` | Beer, Barracho, pack · Bag, clutch bag · Crisps | 6 | in some copies |
+| `0xC5110B53` | Beer, Barracho, pack · Clutch bag · Crisps | 6 | in some copies |
 | `0xDFFAA641` | Bag, groceries, empty · Drugs, commercial, wrapped · Screwdriver | 6 | in some copies |
 | `0xEE441D45` | Ceiling fan with light · Flush light · Flush light, bowl | 6 | in some copies |
-| `0xF10E4AB1` | Ceiling fan with light · Utility light, fluorescent · Flush light, bowl | 6 | in some copies |
+| `0xF10E4AB1` | Ceiling fan with light · Fluorescent work light · Flush light, bowl | 6 | in some copies |
 | `0xFF7A4E9C` | Calendar, construction site · Screwdriver · Wallet | 6 | in some copies |
-| `0x008B92B5` | Fuel, can · Bag, commercial, trauma kit · Wallet | 5 | in some copies |
+| `0x008B92B5` | Fuel can · Bag, commercial, trauma kit · Wallet | 5 | in some copies |
 | `0x019D5F76` | Beer, Barracho, pack · Bag, commercial, first aid kit · Ammo box, pistol | 5 | in some copies |
-| `0x11E32240` | Bag, commercial, trauma kit · Crisps, flamingos · Drugs, commercial, wrapped | 5 | in some copies |
+| `0x11E32240` | Bag, commercial, trauma kit · Crisps, Flaming-Os · Drugs, commercial, wrapped | 5 | in some copies |
 | `0x398E0781` | Ceiling fan with light · Flush light, bowl · Socket | 5 | in some copies |
 | `0x50824F3A` | Lockbox · Bag, commercial, trauma kit · Wallet | 5 | in some copies |
-| `0x5A201AB1` | Fuel, can · Bag, commercial, trauma kit · Ammo box, shotgun | 5 | in some copies |
-| `0x64707A92` | Fuel, can · Bag, commercial, first aid kit · Screwdriver | 5 | in some copies |
+| `0x5A201AB1` | Fuel can · Bag, commercial, trauma kit · Ammo box, shotgun | 5 | in some copies |
+| `0x64707A92` | Fuel can · Bag, commercial, first aid kit · Screwdriver | 5 | in some copies |
 | `0x7DF82546` | Bowl, fruit · Bag, commercial, first aid kit · Drugs, commercial, wrapped | 5 | in some copies |
-| `0x7EC01974` | Bowl, fruit · Bag, clutch bag · Drugs, commercial, wrapped | 5 | in some copies |
+| `0x7EC01974` | Bowl, fruit · Clutch bag · Drugs, commercial, wrapped | 5 | in some copies |
 | `0x83BA1724` | Beer, Logger, pack · Drugs, commercial, wrapped · Ammo box | 5 | in some copies |
 | `0x9E6C699A` | Beer, Lavazas, pack · Drugs, commercial, wrapped · Cash, commercial, roll | 5 | in some copies |
-| `0xA81E274C` | Fuel, can · Crowbar · Ammo box, shotgun | 5 | in some copies |
+| `0xA81E274C` | Fuel can · Crowbar · Ammo box, shotgun | 5 | in some copies |
 | `0xD040ED06` | Beer, Lavazas, pack · Drugs, commercial, meth, wrapped · Ammo box | 5 | in some copies |
 | `0xDAB47134` | Living room, water, damaged · Puddle, bathroom · Bedroom, water, damaged | 5 | in some copies |
 | `0xDCE9D41C` | Bag, commercial, first aid kit · Knife, fillet · Wallet | 5 | in some copies |
 | `0x35CACA82` | Photo frame, rural · Painting, low · Picture frame | 4 | in some copies |
 | `0x369677FA` | Ceiling fan with light · Vanity unit · Flush light, bowl | 4 | in some copies |
-| `0x544D4FC4` | Fuel, can · Wallet · Cigarettes, Redwood | 4 | in some copies |
+| `0x544D4FC4` | Fuel can · Wallet · Cigarettes, Redwood | 4 | in some copies |
 | `0x5DC78CD2` | Dog, bed · Dog, bowl · Dog toy | 4 |  |
 | `0x6671ACDF` | Picture frame · Painting, low · Wall, Leonida, bird, painting | 4 | in some copies |
 | `0x8107B7B7` | Beer, Barracho, pack · Knife, fillet · Wallet | 4 | in some copies |
-| `0x8A2BA898` | Crisps, flamingos · Crisps, bag, open · Knife, fillet | 4 | in some copies |
+| `0x8A2BA898` | Crisps, Flaming-Os · Crisps, bag, open · Knife, fillet | 4 | in some copies |
 | `0x93681782` | Flush light, bowl · Bulb · Socket | 4 | in some copies |
 | `0x9BAC5DD6` | Screwdriver · Wallet · Cigarettes, Redwood | 4 | in some copies |
 | `0xA5862125` | Puzzle piece, mermaid · Puzzle piece, alligator · Puzzle piece, alligator, 3 m | 4 | in some copies |
@@ -1994,7 +1994,7 @@ end
 | `0xED1A7DA2` | Painting, low · Beer, Logger, pack · Wallet | 4 | in some copies |
 | `0x0F1FFD2D` | Painting, low · Photo frame | 3 | in some copies |
 | `set_int_con_1_tnt_walls_1` | Walls 1, colour to choose | 3 | in some copies |
-| `0x21002457` | Drugs, commercial, meth, wrapped · Crisps, flamingos · Candy bar, meteorite | 3 | in some copies |
+| `0x21002457` | Drugs, commercial, meth, wrapped · Crisps, Flaming-Os · Candy bar, Meteorite | 3 | in some copies |
 | `set_int_con_1_tnt_walls_2` | Walls 2, colour to choose | 3 | in some copies |
 | `set_int_con_1_tnt_walls_3` | Walls 3, colour to choose | 3 | in some copies |
 | `set_int_con_1_tnt_ceiling_2` | Ceiling 2, colour to choose | 3 | in some copies |
@@ -2022,7 +2022,7 @@ end
 | `0x5F09C6AB` | Floor lamp, lampshade · Table lamp, lampshade | 2 | in some copies |
 | `0x675C2EC4` | Poster, sport · Poster | 2 | in some copies |
 | `set_int_con_1_tnt_curtain_1` | Curtain 1, colour to choose | 2 | in some copies |
-| `0x71D77912` | Table lamp | 2 | in some copies |
+| `0x71D77912` | Desk lamp | 2 | in some copies |
 | `0x7620D41D` | Floor lamp · Wall light, shade | 2 | in some copies |
 | `0x88104D2B` | Floor lamp · Wall light, shade | 2 | in some copies |
 | `0x937F4F78` | Hammer · Cigarettes, Redwood | 2 | in some copies |
@@ -2073,17 +2073,17 @@ end
 | `0x496B6113` | Puddle · Sofa · Bath | 128 | in some copies |
 | `0x28D2D460` | Fridge · Potted plant, succulent, large · Bath | 119 | in some copies |
 | `0x54A51B67` | Dog, box · Dog, bed · Guitar, acoustic | 110 | in some copies |
-| `0x8AF35DA3` | Kitchen · Bed, twin · Sofa | 100 | in some copies |
+| `0x8AF35DA3` | Kitchen · Single bed · Sofa | 100 | in some copies |
 | `0x79B56F3B` | Bath · Shelf, bedroom · Sink, unit | 83 | in some copies |
 | `0x8D03BA10` | Ceiling fan with light · Curtain, kitchen · Top, round neck, cropped, on a hanger | 83 | in some copies |
 | `0x6B9610C4` | Cat, stand · Bed, animal · T-shirt, cropped, on a hanger | 81 |  |
 | `0x671C9D79` | Fridge · Bath · Washing machine | 76 | in some copies |
 | `0xABA0FC8B` | Console table · Cooker · Coffee table | 72 | in some copies |
 | `0x2C08B1D3` | Toy, teddy bear, large · Plush toy · Box, wood, step | 62 | in some copies |
-| `0xB4796D47` | Wardrobe, clutter · Cardboard box · Mix, folded | 62 | in some copies |
+| `0xB4796D47` | Wardrobe, clutter · Cardboard box · Bottoms, mix, folded | 62 | in some copies |
 | `0x8DC02457` | Drawer, plastic · Dream catcher · Wall art | 57 | in some copies |
 | `0x984D21AF` | Living room, graffiti · Cardboard box, pile · Stepladder | 57 | in some copies |
-| `0x5FC40CF1` | Track trousers, on a hanger · Bag, empty, duffle bag · Track shorts, on a hanger | 52 | in some copies |
+| `0x5FC40CF1` | Track trousers, on a hanger · Duffle bag, empty · Track shorts, on a hanger | 52 | in some copies |
 | `0x77CC1DE6` | Shelf, plastic · Drawer, plastic · Clutter | 50 | in some copies |
 | `set_int_con_2_cleaner_1` | Cleaning materials 1 | 46 | in some copies |
 | `set_int_con_2_commercial_couple` | Office style, couple | 45 | in some copies |
@@ -2091,7 +2091,7 @@ end
 | `set_int_con_2_renovation_1` | Works 1 | 41 | in some copies |
 | `set_int_con_2_golf` | Golf | 34 | in some copies |
 | `0x68ED4FC3` | Double bed · Sofa · Fridge | 33 | in some copies |
-| `0xAAC5C0E9` | Kitchen · Cable, bedroom · Bed, twin | 29 | in some copies |
+| `0xAAC5C0E9` | Kitchen · Cable, bedroom · Single bed | 29 | in some copies |
 | `set_int_con_2_commercial_1` | Office style 1 | 29 | in some copies |
 | `0x3F3E555D` | Oxygen cylinder · Living room, cloth, clutter · Cardboard box, medical | 21 | in some copies |
 | `set_int_con_2_wear_1` | Worn 1 | 19 | in some copies |
@@ -2105,7 +2105,7 @@ end
 | `0x2D34C92F` | Bag, groceries, empty · Puzzle piece, mermaid · Beer, Logger, pack | 6 | in some copies |
 | `0xCD720C23` | Beer, Logger, pack · Bowl, fruit · Poster | 6 | in some copies |
 | `set_int_con_2_tnt_walls_1` | Walls 1, colour to choose | 6 | yes |
-| `0x0C4555E9` | Bag, groceries, empty · Snacks, crisps, bag · Cigarettes, Redwood | 5 | in some copies |
+| `0x0C4555E9` | Bag, groceries, empty · Crisps, bag · Cigarettes, Redwood | 5 | in some copies |
 | `0x1202F76E` | Poster, game · Bowl, fruit · Bar, protein | 5 | in some copies |
 | `0x3F93EE49` | Cocaine, small bags · Cocaine, mirror · Drug, bag, empty | 5 | in some copies |
 | `0x482C4BCE` | Wall art · Bag, groceries, empty · Golf, sports | 5 | in some copies |
@@ -2114,7 +2114,7 @@ end
 | `set_int_con_2_tnt_floor_2` | Floor 2, colour to choose | 5 | in some copies |
 | `set_int_con_2_tnt_floor_1` | Floor 1, colour to choose | 5 | in some copies |
 | `0xC530D451` | Lockbox · Jar · Cigarettes, Redwood | 5 |  |
-| `0xD24E02EE` | Floor lamp · Table lamp · Monitor, LCD | 5 | in some copies |
+| `0xD24E02EE` | Floor lamp · Desk lamp · Monitor, LCD | 5 | in some copies |
 | `0xDEBD2191` | Beer, Logger, pack · Bowl, fruit · Jar | 5 | in some copies |
 | `0x30764696` | Cool box · Drugs, commercial, wrapped · Cigarettes, Redwood | 4 | in some copies |
 | `0x3ECE435E` | Toolbox · Ammo box, pistol · Cigarettes, Redwood | 4 | in some copies |
@@ -2132,13 +2132,13 @@ end
 | `0x7E89AFE1` | Beer, Logger, pack · Cigarettes, Redwood · Pills, commercial, bottle | 3 | in some copies |
 | `0x995BF66D` | Nail gun · Cigarettes, Redwood · Pills, commercial, bottle | 3 | in some copies |
 | `0xB0822B00` | Toolbox · Cigarettes, Redwood · Pills, commercial, bottle | 3 | in some copies |
-| `0xBC924C75` | Bowl, fruit · Crisps, flamingos · Knife, fillet | 3 | in some copies |
+| `0xBC924C75` | Bowl, fruit · Crisps, Flaming-Os · Knife, fillet | 3 | in some copies |
 | `0xC9D53091` | Spanner · Cigarettes, Redwood · Pills, commercial, bottle | 3 | in some copies |
-| `0xCEE2E110` | Table lamp, lampshade · Table lamp · Wall light, shade | 3 | in some copies |
+| `0xCEE2E110` | Table lamp, lampshade · Desk lamp · Wall light, shade | 3 | in some copies |
 | `set_int_con_2_curtains_front` | Curtains, front | 3 | in some copies |
-| `0xDB1CE190` | First aid kit · Candy bar, meteorite · Pills, commercial, bottle | 3 | in some copies |
+| `0xDB1CE190` | First aid kit · Candy bar, Meteorite · Pills, commercial, bottle | 3 | in some copies |
 | `set_int_con_2_tnt_curtain_3` | Curtain 3, colour to choose | 3 | in some copies |
-| `0xF97A9B7B` | Bag, groceries, empty · Snacks, crisps, bag · Pills, commercial, bottle | 3 | in some copies |
+| `0xF97A9B7B` | Bag, groceries, empty · Crisps, bag · Pills, commercial, bottle | 3 | in some copies |
 | `0x2F1BDCE9` | Puzzle piece, alligator · Puzzle piece, mermaid | 2 |  |
 | `set_int_con_2_tnt_cabinet_2` | Cabinet 2, colour to choose | 2 | in some copies |
 | `0x3CE17874` | Puzzle piece, mermaid | 2 | in some copies |
@@ -2146,7 +2146,7 @@ end
 | `set_int_con_2_tnt_floor_5` | Floor 5, colour to choose | 2 | in some copies |
 | `0x86443D13` | Floor lamp · Chandelier, close to the ceiling | 2 | in some copies |
 | `set_int_con_2_lighting_hoarder` | Lighting, hoarder | 2 | in some copies |
-| `0xC77B3A4D` | Jewellery, necklace · Watch | 2 | in some copies |
+| `0xC77B3A4D` | Necklace · Watch | 2 | in some copies |
 | `0x1B4BE490` | Living room, ceiling | 1 | in some copies |
 | `set_int_con_2_tnt_counter_2` | Counter 2, colour to choose | 1 | in some copies |
 | `0x390C5274` | Book to read | 1 | in some copies |
@@ -2169,31 +2169,31 @@ end
 | `0xD19D28F5` | Living room · Rubbish, sofa · Bed, folded | 210 | in some copies |
 | `0xABE04035` | Living room, dirt · Dirt · Dirt, kitchen | 201 | in some copies |
 | `0xEF608455` | Living room, cables · Wardrobe, wooden · Side table | 188 | in some copies |
-| `0x34721765` | Living room, cables · Bed · Sofa | 184 | in some copies |
-| `0xF306C196` | Bed · Bed, folded · Sofa | 183 |  |
+| `0x34721765` | Living room, cables · Double bed · Sofa | 184 | in some copies |
+| `0xF306C196` | Double bed · Bed, folded · Sofa | 183 |  |
 | `0x4A436384` | Rubbish, plastic chair · Cool box · Crate, beer, Barracho | 178 | in some copies |
-| `0x3102D92A` | Living room, cables · Bed · Sofa | 176 | in some copies |
-| `0xD923FA3F` | Bed · Wardrobe, wooden · Shelf, medical | 165 | in some copies |
-| `0x770FD6C4` | Living room, cables · Bed · Sofa | 161 | in some copies |
+| `0x3102D92A` | Living room, cables · Double bed · Sofa | 176 | in some copies |
+| `0xD923FA3F` | Double bed · Wardrobe, wooden · Shelf, medical | 165 | in some copies |
+| `0x770FD6C4` | Living room, cables · Double bed · Sofa | 161 | in some copies |
 | `0xA87A0C72` | Green screen · Fish · Bed, folded | 148 | in some copies |
 | `0x5A3159F5` | Armchair · Plastic table · Mattress, double | 146 | in some copies |
-| `0x5F221FC5` | Bed · Sofa · Cabinet, display | 144 | in some copies |
+| `0x5F221FC5` | Double bed · Sofa · Cabinet, display | 144 | in some copies |
 | `0x6D932A23` | Sofa · Cabinet, display · Bird, stuffed animal | 140 | in some copies |
-| `0xA167950C` | Double bed, ornate · Bed, twin · Sofa | 139 | in some copies |
+| `0xA167950C` | Double bed, ornate · Single bed · Sofa | 139 | in some copies |
 | `0xA640D57B` | Living room, cables · Wardrobe, wooden · Side table | 135 | in some copies |
 | `0x70E111E4` | Sofa · Cabinet, display · Potted plant, bouquet | 132 | in some copies |
-| `0x050C18BF` | Clutter, boxes · Plastic crate · Clothes, horse | 102 | in some copies |
+| `0x050C18BF` | Clutter, boxes · Plastic crate · Clothes horse | 102 | in some copies |
 | `0x79574E9C` | Mattress · Wardrobe · Sofa | 72 |  |
 | `0xA5C5366C` | Tiles, bathroom · Table, metal · Stepladder | 70 | in some copies |
 | `0xDC8F150E` | Mattress · Sofa · Office chair | 65 | in some copies |
 | `0x32CA6AB2` | Living room, cables · Sofa · Chest of drawers | 47 | in some copies |
 | `0x0AC52431` | Luggage · Beach bag · Backpack | 35 | in some copies |
 | `0xA21C69CA` | Scent sticks · Air freshener · Cleaning product, spray | 33 | in some copies |
-| `0x3017EED6` | Fluffy cushion · Potted plant, roses · Champagne, Blêuter'd, cooler | 32 | in some copies |
+| `0x3017EED6` | Fluffy cushion · Potted plant, roses · Champagne, Blêuter'd, ice bucket | 32 | in some copies |
 | `0x63ED668E` | Potted plant, croton · Clutter, boxes · Table | 32 | in some copies |
 | `0x359D90CE` | Scent sticks · Air freshener · Cleaning product, spray | 31 | in some copies |
-| `0x32BBA5C0` | Bed · Bed, twin · Sofa | 29 | in some copies |
-| `0x3FC8F6B6` | Tiles, bathroom · Bathroom, cloth · Frame | 28 | in some copies |
+| `0x32BBA5C0` | Double bed · Single bed · Sofa | 29 | in some copies |
+| `0x3FC8F6B6` | Tiles, bathroom · Bathroom, cloth · Walking frame | 28 | in some copies |
 | `0x5E375B22` | Shopping bag · Cool box · Broom | 28 | in some copies |
 | `0x04488E24` | Dining table · Clutter, boxes · Office chair | 26 | in some copies |
 | `0x5EF0D9F6` | Laundry, bag · Mop bucket · Bin bag | 23 | in some copies |
@@ -2209,37 +2209,37 @@ end
 | `0x47C3A731` | Living room, windows · Windows · Windows, kitchen | 12 | in some copies |
 | `0x7CB9911C` | Living room, windows · Windows · Windows, kitchen | 12 | in some copies |
 | `0xA05F5867` | Living room, windows · Windows · Windows, kitchen | 12 |  |
-| `0xBBF6A13F` | Bed · Bed, twin · Dining table | 12 | in some copies |
+| `0xBBF6A13F` | Double bed · Single bed · Dining table | 12 | in some copies |
 | `0xA11E4D51` | Bin · Towel, pile · Tissues, box | 10 |  |
 | `0x917CB419` | Kitchen · Living room, mess · Bathroom | 9 | in some copies |
 | `0xDCD8EFA8` | Ceiling fan with light · Hanging lamp, shade · Flush light, bowl | 9 | in some copies |
 | `0xE8C26C6C` | Ceiling fan with light · Hanging lamp, shade · Flush light, bowl | 9 | in some copies |
 | `0xA19CD042` | Ceiling fan with light · Flush light, bowl · Flush light | 8 | in some copies |
-| `0xACC1987C` | Ceiling fan with light · Hanging lamp, drum · Utility light, fluorescent | 8 | in some copies |
-| `0xF23325ED` | Ceiling fan with light · Hanging lamp, drum · Utility light, fluorescent | 8 | in some copies |
+| `0xACC1987C` | Ceiling fan with light · Hanging lamp, drum · Fluorescent work light | 8 | in some copies |
+| `0xF23325ED` | Ceiling fan with light · Hanging lamp, drum · Fluorescent work light | 8 | in some copies |
 | `0x755E828E` | Lockbox · Jar · Cigar box, Macizo | 7 | in some copies |
 | `0xBC4C7C7E` | Toolbox · Bag, groceries, empty · Bag, commercial, first aid kit | 7 | in some copies |
 | `0xD65E7BBC` | Bathroom · Air freshener · Sign | 7 | in some copies |
 | `0x5767FD91` | Floor lamp, lampshade · Table lamp, urn · Wall light, shade | 6 | in some copies |
 | `0x6086AB46` | Floor lamp, lampshade · Table lamp, urn · Wall light, shade | 6 | in some copies |
 | `0x733408DB` | Floor lamp, lampshade · Table lamp, urn · Light | 6 | in some copies |
-| `0x91760B7C` | Crate, beer, Patriot · Fuel, can · Cash, commercial, envelope | 6 | in some copies |
-| `0xADC5C28D` | Lockbox · Bag, commercial, first aid kit · Crisps, flamingos | 6 | in some copies |
+| `0x91760B7C` | Crate, beer, Patriot · Fuel can · Cash, commercial, envelope | 6 | in some copies |
+| `0xADC5C28D` | Lockbox · Bag, commercial, first aid kit · Crisps, Flaming-Os | 6 | in some copies |
 | `0x0B801204` | Floor · Living room, floor · Floor, kitchen | 5 | in some copies |
 | `0x3DF6F6F1` | Living room, floor · Floor · Floor, kitchen | 5 | in some copies |
-| `0x452412D7` | Crate, beer, Patriot · Fuel, can · Bag, commercial, first aid kit | 5 | in some copies |
+| `0x452412D7` | Crate, beer, Patriot · Fuel can · Bag, commercial, first aid kit | 5 | in some copies |
 | `0x5D41361B` | Flush light, bowl · Bulb · Socket | 5 | in some copies |
 | `0x6948CD94` | Floor, kitchen · Floor · Living room, floor | 5 | in some copies |
 | `0xA03F0C96` | Bag, groceries, empty · Beer, Lavazas, pack · Jar | 5 | in some copies |
 | `0xA764B3A1` | Living room · Walls · Wall, kitchen | 5 | yes |
-| `0xC690A34A` | Jar · Bag, commercial, trauma kit · Bag, clutch bag | 5 | in some copies |
-| `0xCA49A4E7` | Painting, low · Snacks, crisps, bag · Bag, clutch bag | 5 | in some copies |
+| `0xC690A34A` | Jar · Bag, commercial, trauma kit · Clutch bag | 5 | in some copies |
+| `0xCA49A4E7` | Painting, low · Crisps, bag · Clutch bag | 5 | in some copies |
 | `0xE507B5CD` | Jar · Ammo box, pistol · Screwdriver | 5 | in some copies |
-| `0xE5F3D63B` | Snacks, crisps, bag · Cigar box, Macizo · Knife | 5 | in some copies |
+| `0xE5F3D63B` | Crisps, bag · Cigar box, Macizo · Knife | 5 | in some copies |
 | `0x164CFF30` | Living room · Walls · Walls, kitchen | 4 | in some copies |
 | `0x3B5EA8C2` | Safe, small, key lock · Beer, Patriot, pack · Bag, commercial, first aid kit | 4 | in some copies |
 | `0x42A13920` | Crate, beer, Pißwasser · Beer, Logger, pack · Injector pen | 4 | in some copies |
-| `0x67D02B17` | Fuel, can · Beer, Patriot, pack · Crowbar | 4 | in some copies |
+| `0x67D02B17` | Fuel can · Beer, Patriot, pack · Crowbar | 4 | in some copies |
 | `0xAA778CC6` | Jar · Bag, commercial, first aid kit · Wallet | 4 | in some copies |
 | `0xB688ED2A` | Luggage · Crate, beer, Pißwasser · Bag, commercial, first aid kit | 4 | in some copies |
 | `0xBB722252` | Luggage · Crate, beer, Patriot · Bag, groceries, empty | 4 | in some copies |
@@ -2247,12 +2247,12 @@ end
 | `0xF1836376` | Bag, groceries, empty · Crisps · Wallet | 4 | in some copies |
 | `0x04E88D65` | Picture frame · Painting, low | 3 | in some copies |
 | `0x15FA2F88` | Wall art · Picture frame | 3 | in some copies |
-| `0x19E590DA` | Floor lamp, lampshade · Table lamp, urn · Table lamp | 3 | in some copies |
+| `0x19E590DA` | Floor lamp, lampshade · Table lamp, urn · Desk lamp | 3 | in some copies |
 | `0x20C6C28B` | Tiles, bathroom · Curtain, bathroom · Bath mat | 3 | in some copies |
 | `0x319FE6D3` | Painting, low · Picture frame · Wall art | 3 | in some copies |
 | `0x34D80FFE` | Cigar box, Macizo · Pills, commercial, bottle | 3 | in some copies |
 | `int_con_3_lighting_renovation` | Lighting, during the works | 3 | in some copies |
-| `0x46BC1E43` | Living room, brand sign, Cuba · Drugs, commercial, cannabis, wrapped · Snacks, crisps, bag | 3 | in some copies |
+| `0x46BC1E43` | Living room, brand sign, Cuba · Drugs, commercial, cannabis, wrapped · Crisps, bag | 3 | in some copies |
 | `0x5654355C` | Beer, Barracho, pack · Bag, commercial, first aid kit · Cigarettes, Redwood | 3 | in some copies |
 | `0x596A590E` | Floor lamp, lampshade · Table lamp, urn | 3 | in some copies |
 | `0x95F0B1CD` | Cigar box, Macizo · Wallet · Pills, commercial, bottle | 3 | in some copies |
@@ -2410,7 +2410,7 @@ end
 |---|---|---|---|
 | `0x17D04B4B` | Stand, glass · Shoes, clogs, on a hanger · Shoes, on a hanger | 79 | yes |
 | `0x6363DFC6` | Cap · Shoes, trainer · Shoes, sandals | 43 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 29 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 29 |  |
 | `0x2EF74352` | Shoes, trainer | 24 | yes |
 
 ## Florence & Co, jeweller, ground floor: `TW3_10_JWL_1_GFA`
@@ -2513,7 +2513,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Game Horde, electronics shop, ground floor: `TW10_05E_ELC_1_GFA`
@@ -2521,7 +2521,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 11 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 
 ## Garage, ground floor: `INT_GRG_10_GFA_BESPOKE`
 
@@ -2548,11 +2548,11 @@ end
 | `set_int_grg_11_clutter_2` | Clutter 2 | 38 | in some copies |
 | `set_int_grg_11_clutter_6` | Clutter 6 | 23 | in some copies |
 | `set_int_grg_11_clutter_8` | Clutter 8 | 11 | in some copies |
-| `0x5A450C7B` | Beer, Barracho, pack · Snacks, crisps, bag · Ammo box, pistol | 6 | in some copies |
+| `0x5A450C7B` | Beer, Barracho, pack · Crisps, bag · Ammo box, pistol | 6 | in some copies |
 | `0x240A9398` | Drugs, commercial, wrapped · Ammo box · Cigar box, Macizo | 5 | in some copies |
-| `0x32B7A894` | Safe, small, key lock · Lockbox · Bag, clutch bag | 5 | in some copies |
-| `0x3FFFBCD4` | Fuel, can · Lockbox · Drugs, commercial, wrapped | 5 | in some copies |
-| `0xA7B6533C` | Bag, clutch bag · Drugs, commercial, wrapped · Cigar box, Macizo | 5 | in some copies |
+| `0x32B7A894` | Safe, small, key lock · Lockbox · Clutch bag | 5 | in some copies |
+| `0x3FFFBCD4` | Fuel can · Lockbox · Drugs, commercial, wrapped | 5 | in some copies |
+| `0xA7B6533C` | Clutch bag · Drugs, commercial, wrapped · Cigar box, Macizo | 5 | in some copies |
 | `set_int_grg_11_lighting_off` | Lighting, off | 4 | in some copies |
 | `set_int_grg_11_lighting_on` | Lighting, on | 4 | in some copies |
 | `0xE18327D1` | Puzzle piece, alligator · Puzzle piece, flamingo | 3 | in some copies |
@@ -2581,7 +2581,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `int_grg_13_furry_hideout` | Hidden den of furries | 155 |  |
-| `0x44D525EA` | House · Bed · Metal shelf, wire | 144 | in some copies |
+| `0x44D525EA` | House · Double bed · Metal shelf, wire | 144 | in some copies |
 | `int_grg_13_tw4_04c` | House · Counter · Server | 134 | in some copies |
 | `int_grg_13_tw4_02` | House · Metal shelf · Bin | 107 | in some copies |
 | `0x0974750B` | House · Pool table · Metal shelf | 90 | in some copies |
@@ -2661,27 +2661,27 @@ end
 | `set_int_grg_2_myways` | My Ways posters and road signs | 9 |  |
 | `set_int_grg_2_hollowearth_3` | Hollow Earth believers 3 | 7 | in some copies |
 | `int_grg_2_lighting_studio` | Lighting of the studio | 6 | in some copies |
-| `0x79CF98B8` | Cables · Table lamp · Utility light, fluorescent | 5 | in some copies |
+| `0x79CF98B8` | Cables · Desk lamp · Fluorescent work light | 5 | in some copies |
 | `0x085D1EF9` | Crate, beer, Logger · Alarm, exterior · Cigar box, Macizo | 4 | in some copies |
-| `0x119D2DEE` | Lockbox · Snacks, crisps, bag · Ammo box, pistol | 4 | in some copies |
-| `0x76505CD4` | Cables · Utility light, fluorescent · Cabinet | 4 | in some copies |
-| `0xAD86FC6C` | Fuel, can · Bag, commercial, first aid kit · Bar, protein | 4 | in some copies |
-| `0xC252BA65` | Cables · Bulb · Cabinet | 4 | in some copies |
+| `0x119D2DEE` | Lockbox · Crisps, bag · Ammo box, pistol | 4 | in some copies |
+| `0x76505CD4` | Cables · Fluorescent work light · Under-cabinet light | 4 | in some copies |
+| `0xAD86FC6C` | Fuel can · Bag, commercial, first aid kit · Bar, protein | 4 | in some copies |
+| `0xC252BA65` | Cables · Bulb · Under-cabinet light | 4 | in some copies |
 | `0xEF0FA876` | Gas tank · Cool box · Alarm, exterior | 4 | in some copies |
 | `0x0CAF90C7` | Crate, beer, Pißwasser · Bag, commercial, first aid kit · Cigarettes, Redwood | 3 | in some copies |
 | `0x42D3DF3F` | Ammo box · Wallet · Pills, commercial, bottle | 3 | in some copies |
-| `0x611545CD` | Fuel, can · Beer, Logger, pack · Cigarettes, Redwood | 3 |  |
+| `0x611545CD` | Fuel can · Beer, Logger, pack · Cigarettes, Redwood | 3 |  |
 | `set_int_grg_2_hollowearth` | Hollow Earth believers | 3 | in some copies |
 | `set_int_grg_2_hollowearth_2` | Hollow Earth believers 2 | 3 | in some copies |
-| `0x770CD38C` | Cables · Table lamp · Utility light, fluorescent | 3 | in some copies |
+| `0x770CD38C` | Cables · Desk lamp · Fluorescent work light | 3 | in some copies |
 | `set_int_grg_2_noflusher` | Stock of toilet paper | 3 |  |
 | `0xC7C67BDB` | Crate, beer, Pißwasser · Bag, commercial, first aid kit · Cigarettes, Redwood | 3 | in some copies |
-| `0xCD3DDED1` | Toolbox · Fuel, can · Ammo box, revolver | 3 | in some copies |
+| `0xCD3DDED1` | Toolbox · Fuel can · Ammo box, revolver | 3 | in some copies |
 | `0xD313F113` | Cash, commercial, envelope · Cigarettes, Redwood · Pills, commercial, bottle | 3 |  |
-| `0x1BC4AC12` | Table lamp · Utility light, fluorescent | 2 |  |
+| `0x1BC4AC12` | Desk lamp · Fluorescent work light | 2 |  |
 | `0x42728475` | Golf, bag · Protein bar, EgoChaser | 2 | in some copies |
 | `0x65A882FF` | Bag, commercial, first aid kit · Pills, commercial, bottle | 2 | in some copies |
-| `0x95B9B78B` | Fuel, can · Crisps, flamingos | 2 |  |
+| `0x95B9B78B` | Fuel can · Crisps, Flaming-Os | 2 |  |
 | `0xFA5A1D4D` | Barrel, plastic | 2 | in some copies |
 | `set_int_grg_2_floor_3` | Floor 3 | 1 | in some copies |
 | `set_int_grg_2_fl_shl_01_details` | Details | 1 | in some copies |
@@ -2709,7 +2709,7 @@ end
 | `int_grg_3_h` | Cabinet, display · Sun lounger · Chest of drawers | 146 | in some copies |
 | `int_grg_3_m` | Shelf, industrial · Cardboard box, pile · Sofa | 146 | in some copies |
 | `int_grg_3_l` | Shelf, industrial · Storage, shelf · Metal shelf | 136 | in some copies |
-| `0x5ED016FA` | Rubbish, sofa · Wreck, bike · Rubbish, cardboard, flat | 120 | in some copies |
+| `circles_of_hell_house` | House of the circles of hell | 120 | in some copies |
 | `int_grg_3_i` | Shelf, tarp over goods · Rubbish, fridge · Wardrobe | 109 | in some copies |
 | `int_grg_3_k` | Blood · Metal shelf · Fridge | 99 | in some copies |
 | `int_grg_3_f` | Kayak, wall · Workbench, wood · Cardboard box, pile | 98 | in some copies |
@@ -2753,17 +2753,17 @@ end
 | `0x974E8DB5` | Vape, Cellerica · Cellerica | 9 | in some copies |
 | `0x9804477D` | Ornament · Election sign, Krever · Mug | 7 | in some copies |
 | `0xE2BA5668` | Cap, curved peak · Election sign, Henshaw · Mug, US flag | 7 | in some copies |
-| `0x3D7D938D` | Shelf, clutter · Worktop, unit · Cabinet | 5 |  |
-| `0x619C73DA` | Table lamp · Utility light, fluorescent · Cabinet | 5 | in some copies |
+| `0x3D7D938D` | Shelf, clutter · Worktop, unit · Under-cabinet light | 5 |  |
+| `0x619C73DA` | Desk lamp · Fluorescent work light · Under-cabinet light | 5 | in some copies |
 | `set_int_grg_4_empty` | Empty | 5 | in some copies |
 | `0x25897454` | Utility light, LED | 4 | in some copies |
 | `int_grg_4_lighting_a_off` | Lighting A, off | 4 | in some copies |
 | `int_grg_4_lighting_a` | Lighting A | 4 | in some copies |
-| `set_int_grg_4_clutter_lights_off` | Table lamp · Cabinet | 4 | in some copies |
-| `0x7B39F55B` | Utility light, fluorescent | 4 | in some copies |
+| `set_int_grg_4_clutter_lights_off` | Desk lamp · Under-cabinet light | 4 | in some copies |
+| `0x7B39F55B` | Fluorescent work light | 4 | in some copies |
 | `set_int_grg_4_clutter_lights` | Clutter, lights | 4 | in some copies |
 | `0x2B77026E` | National flag · Rope hook | 3 | in some copies |
-| `0x3292A626` | Fuel, can · Snacks, crisps, bag · Cigarettes, Redwood | 3 | in some copies |
+| `0x3292A626` | Fuel can · Crisps, bag · Cigarettes, Redwood | 3 | in some copies |
 | `0xB3FA1483` | Brand sign, Krever · National flag · Trim, Ambrosia | 3 | in some copies |
 | `0xBCC69277` | Beer, Barracho, pack · Mallet · Cigarettes, Redwood | 3 | in some copies |
 | `int_grg_4_lighting_off` | Lighting, off | 2 | in some copies |
@@ -2795,7 +2795,7 @@ end
 | `int_grg_5_art_storage` | Works of art, stored | 20 | in some copies |
 | `int_grg_5_b` | Socket, cable · Cables · Shelf, storage | 19 | in some copies |
 | `set_int_grg_5_abandoned` | Abandoned | 12 | in some copies |
-| `0x6C6B2547` | Crate, beer, Patriot · Toolbox · Fuel, can | 7 | in some copies |
+| `0x6C6B2547` | Crate, beer, Patriot · Toolbox · Fuel can | 7 | in some copies |
 | `0xB7FC9C2B` | Crate, beer, Patriot · Toolbox · First aid kit | 7 | in some copies |
 | `0xBB860B29` | Cool box · Toolbox · Oil, lamp | 7 | in some copies |
 | `0xA672FE73` | Beach ball, box · Surfboard · Inflatable | 6 | in some copies |
@@ -2826,8 +2826,8 @@ end
 | `0x990555F1` | Cables, set · Office desk · Sofa | 74 | in some copies |
 | `set_int_grg_6_clutter_mechanic` | Mechanic's clutter | 46 | in some copies |
 | `0x3DAC7D88` | Parasol · Door, 1.1 m · Dining table | 42 |  |
-| `0xFA61D277` | Studio · Studio, softbox · Clothing, rail, underwear | 33 | in some copies |
-| `0xC4ED6F5A` | Kayak, wall · Wetsuit, rack · Car | 31 | in some copies |
+| `0xFA61D277` | Studio · Sex robot, B · Studio, softbox | 33 | in some copies |
+| `0xC4ED6F5A` | Kayak, wall · Wetsuit, rack · Car jack | 31 | in some copies |
 | `0xD1FC8523` | Utility light, LED · Ceiling light, recessed | 27 | in some copies |
 | `0xD79E58C6` | Pool table · Studio, softbox · TV | 24 | in some copies |
 | `set_int_grg_6_lighting_a` | Lighting A | 15 | in some copies |
@@ -2839,7 +2839,7 @@ end
 | `0xB4E81000` | Water cooler · Bag, groceries, empty · Beer, Logger, pack | 6 | in some copies |
 | `0x3A8E4531` | Bag, commercial, trauma kit · Drugs, commercial, wrapped · Cigarettes, Redwood | 5 | in some copies |
 | `0xCDB926CE` | Bowl, fruit · Drugs, commercial, wrapped · Cash, commercial, envelope | 5 | in some copies |
-| `0x4B3AAFFE` | Bowl, fruit · Bag, clutch bag · Ammo box | 4 | in some copies |
+| `0x4B3AAFFE` | Bowl, fruit · Clutch bag · Ammo box | 4 | in some copies |
 | `set_int_grg_6_shell_tint` | Walls and floor, colour to choose | 4 | in some copies |
 | `0xEC8ECD96` | Puzzle piece, alligator · Puzzle piece, mermaid | 2 | in some copies |
 | `0xF892AF90` | Door | 2 | in some copies |
@@ -2874,7 +2874,7 @@ end
 | `0x71DABC07` | Studio · Pull-up bar · Gym ball | 28 | in some copies |
 | `0x6D9CF640` | Wheelbarrow · Broadleaf plant · Bin | 27 | in some copies |
 | `0xAE40BB8E` | Clutter, workshop · Drawer, plastic · Clutter, storage | 26 | in some copies |
-| `0xB64D2FD1` | Bag · Surfboard · Box, training, foam | 25 | in some copies |
+| `0xB64D2FD1` | Punching bag · Surfboard · Box, training, foam | 25 | in some copies |
 | `set_int_grg_7_clutter_5` | Clutter 5 | 23 | in some copies |
 | `set_int_grg_7_clutter_4` | Clutter 4 | 21 | in some copies |
 | `0x008C601C` | Drawer, plastic · Step, roller · Mat, large | 20 | in some copies |
@@ -2898,14 +2898,14 @@ end
 | `set_int_grg_7_cardboard_3` | Cardboard 3 | 5 | in some copies |
 | `set_int_grg_7_cardboard_1` | Cardboard 1 | 4 | in some copies |
 | `0x06855997` | Bowl, fruit · Drugs, commercial, wrapped · Ammo box, pistol | 4 |  |
-| `0x29508367` | Fuel, can · Bag, commercial, first aid kit · Drugs, commercial, cannabis, wrapped | 4 | in some copies |
+| `0x29508367` | Fuel can · Bag, commercial, first aid kit · Drugs, commercial, cannabis, wrapped | 4 | in some copies |
 | `0x30914363` | Rolling scaffold · Paint, tub · Paint roller | 4 |  |
 | `int_grg_7_lighting_b_3` | Lighting B 3 | 4 | in some copies |
 | `0x58D66D81` | Drugs, commercial, wrapped · Wallet · Injector pen | 4 | in some copies |
-| `0x6093D5D1` | Bag, clutch bag · Drugs, commercial, wrapped · Cigar box, Macizo | 4 | in some copies |
-| `0x98D5EB72` | Fuel, can · Hammer · Ammo box, shotgun | 4 | in some copies |
+| `0x6093D5D1` | Clutch bag · Drugs, commercial, wrapped · Cigar box, Macizo | 4 | in some copies |
+| `0x98D5EB72` | Fuel can · Hammer · Ammo box, shotgun | 4 | in some copies |
 | `0xA2B81CA4` | Utility light, LED | 4 | in some copies |
-| `0xC131E359` | Fuel, can · Drugs, commercial, cannabis, wrapped · Drugs, commercial, wrapped | 4 | in some copies |
+| `0xC131E359` | Fuel can · Drugs, commercial, cannabis, wrapped · Drugs, commercial, wrapped | 4 | in some copies |
 | `set_int_grg_7_storage_2` | Storage 2 | 3 | in some copies |
 | `0x6B228294` | Clutter, toiletries · Luggage · Toilet roll, pack | 3 | in some copies |
 | `0xB8621D0E` | Cardboard box, Sahara · Toolbox | 3 | in some copies |
@@ -2953,15 +2953,15 @@ end
 | `int_grg_8_set_3` | Furnishing 3 | 18 | in some copies |
 | `int_grg_8_set_2` | Furnishing 2 | 11 | in some copies |
 | `int_grg_8_tiger` | Tiger | 10 | in some copies |
-| `0xD0F0304F` | Safe, small, key lock · Snacks, crisps, bag · Cigar box, Macizo | 7 | in some copies |
+| `0xD0F0304F` | Safe, small, key lock · Crisps, bag · Cigar box, Macizo | 7 | in some copies |
 | `0x522AB2C2` | Bag, groceries, empty · Jar · Drugs, commercial, cannabis, wrapped | 6 | in some copies |
 | `0xC7A11DB1` | Bag, commercial, first aid kit · Ammo box, assault rifle · Wallet | 5 | in some copies |
 | `0xD4E583D2` | Bowl, fruit · Jar · Bar, protein | 5 | in some copies |
 | `0x21E73090` | Bag, groceries, empty · Bowl, fruit · Jar | 4 | in some copies |
-| `0x41A98684` | Golf, bag · Snacks, crisps, bag · Cash, commercial, envelope | 4 | in some copies |
+| `0x41A98684` | Golf, bag · Crisps, bag · Cash, commercial, envelope | 4 | in some copies |
 | `0xF9A97DD9` | Toolbox · Bag, commercial, first aid kit · Cash, commercial, roll | 4 | in some copies |
 | `0x59B6116E` | Puzzle piece, alligator | 3 | in some copies |
-| `0x681478B8` | Bag, commercial, first aid kit · Crisps, flamingos · Cigarettes, Redwood | 3 | in some copies |
+| `0x681478B8` | Bag, commercial, first aid kit · Crisps, Flaming-Os · Cigarettes, Redwood | 3 | in some copies |
 | `0xB5B925F8` | Golf, bag · Bag, commercial, first aid kit · Wallet | 3 | in some copies |
 | `0xFB017912` | Wall · Cupboards, flamingo · Flamingo | 3 | in some copies |
 | `0x1C70CF5B` | Cool box · Cigarettes, Redwood | 2 | in some copies |
@@ -3042,7 +3042,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Gun shop, wall, target · Rifle, assault rifle · Shotgun | 103 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Till | 51 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 29 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 29 |  |
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 16 | yes |
 | `0x2EF74352` | T-shirt, round neck, on a hanger | 3 | yes |
 | `0x6363DFC6` | T-shirt, round neck, on a hanger | 3 | yes |
@@ -3072,14 +3072,14 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Bin, masks · Stand, glass · T-shirt, round neck, on a hanger, souvenir | 24 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 12 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 12 |  |
 
 ## Globe Oil + Hucks, petrol station, ground floor: `FH_SHL01_GAS_1_GFA_BESPOKE`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 7 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Globe Oil + Randy's, petrol station, ground floor: `TW7_19_GAS_1_GF`
@@ -3087,7 +3087,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 15 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Globe Oil, petrol station, ground floor: `NM36_GAS_1_GF`
@@ -3095,7 +3095,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 12 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Globe Oil, petrol station, ground floor: `TW2_11_GAS_1_GF`
@@ -3155,7 +3155,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 61 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Ammunition, row | 21 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 14 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 14 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 | `0xB8CF488E` | Nothing to see | 0 | yes |
 
@@ -3172,7 +3172,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Shotgun · Rifle, sniper rifle · Slats, bracket | 28 | yes |
 | `0xB8CF488E` | Rifle, sniper rifle | 14 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 8 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 8 |  |
 | `0x17D04B4B` | Gun locker · Display, scarves, tray | 2 | yes |
 | `grocery_interactive` | Food and drinks to buy | 0 | yes |
 
@@ -3239,10 +3239,10 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Shop markers, unseen | 63 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 63 |  |
 | `0x6363DFC6` | T-shirt, cropped, on a hanger · Trousers, jeans, on a hanger · Shirt, casual, on a hanger | 28 | yes |
-| `0x17D04B4B` | Mix, on a hanger · Jacket, trucker cap, on a hanger · Display, bracelet, stand | 26 | yes |
-| `0x2EF74352` | Mix, on a hanger · Shirt, casual, on a hanger · Shirt, casual, mix, on a hanger | 21 | yes |
+| `0x17D04B4B` | Tops, mix, on a hanger · Jacket, trucker cap, on a hanger · Display, bracelet, stand | 26 | yes |
+| `0x2EF74352` | Tops, mix, on a hanger · Shirt, casual, on a hanger · Shirt, casual, mix, on a hanger | 21 | yes |
 
 ## Hamlet Traders, gun shop, ground floor: `TW2_05_GUN_1_GF`
 
@@ -3341,7 +3341,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0x5A384603` | Fuel, can · Ammo box, shotgun · Pile of cash, commercial | 5 | yes |
+| `0x5A384603` | Fuel can · Ammo box, shotgun · Pile of cash, commercial | 5 | yes |
 
 ## Hospital, ground floor: `SN34_HSP_1_GFC_BESPOKE`
 
@@ -3378,7 +3378,7 @@ end
 | `0x35F3F391` | Sofa · Potted plant, parlour palm · Fridge | 66 |  |
 | `int_hse_10_renovation_1` | Works 1 | 55 | in some copies |
 | `0xDFE14EC7` | Clutter, boxes · Cardboard box, pile · Cardboard box, Big House, stack | 42 | in some copies |
-| `0xE652AA26` | Kitchen and living room · Sofa · Bed | 40 | in some copies |
+| `0xE652AA26` | Kitchen and living room · Sofa · Double bed | 40 | in some copies |
 | `0x6F28399C` | Backpack · Beer, Barracho, pack · Bowl, fruit | 11 | in some copies |
 | `0x7AA45A39` | Ceiling fan with light · Chandelier, close to the ceiling · Vanity unit | 11 | yes |
 | `0x099C32FF` | Backpack · Bowl, fruit · Wallet | 10 | in some copies |
@@ -3397,10 +3397,10 @@ end
 | `0xD6D21C4D` | Wicker chair | 4 | in some copies |
 | `0x485E5E50` | Cabinet, display · TV, stand · Coffee table | 3 | in some copies |
 | `0x9DD5AA55` | Dining table · Vase, bamboo | 2 | in some copies |
-| `0xC197F1D9` | Bed · Bed, twin | 2 | in some copies |
+| `0xC197F1D9` | Bed · Single bed | 2 | in some copies |
 | `int_hse_10_tnt_carpet_1` | Carpet 1, colour to choose | 1 | in some copies |
 | `int_hse_10_tnt_carpet_2` | Carpet 2, colour to choose | 1 | in some copies |
-| `0x2FBE1B72` | Table lamp | 1 | in some copies |
+| `0x2FBE1B72` | Desk lamp | 1 | in some copies |
 | `0x6FF2A270` | Notepad | 1 |  |
 | `int_hse_10_tnt_counters_1` | Counters 1, colour to choose | 1 | yes |
 | `int_hse_10_tnt_cabinets_1` | Cabinets 1, colour to choose | 1 | yes |
@@ -3416,12 +3416,12 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xAFEFBEFD` | Living room, dog, clutter · Cable, living room, beach · Bed, twin | 356 | in some copies |
-| `0x96C9FB79` | Cable, living room, beach · Bed, twin · Potted plant, bird of paradise, medium | 341 | in some copies |
-| `0xAB4C38B5` | Double bed · Bed, twin · Sofa | 280 | in some copies |
+| `0xAFEFBEFD` | Living room, dog, clutter · Cable, living room, beach · Single bed | 356 | in some copies |
+| `0x96C9FB79` | Cable, living room, beach · Single bed · Potted plant, bird of paradise, medium | 341 | in some copies |
+| `0xAB4C38B5` | Double bed · Single bed · Sofa | 280 | in some copies |
 | `set_int_hse_1_family` | Family | 280 |  |
 | `0x1FF99070` | Bar, display, spirits · Clutter, bags, hanging · Bin bag | 275 | in some copies |
-| `0x5B21780B` | Bed · Bed, twin · Sofa | 253 | in some copies |
+| `0x5B21780B` | Double bed · Single bed · Sofa | 253 | in some copies |
 | `0x635CA98F` | Sofa · Rubbish, mattress, single · Dining table | 234 | in some copies |
 | `0x78DE6A37` | Sofa · Table, dinner · Wall shelf | 204 | in some copies |
 | `set_int_hse_1_party_mess_1` | After the party 1 | 198 | in some copies |
@@ -3438,7 +3438,7 @@ end
 | `set_int_hse_1_beach_2` | Beach style 2 | 49 | in some copies |
 | `set_int_hse_1_beach_1` | Beach style 1 | 42 | in some copies |
 | `0x0E08685A` | Wall art · Crisps, Manman · Soda, Médaillon, bottle | 39 | in some copies |
-| `0x3C5B8E28` | Bed · Bed, twin · Dining table | 37 | in some copies |
+| `0x3C5B8E28` | Double bed · Single bed · Dining table | 37 | in some copies |
 | `set_int_hse_1_wear` | Worn | 37 | in some copies |
 | `set_int_hse_1_low_1` | Poor version 1 | 36 | in some copies |
 | `set_int_hse_1_low_2` | Poor version 2 | 36 | in some copies |
@@ -3448,9 +3448,9 @@ end
 | `0x375BE456` | Ceiling fan with light · Chandelier · Floor lamp | 13 |  |
 | `set_int_hse_1_curtain_4` | Curtain 4 | 13 | in some copies |
 | `0x139A3B72` | Ceiling fan with light · Chandelier · Vanity unit | 11 | in some copies |
-| `0x875ED5A0` | Beer, Lavazas, pack · Bowl, fruit · Snacks, crisps, bag | 11 | in some copies |
+| `0x875ED5A0` | Beer, Lavazas, pack · Bowl, fruit · Crisps, bag | 11 | in some copies |
 | `0x3BD9A2DE` | Bowl, fruit · Safe, small, keypad · Bag, commercial, trauma kit | 10 | in some copies |
-| `0xA5D816E6` | Beer, Lavazas, pack · Crisps, flamingos · Drugs, commercial, cocaine, wrapped | 10 | in some copies |
+| `0xA5D816E6` | Beer, Lavazas, pack · Crisps, Flaming-Os · Drugs, commercial, cocaine, wrapped | 10 | in some copies |
 | `0x4CD0DEBD` | Toolbox · Bowl, fruit · Bag, commercial, first aid kit | 9 | in some copies |
 | `0x56E8027C` | Photo, house · Picture frame · Painting, low | 9 | in some copies |
 | `set_int_hse_1_curtain_2` | Curtain 2 | 9 | in some copies |
@@ -3459,7 +3459,7 @@ end
 | `set_int_hse_1_curtain_1` | Curtain 1 | 7 | in some copies |
 | `0x124BE102` | Bag, groceries, empty · Beer, Barracho, pack · Bowl, fruit | 7 | in some copies |
 | `set_int_hse_1_tnt_walls_1` | Walls 1, colour to choose | 7 | yes |
-| `0x70473DEE` | Beer, Barracho, pack · Crisps, flamingos · Knife, fillet | 7 | in some copies |
+| `0x70473DEE` | Beer, Barracho, pack · Crisps, Flaming-Os · Knife, fillet | 7 | in some copies |
 | `0xA2B117EC` | Floor lamp, lampshade · Table lamp, urn · Wall light, shade | 7 | in some copies |
 | `0x4EFE1F6F` | Living room, house, floor, pattern · Floor, house, kitchen, pattern · Hall, house, floor, pattern | 6 | in some copies |
 | `set_int_hse_1_tnt_trim_1` | Trims 1, colour to choose | 6 | yes |
@@ -3521,13 +3521,13 @@ end
 | `0xC3FE5D83` | To let · Luggage · Bowl, fruit | 6 | in some copies |
 | `0xD5F4FEE9` | Living room, damaged wood · Damaged wood, kitchen · Damaged wood | 6 | in some copies |
 | `0x8CA4C92D` | Bath, cabinet · Crate, beer, Pißwasser · Bag, commercial, first aid kit | 5 | in some copies |
-| `0xA92135F0` | Floor lamp, lampshade · Table lamp · Candle, glass, lantern | 5 | in some copies |
+| `0xA92135F0` | Floor lamp, lampshade · Desk lamp · Candle, glass, lantern | 5 | in some copies |
 | `0x05205348` | Beer, Lavazas, pack · Poster, comic · Bag, commercial, first aid kit | 4 | in some copies |
 | `0x7840C38C` | Work light | 4 | in some copies |
 | `int_hse_2_gfa_com_cash` | Cash | 3 | in some copies |
 | `0x758F1C5E` | Table lamp, urn · Table lamp, lampshade | 3 | in some copies |
 | `0x9DA099A5` | Gas tank · Rubbish, beer, pack · Smartphone | 3 | in some copies |
-| `0xA3CD0CF1` | Floor lamp, lampshade · Table lamp · Table lamp, lampshade | 3 | in some copies |
+| `0xA3CD0CF1` | Floor lamp, lampshade · Desk lamp · Table lamp, lampshade | 3 | in some copies |
 | `0xBB7383B1` | Crate, beer, Patriot · Cigarettes, Redwood · Cigarettes, Sphynx | 3 | in some copies |
 | `0xE8B1278C` | Table lamp, urn | 3 |  |
 | `set_int_hse_2_carpet_tnt_1` | Carpet 1, colour to choose | 1 | in some copies |
@@ -3539,12 +3539,12 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `set_int_hse_3_tw4_12` | Wall, luxury · End · Garage, wall, luxury | 361 | in some copies |
-| `0xD302793C` | Counter, kitchen · Cupboard, open · Bed | 286 | in some copies |
+| `0xD302793C` | Counter, kitchen · Cupboard, open · Double bed | 286 | in some copies |
 | `0xF30EB770` | Counter, kitchen · Storage, shelf · Fridge | 231 | in some copies |
 | `0x37FCC157` | Counter, kitchen · Curtain · Clutter | 230 | in some copies |
 | `0xCD9C04D3` | Fridge · Potted plant, succulent, large · Console table | 177 |  |
-| `0x41F33FBC` | Counter, kitchen · Cupboard, open · Bed | 85 | in some copies |
-| `0x771A2A09` | Counter, kitchen · Curtain · Bed | 79 |  |
+| `0x41F33FBC` | Counter, kitchen · Cupboard, open · Double bed | 85 | in some copies |
+| `0x771A2A09` | Counter, kitchen · Curtain · Double bed | 79 |  |
 | `0x8AB666BD` | Clutter, boxes · Dog · Storage, shelf | 68 |  |
 | `set_int_hse_3_default_details_1` | Details, as usual 1 | 46 | in some copies |
 | `0x8BFD940F` | Vape box, pallet, Cellerica · Vape, Cellerica · Vape box, Cellerica | 45 | in some copies |
@@ -3553,7 +3553,7 @@ end
 | `0xEB94E33C` | Tray · Cup, stand · Cable | 12 | in some copies |
 | `set_int_hse_3_wall_tint_1` | Wall 1, colour to choose | 9 | in some copies |
 | `0x433FEF4A` | Potted plant, bird of paradise · Potted plant, peace lily · Potted plant, bouquet | 8 | in some copies |
-| `0x90DAA347` | Rug · Living room, kitchen, grey · Grey | 7 | in some copies |
+| `0x90DAA347` | Rug · Carpet runner · Living room, kitchen, grey | 7 | in some copies |
 | `0x6C348FF3` | Microwave · Pot · Utensils, holder | 6 | in some copies |
 | `0xA33047F2` | Living room, kitchen, rug · Rug · Mat, entrance | 6 | in some copies |
 | `0x911F6D42` | Living room, kitchen, carpet, blue · Rug · Carpet | 5 |  |
@@ -3589,7 +3589,7 @@ end
 | `set_int_hse_4_beach_3` | Beach style 3 | 104 | in some copies |
 | `set_int_hse_4_dog_1` | Dog's things 1 | 57 |  |
 | `0xB753449F` | Coat rack · Chest of drawers · Luggage | 55 | in some copies |
-| `0x4F1E8965` | Food box, pizza · Crisps, Manman · Snacks, crisps | 23 |  |
+| `0x4F1E8965` | Food box, pizza · Crisps, Manman · Crisps | 23 |  |
 | `0x4339AF1F` | Ceiling fan with light · Floor lamp, lampshade · Hanging lamp, shade | 17 | in some copies |
 | `0x52908E92` | Ceiling fan with light · Floor lamp, lampshade · Hanging lamp, shade | 17 |  |
 | `0xC1AAE1BB` | Ceiling fan with light · Floor lamp, lampshade · Hanging lamp, shade | 17 | in some copies |
@@ -3597,7 +3597,7 @@ end
 | `0x92C2C1BE` | Dining table · Console table · Coffee table | 12 | in some copies |
 | `0xC4F89137` | Bag, groceries, empty · Lockbox · Beer, Barracho, pack | 12 | in some copies |
 | `0x59C11F59` | Work light · Ceiling fan with light · Flush light, bowl | 11 | in some copies |
-| `0x04F2BC35` | Ceiling fan with light · Utility light, fluorescent · Flush light, bowl | 10 |  |
+| `0x04F2BC35` | Ceiling fan with light · Fluorescent work light · Flush light, bowl | 10 |  |
 | `0x5C64E7C0` | Beer, Logger, pack · Bowl, fruit · Injector pen | 9 |  |
 | `0x80BEF27D` | Bag, groceries, empty · Lockbox · Beer, Barracho, pack | 9 | in some copies |
 | `0xEE4DCED3` | Golf, bag · Bowl, fruit · Beer, Logger, pack | 9 | in some copies |
@@ -3646,7 +3646,7 @@ end
 | `0x004DD273` | Cables, lamp · Gang, frames · Curtains | 440 |  |
 | `0x25E91264` | Wall · Skirting board · Cables, lamp | 402 | in some copies |
 | `0xC69EE284` | Wall · Skirting board · Virtual reality session | 395 |  |
-| `0x6E8EFB75` | Cables, lamp · Blinds · Bed | 331 |  |
+| `0x6E8EFB75` | Cables, lamp · Blinds · Double bed | 331 |  |
 | `int_hse_5_gfa_ie_vrsession` | Virtual reality session | 330 |  |
 | `0xE6C5660A` | Shelving · Tubes · Cables | 215 | in some copies |
 | `0x2ED7FB35` | Wall · Skirting board · Cables, lamp | 186 |  |
@@ -3654,10 +3654,10 @@ end
 | `0xCA6E92BB` | Wall · Skirting board · Cables, lamp | 186 |  |
 | `set_int_hse_5_renovation_1` | Works 1 | 116 |  |
 | `0x217743AC` | Wall · Skirting board · Bedroom | 82 |  |
-| `0x7D8D30EC` | Cables, lamp · Bed, twin · Fridge | 75 |  |
+| `0x7D8D30EC` | Cables, lamp · Single bed · Fridge | 75 |  |
 | `set_int_hse_5_tied_up` | Someone tied up | 59 |  |
 | `0x361AA8AE` | Floor lamp · Ceiling fan with light · Floor lamp, lampshade | 50 | in some copies |
-| `0x70C09753` | Cables, lamp · Bed · Fridge | 50 | in some copies |
+| `0x70C09753` | Cables, lamp · Double bed · Fridge | 50 | in some copies |
 | `0xCA4062EA` | Dining table · Shelf · Coffee table | 39 | in some copies |
 | `0x50C40E23` | Ceiling fan with light · Vanity unit · Flush light, bowl | 31 | in some copies |
 | `0xA6DE2B54` | Cabinet, display · Sofa · Dining table | 20 |  |
@@ -3674,7 +3674,7 @@ end
 | `0x003409D3` | Puzzle piece, alligator · Puzzle piece, iguana | 3 | in some copies |
 | `0x08E599D7` | Bed · Side table, small · Radio, alarm | 3 |  |
 | `int_hse_5_tnt_counter_1` | Counter 1, colour to choose | 3 | in some copies |
-| `0xC8F6A2FE` | Bed · Side table · Side table, small | 3 | in some copies |
+| `0xC8F6A2FE` | Double bed · Side table · Side table, small | 3 | in some copies |
 | `0x07537682` | Brand sign, Henshaw | 1 |  |
 | `int_hse_5_tnt_tiles_1` | Tiles 1, colour to choose | 1 | in some copies |
 | `0x868ABA91` | Floor lamp, lampshade | 1 | in some copies |
@@ -3699,13 +3699,13 @@ end
 | `0x492B6FF9` | Bowl, fruit · Bag, commercial, first aid kit · Cash, commercial, roll | 8 |  |
 | `0x70D2A0CB` | Chest of drawers · Wall shelf | 8 | in some copies |
 | `0xB9F9330B` | Dining table · TV, stand · Chair, wood | 8 | in some copies |
-| `0x8085A5D3` | Luggage · Bag, groceries, empty · Bag, clutch bag | 7 | in some copies |
+| `0x8085A5D3` | Luggage · Bag, groceries, empty · Clutch bag | 7 | in some copies |
 | `0x8DAEA132` | Bench, wood · Chair, wood | 7 | in some copies |
 | `0xA438E4AD` | Toolbox · Beer, Lavazas, pack · Hammer | 7 | in some copies |
 | `0xFC2E7E30` | Kitchen and living room, cabinet · Shelf, bamboo · Coffee table | 7 | in some copies |
 | `set_int_hse_6_tnt_walls_1` | Walls 1, colour to choose | 6 | yes |
 | `0x26FBEDAE` | Hanging lamp, shade · Floor lamp, lampshade · Table lamp, urn | 6 | in some copies |
-| `0x80436CE3` | Bowl, fruit · Bag, commercial, first aid kit · Bag, clutch bag | 6 | in some copies |
+| `0x80436CE3` | Bowl, fruit · Bag, commercial, first aid kit · Clutch bag | 6 | in some copies |
 | `set_int_hse_6_lighting_beach_off` | Lighting, beach style, off | 5 | in some copies |
 | `set_int_hse_6_coving_1` | Coving 1 | 5 | in some copies |
 | `0xCCFAD691` | Puzzle piece, mermaid · Puzzle piece, alligator | 3 | in some copies |
@@ -3713,7 +3713,7 @@ end
 | `set_int_hse_6_cracks` | Cracks | 3 | in some copies |
 | `0x102DCBB5` | Puzzle piece, mermaid | 2 | in some copies |
 | `0x4FD89E1E` | Puzzle piece, mermaid | 2 | in some copies |
-| `0x62750410` | Double bed, ornate · Bed, twin | 2 | in some copies |
+| `0x62750410` | Double bed, ornate · Single bed | 2 | in some copies |
 | `set_int_hse_6_lighting_renovation` | Lighting, during the works | 2 | in some copies |
 | `0x82A6511C` | Tiles · Cloth | 2 | yes |
 | `0xAC2D9774` | Coffee table · Side table | 2 | in some copies |
@@ -3732,7 +3732,7 @@ end
 | `set_int_hse_7_robbery_1` | Robbery 1 | 99 |  |
 | `0x7AEC7842` | Double bed, ornate · Double bed · Wheelchair, broken | 76 |  |
 | `0xA7DD6145` | Sofa · Dining table · Rubbish, shelves | 72 | in some copies |
-| `0x8251D99E` | Bed · Double bed · Table, wood | 61 | in some copies |
+| `0x8251D99E` | Double bed · Table, wood · Console table | 61 | in some copies |
 | `0x3E75CB63` | Trolley · Chest of drawers · National flag | 30 |  |
 | `set_int_hse_7_tnt_trims` | Trims, colour to choose | 26 | yes |
 | `0xC036F2CE` | Drugs, commercial, wrapped · Injector pen · Pills, commercial, bottle | 17 | in some copies |
@@ -3744,7 +3744,7 @@ end
 | `0x9C738D79` | Wood · Stool · Ornament | 10 | in some copies |
 | `set_int_hse_7_tnt_walls` | Walls, colour to choose | 9 | yes |
 | `0x6751329E` | Potted plant, roses · TV · Wall shelf | 8 | in some copies |
-| `0xA438B973` | Rubbish, litter · Weight plate · Hall | 8 | in some copies |
+| `0xA438B973` | Litter · Weight plate · Hall | 8 | in some copies |
 | `0xB9BC04FE` | Double bed · Rubbish, bike · Bin bag | 8 |  |
 | `0x1CC7D77B` | Picture frame · Painting, low | 7 |  |
 | `0xE45C8488` | Floor lamp, lampshade · Table lamp, urn | 7 | in some copies |
@@ -3781,22 +3781,22 @@ end
 | `0xD7B8FE4A` | Wall · Wall, clean · Cabinet | 188 | in some copies |
 | `0xC9146703` | Wall · Cabinet · Blinds | 185 | in some copies |
 | `0x42265CC9` | Wall · Cabinet · Blinds | 147 | in some copies |
-| `int_hse_8_tw4_27` | Cabinet · Cable · Bed | 112 |  |
+| `int_hse_8_tw4_27` | Cabinet · Cable · Double bed | 112 |  |
 | `int_hse_8_tied_up` | Someone tied up | 105 |  |
 | `int_hse_8_tw4_31` | Cabinet · Potted plant, bird of paradise, medium · Welder, trolley | 73 |  |
-| `0x7862AB82` | Cable · Bed · Sofa | 57 |  |
-| `0x314E9D5B` | Sofa · Bed, twin · Cable | 49 |  |
+| `0x7862AB82` | Cable · Double bed · Sofa | 57 |  |
+| `0x314E9D5B` | Sofa · Single bed · Cable | 49 |  |
 | `0x2658E113` | Vase, bamboo · National flag · Wall, board | 44 |  |
 | `0xE13E28E5` | Cool box, fish · Dinghy, inflatable · Clutter, workshop | 40 |  |
 | `0xDB455707` | Cabinet · Wall shelf · Potted plant, bouquet | 39 |  |
 | `0xF4B61880` | Ceiling fan with light · Floor lamp · Floor lamp, lampshade | 32 |  |
-| `0xEDFF7C7B` | Wall shelf · Heap of cloth · Bag, empty, duffle bag | 21 |  |
+| `0xEDFF7C7B` | Wall shelf · Heap of cloth · Duffle bag, empty | 21 |  |
 | `0xF7BCC39F` | Basket, plastic · Laptop · DVD, row | 19 |  |
 | `int_hse_8_wall_tint` | Wall, colour to choose | 18 |  |
 | `int_hse_8_door_baseboard_tint` | Door and skirting, colour to choose | 9 |  |
 | `int_hse_8_floor_tint` | Floor, colour to choose | 9 |  |
 | `0xCF05415A` | Safe, small, key lock · Hammer · Ammo box | 8 |  |
-| `0xE71629CD` | Bed · Table, make-up · Chest of drawers | 6 |  |
+| `0xE71629CD` | Double bed · Table, make-up · Chest of drawers | 6 |  |
 | `0x9D62FC9A` | Dining table · Chair, wood | 5 |  |
 | `0x62A88CBE` | Bag, commercial, first aid kit · Bar, protein · Wallet | 4 |  |
 | `0xB2875500` | Bed · Cable · Chest of drawers | 4 |  |
@@ -3804,7 +3804,7 @@ end
 | `set_int_hse_8_grg_posters` | Garage posters | 4 | in some copies |
 | `0x91E83715` | Bag, commercial, first aid kit · Pile of cash, commercial | 3 |  |
 | `0x5ED4D79F` | Table lamp, urn | 2 |  |
-| `0x65A93CEF` | Table lamp · Table lamp, lampshade | 2 |  |
+| `0x65A93CEF` | Desk lamp · Table lamp, lampshade | 2 |  |
 | `0xA1871EC4` | Table lamp, lampshade | 2 |  |
 | `0xA864C269` | Table lamp, urn | 2 |  |
 | `0x0C2B1D0F` | Rug | 1 |  |
@@ -3839,7 +3839,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `ss62_hse_default` | Cool box · Fan, desk · Rubbish, glass | 13 | yes |
-| `0x73B3E3D1` | Bag, groceries, empty · Drugs, commercial, wrapped · Jewellery, necklace | 11 | yes |
+| `0x73B3E3D1` | Bag, groceries, empty · Drugs, commercial, wrapped · Necklace | 11 | yes |
 | `0x4A853D2F` | Gloves, latex · Beer, Barracho, open bottle · Beer, Benedict, open bottle | 4 |  |
 
 ## House, ground floor: `TW2_06_HSE_1_GFA_BESPOKE`
@@ -3879,7 +3879,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 12 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Hyper Ink, tattoo parlour, ground floor: `SS10_TAT_1_GFA`
@@ -3928,7 +3928,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 182 | yes |
 | `0x17D04B4B` | Gun locker · Cargo trousers, on a hanger · Parachute, bag, display | 74 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 35 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 35 |  |
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 15 | yes |
 | `grocery_interactive` | Food and drinks to buy | 0 | yes |
 
@@ -3946,7 +3946,7 @@ end
 |---|---|---|---|
 | `0x17D04B4B` | Shorts, swimming, on a hanger · Swimming, sport, on a hanger · T-shirt, round neck, folded | 16 | yes |
 | `ky32b_cha_tshirt_01` | Shorts, swimming, on a hanger · Swimming, sport, on a hanger · T-shirt, round neck, folded | 14 |  |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 | `0x9570A500` | Map, nautical · Map, vintage · Books, nautical | 3 |  |
 | `ky32b_cha_office_blinds_open` | Blinds, office, open · Hat, sport | 2 | yes |
 | `ky32b_cha_office_blinds_closed` | Blinds, office, closed | 1 |  |
@@ -3962,14 +3962,14 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBFEF08E8` | Bar, shisha · Ice, bucket · Champagne, Blêuter'd, cooler | 292 |  |
+| `0xBFEF08E8` | Bar, shisha · Ice, bucket · Champagne, Blêuter'd, ice bucket | 292 |  |
 | `dj_set_2` | DJ equipment 2 | 23 |  |
 | `dj_set_1` | DJ equipment 1 | 22 | yes |
 | `0x9EF5AA38` | Cash, bags, office · Cash, stack · Bin bag | 18 |  |
 | `0x27EBA077` | Studio, sound, panel · Fan, stand · Studio microphone | 15 | yes |
 | `0x4DE33F72` | Office desk · Office chair · Board | 10 |  |
-| `0x18DDD0F6` | Mop bucket · Laundry basket · Bag | 3 | yes |
-| `0xCA566B0C` | Magazine · Champagne, glass | 3 | yes |
+| `0x18DDD0F6` | Mop bucket · Laundry basket · Doctor's bag | 3 | yes |
+| `0xCA566B0C` | Adult magazine · Champagne, glass | 3 | yes |
 | `nm19_clb_1_money_stage_03` | Money, stage 3 | 2 |  |
 | `nm19_clb_1_money_stage_02` | Money, stage 2 | 2 |  |
 | `nm19_clb_1_money_stage_01` | Money, stage 1 | 2 | yes |
@@ -3988,7 +3988,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 104 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Parachute, bag, display | 31 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 17 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 17 |  |
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 16 | yes |
 | `grocery_interactive` | Food and drinks to buy | 0 | yes |
 
@@ -4025,7 +4025,7 @@ end
 | `set_snack_cupboard` | Snack cupboard | 46 | yes |
 | `0xC64B28C7` | Bed, old, floor · Floor · Sheet of plasterboard | 10 |  |
 | `0x78776D6E` | Coffee table · Bowl · Game | 7 |  |
-| `0x06884C7B` | Snake, tank | 6 |  |
+| `0x06884C7B` | Snake tank | 6 |  |
 | `0x870099A5` | Coffee table, house | 6 |  |
 | `0x4E123323` | Wall, new, blue · Wall, house, new, blue · Skirting board, new | 5 |  |
 | `0x5FE36F79` | Wall, new, peach · Wall, house, new, peach · Skirting board, new | 5 |  |
@@ -4072,7 +4072,7 @@ end
 |---|---|---|---|
 | `0x8C23D8B3` | Spade · Shovel · Sledgehammer | 5 | yes |
 | `set_ky35_lok_1_paint` | Paint | 2 |  |
-| `0x9B591CD0` | Bag | 1 | yes |
+| `0x9B591CD0` | Punching bag | 1 | yes |
 
 ## Jia Luxury Condos, apartment building, ground floor: `NB12_APH_1_GF`
 
@@ -4122,7 +4122,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Flip-flops, rack · Stand, glass · Bin, masks | 27 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 19 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 19 |  |
 | `0x2EF74352` | Shorts, swimming, on a hanger | 6 | yes |
 | `0x6363DFC6` | Swimming, sport, on a hanger | 5 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
@@ -4154,8 +4154,8 @@ end
 | `0x91B473A5` | TV · Computer · Light panel, LED | 15 |  |
 | `0x461D8BCC` | Tray · Cocaine · Food box | 14 |  |
 | `0xE1C20D74` | Tray · Cocaine · Food box | 14 |  |
-| `0xC97458CE` | Ceiling fan with light · Utility light, fluorescent · Table lamp, urn | 10 | yes |
-| `0xF38283E7` | Tray, metal · Knife | 3 |  |
+| `0xC97458CE` | Ceiling fan with light · Fluorescent work light · Table lamp, urn | 10 | yes |
+| `0xF38283E7` | Tray, metal · Kidney · Knife | 3 |  |
 | `0xB6942B0C` | Deer, carcass, hanging | 1 |  |
 | `0xCEDE563C` | Tray, metal | 1 |  |
 
@@ -4245,7 +4245,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0x30558CB8` | Jewellery, press · Jewellery, necklace · Lockbox | 14 | yes |
+| `0x30558CB8` | Jewellery, press · Necklace · Lockbox | 14 | yes |
 | `ss56_whs_1_cash` | Cash | 12 | yes |
 | `ss56_whs_1_drugs` | Drugs | 5 | yes |
 
@@ -4280,7 +4280,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 17 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## LTD Gas Station, petrol station, ground floor: `TW4_14_GAS_1_GF`
@@ -4288,7 +4288,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 18 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x04E77715` | Toilet, mess | 1 | yes |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
@@ -4324,7 +4324,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Flip-flops, rack · Stand, glass · Bin, masks | 42 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 31 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 31 |  |
 | `0x2EF74352` | Shorts, swimming, on a hanger · Mannequin | 7 | yes |
 | `0x6363DFC6` | Swimming, sport, on a hanger · Mannequin | 7 | yes |
 
@@ -4401,7 +4401,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Bin, masks · T-shirt, round neck, on a hanger, souvenir · Sweatshirt, round neck, on a hanger, souvenir | 16 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 10 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 10 |  |
 
 ## Liquor Store, ground floor: `SS33_LQR_1_GFA`
 
@@ -4420,7 +4420,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Shirt, casual, on a hanger · Bin, masks · T-shirt, round neck, on a hanger, souvenir | 18 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 14 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 14 |  |
 
 ## Lockup, storage unit, ground floor: `SB22_LOK_4_GFA`
 
@@ -4554,7 +4554,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Flip-flops, rack · Bin, masks · Sweatshirt, round neck, on a hanger | 63 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 18 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 18 |  |
 | `0x2EF74352` | Shorts, swimming, on a hanger | 3 | yes |
 | `0x6363DFC6` | Swimming, sport, on a hanger | 3 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
@@ -4609,7 +4609,7 @@ end
 |---|---|---|---|
 | `0x6363DFC6` | T-shirt, cropped, on a hanger · Shirt, casual, mix, on a hanger · Shirt, cropped, on a hanger | 136 | yes |
 | `0x2EF74352` | Shirt, casual, mix, on a hanger · T-shirt, sports, baseball, on a hanger · Jacket, trucker cap, on a hanger | 91 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 85 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 85 |  |
 | `0x17D04B4B` | Mug, stack · Cap · Shoes, trainer | 43 | yes |
 | `0x36388AD2` | Pavement sign, board · Poster, music · For sale sign | 7 |  |
 | `0x4E0D649E` | Blinds · Antenna, security | 3 | in some copies |
@@ -4621,7 +4621,7 @@ end
 |---|---|---|---|
 | `0x6363DFC6` | T-shirt, cropped, on a hanger · Shirt, casual, mix, on a hanger · Cargo trousers, on a hanger | 134 | yes |
 | `0x2EF74352` | Shirt, casual, mix, on a hanger · Jacket, trucker cap, on a hanger · T-shirt, sports, baseball, on a hanger | 105 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 90 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 90 |  |
 | `0x17D04B4B` | Cap · Shoes, trainer | 43 | yes |
 | `grocery_interactive` | Food and drinks to buy | 2 | yes |
 | `0x82203B54` | Pavement sign, board · Poster | 2 |  |
@@ -4633,7 +4633,7 @@ end
 | `ma_mar02_mot_1_storage` | Storage | 174 | in some copies |
 | `0xB9C48488` | Cables · Curtain · Bathtub, bathroom | 148 | in some copies |
 | `0x2EDC4302` | Molotov cocktail · Drugs, commercial, cocaine, wrapped · Gun, commercial, oil | 12 | in some copies |
-| `0x7DA625DB` | Cash, counter · Cash, commercial, envelope · Pile of cash, commercial, used | 5 | in some copies |
+| `0x7DA625DB` | Banknote counter · Cash, commercial, envelope · Pile of cash, commercial, used | 5 | in some copies |
 | `ma_mar02_mot_1_ammo_storage` | Ammunition stock | 4 | in some copies |
 | `0x081B948D` | Bag, commercial, first aid kit · Injector pen · Cigarettes, Redwood | 3 | in some copies |
 | `ma_mar02_mot_1_tiger_attack` | After the tiger's attack | 1 |  |
@@ -4674,7 +4674,7 @@ end
 | `0x485981DA` | Cable, gym · Vase · Potted plant, bouquet | 39 | in some copies |
 | `0x833F83F0` | Potted plant, bouquet · Table, make-up · Golf, bag | 39 | in some copies |
 | `0x8E3D445E` | Sofa · Armchair · Potted plant, fern, large | 37 | in some copies |
-| `0x9281306D` | Stand · Bed tray · Frame | 37 | in some copies |
+| `0x9281306D` | Stand · Bed tray · Walking frame | 37 | in some copies |
 | `set_int_man_7_dressing_02` | Furniture and objects 2 | 34 | in some copies |
 | `set_int_man_7_igm_cellerica` | Cellerica brand | 34 |  |
 | `0xB634A6F1` | Sofa · Potted plant, ZZ plant · Coffee table | 34 | in some copies |
@@ -4697,9 +4697,9 @@ end
 | `0x2E46C624` | Modern chair | 6 | in some copies |
 | `0x35AE16FA` | Sofa · Coffee table · Armchair | 6 | in some copies |
 | `0x78C226A7` | Watch, Blanc Giroux · Photo frame · Jewellery, bag | 6 | in some copies |
-| `0xADF40587` | Golf, bag · Jewellery, bust · Jewellery, necklace | 6 | in some copies |
+| `0xADF40587` | Golf, bag · Jewellery, bust · Necklace | 6 | in some copies |
 | `0xC2C2DC94` | Sofa · Safe, small, key lock · Bag, groceries, empty | 5 | in some copies |
-| `0xD61F346C` | Chandelier, close to the ceiling · Hanging lamp · Details | 5 | in some copies |
+| `0xD61F346C` | Chandelier, close to the ceiling · Globe pendant light · Details | 5 | in some copies |
 | `set_int_man_7_floor_tile_3` | Floor, tiles 3 | 5 | in some copies |
 | `0x1B49BFE0` | Panel · Panel, bedroom · TV, panel | 4 | in some copies |
 | `0x2335DFB7` | Golf, bag · Bag, groceries, empty · Wallet | 4 | in some copies |
@@ -4713,7 +4713,7 @@ end
 | `set_int_man_7_floor_wood_2` | Floor, wood 2 | 4 | in some copies |
 | `0x99083B5B` | Panel · Panel, bedroom · TV, panel | 4 | in some copies |
 | `set_int_man_7_tnt_walls_1` | Walls 1, colour to choose | 4 | yes |
-| `0xBB4C8CF5` | Beer, Barracho, pack · Beer, Lavazas, pack · Crisps, flamingos | 4 | in some copies |
+| `0xBB4C8CF5` | Beer, Barracho, pack · Beer, Lavazas, pack · Crisps, Flaming-Os | 4 | in some copies |
 | `0xD52FC465` | Champagne, Antoine · Watch · Jewellery | 4 | in some copies |
 | `set_int_man_7_tnt_curtain_01` | Curtain 1, colour to choose | 4 | yes |
 | `0x0A3C91F0` | Trim · TV, trim | 3 | in some copies |
@@ -4855,7 +4855,7 @@ end
 |---|---|---|---|
 | `0xB8CF488E` | Slats, bracket | 34 | yes |
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 31 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 9 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 9 |  |
 | `0x17D04B4B` | Ammunition, row | 8 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
@@ -4871,9 +4871,9 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0x9B71A810` | Work light · Cocaine · Container, Mutandis | 23 |  |
-| `0x8B6087EE` | Crate, water · Work light · LSD, apparatus | 19 | yes |
-| `0x1A36A598` | Work light · Box of vegetables, strawberry · Cocaine | 18 |  |
+| `stage_02` | Stage 2 | 23 |  |
+| `stage_03` | Stage 3 | 19 | yes |
+| `stage_01` | Stage 1 | 18 |  |
 | `0xAD6E3E00` | Fruit, medium | 5 |  |
 | `0x1FCDC4D6` | Container, Mutandis, crate | 1 | yes |
 | `0xD04003A9` | Fruit | 1 |  |
@@ -4924,7 +4924,7 @@ end
 | `0x25DC3822` | Living room, kitchen, Hollow Earth · T-shirt, round neck, on a hanger · Bedroom, Hollow Earth | 53 | in some copies |
 | `int_trl_1_cash` | Cash | 8 | in some copies |
 | `set_ma_mar_03_branding` | Brand signs, district MA | 6 | in some copies |
-| `0x19892430` | Beer, Barracho, pack · Drugs, commercial, meth, wrapped · Crisps, flamingos | 5 | in some copies |
+| `0x19892430` | Beer, Barracho, pack · Drugs, commercial, meth, wrapped · Crisps, Flaming-Os | 5 | in some copies |
 | `set_int_trl_1_myways` | My Ways posters and road signs | 4 | in some copies |
 | `0x82E718A1` | Beer, Barracho, pack · Ammo box · Ammo box, shotgun | 4 | in some copies |
 | `0x1345B7C9` | Beer, Barracho, pack · Wallet · Cigarettes, Redwood | 3 | in some copies |
@@ -4939,8 +4939,8 @@ end
 | `set_int_trl_2_party_1` | Party 1 | 266 | in some copies |
 | `set_int_trl_2_gang_2` | Gang 2 | 252 | in some copies |
 | `0xABA8EDA4` | Mobile home · Bedroom · Mobile home, cloth | 249 | in some copies |
-| `0x22A2A025` | Mobile home · Bedroom · Bed | 233 | in some copies |
-| `0xF849E451` | Mobile home, dirt · Dirt, bedroom · Bed | 223 | in some copies |
+| `0x22A2A025` | Mobile home · Bedroom · Double bed | 233 | in some copies |
+| `0xF849E451` | Mobile home, dirt · Dirt, bedroom · Double bed | 223 | in some copies |
 | `set_int_trl_2_gang_1` | Gang 1 | 222 | in some copies |
 | `set_int_trl_2_dated_1` | Dated style 1 | 204 | in some copies |
 | `set_int_trl_2_clutter_2` | Clutter 2 | 202 | in some copies |
@@ -4968,7 +4968,7 @@ end
 | `0x162B2668` | Potted plant, bouquet, medium · Mobile home, pet · Bed, animal | 32 | in some copies |
 | `0x40E49953` | Mobile home, dirt · Dirt, bedroom · Bathroom, dirty | 30 | in some copies |
 | `set_int_trl_2_fish_1` | Fish 1 | 19 | in some copies |
-| `0x8A969DC8` | Magazine · Toy · Toy, egg | 17 | in some copies |
+| `0x8A969DC8` | Adult magazine · Toy · Toy, egg | 17 | in some copies |
 | `0x1D195829` | National flag · Flag, Henshaw · Election sign, Henshaw | 11 | in some copies |
 | `0x25AE6BB7` | Election sign, Krever · Mug, US flag · Mug, We Bite | 11 |  |
 | `0xFF5BAA30` | Beer, Logger, pack · Bag, commercial, trauma kit · Drugs, commercial, meth, wrapped | 8 | in some copies |
@@ -4981,8 +4981,8 @@ end
 | `0xFBDF9021` | Bag, groceries, empty · Drugs, commercial, wrapped · Ammo box, pistol | 7 | in some copies |
 | `0x2011C265` | Drugs, commercial, cannabis, wrapped · Drugs, commercial, wrapped · Ammo box | 6 | in some copies |
 | `0x43AD1ACC` | Beer, Lavazas, pack · Wrench · Ammo box, pistol | 6 | in some copies |
-| `0x452E8F30` | Toolbox · Bag, groceries, empty · Fuel, can | 6 | in some copies |
-| `0x50CC5379` | Crate, beer, Patriot · Fuel, can · First aid kit | 6 | in some copies |
+| `0x452E8F30` | Toolbox · Bag, groceries, empty · Fuel can | 6 | in some copies |
+| `0x50CC5379` | Crate, beer, Patriot · Fuel can · First aid kit | 6 | in some copies |
 | `0x6C4469C7` | Beer, Lavazas, pack · Bag, commercial, first aid kit · Ammo box, revolver | 6 | in some copies |
 | `0x7D4F2909` | Cool box · Bowl, fruit · Beer, Patriot, pack | 6 | in some copies |
 | `0x8434F99E` | Beer, Lavazas, pack · Drugs, commercial, wrapped · Ammo box, pistol | 6 | in some copies |
@@ -4992,9 +4992,9 @@ end
 | `set_int_trl_2_tnt_curtains_1` | Curtains 1, colour to choose | 6 | in some copies |
 | `set_int_trl_2_alligator_1` | Alligator 1 | 5 | in some copies |
 | `set_int_trl_2_myways` | My Ways posters and road signs | 5 |  |
-| `0x7F626ED0` | Crisps, flamingos · Knife, fillet · Cigarettes, Redwood | 5 | in some copies |
+| `0x7F626ED0` | Crisps, Flaming-Os · Knife, fillet · Cigarettes, Redwood | 5 | in some copies |
 | `0x89BEDEA2` | Photo frame · Calendar, animal · Poster, animal | 5 | in some copies |
-| `0x909C58A8` | Fuel, can · Crisps · Spanner | 5 | in some copies |
+| `0x909C58A8` | Fuel can · Crisps · Spanner | 5 | in some copies |
 | `0xA30910C6` | Poster, garage · Photo frame, car | 5 |  |
 | `set_int_trl_2_tnt_curtains_2` | Curtains 2, colour to choose | 5 | in some copies |
 | `0xCD2AD21C` | Puzzle piece, alligator | 5 | in some copies |
@@ -5002,8 +5002,8 @@ end
 | `0x3DBDD22C` | Flush light, bowl · Bulb | 4 | in some copies |
 | `0x65CFE829` | Puzzle piece, mermaid · Poster, comic | 4 | in some copies |
 | `0x66F292D9` | Jar · Cigarettes, Redwood · Pills, commercial, bottle | 4 | in some copies |
-| `0xA1CBFB07` | Beer, Barracho, pack · Snacks, crisps, bag · Handgun, small | 4 | in some copies |
-| `0xA7F9310D` | Snacks, crisps, bag · Wallet · Cigarettes, Redwood | 4 |  |
+| `0xA1CBFB07` | Beer, Barracho, pack · Crisps, bag · Handgun, small | 4 | in some copies |
+| `0xA7F9310D` | Crisps, bag · Wallet · Cigarettes, Redwood | 4 |  |
 | `0x68456E6C` | Puzzle piece, mermaid · Puzzle piece, flamingo | 3 | in some copies |
 | `0x731A6D16` | Puzzle piece, alligator | 3 | in some copies |
 | `0x982E4318` | Toolbox · Knife, fillet · Pills, commercial, bottle | 3 | in some copies |
@@ -5071,7 +5071,7 @@ end
 | `0xA2D1A41D` | Mobile home, fittings · Bathroom · Double bed | 307 | in some copies |
 | `set_int_trl_3_squatter` | Squatter | 283 |  |
 | `set_int_trl_3_clutter_dressing` | Clutter and furniture | 248 | in some copies |
-| `0xA1CAF1BC` | Mobile home, fittings · Bathroom · Bed, twin | 242 | in some copies |
+| `0xA1CAF1BC` | Mobile home, fittings · Bathroom · Single bed | 242 | in some copies |
 | `set_int_trl_3_traditional_dressing` | Traditional furniture | 192 | in some copies |
 | `0x2FCC2097` | Mobile home · Wardrobe · Ceiling fan with light | 169 | in some copies |
 | `0xCF0FDB9C` | Mobile home, fittings · Workbench, wood · Table saw | 167 | in some copies |
@@ -5087,12 +5087,12 @@ end
 | `0xA964D295` | Light switch · Socket, wall | 29 | yes |
 | `set_int_trl_3_clutter_dressing_2` | Clutter and furniture 2 | 28 | in some copies |
 | `set_int_trl_3_clutter_dressing_1` | Clutter and furniture 1 | 19 | in some copies |
-| `0xA5192E9D` | Ceiling fan with light · Floor lamp · Table lamp | 16 |  |
+| `0xA5192E9D` | Ceiling fan with light · Floor lamp · Desk lamp | 16 |  |
 | `0x27922D5B` | Ceiling fan with light · Floor lamp · Flush light, bowl | 14 | in some copies |
 | `0x811B3F98` | Ceiling fan with light · Floor lamp, lampshade · Table lamp, urn | 14 | in some copies |
 | `0xAFBCA215` | Dog, bed · Pet food · Safe, small, keypad | 13 | in some copies |
 | `set_int_trl_3_doors_tnt` | Doors, colour to choose | 12 | yes |
-| `0x0E48DD75` | Ceiling fan with light · Floor lamp, lampshade · Table lamp | 10 | in some copies |
+| `0x0E48DD75` | Ceiling fan with light · Floor lamp, lampshade · Desk lamp | 10 | in some copies |
 | `0xF9AD4364` | Safe, small, keypad · Bowl, fruit · Beer, Lavazas, pack | 10 | in some copies |
 | `int_trl_3_lighting_bar` | Lighting of the bar | 9 | in some copies |
 | `int_trl_3_lighting_remodelling` | Lighting, during the works | 9 | in some copies |
@@ -5148,14 +5148,14 @@ end
 |---|---|---|---|
 | `0xE4C318F3` | Beach · House, kitchen · Double bed, ornate | 260 | in some copies |
 | `0xB130CFE7` | UFO · UFO, bed · Double bed | 257 | in some copies |
-| `0x24678B72` | Brand sign · Bed · Brand sign, bed | 216 | in some copies |
-| `0xB91D6C66` | Bed · Workbench, wood · Painting, easel | 216 | in some copies |
+| `0x24678B72` | Brand sign · Double bed · Brand sign, bed | 216 | in some copies |
+| `0xB91D6C66` | Double bed · Workbench, wood · Painting, easel | 216 | in some copies |
 | `0xA952441F` | House, kitchen · Double bed · Armchair | 206 | in some copies |
 | `0xEE1DC226` | Party · Bed, party · Sofa | 195 | in some copies |
 | `0x4F72EE95` | Beach · House, kitchen · Potted plant, parlour palm | 192 | in some copies |
 | `0xDCDC9FA4` | Party · Double bed · Bed, party | 186 | in some copies |
 | `0xA0228649` | Squat · Squat, cloth · Squat, bed | 178 | in some copies |
-| `0x85A70D52` | House, kitchen · Bed · Sofa | 149 | in some copies |
+| `0x85A70D52` | House, kitchen · Double bed · Sofa | 149 | in some copies |
 | `0x62EBBBA7` | Fridge · Potted plant, snake plant · Door, folding | 120 | in some copies |
 | `0xEE607E48` | Fridge · Potted plant, snake plant · Console table | 118 | in some copies |
 | `0xB17FF814` | Damaged · ID card · Squat, cloth | 112 | in some copies |
@@ -5166,13 +5166,13 @@ end
 | `0xA0A1D658` | Bed tray · Wheelchair, folded · Backpack | 57 | in some copies |
 | `0x61825816` | Broom · Backpack · Crate, beer, Logger | 51 | in some copies |
 | `0x55E382DB` | Damaged · Bed, damaged · Counter, kitchen | 45 | in some copies |
-| `0x2883F594` | Bed · Sofa · Console table | 32 | in some copies |
+| `0x2883F594` | Double bed · Sofa · Console table | 32 | in some copies |
 | `0xBCFC8F11` | Rubbish, plastic chair · Plastic crate · Rubbish, TV | 32 | in some copies |
 | `0x860205D8` | Cupboards, kitchen, open · Door, folding · Cardboard box, flat | 30 | in some copies |
-| `0xF0AC98CF` | Frame · Bed, animal · Oxygen cylinder | 29 | in some copies |
-| `0x424CFCAF` | Bed · Sofa · Dining table | 27 | in some copies |
+| `0xF0AC98CF` | Walking frame · Bed, animal · Oxygen cylinder | 29 | in some copies |
+| `0x424CFCAF` | Double bed · Sofa · Dining table | 27 | in some copies |
 | `0x9985FDC8` | Armchair · Console table · Chest of drawers | 26 | in some copies |
-| `0xB40CF006` | Bed · Sofa · Chest of drawers | 26 | in some copies |
+| `0xB40CF006` | Double bed · Sofa · Chest of drawers | 26 | in some copies |
 | `0xE26F4454` | Toilet, portable · Toilet roll, pack · Bucket | 25 | in some copies |
 | `0x9FA51309` | National flag · Jackhammer · Bucket | 21 | in some copies |
 | `0x0AFB775F` | Double bed · Dining table · Clutter, boxes | 19 | in some copies |
@@ -5190,11 +5190,11 @@ end
 | `0x10514861` | Beer, Patriot, pack · Ammo box · Knife, fillet | 6 | in some copies |
 | `0x38F9DA42` | Floor lamp, lampshade · TV · Table lamp, lampshade | 6 |  |
 | `0x49A8D79A` | Toolbox · Golf, sports · Knife, fillet | 6 | in some copies |
-| `0x5094C680` | Beer, Patriot, pack · Drugs, commercial, cannabis, wrapped · Snacks, crisps, bag | 6 | in some copies |
+| `0x5094C680` | Beer, Patriot, pack · Drugs, commercial, cannabis, wrapped · Crisps, bag | 6 | in some copies |
 | `0x5DD63A6D` | Gas tank · Bag, commercial, trauma kit · Wallet | 6 | in some copies |
 | `0xCEA4788A` | Ceiling fan with light · Flush light, bowl · Bulb | 6 | in some copies |
 | `0xEB90F086` | Election · National flag · Cup, flags | 6 | in some copies |
-| `0x341C71EB` | Beer, Barracho, pack · Snacks, crisps, bag · Cigarettes, Redwood | 5 | in some copies |
+| `0x341C71EB` | Beer, Barracho, pack · Crisps, bag · Cigarettes, Redwood | 5 | in some copies |
 | `0x3F5F0F25` | Toolbox · Lockbox · Wallet | 5 | in some copies |
 | `set_int_trl_5_lighting_dressing_02` | Lamps 2 | 5 | in some copies |
 | `0x61A5D5A8` | Bed, animal · Pet food · Dog, bowl | 5 | in some copies |
@@ -5202,9 +5202,9 @@ end
 | `0x73720C8F` | Lockbox · Bowl, fruit · Jar | 5 | in some copies |
 | `0x83B91C87` | Golf, bag · Book to read · Golf, marker | 5 | in some copies |
 | `0x9178ED83` | Curtain, cloth · Curtains | 5 | in some copies |
-| `0xAB970A46` | Flush light, bowl · Utility light, fluorescent | 5 | in some copies |
-| `0xAFAF0B73` | Crisps, flamingos · Book to read, ashes · Cigarettes, Redwood | 5 | in some copies |
-| `0xCCBBEB79` | Bath, cabinet · Oil, lamp · Fuel, can | 5 | in some copies |
+| `0xAB970A46` | Flush light, bowl · Fluorescent work light | 5 | in some copies |
+| `0xAFAF0B73` | Crisps, Flaming-Os · Book to read, ashes · Cigarettes, Redwood | 5 | in some copies |
+| `0xCCBBEB79` | Bath, cabinet · Oil, lamp · Fuel can | 5 | in some copies |
 | `0xDAA08706` | Beer, Barracho, pack · Beer, Barracho, open can | 5 | in some copies |
 | `0x13F11FC0` | Door, 1.1 m · Door frame, 1.1 m | 4 | in some copies |
 | `0x1CDEAA91` | Poster, comic · Poster, game, retro | 4 | in some copies |
@@ -5238,7 +5238,7 @@ end
 | `0xAB3E7B32` | Counter, kitchen | 1 | in some copies |
 | `0xAE539AAD` | Mesh | 1 |  |
 | `0xAEB636C2` | Drugs, commercial, cannabis, wrapped | 1 |  |
-| `0xB90F11A4` | Candy bar, meteorite | 1 | in some copies |
+| `0xB90F11A4` | Candy bar, Meteorite | 1 | in some copies |
 | `0xDC4B0935` | Cupboards, kitchen | 1 | in some copies |
 | `0xE660273F` | Bathroom, tiles | 1 | in some copies |
 | `0x766C0CA6` | Nothing to see | 0 |  |
@@ -5264,8 +5264,8 @@ end
 |---|---|---|---|
 | `0xAC3350B8` | Paint · Toothbrush · Shell | 8 | yes |
 | `ky50_acc_1_drugs` | Drugs | 4 |  |
-| `ky50_acc_safe` | Safe, medium, key lock · Rubbish, litter · Mug | 4 |  |
-| `ky50_acc_lockbox` | Lockbox · Rubbish, litter · Mug | 4 | yes |
+| `ky50_acc_safe` | Safe, medium, key lock · Litter · Mug | 4 |  |
+| `ky50_acc_lockbox` | Lockbox · Litter · Mug | 4 | yes |
 | `0x17D04B4B` | Till | 1 | yes |
 | `0xBA85A1C5` | Nothing to see | 0 |  |
 
@@ -5292,7 +5292,7 @@ end
 |---|---|---|---|
 | `0x8FD1FF73` | Cash, commercial, strap, wrapped | 24 |  |
 | `dj_set_1` | DJ equipment 1 | 8 | yes |
-| `0x18ABD043` | Side table, small · Tray, waiter · Champagne, glass | 7 |  |
+| `vip_table` | VIP table | 7 |  |
 | `0x739769D3` | Stage · Rolling scaffold · Beer, Barracho, open bottle | 3 |  |
 
 ## National Coast Guard, military building, ground floor: `LO_RTRK01_MIL_1_GFA`
@@ -5344,25 +5344,25 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Shop markers, unseen | 71 |  |
-| `0x2EF74352` | Shirt, office, on a hanger · Mix, on a hanger · Shirt, casual, on a hanger | 33 | yes |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 71 |  |
+| `0x2EF74352` | Shirt, office, on a hanger · Tops, mix, on a hanger · Shirt, casual, on a hanger | 33 | yes |
 | `0x17D04B4B` | Jacket, on a hanger · Shirt, casual, on a hanger · Track jacket, on a hanger | 28 | yes |
-| `0x6363DFC6` | Jersey, rugby, on a hanger · Mix, on a hanger · Shirt, casual, mix, on a hanger | 28 | yes |
+| `0x6363DFC6` | Jersey, rugby, on a hanger · Tops, mix, on a hanger · Shirt, casual, mix, on a hanger | 28 | yes |
 
 ## Nightclub, ground floor: `SB01_CLB_1_GFA_BESPOKE`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0x967FDDAB` | Champagne, Blêuter'd, cooler · Champagne, bottle · Cocktail | 232 |  |
-| `0x683502BD` | Champagne, Blêuter'd, cooler · Ice, bucket · Champagne, cooler | 74 |  |
-| `0x8DEBCE2A` | Champagne, Blêuter'd, cooler · Ice, bucket · Champagne, cooler | 73 |  |
-| `0x62FE7850` | Champagne, Blêuter'd, cooler · Ice, bucket · Champagne, cooler | 69 |  |
-| `0x7AB6A7C0` | Champagne, Blêuter'd, cooler · Ice, bucket · Champagne, cooler | 67 |  |
-| `0x0F7CD14A` | Champagne, Blêuter'd, cooler · Ice, bucket · Jug, water | 65 |  |
-| `0x35389CC5` | Champagne, Blêuter'd, cooler · Ice, bucket · Champagne, cooler | 62 |  |
+| `0x967FDDAB` | Champagne, Blêuter'd, ice bucket · Champagne, bottle · Cocktail | 232 |  |
+| `set_3` | Champagne, Blêuter'd, ice bucket · Ice, bucket · Champagne, ice bucket | 74 |  |
+| `set_1` | Champagne, Blêuter'd, ice bucket · Ice, bucket · Champagne, ice bucket | 73 |  |
+| `set_5` | Champagne, Blêuter'd, ice bucket · Ice, bucket · Champagne, ice bucket | 69 |  |
+| `set_2` | Champagne, Blêuter'd, ice bucket · Ice, bucket · Champagne, ice bucket | 67 |  |
+| `set_6` | Champagne, Blêuter'd, ice bucket · Ice, bucket · Jug, water | 65 |  |
+| `set_4` | Champagne, Blêuter'd, ice bucket · Ice, bucket · Champagne, ice bucket | 62 |  |
 | `0xECE2D21A` | Coffee table · Bench · Stool | 16 | yes |
 | `0x2FAC059E` | Mop bucket · Sign, wet floor · Dustpan | 13 |  |
-| `0x75B52FBC` | Champagne, cooler · Champagne, bottle · Tray, waiter | 11 |  |
+| `0x75B52FBC` | Champagne, ice bucket · Champagne, bottle · Tray, waiter | 11 |  |
 | `0x6FA845E2` | Coffee table · Bench · Stool | 8 |  |
 | `dj_set_2` | DJ equipment 2 | 8 |  |
 | `dj_set_1` | DJ equipment 1 | 4 | yes |
@@ -5378,8 +5378,8 @@ end
 | `0x6363DFC6` | Shirt, cropped, on a hanger · Skirt, long, on a hanger · Jacket, blazer, on a hanger | 51 | yes |
 | `0x9DA04169` | Display · Shirt, casual, mix, on a hanger · Shirt, office, on a hanger | 43 |  |
 | `0x2EF74352` | Shirt, casual, mix, on a hanger · Shirt, office, on a hanger · Shirt, office, on a hanger, linen | 40 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 37 |  |
-| `0x33413A09` | Shop markers, unseen | 36 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 37 |  |
+| `0x33413A09` | Developer markers: grey dummies and arrows on the floor | 36 |  |
 | `shop_front_ds22` | Shop front, district DS 22 | 9 | in some copies |
 | `shop_front_sb15` | Shop front, district SB 15 | 9 | in some copies |
 | `shop_front_tw4_20` | Shop front, district TW 4 20 | 9 | in some copies |
@@ -5457,7 +5457,7 @@ end
 | `0x1D767423` | Door, 1 m · Door frame, 2 m | 3 | yes |
 | `0x6FBE32BF` | Wall · Breeze block, paint | 3 |  |
 | `0xB1FAE93D` | First aid kit · Wallet · Cigarettes, Redwood | 3 | in some copies |
-| `0xDABC1B07` | Crisps, flamingos · Cigarettes, Redwood · Candy bar, meteorite | 3 | in some copies |
+| `0xDABC1B07` | Crisps, Flaming-Os · Cigarettes, Redwood · Candy bar, Meteorite | 3 | in some copies |
 | `0xDF07E1BB` | Ceiling · Light panel, fluorescent | 3 | in some copies |
 | `0xF1AD9FED` | Bag, commercial, first aid kit · Pills, commercial, bottle | 3 | in some copies |
 | `0xFA20F689` | Bag, commercial, first aid kit · Cigarettes, Redwood · Candy bar, candy box | 3 | in some copies |
@@ -5474,12 +5474,12 @@ end
 | `0x0E61E113` | Gun, posters | 1 | in some copies |
 | `set_int_off_1_plastictrims` | Plastic trims | 1 | in some copies |
 | `0x3302CA5D` | Nothing to see | 1 | in some copies |
-| `0x37211C20` | Utility light, fluorescent | 1 | in some copies |
-| `0x49E241A2` | Utility light, fluorescent | 1 | in some copies |
+| `0x37211C20` | Fluorescent work light | 1 | in some copies |
+| `0x49E241A2` | Fluorescent work light | 1 | in some copies |
 | `set_int_off_1_floor_carpet_tint` | Floor, carpet, colour to choose | 1 | in some copies |
 | `set_nb_tpk_04` | Wall, brand sign | 1 | in some copies |
 | `set_int_off_1_exposed_fittings` | Bare fittings | 1 | in some copies |
-| `0x71A78A2B` | Utility light, fluorescent | 1 | in some copies |
+| `0x71A78A2B` | Fluorescent work light | 1 | in some copies |
 | `0x75F00D82` | Nothing to see | 1 | in some copies |
 | `0x8A50D81A` | Bar, protein | 1 | in some copies |
 | `set_int_off_1_ceiling_wood_tint` | Ceiling, wood, colour to choose | 1 | in some copies |
@@ -5508,8 +5508,8 @@ end
 | `0xD89064CB` | Sofa · Sculpture · Side table, small | 9 |  |
 | `0x4993ED23` | Repair · Stepladder · Paint roller | 8 |  |
 | `0x984603F6` | Plastic table · Paint, tin · Paint, tray | 8 |  |
-| `0x1A9BCFFA` | Lift · Closed | 3 |  |
-| `0x5D8966E5` | Lift · Lift door, destroyed | 3 |  |
+| `0x1A9BCFFA` | Blood splatter, office, 1 · Lift · Closed | 3 |  |
+| `0x5D8966E5` | Blood splatter, office, 1 · Lift · Lift door, destroyed | 3 |  |
 | `0x038374A9` | Lift door, modern · Closed | 2 | yes |
 | `0x481B7D4B` | Lift door, modern | 1 | yes |
 | `dn28_off_1_vent_closed_01` | Vent, closed 1 | 1 | yes |
@@ -5537,7 +5537,7 @@ end
 | `set_int_off_2_var_1` | Variant 1 | 29 | in some copies |
 | `int_off_2_ammo_dressing` | Ammunition, laid out | 27 | in some copies |
 | `set_int_off_2_shell` | Walls and floor | 6 | yes |
-| `0xA3246406` | Cool box · Beer, Barracho, pack · Crisps, flamingos | 5 | in some copies |
+| `0xA3246406` | Cool box · Beer, Barracho, pack · Crisps, Flaming-Os | 5 | in some copies |
 | `0xC5CAD3D5` | Droppings · Toilet | 2 | in some copies |
 | `0xE1DDCFE0` | Graffiti · Graffiti, birds | 2 | in some copies |
 | `int_off_2_branding_graffiti` | Graffiti | 1 | in some copies |
@@ -5679,7 +5679,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 60 | yes |
 | `0xD68DBEF3` | Ammunition, row | 24 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 11 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 11 |  |
 | `0xB8CF488E` | Rifle, assault rifle · Slats, bracket | 9 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
@@ -5811,7 +5811,7 @@ end
 | `bk04_apt1b_wardrobe_1` | Wardrobe 1 | 14 | yes |
 | `0xDFB0C1E5` | Wine, crate · Wine, crate, small | 12 | yes |
 | `0xFF3DBF0B` | Stool · Side table, stump · Wine, Spread Eagle, bottle | 6 |  |
-| `0xD7A8FCFC` | Champagne, Blêuter'd, cooler · Napkin, cloth · Champagne, glass | 4 |  |
+| `0xD7A8FCFC` | Champagne, Blêuter'd, ice bucket · Napkin, cloth · Champagne, glass | 4 |  |
 | `0xACC35C13` | Stool · Side table, stump | 2 | yes |
 | `bk04_apt1b_curtain_open_l2lo` | Curtain, open (l2lo) | 1 | yes |
 | `0x03496160` | Entrance hall, closed | 1 |  |
@@ -5907,7 +5907,7 @@ end
 | `0xFB61630F` | Gun case · Counter, gun, display · Rifle, assault rifle | 201 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Shirt, casual, mix, on a hanger | 120 | yes |
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 76 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 50 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 50 |  |
 | `0x2EF74352` | Cargo trousers, on a hanger, gun · Shorts, cargo, on a hanger · Mannequin | 4 | yes |
 | `0x6363DFC6` | Cargo trousers, on a hanger, gun · Chino shorts, on a hanger · Mannequin | 3 | yes |
 | `0x4205EA02` | Nothing to see | 0 |  |
@@ -5926,7 +5926,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Shoes, on a hanger · Cap · Shoes, trainer | 108 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 23 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 23 |  |
 | `0x2EF74352` | Shoes, trainer | 1 | yes |
 | `0x6363DFC6` | Shoes, trainer | 1 | yes |
 
@@ -5937,7 +5937,7 @@ end
 | `0x17D04B4B` | Shoes, on a hanger · Cap · Shoes, trainer | 75 | yes |
 | `0x2EF74352` | Shoes, trainer | 41 | yes |
 | `0x6363DFC6` | Shoes, trainer | 37 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 26 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 26 |  |
 | `0xBC5B074B` | Brand sign · Store · Antenna, security | 16 | in some copies |
 | `0xC6584A4E` | Brand sign · Store · Door frame, 2 m | 15 | in some copies |
 | `0x1F02A24A` | Brand sign · Store · Antenna, security | 14 | in some copies |
@@ -6039,7 +6039,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 16 | yes |
 | `0x17D04B4B` | Bin, masks · T-shirt, round neck, on a hanger · Cap, curved peak | 7 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 
 ## Powell's Construction, warehouse, ground floor: `TW10_11B_WHS_1_GFA`
 
@@ -6053,7 +6053,7 @@ end
 |---|---|---|---|
 | `0xB8CF488E` | Slats, bracket | 82 | yes |
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 72 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 33 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 33 |  |
 | `0x17D04B4B` | Stand, glass · Parachute, bag, display · T-shirt, round neck, on a hanger | 22 | yes |
 | `grocery_interactive` | Food and drinks to buy | 0 | yes |
 
@@ -6082,7 +6082,7 @@ end
 | `0xB4286916` | Cardboard box, pile · Cardboard box · Chair, metal | 57 |  |
 | `0xCBE6D8A1` | Bomb · Plastic table · Printer | 51 |  |
 | `0x2ECA5561` | Pallet box · Workbench, metal · Rubbish, cardboard | 48 |  |
-| `0x79C877CE` | Camera, digital · Bag, empty, duffle bag · Gun case | 46 |  |
+| `0x79C877CE` | Camera, digital · Duffle bag, empty · Gun case | 46 |  |
 | `0x27AF8DF2` | Rack, clothes · Rubbish, cardboard · Flight case | 45 |  |
 | `0x6DFFC46A` | Workbench, metal · Rubbish, cardboard · Cardboard box, flat | 39 |  |
 | `0x3A477160` | Brand sign · Brand sign, office · Workbench, metal | 35 |  |
@@ -6094,8 +6094,8 @@ end
 | `0x2BCD9C7B` | Flight case · Ammo box · Gun case | 17 |  |
 | `0xE394279F` | Plastic table · Printer · Monitor, LCD | 16 |  |
 | `0x348FB653` | Fence · Cardboard box, pile · Stepladder | 10 |  |
-| `0xDE49B9D5` | Car · Welder, trolley · Cabinet | 8 |  |
-| `0xDEFBE845` | Car · Welder, trolley · Cabinet | 6 |  |
+| `0xDE49B9D5` | Car jack · Welder, trolley · Cabinet | 8 |  |
+| `0xDEFBE845` | Car jack · Welder, trolley · Cabinet | 6 |  |
 | `0xF26D756D` | Bag, commercial, trauma kit · Ammo box, assault rifle · Ammo box | 6 |  |
 | `0x50715F7E` | Chinos, on a hanger · Dress, mini, on a hanger · Tank top, cropped, on a hanger | 4 |  |
 | `0xFEEF2F55` | Floor, cables · Work light · Office chair | 3 |  |
@@ -6111,7 +6111,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `bor_lay_1` | Cable · Shaft · Cable, end | 16 | yes |
+| `bor_lay_1` | Borescope mount · Safe mechanism, spacer, borescope · Safe mechanism, housing, borescope | 16 | yes |
 
 ## Quick Buck Loans, payday loans, ground floor: `TW2_24_PAY_1_GF`
 
@@ -6132,7 +6132,7 @@ end
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 117 | yes |
 | `0x17D04B4B` | Gun, on a hanger · Till · Parachute, bag, display | 55 | yes |
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 54 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 30 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 30 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
 ## R. Willis Jr. Supplies, gun shop, ground floor: `FH_SHL04_GUN_1_GFA_BESPOKE`
@@ -6142,7 +6142,7 @@ end
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 34 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Parachute, bag, display | 29 | yes |
 | `0xB8CF488E` | Rifle, assault rifle · Rifle, sniper rifle · Slats, bracket | 24 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 14 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 14 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
 ## RON Gas Station, petrol station, ground floor: `ID23E_GAS_1_GF`
@@ -6151,7 +6151,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 15 | yes |
 | `0xC9AD35AF` | Lockbox · Crisps, bag, open · Bar, protein | 3 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## RON Gas Station, petrol station, ground floor: `ID25_GAS_1_GF`
@@ -6159,7 +6159,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 16 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## RON Gas Station, petrol station, ground floor: `NB25_GAS_1_GF`
@@ -6167,7 +6167,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 12 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## RON Gas Station, petrol station, ground floor: `NM06B_GAS_1_GF`
@@ -6175,7 +6175,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 25 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## RON Gas Station, petrol station, ground floor: `SS03_GAS_1_GF`
@@ -6189,7 +6189,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 11 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## RON Gas Station, petrol station, ground floor: `SS56_GAS_1_GF`
@@ -6211,7 +6211,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 17 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Raul's Houseboat, ground floor: `INT_HSB_1_GFA_BESPOKE`
@@ -6283,7 +6283,7 @@ end
 |---|---|---|---|
 | `0xB8CF488E` | Gun, stand · Rifle, assault rifle · Slats, bracket | 63 | yes |
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 38 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 11 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 11 |  |
 | `0xD68DBEF3` | Gun locker · Display, scarves, tray · Ammunition, row | 8 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
@@ -6309,7 +6309,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 10 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 5 |  |
 | `0x17D04B4B` | Bin, masks · Tank top, casual, on a hanger · Shoes, flip-flops, on a hanger | 3 | yes |
 
 ## Rideout Customs, custom garage, ground floor: `SN35_MOD_2_GFA_BESPOKE`
@@ -6340,14 +6340,14 @@ end
 | `0xFB61630F` | Gun case · Display, gun · Gun, rack | 36 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Parachute, bag, display | 21 | yes |
 | `0xB8CF488E` | Rifle, assault rifle · Slats, bracket | 14 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 12 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 12 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
 ## Roof access: `SB38_RFA_1_RTB`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0x5FE52B58` | Rubbish, litter · Rubbish, glass · Champagne, Blêuter'd, cooler | 25 |  |
+| `0x5FE52B58` | Litter · Rubbish, glass · Champagne, Blêuter'd, ice bucket | 25 |  |
 
 ## Roof access, ground floor: `DN04_RFA_1_GFA_BESPOKE`
 
@@ -6464,7 +6464,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Flip-flops, rack · Stand, glass · T-shirt, round neck, on a hanger | 22 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 11 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 11 |  |
 | `grocery_interactive` | Food and drinks to buy | 9 | yes |
 
 ## Seville Tower, apartment building: `NB14_APT_2_BESPOKE`
@@ -6499,15 +6499,15 @@ end
 | `0xF8A1A0A5` | Bag of compost · Container | 13 | in some copies |
 | `set_int_shd_1_horse` | Horse | 8 | in some copies |
 | `int_shd_1_myways` | My Ways posters and road signs | 5 | in some copies |
-| `0x21F07A53` | Fuel, can · Lockbox · Hammer | 4 | in some copies |
+| `0x21F07A53` | Fuel can · Lockbox · Hammer | 4 | in some copies |
 | `int_shd_1_hollowearth` | Hollow Earth believers | 4 | in some copies |
 | `0x220FB3FA` | Gas tank · Lockbox · Bag, commercial, first aid kit | 3 | in some copies |
 | `0x382A949A` | Lockbox · Beer, Logger, pack · Cigarettes, Redwood | 3 | in some copies |
 | `0x6A61FCEE` | Plastic table · Trap, animal · Lockbox | 3 | in some copies |
 | `int_shd_1_metal_wall` | Metal wall | 3 | in some copies |
 | `0xD0EB08AB` | Beer, Barracho, pack · Cigarettes, Redwood · Knife | 3 | in some copies |
-| `0xD7BD8DBE` | Fuel, can · Lockbox · Hammer | 3 | in some copies |
-| `0xEAB16F1E` | Fuel, can · Lockbox · Crisps | 3 | in some copies |
+| `0xD7BD8DBE` | Fuel can · Lockbox · Hammer | 3 | in some copies |
+| `0xEAB16F1E` | Fuel can · Lockbox · Crisps | 3 | in some copies |
 | `0x0EAB307B` | Toolbox · Lockbox | 2 | in some copies |
 | `0x3B2FF7AD` | Lockbox · Hammer | 2 | in some copies |
 | `0x3CAC15C6` | Drugs, commercial, cannabis, wrapped · Pills, commercial, bottle | 2 | in some copies |
@@ -6720,7 +6720,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 20 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 
 ## Sinfrontera Bank: `DS13_BNK_1_BESPOKE`
 
@@ -6731,7 +6731,7 @@ end
 | `0x857C0163` | Office, destroyed · Office, destroyed, plaster · Ceiling, office, destroyed | 39 |  |
 | `0x8F560640` | TV · Monitor, LCD | 31 | yes |
 | `0xDC39781E` | TV · Monitor, LCD | 30 |  |
-| `0xE1073564` | Cash, counter · Cash, commercial, envelope · Cash, commercial, roll | 20 | yes |
+| `0xE1073564` | Banknote counter · Cash, commercial, envelope · Cash, commercial, roll | 20 | yes |
 | `0xECAFB17B` | Stairs, floor · Stairs, planter · Stairs | 8 |  |
 | `0x89082E9C` | Stairs | 2 | yes |
 | `set_mouse_011` | Computer mouse 11 | 1 |  |
@@ -6785,11 +6785,11 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `bor_lay_1` | Cable · Shaft · Rope, end | 26 |  |
-| `bor_lay_2` | Cable · Shaft · Rope, end | 24 |  |
-| `bor_lay_5` | Shaft · Cable · Rope, end | 23 |  |
-| `bor_lay_3` | Shaft · Cable · Rope, end | 23 |  |
-| `bor_lay_4` | Shaft · Cable · Rope, end | 19 |  |
+| `bor_lay_1` | Borescope mount · Safe mechanism, spacer, borescope · Cable | 26 |  |
+| `bor_lay_2` | Borescope mount · Safe mechanism, spacer, borescope · Cable | 24 |  |
+| `bor_lay_5` | Borescope mount · Safe mechanism, spacer, borescope · Safe mechanism, housing, borescope | 23 |  |
+| `bor_lay_3` | Borescope mount · Safe mechanism, spacer, borescope · Safe mechanism, housing, borescope | 23 |  |
+| `bor_lay_4` | Borescope mount · Safe mechanism, spacer, borescope · Safe mechanism, housing, borescope | 19 |  |
 
 ## Site office, floor 1: `TW10_08D_POT_1_F1A_BESPOKE`
 
@@ -6823,10 +6823,10 @@ end
 | `0x8B2D31B9` | Lockbox · Beer, Patriot, pack · Ammo box, pistol | 6 | in some copies |
 | `0xBF42FB3A` | Bowl, fruit · Screwdriver · Wallet | 5 | in some copies |
 | `0x26F79D8A` | Lockbox · Drugs, commercial, wrapped · Cigarettes, Redwood | 4 | in some copies |
-| `0x2FE0A532` | Lockbox · Snacks, crisps, bag · Cigarettes, Redwood | 4 | in some copies |
-| `0xA849043D` | Drugs, commercial, wrapped · Bag, clutch bag · Cigar box, Macizo | 4 | in some copies |
-| `0xDBBEA448` | Lockbox · Wallet · Candy bar, meteorite | 3 | in some copies |
-| `0x2B473278` | Utility light, fluorescent | 2 | in some copies |
+| `0x2FE0A532` | Lockbox · Crisps, bag · Cigarettes, Redwood | 4 | in some copies |
+| `0xA849043D` | Drugs, commercial, wrapped · Clutch bag · Cigar box, Macizo | 4 | in some copies |
+| `0xDBBEA448` | Lockbox · Wallet · Candy bar, Meteorite | 3 | in some copies |
+| `0x2B473278` | Fluorescent work light | 2 | in some copies |
 | `0x057314BE` | Lockbox | 1 | in some copies |
 | `set_int_pot_1_wall_dated` | Wall, dated style | 1 | in some copies |
 | `0x3F73D3D9` | Lockbox | 1 | in some copies |
@@ -6853,28 +6853,28 @@ end
 | `0x4DE560AB` | Structure · Kitchen · Plastic table | 56 | in some copies |
 | `0xD4D79179` | Structure · Wall, wood · Kitchen | 54 | in some copies |
 | `int_pot_2_party` | Party | 45 | in some copies |
-| `0x325A472B` | Utility light, fluorescent · Flush light, bowl · Chicken, plate | 16 | in some copies |
+| `0x325A472B` | Fluorescent work light · Flush light, bowl · Chicken, plate | 16 | in some copies |
 | `int_pot_2_lights` | Lights | 7 | in some copies |
 | `int_pot_2_beach` | Beach style | 6 | in some copies |
 | `0x1FDC5705` | Lockbox · Crisps · Wallet | 5 | in some copies |
-| `0x6708F16B` | Lockbox · Crisps, flamingos · Beer, Patriot, open can | 5 | in some copies |
-| `0xBCD5CB5A` | Lockbox · Crisps, flamingos · Hammer | 5 | in some copies |
-| `0x0B369868` | Crisps, flamingos · Cigarettes, Redwood · Pills, commercial, bottle | 4 | in some copies |
+| `0x6708F16B` | Lockbox · Crisps, Flaming-Os · Beer, Patriot, open can | 5 | in some copies |
+| `0xBCD5CB5A` | Lockbox · Crisps, Flaming-Os · Hammer | 5 | in some copies |
+| `0x0B369868` | Crisps, Flaming-Os · Cigarettes, Redwood · Pills, commercial, bottle | 4 | in some copies |
 | `0x68D95822` | Bag, groceries, empty · Lockbox · Hammer | 4 | in some copies |
 | `set_int_pot_2_myways_2` | My Ways posters and road signs 2 | 4 | in some copies |
-| `0xDF63FAB6` | Lockbox · Snacks, crisps, bag · Pills, commercial, bottle | 4 | in some copies |
+| `0xDF63FAB6` | Lockbox · Crisps, bag · Pills, commercial, bottle | 4 | in some copies |
 | `0x0292CB9F` | Bag, groceries, empty · Lockbox · Cigarettes, Redwood | 3 | in some copies |
 | `0x123BAB77` | Lockbox · Screwdriver · Pills, commercial, bottle | 3 | in some copies |
 | `0x2F4B5381` | Crisps · Cigar box, Macizo · Knife, vegetable | 3 | in some copies |
 | `0xB1711D0A` | Bag, groceries, empty · Lockbox · Protein bar, EgoChaser | 3 | in some copies |
 | `int_pot_2_myways` | My Ways posters and road signs | 3 | in some copies |
 | `0xC052B03A` | Screwdriver · Cigarettes, Redwood · Candy bar, candy box | 3 | in some copies |
-| `0xDD22990F` | Lockbox · Hammer · Snacks, crisps, bag | 3 | in some copies |
-| `0xF1A3CF9B` | Bag, clutch bag · Wallet · Candy bar, meteorite | 3 | in some copies |
+| `0xDD22990F` | Lockbox · Hammer · Crisps, bag | 3 | in some copies |
+| `0xF1A3CF9B` | Clutch bag · Wallet · Candy bar, Meteorite | 3 | in some copies |
 | `0x091474D0` | Marks | 2 | in some copies |
 | `0x2CE7A938` | Raceway, brand sign · Raceway, brand sign, cloth | 2 | in some copies |
 | `0x6A820C96` | Wallet · Cigarettes, Redwood | 2 | in some copies |
-| `0xDE5A37AB` | Lockbox · Candy bar, meteorite | 2 | in some copies |
+| `0xDE5A37AB` | Lockbox · Candy bar, Meteorite | 2 | in some copies |
 | `0x1F3C44F2` | Safe, small, key lock | 1 | in some copies |
 | `0x88E25831` | Poster, strip club | 1 | in some copies |
 | `int_pot_2_rural_tnt` | Country style, colour to choose | 1 | in some copies |
@@ -6960,7 +6960,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Jacket, trucker cap, on a hanger · Shirt, casual, on a hanger · Tank top, casual, on a hanger | 48 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 26 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 26 |  |
 | `0x2EF74352` | Shorts, jeans, on a hanger · Sweatshirt, round neck, on a hanger · T-shirt, round neck, on a hanger | 22 | yes |
 | `0x6363DFC6` | Trousers, jeans, on a hanger · Shorts, jeans, on a hanger · Top, round neck, cropped, on a hanger | 12 | yes |
 | `shop_front_a` | Shop front A | 2 | in some copies |
@@ -7004,7 +7004,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xFEFCAD49` | Molotov cocktail · Cash, counter · Lockbox | 19 | yes |
+| `0xFEFCAD49` | Molotov cocktail · Banknote counter · Lockbox | 19 | yes |
 | `0xEE9AC70B` | Drugs, commercial, cannabis, wrapped | 8 |  |
 
 ## Spire Theatre, roof access, ground floor: `SS21_RFA_1_GFA`
@@ -7076,7 +7076,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0x0034CA32` | Brand sign · Cloth · Bed | 237 | in some copies |
+| `0x0034CA32` | Brand sign · Cloth · Double bed | 237 | in some copies |
 | `0xAB49E6D9` | Double bed · Curtain · Camera, digital | 173 | in some copies |
 | `0x47A94BC5` | Table lamp, urn · TV · Wall light, shade | 8 | in some copies |
 | `0x8D343138` | Table lamp, urn · TV · Wall light, shade | 8 | in some copies |
@@ -7098,7 +7098,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0x8955952E` | Bag, commercial, trauma kit · Bag, clutch bag · Wallet | 5 | yes |
+| `0x8955952E` | Bag, commercial, trauma kit · Clutch bag · Wallet | 5 | yes |
 | `set_mouse_011` | Computer mouse 11 | 1 | yes |
 | `set_mouse_034` | Computer mouse 34 | 1 | yes |
 | `set_mouse_038` | Computer mouse 38 | 1 | yes |
@@ -7176,7 +7176,7 @@ end
 |---|---|---|---|
 | `0x6363DFC6` | Jacket, baseball, on a hanger · Jacket, trucker cap, on a hanger · Cargo trousers, on a hanger | 49 | yes |
 | `0x2EF74352` | Sweatshirt, round neck, on a hanger · Jacket, baseball, on a hanger · Jacket, trucker cap, on a hanger | 44 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 40 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 40 |  |
 | `0x17D04B4B` | Display, sunglasses, tray · Display, scarves, tray · Hat, bucket | 15 | yes |
 
 ## Stockyard Speedshop, custom garage, ground floor: `NM03_MOD_1_GFA_BESPOKE`
@@ -7206,11 +7206,11 @@ end
 | `0x620BE71E` | Fridge · Rug, roll · Chest of drawers | 26 | in some copies |
 | `int_lok_1_storage_1` | Storage 1 | 21 |  |
 | `int_lok_1_basic_1` | Simple version 1 | 16 |  |
-| `0x28E9C21D` | Lockbox · Beer, Barracho, pack · Bag, clutch bag | 12 | in some copies |
+| `0x28E9C21D` | Lockbox · Beer, Barracho, pack · Clutch bag | 12 | in some copies |
 | `0x2825DF3A` | Bag, groceries, empty · Golf, sports · Lockbox | 7 | in some copies |
 | `0xB8CCC908` | Sofa · Chair, wood · Cardboard box | 5 |  |
 | `0x8761024E` | Crate · Rifle, assault rifle · Ammo box, assault rifle | 4 | in some copies |
-| `0xCF61BF92` | Golf, bag · Luggage · Fuel, can | 4 |  |
+| `0xCF61BF92` | Golf, bag · Luggage · Fuel can | 4 |  |
 | `0x271AF383` | Lockbox · Injector pen · Pills, commercial, bottle | 3 | in some copies |
 | `0xED56E015` | Luggage · Lockbox | 2 |  |
 | `0x176CBF6F` | Lockbox | 1 | in some copies |
@@ -7223,24 +7223,24 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `int_lok_2_e` | Metal shelf · Tank, oxygen · Kitchen | 61 | in some copies |
-| `int_lok_2_d` | Kitchen · Metal shelf · Fridge | 48 | in some copies |
+| `int_lok_2_e` | Metal shelf · Tank, oxygen · Kitchen units | 61 | in some copies |
+| `int_lok_2_d` | Kitchen units · Metal shelf · Fridge | 48 | in some copies |
 | `int_lok_2_c` | Storage, shelf · Shelves, wooden · Fridge | 45 | in some copies |
 | `int_lok_2_b` | Metal shelf · Storage, shelf · Shelf, storage | 41 | in some copies |
 | `int_lok_2_a` | Metal shelf · Fridge · Shelf, plastic | 34 | in some copies |
 | `0x31247703` | Beer, Lavazas, pack · Drugs, commercial, cocaine, wrapped · Ammo box, assault rifle | 5 | in some copies |
 | `0xCDFD4347` | Crate, beer, Pißwasser · Lockbox · Bag, commercial, trauma kit | 5 | in some copies |
-| `0x0BECE395` | Fuel, can · Drugs, commercial, wrapped · Ammo box, pistol | 4 | in some copies |
-| `0x2F2C8E98` | Bag, groceries, empty · Fuel, can · Cigar box, Macizo | 4 | in some copies |
+| `0x0BECE395` | Fuel can · Drugs, commercial, wrapped · Ammo box, pistol | 4 | in some copies |
+| `0x2F2C8E98` | Bag, groceries, empty · Fuel can · Cigar box, Macizo | 4 | in some copies |
 | `0xF21B55A1` | Bag, commercial, first aid kit · Ammo box, shotgun · Knife | 4 | in some copies |
 | `0x3F855449` | Wall light | 2 | in some copies |
-| `0x4860A63B` | Fuel, can · Lockbox | 2 | in some copies |
+| `0x4860A63B` | Fuel can · Lockbox | 2 | in some copies |
 | `0xA808CC2E` | Wall light | 2 | in some copies |
-| `0x033E16CE` | Utility light, fluorescent | 1 | in some copies |
+| `0x033E16CE` | Fluorescent work light | 1 | in some copies |
 | `int_lok_2_lighting_default_on` | Usual lighting, on | 1 | in some copies |
 | `int_lok_2_lighting_default_off` | Usual lighting, off | 1 | in some copies |
 | `set_int_lok_2_wall_tnt_1` | Wall 1, colour to choose | 1 | yes |
-| `0xD6DC92F9` | Utility light, fluorescent | 1 |  |
+| `0xD6DC92F9` | Fluorescent work light | 1 |  |
 | `0xD8C45F51` | Flush light, bowl | 1 |  |
 | `0xFAE589EB` | Flush light, bowl | 1 | in some copies |
 
@@ -7255,10 +7255,10 @@ end
 | `int_lok_3_prop_02` | Object 2 | 61 | in some copies |
 | `int_lok_3_prop_03` | Object 3 | 37 | in some copies |
 | `int_lok_3_prop_04` | Object 4 | 19 | in some copies |
-| `0x7355E1C1` | Utility light, fluorescent · Wall light | 4 | in some copies |
+| `0x7355E1C1` | Fluorescent work light · Wall light | 4 | in some copies |
 | `int_lok_3_lighting_default` | Lighting, as usual | 4 | in some copies |
 | `int_lok_3_detail_01` | Details 1 | 4 | in some copies |
-| `0xE1709E6B` | Utility light, fluorescent · Table lamp | 3 | in some copies |
+| `0xE1709E6B` | Fluorescent work light · Desk lamp | 3 | in some copies |
 | `int_lok_3_branding_1` | Brand signs 1 | 3 | in some copies |
 | `int_lok_3_branding_3` | Brand signs 3 | 2 | in some copies |
 | `int_lok_3_branding_2` | Brand signs 2 | 2 | in some copies |
@@ -7303,7 +7303,7 @@ end
 | `set_cash_1` | Cash 1 | 13 | yes |
 | `0x976A9E82` | Ammunition · Body armour · Bag, commercial, first aid kit | 13 | yes |
 | `0x4981B3DD` | Map, nautical · Laptop · Car | 11 |  |
-| `0xCDD96289` | Jewellery, necklace · Watch · Gems, commercial, wrapped | 7 | yes |
+| `0xCDD96289` | Necklace · Watch · Gems, commercial, wrapped | 7 | yes |
 
 ## Storage unit, ground floor: `TW10_04C_LOK_1_GFA_BESPOKE`
 
@@ -7334,14 +7334,14 @@ end
 | `0x17D04B4B` | Hoodie, pullover, on a hanger · Jacket, baseball, on a hanger · Cargo trousers, on a hanger | 100 | yes |
 | `0x6363DFC6` | Swimming, bikini, on a hanger · Dress, mini, on a hanger · Swimming, sport, on a hanger | 48 | yes |
 | `0x2EF74352` | Sweatshirt, on a hanger · Sweatshirt, round neck, on a hanger · Shirt, casual, mix, on a hanger | 42 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 39 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 39 |  |
 
 ## Super Friki Inc., electronics shop, ground floor: `SS11B_ELC_1_GFA`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 12 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 5 |  |
 
 ## Sweetbay Inn, motel, ground floor: `INT_MOT_2_GFA_BESPOKE`
 
@@ -7435,7 +7435,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 119 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Parachute, bag, display | 37 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 16 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 16 |  |
 | `0xB8CF488E` | Rifle, assault rifle · Slats, bracket | 12 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
@@ -7444,21 +7444,21 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 64 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 12 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 12 |  |
 
 ## Tech Point, electronics shop, ground floor: `SB13_ELC_1_GFA_BESPOKE`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 31 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 
 ## Telegraphe, clothes shop, ground floor: `DN05B_CLT_10_GFA`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Stand, glass · Bin, masks · Tank top, casual, on a hanger | 23 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 11 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 11 |  |
 
 ## Temner Technologies, warehouse, ground floor: `TW4_10_WHS_1_GFA_BESPOKE`
 
@@ -7473,7 +7473,7 @@ end
 | `0xB8CF488E` | Shotgun · Rifle, sniper rifle · Clothes rail, wall | 74 | yes |
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 26 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Till | 19 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 15 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 15 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
 ## Tequesta Tides, roof access, ground floor: `DS07_RFA_3_GFA_BESPOKE`
@@ -7487,7 +7487,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0xEB1D2F87` | Bed, folded · Metal shelf · Office desk | 210 | yes |
-| `sb51_lok_1_gfa_a` | Rubbish, litter · Cardboard box, flat · Bin | 17 |  |
+| `sb51_lok_1_gfa_a` | Litter · Cardboard box, flat · Bin | 17 |  |
 
 ## The High Life Hotel, bar, ground floor: `SB40_BAR_1_GFA_BESPOKE`
 
@@ -7514,14 +7514,14 @@ end
 | `0xE069205E` | Crisps, bag, open · Beer, open bottle · Beer, Pride Brew, open bottle | 82 |  |
 | `0xC142A7F2` | Beer, open bottle · Beer, Pride Brew, open bottle · Beer, Patriot, open bottle | 46 | yes |
 | `0x07B7E2CB` | Dining table · Chair, wood · Rubbish, glass | 23 |  |
-| `0x0450C07B` | Drum, kit · Microphone, stand · Speaker | 12 | yes |
+| `0x0450C07B` | Drum kit · Microphone, stand · Speaker | 12 | yes |
 | `0xC497EEED` | Dining table · Chair, wood · Table menu, bar | 11 | yes |
-| `0xE85E1615` | Drum, kit · Piano, keyboard · Microphone, stand | 11 |  |
+| `0xE85E1615` | Drum kit · Piano, keyboard · Microphone, stand | 11 |  |
 | `0x8988A94E` | Beer, open bottle · Beer, Patriot, open bottle · Glass | 6 | yes |
 | `0xFC501054` | Dining table · Chair, wood · Table menu, bar | 6 | yes |
 | `0xD2700CBD` | Map · Poster | 4 |  |
 | `0xFC363853` | Stool | 4 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0xE45F7059` | Beer, open bottle · Glass | 2 | yes |
 | `0x17D04B4B` | T-shirt, round neck, on a hanger | 1 | yes |
 | `0x23E97953` | Cloth | 1 |  |
@@ -7540,7 +7540,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `lo_lkl04_bar_1_cooldown_removal` | Removed for a while after a robbery | 32 |  |
-| `0x1F5F3DB9` | Molotov cocktail · Bag, empty, duffle bag · Ammo box, shotgun | 10 | yes |
+| `0x1F5F3DB9` | Molotov cocktail · Duffle bag, empty · Ammo box, shotgun | 10 | yes |
 | `lo_lkl04_bar_1_com_drugs` | Drugs | 4 | yes |
 | `0x2EDB13FA` | Drugs, commercial, meth, wrapped | 4 |  |
 | `lo_lkl04_bar_1_com_cash` | Cash | 2 | yes |
@@ -7549,16 +7549,16 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBDABD99F` | Champagne, cooler · Glass, stack · Tray, metal | 53 |  |
+| `0xBDABD99F` | Champagne, ice bucket · Glass, stack · Tray, metal | 53 |  |
 | `0xF72318BE` | Cooler, Cazafortunas · Champagne, bottle · Beer, Pride Brew, open bottle | 45 |  |
 | `0xDC16AECC` | Ice, bucket · Cooler, Cazafortunas · Glass, stack | 36 |  |
-| `0x3BB156D3` | Champagne, cooler · Glass, stack · Tray, metal | 30 |  |
+| `0x3BB156D3` | Champagne, ice bucket · Glass, stack · Tray, metal | 30 |  |
 | `0xC5434A99` | Side table, small · Side table · Beer, Barracho, open bottle | 19 |  |
 | `0xAF04507F` | DJ, monitor, vault · Turntable · Analogue mixing desk | 18 | yes |
 | `dj_set_1` | DJ equipment 1 | 14 |  |
-| `0x5FB61715` | Champagne, bottle · Beer, Barracho, open bottle · Beer, steamboat, open bottle | 13 |  |
+| `0x5FB61715` | Champagne, bottle · Beer, Barracho, open bottle · Beer, Steamboat, open bottle | 13 |  |
 | `0x7B19E87F` | Fan, desk · Turntable · Analogue mixing desk | 8 | yes |
-| `0xEA26CFE3` | Glass, 5.4 m | 3 |  |
+| `0xEA26CFE3` | Breakable pane, 5.4 m | 3 |  |
 | `0x97188242` | Barrier, rope | 2 |  |
 | `0x013CDCB5` | DJ, curtain | 1 |  |
 | `0x36CDB03D` | Sink | 1 | yes |
@@ -7573,7 +7573,7 @@ end
 |---|---|---|---|
 | `0x2EF74352` | Shirt, casual, on a hanger · T-shirt, polo shirt, on a hanger · Sweatshirt, on a hanger | 150 | yes |
 | `0x6363DFC6` | Chinos, on a hanger, linen · Jacket, trucker cap, on a hanger · Trousers, jeans, on a hanger | 141 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 85 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 85 |  |
 | `shop_front_nm02` | Shop front, district NM 2 | 13 | in some copies |
 | `shop_front_sb17` | Shop front, district SB 17 | 13 | in some copies |
 | `shop_front_sb39` | Shop front, district SB 39 | 13 | in some copies |
@@ -7601,13 +7601,13 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0x8F63C4BE` | Sink · To let · Utility light, fluorescent | 16 | in some copies |
-| `0xF020235E` | Sink · Toilet, public · Utility light, fluorescent | 15 | in some copies |
+| `0x8F63C4BE` | Sink · To let · Fluorescent work light | 16 | in some copies |
+| `0xF020235E` | Sink · Toilet, public · Fluorescent work light | 15 | in some copies |
 | `0x53EDA4A9` | To let · Sink · Toilet roll | 14 | in some copies |
 | `0xA8B954A1` | Toilet, public · Sink · Bin | 14 | in some copies |
 | `0xCE02CF0B` | Toilet, public · Sink · Toilet roll | 14 | in some copies |
 | `set_int_toi_1_office_dressing` | Office, furnished | 13 | in some copies |
-| `0x7563081C` | Alligator, mess · Rubbish, litter · Beer, Logger, open can | 13 | in some copies |
+| `0x7563081C` | Alligator, mess · Litter · Beer, Logger, open can | 13 | in some copies |
 | `0xA160C5CC` | Toilet, public · Sink · Bin | 13 | in some copies |
 | `0xB5249CF9` | Toilet, public · Sink · Toilet roll | 13 | in some copies |
 | `0xF07213E9` | Toilet, public · Sink · Toilet roll | 13 | in some copies |
@@ -7615,12 +7615,12 @@ end
 | `0x37402F00` | Toilet, public · Sink · Bin | 12 | in some copies |
 | `0x98079D83` | Sink · To let · Bin | 12 | in some copies |
 | `0xE1F7870D` | Sink · Toilet, public · Bin | 11 | in some copies |
-| `0x06ED89F5` | Rubbish, litter · Rubbish, litter, ball · Rubbish, litter, lid | 10 | in some copies |
+| `0x06ED89F5` | Litter · Litter, ball · Litter, lid | 10 | in some copies |
 | `0x43B3252D` | Sink · Toilet, public · Mushrooms | 10 | in some copies |
 | `0xE2C2E34A` | Sink · Mushrooms · Toilet, public | 10 | in some copies |
 | `0xFFAD91B9` | Leftover food, burrito · Beer, Barracho, open can · Cigarette, packet, open | 9 | in some copies |
 | `0xE350C554` | Plaster · Skirting board · Door frame, 1.1 m | 6 | in some copies |
-| `0x782F2FE2` | Door frame, 1.1 m · Cabinet · Toilet roll | 5 | in some copies |
+| `0x782F2FE2` | Door frame, 1.1 m · Under-cabinet light · Toilet roll | 5 | in some copies |
 | `0x7D764319` | Wine, open bottle | 5 | in some copies |
 | `0x065B9195` | Door frame, 1.1 m · Details | 4 | in some copies |
 | `0x31788254` | Apple | 3 | in some copies |
@@ -7639,14 +7639,14 @@ end
 | `0x3FF32A1B` | Graffiti | 1 | in some copies |
 | `set_int_toi_1_mess_2` | Mess 2 | 1 | in some copies |
 | `0x46AD9C4F` | Graffiti | 1 | in some copies |
-| `0x47548998` | Utility light, fluorescent | 1 | in some copies |
+| `0x47548998` | Fluorescent work light | 1 | in some copies |
 | `0x4BCAFE52` | Toilet, fish | 1 | in some copies |
 | `0x53E8E994` | Graffiti | 1 | in some copies |
 | `0x54191144` | Graffiti | 1 | in some copies |
 | `set_int_toi_1_rural_decals_1` | Country style, marks 1 | 1 | in some copies |
 | `0x68965CDB` | Graffiti | 1 | in some copies |
 | `0x6A02FB16` | Graffiti | 1 | in some copies |
-| `0x6D585240` | Utility light, fluorescent | 1 | in some copies |
+| `0x6D585240` | Fluorescent work light | 1 | in some copies |
 | `0x6E0EEC0D` | Wall light | 1 | in some copies |
 | `set_int_toi_1_mess_3` | Mess 3 | 1 | in some copies |
 | `0x7B7E9C57` | Puddle | 1 | in some copies |
@@ -7705,7 +7705,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 12 | yes |
 | `0x17D04B4B` | Bin, masks · T-shirt, round neck, on a hanger · Cap | 8 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 
 ## Tucker's Citrus Farms, convenience store, ground floor: `LO_ORC01_CNV_1_GFA_BESPOKE`
 
@@ -7765,7 +7765,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Track trousers, on a hanger · T-shirt, round neck, on a hanger · Hoodie, pullover, on a hanger | 31 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 13 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 13 |  |
 | `0x2EF74352` | Sweatshirt, round neck, on a hanger | 6 | yes |
 | `0x2219CB9B` | Mannequin, base · Mannequin | 4 |  |
 | `0x6363DFC6` | Hoodie, pullover, cropped, on a hanger | 3 | yes |
@@ -7780,8 +7780,8 @@ end
 | `set_int_utl_1_clutter_2` | Clutter 2 | 29 | in some copies |
 | `0x5526FA28` | Homeless camp, cart · Homeless camp, bed · Bin bag | 15 | in some copies |
 | `0x4E1A3748` | Gas tank · Lockbox · Wrench | 6 | in some copies |
-| `0xF6199D16` | Fuel, can · Lockbox · Beer, Barracho, pack | 6 | in some copies |
-| `0x39F78081` | Fuel, can · Lockbox · Bag, commercial, first aid kit | 5 | in some copies |
+| `0xF6199D16` | Fuel can · Lockbox · Beer, Barracho, pack | 6 | in some copies |
+| `0x39F78081` | Fuel can · Lockbox · Bag, commercial, first aid kit | 5 | in some copies |
 | `set_int_utl_1_lighting_off` | Lighting, off | 4 | in some copies |
 | `set_int_utl_1_lighting_on` | Lighting, on | 4 | in some copies |
 | `0x8CCAC33C` | Lockbox · Cigarettes, Redwood | 2 | in some copies |
@@ -7818,7 +7818,7 @@ end
 | `0xBEDA748F` | Cool box · Drugs, commercial, cannabis, wrapped · Cigarettes, Redwood | 3 | in some copies |
 | `0xCA4D47FB` | First aid kit · Hammer · Cigarettes, Redwood | 3 | in some copies |
 | `0xD1769641` | Drugs, commercial, cannabis, wrapped · Cigarettes, Redwood · Pills, commercial, bottle | 3 | in some copies |
-| `0xD572E196` | Fuel, can · Lockbox · Screwdriver | 3 | in some copies |
+| `0xD572E196` | Fuel can · Lockbox · Screwdriver | 3 | in some copies |
 | `0xF571BF75` | Clothes · Toy · Condom, pack | 3 | in some copies |
 | `0xC541D0B1` | First aid kit · Hammer | 2 | in some copies |
 | `0x1AC1CA63` | Wall, clean | 1 | in some copies |
@@ -7871,7 +7871,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0xADFF570D` | Cash, trolley · Workbench, metal · Cart, medical | 57 | yes |
-| `0x9AF8B78E` | Vault, money · Vault, cash, trolley, open · Cash, trolley | 19 |  |
+| `post_robbery` | After the robbery | 19 |  |
 | `0x91EFD7D2` | Key fob | 2 | yes |
 
 ## VCIA Manatee Parking, car park stairs: `INT_TST_2_BESPOKE`
@@ -7934,9 +7934,9 @@ end
 | `0xC2ECB8EC` | Bin bag · Rubbish, motel · Cabinet, display | 30 |  |
 | `0x7B630C37` | Bin bag · Rubbish, motel · Cabinet, display | 29 |  |
 | `0x2D0FB232` | Rubbish, fridge · Rubbish, washing machine | 2 |  |
-| `0x6F4B7CF4` | Ceiling, end | 1 |  |
+| `0x6F4B7CF4` | Ceiling, collapsing, end | 1 |  |
 | `sn42_apt_1_gfa_anim` | Moving parts | 1 |  |
-| `0xE0763781` | Ceiling | 1 |  |
+| `0xE0763781` | Ceiling, collapsing | 1 |  |
 | `0x8863A3EC` | Nothing to see | 0 |  |
 
 ## Venus Fitness, gym, ground floor: `SB21_GYM_1_GFA_BESPOKE`
@@ -7944,7 +7944,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | T-shirt, on a hanger · T-shirt, round neck, on a hanger · Tank top, casual, on a hanger | 11 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x58984C56` | Nothing to see | 0 |  |
 | `0x8FE81404` | Nothing to see | 0 |  |
 
@@ -7973,7 +7973,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 94 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Parachute, bag, display | 50 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 25 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 25 |  |
 | `0xB8CF488E` | Rifle, sniper rifle | 14 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
@@ -7982,7 +7982,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Small | 49 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
 ## Vice City Hospital, ground floor: `SN34_HSP_1_GFA_BESPOKE`
@@ -8056,7 +8056,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0x6FF2A270` | Metal shelf · Wooden crate · Pallet box | 372 | yes |
+| `0x6FF2A270` | Metal shelf · Wooden crate · Sex robot, B | 372 | yes |
 | `vehicle_access` | Way in for vehicles | 283 |  |
 | `0x7E2EB188` | Box, polystyrene · Laptop · Clutter, workshop | 10 | yes |
 
@@ -8085,7 +8085,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | T-shirt, round neck, on a hanger · Cap | 15 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 | `0x2EF74352` | Sweatshirt, round neck, on a hanger | 1 | yes |
 | `set_camera_collision` | Limits for the camera | 1 |  |
 | `set_doors_opened` | Doors, open | 1 |  |
@@ -8128,7 +8128,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0xA53EE202` | Engine, hoist · Rear bumper, Cypher · Trolley | 45 | yes |
-| `0x0DF4DED8` | Car | 2 |  |
+| `0x0DF4DED8` | Car jack · Car | 2 |  |
 
 ## Warehouse, ground floor: `NB_TPK03_WHS_1_GFA_BESPOKE`
 
@@ -8202,7 +8202,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Bin, masks · Sweatshirt, round neck, on a hanger, souvenir · Tank top, casual, on a hanger, souvenir | 31 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 8 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 8 |  |
 
 ## Waste Water Plant, electrical substation, ground floor: `VK01_SBS_3_GF`
 
@@ -8237,7 +8237,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Flip-flops, rack · Stand, glass · Sweatshirt, round neck, on a hanger | 53 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 25 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 25 |  |
 | `0x6363DFC6` | Swimming, bikini, on a hanger · Swimming, sport, on a hanger | 9 | yes |
 | `0x2EF74352` | Shorts, swimming, on a hanger | 2 | yes |
 
@@ -8246,7 +8246,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Shoes, clogs, on a hanger · Shoes, trainer · Shoes, boot | 67 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 29 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 29 |  |
 | `0x2EF74352` | Shoes, clogs, on a hanger · Shoes, trainer · Shoes, sandals | 28 | yes |
 | `0x6363DFC6` | Shoes, clogs, on a hanger · Shoes, trainer · Shoes, boot | 28 | yes |
 | `0x15E986F5` | Brand sign · Sign, exit · Mesh | 5 | in some copies |
@@ -8261,7 +8261,7 @@ end
 |---|---|---|---|
 | `0x17D04B4B` | Shoes, clogs, on a hanger · Shoes, trainer · Shoes, boot | 67 | yes |
 | `0x6363DFC6` | Shoes, clogs, on a hanger · Shoes, trainer · Shoes, boot | 32 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 29 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 29 |  |
 | `0x2EF74352` | Shoes, clogs, on a hanger · Shoes, trainer · Shoes, sandals | 28 | yes |
 | `0xDDB89FC4` | Nothing to see | 0 |  |
 
@@ -8289,7 +8289,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Shop markers, unseen | 35 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 35 |  |
 | `0x17D04B4B` | T-shirt, round neck, on a hanger · Flip-flops, rack · Stand, glass | 22 | yes |
 | `0x6363DFC6` | Dress, mini, on a hanger · Swimming, sport, on a hanger · Display, bracelet, stand | 17 | yes |
 | `0x083DC0CF` | Mannequin, base · Mannequin | 4 |  |
@@ -8300,7 +8300,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0xFB61630F` | Counter, gun, display · Rifle, assault rifle · Shotgun | 199 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 23 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 23 |  |
 | `0xB8CF488E` | Shotgun · Rifle, sniper rifle | 18 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Bait, box | 11 | yes |
 | `grocery_interactive` | Food and drinks to buy | 0 | yes |
@@ -8319,7 +8319,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 21 | yes |
 | `0x17D04B4B` | T-shirt, round neck, on a hanger · Bin, masks · Shoes, flip-flops, on a hanger | 13 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 5 |  |
 
 ## Xero Gas + 247, petrol station, ground floor: `NB02_GAS_1_GF`
 
@@ -8327,7 +8327,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 19 | yes |
 | `0x17D04B4B` | Stand, glass · Bin, masks · T-shirt, round neck, on a hanger | 6 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 6 |  |
 
 ## Xero Gas Station, petrol station: `NB_LEL02E_GAS_1_BESPOKE`
 
@@ -8341,7 +8341,7 @@ end
 |---|---|---|---|
 | `0x64A603FA` | Rubbish, glass · Shopping basket · Crisps | 151 |  |
 | `grocery_interactive` | Food and drinks to buy | 17 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `LO_SPL07_GAS_1_GF_BESPOKE`
@@ -8349,7 +8349,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 17 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 7 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 7 |  |
 | `0x17D04B4B` | Stand, glass · Bin, masks · T-shirt, round neck, on a hanger | 4 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `MA_CFM02_GAS_1_GFA`
@@ -8358,7 +8358,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 18 | yes |
 | `set_cash_1` | Cash 1 | 2 |  |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `MA_MAR04_GAS_1_GFA`
@@ -8366,7 +8366,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 24 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `MA_MAR05_GAS_1_GFA_BESPOKE`
@@ -8374,7 +8374,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 17 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 | `0x9F1A9A7C` | Nothing to see | 0 |  |
 
@@ -8383,7 +8383,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 29 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `MA_SSF02_GAS_2_GFA_BESPOKE`
@@ -8397,7 +8397,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 24 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `NM19_GAS_1_GF`
@@ -8405,7 +8405,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 16 | yes |
-| `0xFD6399F6` | Shelf, fruit · Crisp, shelf · Groceries, crisps, display | 13 |  |
+| `0xFD6399F6` | Shelf, fruit · Crisp, shelf · Crisps, display | 13 |  |
 | `0x0DA6FB81` | Fridge · Grill, commercial · Dispenser | 6 |  |
 | `0x24433F97` | Row of groceries · Juice, pack | 3 | yes |
 
@@ -8414,7 +8414,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 11 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `SN28_GAS_1_GF`
@@ -8422,7 +8422,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 29 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `SS18_GAS_1_GF`
@@ -8449,7 +8449,7 @@ end
 |---|---|---|---|
 | `0x17D04B4B` | Bin, masks · T-shirt, round neck, on a hanger, gas · Cap | 16 | yes |
 | `grocery_interactive` | Food and drinks to buy | 14 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 5 |  |
 | `0x3D241D37` | Nothing to see | 0 |  |
 
 ## Xero Gas Station, petrol station, ground floor: `TW4_31_GAS_1_GF`
@@ -8473,7 +8473,7 @@ end
 | `0x0CDAD370` | Vase of flowers · Tray, wood · Napkin, cloth | 9 |  |
 | `0xEDDBCF74` | Yoga mat · Tub, protein, jackhammer · Boxing, glove | 9 |  |
 | `0x5049B15D` | Balloon, display · Brand sign, birthday | 8 |  |
-| `0xC9E80621` | Floor · Toilet roll · Plunger | 7 |  |
+| `0xC9E80621` | Floor squeegee · Toilet roll · Plunger | 7 |  |
 | `0xE1ABA3CC` | Trolley · Luggage · Luggage, Sessanta Nove | 7 |  |
 | `nb15b_hot_1_champagne` | Champagne | 7 |  |
 | `0xDF3DA3EA` | Brand sign, wedding · Balloon, display | 4 |  |
@@ -8500,8 +8500,8 @@ end
 | `0xF1014CAC` | Book · Magazine, handmade · Cocktail, Rosita | 7 |  |
 | `0xFA24DEF7` | Magazine, fashion · Magazine, handmade · Magazine | 7 |  |
 | `0xA8E5B245` | Trolley · Luggage · Luggage, Sessanta Nove | 5 |  |
-| `0xE1ABA3CC` | Trolley · Luggage · Bag | 5 |  |
-| `0xF3E626B8` | Luggage · Bag | 5 |  |
+| `0xE1ABA3CC` | Trolley · Luggage · Doctor's bag | 5 |  |
+| `0xF3E626B8` | Luggage · Doctor's bag | 5 |  |
 | `0xF829E2A4` | Cleaning, trolley · Sign, wet floor | 3 |  |
 | `0xC9E80621` | Cleaning, trolley · Sign, wet floor | 2 |  |
 | `0xD9C4A5DA` | Cleaning, trolley · Sign, wet floor | 2 |  |
@@ -8519,13 +8519,13 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 8 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 5 |  |
 
 ## Zenith, gym, ground floor: `DN32C_GYM_1_GFA`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 5 |  |
 | `0x17D04B4B` | T-shirt, round neck, on a hanger, gym | 3 | yes |
 | `0x2EF74352` | T-shirt, on a hanger, gym | 3 | yes |
 | `0x6363DFC6` | Tank top, casual, on a hanger · Tank top, casual, on a hanger, gym | 2 | yes |
@@ -8538,7 +8538,7 @@ end
 |---|---|---|---|
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Slats, bracket | 63 | yes |
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 41 | yes |
-| `0xBA85A1C5` | Shop markers, unseen | 10 |  |
+| `0xBA85A1C5` | Developer markers: grey dummies and arrows on the floor | 10 |  |
 | `0x17D04B4B` | Ammunition, row | 8 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 

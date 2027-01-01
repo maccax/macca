@@ -83,16 +83,16 @@ SetWeatherType('AM_Thunder_Storm', true, true, false, 0.0, false, true)
 
 | Name | What it is | Rain |
 |---|---|---|
-| `AM_MISSION_AirportFinale` |  |  |
-| `AM_MISSION_Confront` |  |  |
-| `AM_MISSION_Confront02` |  |  |
-| `AM_MISSION_Confront03` |  |  |
-| `AM_MISSION_Escort` |  |  |
-| `AM_MISSION_EscortMB` |  |  |
-| `AM_MISSION_KeysCookout` |  |  |
-| `AM_MISSION_Kidnap` |  |  |
-| `AM_MISSION_LaunchParty` |  |  |
-| `AM_MISSION_Penthouse` |  |  |
-| `AM_MISSION_StealSafe` |  |  |
-| `AM_MISSION_TakenDeal` |  |  |
-| `AM_MISSION_Wheelchair` |  |  |
+| `AM_MISSION_AirportFinale` | Story, airport finale |  |
+| `AM_MISSION_Confront` | Story, confrontation |  |
+| `AM_MISSION_Confront02` | Story, confrontation, 2 |  |
+| `AM_MISSION_Confront03` | Story, confrontation, 3 |  |
+| `AM_MISSION_Escort` | Story, escort |  |
+| `AM_MISSION_EscortMB` | Story, escort, 2 |  |
+| `AM_MISSION_KeysCookout` | Story, cookout in the Keys |  |
+| `AM_MISSION_Kidnap` | Story, kidnapping |  |
+| `AM_MISSION_LaunchParty` | Story, launch party |  |
+| `AM_MISSION_Penthouse` | Story, penthouse |  |
+| `AM_MISSION_StealSafe` | Story, stealing the safe |  |
+| `AM_MISSION_TakenDeal` | Story, the deal |  |
+| `AM_MISSION_Wheelchair` | Story, wheelchair |  |

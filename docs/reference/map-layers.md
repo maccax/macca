@@ -427,13 +427,13 @@ RequestIpl('ky_35_player_completed_roof')
 | `0xe14326e1b2167458` | Piece of scenery | Balsero | -2766.9 768.4 4.3 | 2 |
 | `0xfe42d5fcf6b483fa` | Wooden crate · Gas tank | Balsero | -2818.9 552.0 2.9 | 3 |
 | `0x5d065809c81b4b6a` | Work light | Balsero | -2338.4 776.9 2.5 | 3 |
+| `0x5f1c323f51968e13` | Compound gate | Bayside | -425.3 1446.5 2.0 | 4 |
+| `0x6d5960bf76f1e86e` | Compound gate | Bayside | -425.3 1446.5 2.0 | 4 |
 | `0xb3139f56ab767f4e` | Crate, water | Bayside | -473.3 1461.9 7.7 | 1 |
-| `0x5f1c323f51968e13` | Gate | Bayside | -425.3 1446.5 2.0 | 4 |
-| `0x6d5960bf76f1e86e` | Gate | Bayside | -425.3 1446.5 2.0 | 4 |
+| `0x036a62d0c5e51aaa` | Litter · Stool · Bin bag | Bayside | -470.8 1244.5 7.1 | 32 |
 | `0xc0732c405cb34446` | Piece of scenery | Bayside | -528.9 1455.7 2.1 | 3 |
 | `0xb10bb68e8878a2c3` | Plastic chair · Broom · Stool | Bayside | -466.8 1244.9 7.1 | 19 |
 | `0xbc59dfb46548f316` | Plastic chair · Broom · Stool | Bayside | -466.7 1246.0 7.1 | 14 |
-| `0x036a62d0c5e51aaa` | Rubbish, litter · Stool · Bin bag | Bayside | -470.8 1244.5 7.1 | 32 |
 | `0xb127446f9965f2d2` | Window | Bayside | -532.5 1451.6 2.2 | 5 |
 | `0x97a0d4835f730e85` | Tent, deflated · Bin bag · Tarp | Bluegrass | -2246.7 -1683.8 4.5 | 26 |
 | `0x7505b52a1c4cb637` | Bollard | Catalan Bay | 597.1 -662.3 3.9 | 8 |
@@ -449,36 +449,36 @@ RequestIpl('ky_35_player_completed_roof')
 | `0x366f6b0ce0e87e2f` | Metal barrier · Traffic cone · Sign, wet floor | Catalan Key | 77.3 -1715.3 3.2 | 8 |
 | `0x1bee5ad08b207359` | Parasol, beach · Alligator, inflatable · Sun lounger | Catalan Key | 371.0 -2154.8 2.0 | 107 |
 | `0xd1a8517675a02406` | Piece of scenery | Catalan Key | -429.5 -1758.6 4.2 | 1 |
-| `0xcec3e85b51f31d11` | Rubbish · Rubbish, glass · Cardboard box, flat | Catalan Key | -520.5 -1714.7 6.7 | 32 |
+| `0xcec3e85b51f31d11` | Rubbish, pile · Rubbish, glass · Cardboard box, flat | Catalan Key | -520.5 -1714.7 6.7 | 32 |
 | `0x047ac5d964e04f50` | Plastic chair · Barrel, Brooks · Rubbish, plastic chair | Corsair Key | -158.6 -3417.8 0.1 | 97 |
-| `0xdec41f64956f72b0` | Barrier · Bollard | Crosstown | -958.3 811.9 12.2 | 14 |
-| `0x4b43597e34825d3b` | Barrier · Plastic barrier · Scrap, car | Crosstown | -955.7 792.7 11.6 | 103 |
 | `0x8011694a0d3982d1` | Bollard | Crosstown | -786.9 490.0 1.8 | 8 |
+| `0xfbd1295fab5746a3` | Car shell, sport, Elegy · Scrap, truck · Table | Crosstown | -903.8 857.2 2.3 | 16 |
 | `0x0c386fe8f622c248` | Cash machine | Crosstown | -712.1 1161.3 2.2 | 2 |
 | `0x52630e4f6b1b09b6` | Cash machine | Crosstown | -712.1 1161.3 2.2 | 1 |
+| `0xdec41f64956f72b0` | Crash barrier · Bollard | Crosstown | -958.3 811.9 12.2 | 14 |
+| `0x4b43597e34825d3b` | Crash barrier · Plastic barrier · Scrap, car bumper | Crosstown | -955.7 792.7 11.6 | 103 |
 | `0x98b20c84f87c51ea` | Flare | Crosstown | -615.3 921.5 1.9 | 5 |
 | `0x93756a9483f2846b` | Piece of scenery | Crosstown | -755.5 715.3 1.9 | 1 |
 | `0x86f660c03abeb036` | Plastic barrier · Plastic crate · Cement, bags | Crosstown | -542.5 1161.4 1.2 | 3 |
-| `0xfbd1295fab5746a3` | Shell, sport, Elegy · Scrap, truck · Table | Crosstown | -903.8 857.2 2.3 | 16 |
 | `0x93b6e51490d89b96` | Truck, pallet · Pallet box · Cardboard box | Crosstown | -833.3 1128.8 2.1 | 5 |
 | `0xe57521a1a09a001d` | Gazebo · Feather flag, Top Fun · Plastic table | Dalton Island | 1769.7 -901.8 2.9 | 49 |
 | `0x5fe2b8988682e18f` | Pallet | Dalton Island | 1948.5 -1057.8 2.9 | 2 |
 | `0x79c42793593d0da4` | Parasol · Deck chair · Dining table | Dalton Island | 2095.2 -771.1 2.1 | 10 |
 | `0x02b08b81d15a7514` | Planks, wood · Rubbish, blocks · Barrel, plastic | Dalton Island | 1773.0 -922.8 2.2 | 7 |
 | `0x8be78983831412ab` | Pallet, pile · Container · Container, plain | Decor District | 38.4 2255.7 62.2 | 4 |
-| `0x1ab9dae180c7b8e4` | Bed · Sofa · Wardrobe | Downtown | -240.5 -194.1 250.5 | 222 |
 | `0x7718a9697c9fa962` | Cash machine | Downtown | -572.6 -490.8 1.8 | 1 |
 | `0xf9ca343b5f58013c` | Cash machine | Downtown | -571.5 22.7 2.0 | 1 |
 | `0x8861f631e4802a07` | Cash machine, plain | Downtown | -572.6 -490.8 1.8 | 2 |
 | `0xcd1d62911de09e64` | Cash machine, plain | Downtown | -571.5 22.7 2.0 | 2 |
 | `0xe18c2a70353a2452` | Chair, camping · Backpack · Beer, Logger, open bottle | Downtown | -358.6 -79.9 2.2 | 6 |
+| `0x1ab9dae180c7b8e4` | Double bed · Sofa · Wardrobe | Downtown | -240.5 -194.1 250.5 | 222 |
 | `0x9808b3830353d4a1` | Flagpole · Lectern | Downtown | -240.0 -238.7 3.3 | 7 |
 | `0x780ae3d2609169dd` | Gazebo · Feather flag, Top Fun · Plastic table | Downtown | 32.3 124.1 2.6 | 46 |
 | `0x4fd0a2cdeddaa444` | Lift door, modern · Sofa · Door, house, sliding, frame | Downtown | -546.6 -512.7 71.3 | 117 |
 | `0x016d880a60073fc6` | Metal barrier · Police tape, door, cloth · Traffic cone | Downtown | -848.8 50.9 3.2 | 31 |
-| `0x2e29ea7154dd52da` | Tower crane · Tower crane, base · Tower crane, collar | Downtown | -818.3 -111.6 37.2 | 29 |
-| `0x9fee4ff57a2d6c4d` | Tower crane · Tower crane, base · Tower crane, collar | Downtown | -744.2 -421.3 50.3 | 22 |
-| `0xfbc9743bbb6a70cd` | Tower crane · Tower crane, base · Tower crane, collar | Downtown | -764.3 -112.0 37.2 | 28 |
+| `0x2e29ea7154dd52da` | Tower crane jib · Tower crane section · Tower crane, base | Downtown | -818.3 -111.6 37.2 | 29 |
+| `0xfbc9743bbb6a70cd` | Tower crane jib · Tower crane section · Tower crane, base | Downtown | -764.3 -112.0 37.2 | 28 |
+| `0x9fee4ff57a2d6c4d` | Tower crane jib · Tower crane, base · Tower crane section | Downtown | -744.2 -421.3 50.3 | 22 |
 | `0x6d347ee5525f0435` | Coil of plastic pipe · Barrel, metal | Gloriana Key | 446.4 -1328.3 3.7 | 5 |
 | `0x0eb3d3675309baaa` | Bong · Rum, bottle · Glass | La Perle | -971.3 1565.4 4.2 | 3 |
 | `0x2aecc2cc373897c0` | Chain-link fence | La Perle | -1148.3 1457.8 4.2 | 3 |
@@ -488,34 +488,34 @@ RequestIpl('ky_35_player_completed_roof')
 | `0x8d8b72d2fce12260` | Piece of scenery | La Perle | -1122.0 1470.5 7.6 | 2 |
 | `0x13737e728c8c4cdc` | Police tape, door frame, cloth | La Perle | -699.1 1323.2 5.0 | 1 |
 | `0x95972c8038dfc7cd` | Police tape, door frame, cloth | La Perle | -709.0 1302.5 5.4 | 2 |
-| `0xbd0cf95672d3c461` | Rubbish · Wreck, muscle · Portable toilet | La Perle | -1108.5 1530.5 9.3 | 67 |
+| `0xbd0cf95672d3c461` | Rubbish, pile · Wreck, muscle · Rubbish, rubble pile | La Perle | -1108.5 1530.5 9.3 | 67 |
 | `0x5d9381fe647d2d32` | Air conditioner · Roof vent | Leith River | 321.3 4431.6 25.8 | 6 |
-| `0xcc5c473f5964cd46` | Roof vent · Rubbish · Rubbish, rubble | Leith River | 319.6 4432.8 25.6 | 47 |
+| `0xcc5c473f5964cd46` | Roof vent · Rubbish, scrap pile · Rubbish, rubble | Leith River | 319.6 4432.8 25.6 | 47 |
 | `0x3439487a65410fcf` | Air cargo · Traffic cone | Little Cuba | -901.9 62.0 157.6 | 9 |
 | `0x206b0ebf5c7f7db5` | Ammo box, assault rifle · Ammo box, tactical | Little Cuba | -1128.6 403.9 11.7 | 2 |
 | `0x9d6281bee4f341f7` | Barbecue, smoker · Parasol · Barbecue | Little Cuba | -1319.8 -36.2 2.3 | 87 |
 | `0x55fabfdec822986a` | Cage, explosive | Little Cuba | -1449.9 159.5 9.0 | 1 |
 | `0x16b7006ea3ce0628` | Cash machine | Little Cuba | -1219.1 152.9 0.1 | 2 |
 | `0x5e44637e16175fd4` | Cash machine | Little Cuba | -1219.1 152.9 0.1 | 1 |
-| `0x6d716f30ddb77456` | Chair · Bucket | Little Cuba | -1131.1 406.0 2.4 | 3 |
-| `0xd89f110611200a65` | Chair, camping · Chair · Bucket | Little Cuba | -1130.0 403.8 3.0 | 11 |
+| `0xd89f110611200a65` | Chair, camping · Metal patio chair · Bucket | Little Cuba | -1130.0 403.8 3.0 | 11 |
 | `0xb231358a0be22003` | Cool box · Cigar box, Macizo · Pills, commercial, bottle | Little Cuba | -1138.3 381.3 11.9 | 4 |
+| `0x6d716f30ddb77456` | Metal patio chair · Bucket | Little Cuba | -1131.1 406.0 2.4 | 3 |
 | `0x60139aad230b5c60` | Plastic crate · Rope, drums · Buoy, dock | Little Cuba | -1128.2 -486.7 2.4 | 7 |
 | `0xccd61746ddd7dc6f` | Plastic crate · Rope, drums · Buoy, dock | Little Cuba | -1268.3 -342.4 1.4 | 6 |
 | `0x1804e47ae85230f8` | Roof, pigeon · Stepladder · Wooden crate | Little Cuba | -1128.9 380.4 11.0 | 27 |
-| `0x6e4f989b5757258e` | Stepladder · Luggage · Utility light, fluorescent | Little Cuba | -1194.8 225.0 0.6 | 13 |
+| `0x6e4f989b5757258e` | Stepladder · Luggage · Fluorescent work light | Little Cuba | -1194.8 225.0 0.6 | 13 |
 | `0x2238e3c7921c4c20` | Stretcher trolley · Cut-off saw · Traffic cone | Little Cuba | -948.0 481.0 2.9 | 44 |
 | `0xe7a00c8396004360` | Traffic cone | Little Cuba | -979.2 114.2 9.7 | 11 |
 | `0xa84104f3c457ae08` | Wheelbarrow · Sacks, construction site · Rubbish, debris | Little Cuba | -1135.4 381.5 11.4 | 13 |
-| `0x1e64c48feee0225a` | Crate, water · Cement, mixer · Plastic barrier | Ocean Beach | 1436.8 487.0 10.9 | 12 |
+| `0x1e64c48feee0225a` | Crate, water · Cement mixer · Plastic barrier | Ocean Beach | 1436.8 487.0 10.9 | 12 |
 | `0x06a779f1eae79366` | Flamingo, inflatable · DJ, desk · Sofa | Ocean Beach | 2075.7 1078.5 5.0 | 291 |
 | `0xaf2aa3db9433d4b1` | Gazebo · Parasol, beach · Sun lounger, bed | Ocean Beach | 2152.4 34.2 1.7 | 790 |
 | `0xd955f0bc3afdb8c2` | Gazebo · Parasol, beach · Sun lounger, bed | Ocean Beach | 2172.8 558.8 2.0 | 1851 |
 | `0x9deff1761048af00` | Jetty rocks · Motorbike, tyre | Ocean Beach | 1519.2 -284.1 0.1 | 6 |
 | `0xbcbe30853ba59c0d` | Pallet box · Fishing, table · Truck, pallet | Ocean Beach | 1299.7 66.5 1.3 | 21 |
 | `0x67740e7ebcdc3620` | Parasol, beach · Parasol · Sun lounger, shade | Ocean Beach | 2218.4 1065.6 1.9 | 1163 |
-| `0xd6a308d6b94a47a2` | Rubbish · Pallet box · Truck, pallet | Ocean Beach | 1297.3 71.2 1.3 | 56 |
-| `0x4df30e34422153fb` | Rubbish · Rubbish, cardboard, flat · Rubbish, motel, debris | Ocean Beach | 1457.2 182.5 2.1 | 48 |
+| `0x4df30e34422153fb` | Rubbish, pile · Rubbish, cardboard, flat · Rubbish, motel, debris | Ocean Beach | 1457.2 182.5 2.1 | 48 |
+| `0xd6a308d6b94a47a2` | Rubbish, scrap pile · Pallet box · Truck, pallet | Ocean Beach | 1297.3 71.2 1.3 | 56 |
 | `0x32834ecb2abce027` | Sea rocks, medium, pile · Gazebo · Parasol, beach | Ocean Beach | 2170.2 -349.4 1.5 | 995 |
 | `0x7097731703d7901a` | Speaker, portable | Ocean Beach | 2171.8 317.8 0.8 | 1 |
 | `0x814303e3223e9c48` | Speaker, portable | Ocean Beach | 2213.3 812.1 1.4 | 1 |
@@ -526,7 +526,7 @@ RequestIpl('ky_35_player_completed_roof')
 | `0x63e6cd2c77dc71b7` | Traffic light · Parasol · Dumpster | Ocean Beach | 1682.4 903.5 3.6 | 27 |
 | `0x04f0040d2c934768` | Cash machine | Oldby Island | 1466.7 1751.8 4.9 | 1 |
 | `0x74001fc9d2fabb1a` | Cash machine, Hobbs Milford | Oldby Island | 1466.7 1751.8 4.9 | 2 |
-| `0xe5bd51ba798aaf63` | Champagne, Blêuter'd, cooler · Flamingo, float · Assorted canapés | Oldby Island | 1932.9 1572.0 73.1 | 17 |
+| `0xe5bd51ba798aaf63` | Champagne, Blêuter'd, ice bucket · Flamingo, float · Assorted canapés | Oldby Island | 1932.9 1572.0 73.1 | 17 |
 | `0xf20bc427dc123ace` | Gazebo · Balloon, display, arch · Table, display, cloth | Oldby Island | 1821.5 1474.3 5.1 | 70 |
 | `0xcdcfe4154c5e29b1` | Road block | Oldby Island | 1439.0 1516.9 4.4 | 5 |
 | `0x9bc4cb68e883088e` | Road block · Plastic barrier | Oldby Island | 1521.7 1397.0 2.3 | 4 |
@@ -534,9 +534,9 @@ RequestIpl('ky_35_player_completed_roof')
 | `0xd8ebaed662cb1d1f` | Stool | Oldby Island | 2059.5 1608.9 3.6 | 3 |
 | `0x628f20ca1341632e` | Barrier, rope | Panos Plaza | -193.7 457.6 10.1 | 7 |
 | `0x77e6777966f30861` | Barrier, rope | Panos Plaza | -156.3 688.4 6.7 | 2 |
-| `0x87e515f7d4baf9a0` | Basketball, bin · Sign | Panos Plaza | -216.1 407.6 10.1 | 2 |
+| `0x87e515f7d4baf9a0` | Basketball, bin · Sign, Court Session | Panos Plaza | -216.1 407.6 10.1 | 2 |
 | `0x532a829453e8eaa2` | Cleaning, trolley · Sign, wet floor | Panos Plaza | -196.9 457.6 10.1 | 2 |
-| `0x0e493243bda609bf` | Crane, excavator · Tower crane · Barge | Panos Plaza | -117.3 525.2 17.0 | 186 |
+| `0x0e493243bda609bf` | Crane, excavator · Tower crane jib · Barge | Panos Plaza | -117.3 525.2 17.0 | 186 |
 | `0x58185d06d724bda6` | Gantry, left · Gantry · Street light | Panos Plaza | -60.2 525.4 20.2 | 178 |
 | `0x4874ad3734411d95` | Piece of scenery | Panos Plaza | -45.5 545.3 19.4 | 16 |
 | `0xca2cc576a4750177` | Piece of scenery | Panos Plaza | -61.2 528.9 14.6 | 32 |
@@ -550,15 +550,16 @@ RequestIpl('ky_35_player_completed_roof')
 | `0xb1bb55c3f179fecd` | Piece of scenery | Peacock Estates | -1036.1 -2678.7 6.3 | 6 |
 | `0x1dca811f92177e96` | Potted plant, bird of paradise, medium · Sun lounger · Parasol | Peacock Estates | -1015.3 -2680.4 2.1 | 27 |
 | `0x8e93f820adfd18f1` | Safe, end | Peacock Estates | -1034.7 -2676.1 6.3 | 6 |
-| `0xec75ef91872f3e11` | Table, paints · Cement, mixer · Cement, bags | Peacock Estates | -1037.4 -2681.4 2.1 | 23 |
+| `0xec75ef91872f3e11` | Table, paints · Cement mixer · Cement, bags | Peacock Estates | -1037.4 -2681.4 2.1 | 23 |
 | `0xa516df094a549b0a` | Wall light · Intercom | Peacock Estates | -1068.0 -2697.0 4.7 | 7 |
 | `0x0cc6a42adbe2eb96` | Window | Peacock Estates | -1036.1 -2678.7 6.3 | 4 |
 | `0xc482084902972197` | Street light | Penmarch Isle | 904.5 1954.8 2.1 | 1 |
-| `0x7dfcb257f7386e0b` | Champagne, Blêuter'd, cooler · Champagne, cooler · Cocktail, glass | Rialto Islands | 361.6 1702.7 8.9 | 11 |
+| `0x7dfcb257f7386e0b` | Champagne, Blêuter'd, ice bucket · Champagne, ice bucket · Cocktail, glass | Rialto Islands | 361.6 1702.7 8.9 | 11 |
 | `0xc7be77f3f4dbf4fb` | Ammo box, assault rifle · Ammo box · Cigarettes, Redwood | Rockridge | -1283.4 1192.5 4.3 | 3 |
 | `0x2a29c9d83a4f048b` | Barbecue · Plastic table · Truck, sack | Rockridge | -1275.6 1206.8 4.0 | 70 |
 | `0x837fd95fca7d84a4` | Barbecue · Plastic table · Truck, sack | Rockridge | -1274.4 1210.0 3.9 | 39 |
 | `0x4b6d85aad166cfb0` | Barge · Container | Rockridge | -1614.0 692.5 1.9 | 4 |
+| `0xfb20f1df21932be8` | Car shell, sport, Elegy · Plastic table · Trolley | Rockridge | -1257.3 1212.2 4.1 | 18 |
 | `0x07dac9e0173d0285` | Cash machine | Rockridge | -1369.4 802.2 3.7 | 1 |
 | `0x6d9149fd56dc19a2` | Cash machine, plain | Rockridge | -1369.4 802.2 3.7 | 2 |
 | `0xfbc5f6a8fbd3375a` | Concrete barrier · Work light · Traffic cone | Rockridge | -1661.8 771.4 3.8 | 17 |
@@ -570,28 +571,27 @@ RequestIpl('ky_35_player_completed_roof')
 | `0x751bca398c312631` | Piece of scenery | Rockridge | -1340.2 636.7 10.2 | 3 |
 | `0x6e62817ff5b287e9` | Pile of cash, commercial | Rockridge | -1278.5 1201.4 4.3 | 2 |
 | `0x5d38d6f91eec9aa8` | Roller door, 3 × 2.7 m · Plastic table · Door, metal bars | Rockridge | -1105.5 915.1 5.2 | 136 |
-| `0xfb20f1df21932be8` | Shell, sport, Elegy · Plastic table · Trolley | Rockridge | -1257.3 1212.2 4.1 | 18 |
 | `0x1a73928e7a5ca006` | Sign, cardboard · Basket, flowers · Police tape, door frame, cloth | Rockridge | -1316.0 640.6 2.5 | 41 |
 | `0x3da9eb3588cae81b` | Stepladder · Pallet, pile · Barrel | Rockridge | -1169.8 1237.1 4.2 | 134 |
 | `0x897b13cb67ed1323` | Trolley, cage · Laundry, cart · Truck, sack | Rockridge | -1231.6 1121.9 4.1 | 13 |
 | `0x88ac74868254f520` | Trolley, cage · Plastic crate · Keg | Rockridge | -1239.3 1011.9 5.0 | 11 |
 | `0x87f76c2133a8d9b7` | Truck, pallet · Laundry, cart · Wheelchair, folded | Rockridge | -1017.1 948.0 4.1 | 16 |
 | `0x690e8419e8ebd722` | Wooden crate · Barrel, metal · Plastic crate | Rockridge | -1692.1 783.3 3.8 | 7 |
-| `0xa55d8239057915c0` | Barrier · Rubbish, litter · Scrap, car | Salton | -1475.5 -549.8 12.6 | 97 |
 | `0x56d74cfe50101e6b` | Concrete barrier | Salton | -1682.8 351.6 13.4 | 4 |
 | `0xe67c440e08de9961` | Concrete barrier · Traffic drum | Salton | -1690.0 347.5 13.5 | 13 |
-| `0xc9b949a0ee893112` | Concrete barrier · Traffic drum · Scrap, car | Salton | -1702.8 337.8 13.7 | 129 |
+| `0xc9b949a0ee893112` | Concrete barrier · Traffic drum · Scrap, car bumper | Salton | -1702.8 337.8 13.7 | 129 |
+| `0xa55d8239057915c0` | Crash barrier · Litter · Scrap, car bumper | Salton | -1475.5 -549.8 12.6 | 97 |
 | `0x780c9bb8f87f8852` | Gazebo · Feed bag · Crate, water | Salton | -1783.4 449.3 13.8 | 14 |
 | `0xde2a26178cec71ff` | Pallet, pile | Salton | -1957.0 -542.2 4.0 | 2 |
 | `0x5b29d98b618db912` | Piece of scenery | Salton | -1573.7 -430.5 11.2 | 6 |
 | `0xb8b837dc9295ad06` | Piece of scenery | Salton | -1574.9 -429.7 11.2 | 4 |
 | `0xc3434c5cc649835c` | Piece of scenery | Salton | -1792.0 328.1 4.2 | 1 |
 | `0xd74b02b46b90ea21` | Piece of scenery | Salton | -1610.1 398.9 15.3 | 8 |
-| `0xb0f59c416f5bfdfc` | Route number sign · Speed limit sign · Traffic cone | Salton | -1710.4 343.8 14.4 | 5 |
+| `0xb0f59c416f5bfdfc` | Route number sign, West, 404 · Speed limit sign, Speed Limit · Traffic cone | Salton | -1710.4 343.8 14.4 | 5 |
 | `0x5d134f846e88f282` | Rubbish, concrete, debris · Traffic cone | Salton | -1573.9 -428.6 10.8 | 20 |
 | `0x4827797ea272c5ee` | Sign, construction site · Traffic drum | Salton | -1733.6 323.8 14.0 | 12 |
 | `0x35cc99fe13601723` | Traffic cone | Salton | -1671.3 348.7 13.1 | 13 |
-| `0x42ea5e935cc5c94c` | Traffic drum · Rubbish · Rubbish, concrete, debris | Salton | -1683.0 349.7 13.6 | 6 |
+| `0x42ea5e935cc5c94c` | Traffic drum · Rubbish, pile · Rubbish, concrete, debris | Salton | -1683.0 349.7 13.6 | 6 |
 | `0x80ab82563e145c1e` | Wooden crate · Wooden crate, vintage | Salton | -1663.0 361.0 13.8 | 17 |
 | `0x63fc72b15992cb5f` | Work light | Salton | -1697.0 326.3 3.4 | 2 |
 | `0xf5825ae0d6452138` | Work light | Salton | -1697.5 324.3 3.4 | 2 |
@@ -600,14 +600,14 @@ RequestIpl('ky_35_player_completed_roof')
 | `0xe3be30cb2ab7d011` | Cash machine, plain | Southside | -1772.5 -2203.6 4.3 | 2 |
 | `0x6518d5fea2f5cd76` | Crate, water · Dumpster, plastic | Southside | -1869.3 -1486.7 3.5 | 3 |
 | `0x2fc5fae10d705ac6` | Cup, polystyrene, stack · Drugs, cup · Soda, Sprunk, open can | Southside | -1703.6 -1967.6 3.8 | 17 |
-| `0xf09e05a3ca283376` | Fuel, can · Ammo box, assault rifle · Tobacco | Southside | -1705.8 -1950.9 4.5 | 9 |
+| `0xf09e05a3ca283376` | Fuel can · Ammo box, assault rifle · Tobacco | Southside | -1705.8 -1950.9 4.5 | 9 |
 | `0x31bf9f3ecd1400b1` | Parasol · Rubbish, cardboard · Table | Southside | -1713.1 -2153.2 5.1 | 51 |
+| `0xb761ef5c641bbee7` | Rubbish · Truck, pallet · Pallet, pile | Southside | -1730.9 -1820.5 5.0 | 31 |
 | `0x2f0c1be552803db8` | Rubbish, sofa · Chair, camping · Plastic chair | Southside | -1697.9 -1965.7 4.5 | 38 |
-| `0xb761ef5c641bbee7` | Rubbish, trash · Truck, pallet · Pallet, pile | Southside | -1730.9 -1820.5 5.0 | 31 |
 | `0x099b18db7a281818` | Table · Rubbish, cardboard · Plastic chair | Southside | -1721.7 -2167.0 4.3 | 11 |
 | `0x91b9da556f04ca83` | Truck, pallet · Trolley, cage · Rubbish, tyre, pile | Southside | -1730.3 -1820.2 5.0 | 40 |
 | `0x8ab9c8b83d1566fd` | Basket · Barrel, plastic · Pallet | Starfish Island | 1002.7 548.5 2.7 | 6 |
-| `0xf57f47960ce59a7e` | Champagne, Blêuter'd, cooler · Lotion · Champagne, glass | Starfish Island | 545.7 387.3 2.8 | 5 |
+| `0xf57f47960ce59a7e` | Champagne, Blêuter'd, ice bucket · Lotion · Champagne, glass | Starfish Island | 545.7 387.3 2.8 | 5 |
 | `0x0c53bfc4e0f00a0a` | Flamingo, inflatable · Alligator, inflatable · Garden hose | Starfish Island | 982.3 492.4 3.8 | 202 |
 | `0x6acdc4af6bcc4183` | Flamingo, inflatable · Sun lounger · Gym ball | Starfish Island | 985.0 497.7 3.7 | 28 |
 | `0x27ee0bedcb090f7f` | Piece of scenery | Starfish Island | 898.5 434.5 3.5 | 1 |
@@ -620,44 +620,44 @@ RequestIpl('ky_35_player_completed_roof')
 | `0x5fd62a788ab5f7c2` | Piece of scenery | Stockyard | -471.2 2026.9 3.0 | 1 |
 | `0xdcf8f998364ac4b7` | Piece of scenery | Stockyard | -397.7 1921.8 5.5 | 3 |
 | `0xbeb1c3e38422dc9e` | Rubbish, cardboard · Laundromat, cardboard · Oil, container | Stockyard | -421.4 2114.6 2.2 | 22 |
-| `0x8f179fb99a11ec92` | Trolley, flatbed · Trolley, cage · Rubbish, litter | Stockyard | -419.1 1928.2 2.5 | 35 |
-| `0x1efa8cd10b09dd12` | Barge · Container · Steel | Tequesta | -649.9 -679.5 2.2 | 22 |
+| `0x8f179fb99a11ec92` | Trolley, flatbed · Trolley, cage · Litter | Stockyard | -419.1 1928.2 2.5 | 35 |
+| `0x1efa8cd10b09dd12` | Barge · Container · Steel sheet | Tequesta | -649.9 -679.5 2.2 | 22 |
 | `0xc5f8cfaabce8b9ab` | Bollard | Tequesta | -921.8 -804.7 2.1 | 2 |
 | `0x5bdaf49879512931` | Breakable glass | Tequesta | -943.6 -1247.8 11.3 | 20 |
 | `0x60969975d9bf099a` | Cash machine | Tequesta | -853.0 -989.9 1.7 | 1 |
 | `0x56aa77f2f3b10307` | Cash machine, plain | Tequesta | -853.0 -989.9 1.7 | 2 |
 | `0x5dcb25c950ebcd99` | Date palm, medium, lights · Flamingo, inflatable · Pelican, inflatable | Tequesta | -655.1 -797.7 33.4 | 39 |
 | `0x731f584d0ec8d43b` | Dumpster · Rubbish, fridge · Sofa | Tequesta | -1460.6 -1310.7 2.5 | 58 |
-| `0x30343acf76bff6bc` | Feather flag, AudaCity · AudaCity, box, pile · Parking | Tequesta | -840.7 -789.3 2.0 | 45 |
-| `0xd13d212aecc9904d` | Feather flag, AudaCity · AudaCity, box, pile · Parking | Tequesta | -840.3 -788.7 2.0 | 50 |
+| `0x30343acf76bff6bc` | Feather flag, AudaCity · AudaCity, box, pile · Valet parking | Tequesta | -840.7 -789.3 2.0 | 45 |
+| `0xd13d212aecc9904d` | Feather flag, AudaCity · AudaCity, box, pile · Valet parking | Tequesta | -840.3 -788.7 2.0 | 50 |
 | `0x950af6ddd76d9f0b` | Feather flag, AudaCity · Balloon, display · Work light | Tequesta | -609.3 -861.5 2.1 | 17 |
 | `0xf0a740f525152803` | Lobby, door | Tequesta | -942.4 -1248.9 9.4 | 17 |
 | `0x471428d2c14cb4c6` | Metal barrier | Tequesta | -888.6 -876.4 2.5 | 6 |
 | `0x27a21dd8be2db62b` | Piece of scenery | Tequesta | -893.3 -822.2 70.1 | 2 |
 | `0x8f9f7ad355fcc030` | Piece of scenery | Tequesta | -893.3 -822.2 70.1 | 1 |
 | `0x49bce350462691cc` | Plastic barrier · Traffic drum | Tequesta | -649.0 -698.1 2.1 | 8 |
-| `0x60f4ff0f2f880b1c` | Scaffolding, set · Pipes, stack · Plywood, stack | Tequesta | -933.5 -938.5 8.0 | 254 |
-| `0x643a6d5e31c69e82` | Scaffolding, set · Pipes, stack · Plywood, stack | Tequesta | -933.6 -938.7 8.0 | 280 |
-| `0x650b70a00ffb0a1c` | Scaffolding, set · Pipes, stack · Plywood, stack | Tequesta | -933.1 -937.6 8.0 | 282 |
-| `0x8d3f13eddbccb692` | Scaffolding, set · Pipes, stack · Plywood, stack | Tequesta | -933.6 -938.7 8.0 | 299 |
-| `0xab72e452935acd69` | Scaffolding, set · Pipes, stack · Plywood, stack | Tequesta | -933.9 -940.0 8.0 | 228 |
-| `0xbe044d64aed105a4` | Scaffolding, set · Pipes, stack · Plywood, stack | Tequesta | -933.6 -938.7 8.0 | 293 |
-| `0x130b1343c033e373` | Scaffolding, set · Street light · Stage | Tequesta | -938.9 -948.4 19.5 | 366 |
+| `0x60f4ff0f2f880b1c` | Scaffold ramp, set · Pipes, stack · Plywood, stack | Tequesta | -933.5 -938.5 8.0 | 254 |
+| `0x643a6d5e31c69e82` | Scaffold ramp, set · Pipes, stack · Plywood, stack | Tequesta | -933.6 -938.7 8.0 | 280 |
+| `0x650b70a00ffb0a1c` | Scaffold ramp, set · Pipes, stack · Plywood, stack | Tequesta | -933.1 -937.6 8.0 | 282 |
+| `0x8d3f13eddbccb692` | Scaffold ramp, set · Pipes, stack · Plywood, stack | Tequesta | -933.6 -938.7 8.0 | 299 |
+| `0xab72e452935acd69` | Scaffold ramp, set · Pipes, stack · Plywood, stack | Tequesta | -933.9 -940.0 8.0 | 228 |
+| `0xbe044d64aed105a4` | Scaffold ramp, set · Pipes, stack · Plywood, stack | Tequesta | -933.6 -938.7 8.0 | 293 |
+| `0x130b1343c033e373` | Scaffold ramp, set · Street light · Scaffolding, set | Tequesta | -938.9 -948.4 19.5 | 366 |
 | `0xfceade496407ee76` | Sign, for sale, Vice City | Tequesta | -1206.3 -1427.1 171.9 | 1 |
 | `0x100ae86d18d9da4d` | Sign, for sale, garage | Tequesta | -1401.9 -697.6 4.5 | 1 |
 | `0xd99244a19c19ea43` | Sun lounger · Beach bag · Side table, small | Tequesta | -655.5 -790.4 33.4 | 24 |
+| `0x9844a1d707567f28` | Balconies, large · Globe, lamp · Candle, glass, lantern | Tequesta Retreat | -6.3 -936.8 179.5 | 22 |
+| `0xc2ba4d731b50089b` | Balconies, large, end · Globe, lamp · Candle, glass, lantern | Tequesta Retreat | -6.3 -936.8 179.5 | 22 |
 | `0xd2ac78ddcc22801d` | Balcony | Tequesta Retreat | -6.3 -973.2 188.8 | 3 |
 | `0xcc68a3c890ce8148` | Balcony, side | Tequesta Retreat | 12.9 -944.1 188.8 | 3 |
 | `0xc433188712a7fb4b` | Cement blocks · Work light · Fence, metal, mesh | Tequesta Retreat | -96.6 -911.2 14.9 | 17 |
-| `0x902247831609c4bd` | Crane | Tequesta Retreat | -17.6 -910.3 116.6 | 11 |
+| `0x902247831609c4bd` | Crane, breaking up | Tequesta Retreat | -17.6 -910.3 116.6 | 11 |
 | `0x0568a775b8bf4734` | Equipment, box | Tequesta Retreat | -2.1 -939.6 198.3 | 1 |
 | `0xa01afff13a558427` | Glass | Tequesta Retreat | 8.1 -925.7 193.4 | 9 |
 | `0xd366b70db5d0dbdc` | Glass | Tequesta Retreat | -19.7 -914.6 183.4 | 17 |
 | `0xdd1055dc5be0943e` | Glass | Tequesta Retreat | 6.7 -968.1 188.4 | 36 |
 | `0xf8dafc279f945e40` | Glass | Tequesta Retreat | -19.1 -951.3 188.4 | 154 |
 | `0x28ec39de8767e334` | Helipad | Tequesta Retreat | -20.3 -905.0 165.0 | 8 |
-| `0x9844a1d707567f28` | Large · Globe, lamp · Candle, glass, lantern | Tequesta Retreat | -6.3 -936.8 179.5 | 22 |
-| `0xc2ba4d731b50089b` | Large, end · Globe, lamp · Candle, glass, lantern | Tequesta Retreat | -6.3 -936.8 179.5 | 22 |
 | `0x2d96ece1f1d0e944` | Piece of scenery | Tequesta Retreat | -5.1 -943.9 189.9 | 3 |
 | `0x628cf0cd33c35619` | Piece of scenery | Tequesta Retreat | -14.6 -907.6 163.1 | 1 |
 | `0xaa5403af5b27b55f` | Piece of scenery | Tequesta Retreat | -19.4 -939.6 190.3 | 9 |
@@ -666,11 +666,11 @@ RequestIpl('ky_35_player_completed_roof')
 | `0x0d0e89b0cc84dea1` | Sun lounger · Coffee table · Candle, glass, lantern | Tequesta Retreat | 12.2 -948.3 183.3 | 4 |
 | `0x9474d037c318d660` | Sun lounger · Table · Sofa | Tequesta Retreat | -25.8 -903.4 131.3 | 32 |
 | `0xbaeb40be965e8237` | Sun lounger · Table · Sofa | Tequesta Retreat | -26.2 -904.6 127.9 | 27 |
-| `0x5f46ec1917369272` | Tower crane | Tequesta Retreat | -90.9 -868.2 207.7 | 1 |
-| `0xc9b9dc664910c1a2` | Tower crane | Tequesta Retreat | -90.9 -868.2 207.7 | 1 |
-| `0xcf58f8ae5d6d0b50` | Tower crane · Tower crane, collar | Tequesta Retreat | -90.9 -868.2 187.8 | 3 |
-| `0x283bc2e410ffe1c9` | Tower crane, distant version | Tequesta Retreat | -90.9 -868.2 207.7 | 1 |
-| `0xb5220473dd2b8aed` | Turntable · Champagne, Blêuter'd, cooler · Plate, stack | Tequesta Retreat | -8.5 -918.9 183.8 | 15 |
+| `0x5f46ec1917369272` | Tower crane jib | Tequesta Retreat | -90.9 -868.2 207.7 | 1 |
+| `0xc9b9dc664910c1a2` | Tower crane jib | Tequesta Retreat | -90.9 -868.2 207.7 | 1 |
+| `0x283bc2e410ffe1c9` | Tower crane jib, distant version | Tequesta Retreat | -90.9 -868.2 207.7 | 1 |
+| `0xcf58f8ae5d6d0b50` | Tower crane section · Tower crane, collar | Tequesta Retreat | -90.9 -868.2 187.8 | 3 |
+| `0xb5220473dd2b8aed` | Turntable · Champagne, Blêuter'd, ice bucket · Plate, stack | Tequesta Retreat | -8.5 -918.9 183.8 | 15 |
 | `0xf0e16cd7a29bb200` | Concrete barrier | Three Toe Lake | -3692.0 -526.5 10.6 | 53 |
 | `0x788bc451d47a9dac` | Pallet box | Three Toe Lake | -3285.7 -11.2 3.8 | 3 |
 | `0xa614cb3860d9f7c7` | Pipes, plastic, stack · Pipes, stack · Sign | Three Toe Lake | -3643.8 -666.8 10.6 | 20 |
@@ -680,14 +680,14 @@ RequestIpl('ky_35_player_completed_roof')
 | `0x32cb5ec21699152b` | Trailer, stairs · Traffic cone · Bollard | VCIA | -2134.3 -1124.3 4.1 | 55 |
 | `0x9d6ec7eb4f85351b` | Drugs, commercial, cocaine, wrapped | Vespucci Island | 477.5 1204.3 2.7 | 2 |
 | `0x01e9d6db9fb3868f` | Molotov cocktail · Cigar box, Macizo · Pills, commercial, bottle | Vespucci Island | 478.8 1204.9 10.4 | 3 |
-| `0x7ad8c198d7b0cb03` | Champagne, Blêuter'd, cooler · Tray, waiter · Pitcher | Vice Beach | 1487.5 1330.8 43.9 | 73 |
+| `0x7ad8c198d7b0cb03` | Champagne, Blêuter'd, ice bucket · Tray, waiter · Pitcher | Vice Beach | 1487.5 1330.8 43.9 | 73 |
 | `0x4e0b6a8c6df22f7c` | Picnic table · Garden gnome | Vice Beach | 1463.5 845.2 6.7 | 5 |
 | `0x5349751504f945cc` | Piece of scenery | Vice Beach | 1485.4 838.3 6.9 | 2 |
 | `0xc41c4b0fa2beb484` | Coat rack · Bin bag · Bin | Vinewood Beach | 643.8 3884.7 5.1 | 17 |
 | `0x98694c7dda397fb9` | Garden hose · Paddling pool · Wheelchair, broken | Vinewood Beach | 647.8 3879.2 5.2 | 235 |
 | `0xc94348d3dec5868b` | Gazebo · Parasol, beach · Sun lounger, bed | Washington Beach | 2184.8 1583.2 2.0 | 1686 |
 | `0xde69c41fb8410fa7` | Path light | Washington Beach | 2039.5 1958.8 2.0 | 14 |
-| `0xba54da10f377a24b` | Chair, camping · Gun case · Bag, empty, duffle bag | Washington Island | 1602.7 2542.9 194.6 | 8 |
+| `0xba54da10f377a24b` | Chair, camping · Gun case · Duffle bag, empty | Washington Island | 1602.7 2542.9 194.6 | 8 |
 | `0x4aa26c5034ec53f8` | Gazebo · Feather flag, Top Fun · Plastic table | Washington Island | 1345.6 2239.3 4.6 | 53 |
 | `0x15ee3586f3a8bb26` | Gazebo · Parasol, beach · Sun lounger, bed | Washington Island | 1648.6 2657.2 1.2 | 713 |
 | `0x10c9bb39849c7f44` | Gun case · Backpack · Food box, burger | Washington Island | 1481.8 2616.5 137.1 | 18 |
@@ -814,19 +814,19 @@ RequestIpl('ky_35_player_completed_roof')
 | `0xb10de27f44e9b84f` | Fence, wire, 3 m · Fence, wire, 1 m · Fence, wire, post | Ambrosia | -2873.6 4195.9 23.2 | 7 |
 | `0x0789283966cd5749` | Garage door, 3.5 × 3 m · Door, house · Door frame, 1.1 m | Ambrosia | -3088.4 4140.4 24.2 | 8 |
 | `0x157f9f8754fbed88` | Garage door, frame, 3.5 × 3 m · Garage door, 3.5 × 3 m · Door, house | Ambrosia | -3088.0 4141.8 24.2 | 9 |
+| `0xee744255552ef0ac` | Litter · Torn paper · Envelope | Ambrosia | -2740.1 4560.6 22.7 | 28 |
 | `0xa0122d48735fb75f` | Picnic table · Garden hose · Bin | Ambrosia | -3007.3 4638.1 24.2 | 21 |
 | `0x0b6ee1f2975586b0` | Piece of scenery | Ambrosia | -2933.9 4809.0 23.3 | 3 |
 | `0x1a5c66aba87818f1` | Piece of scenery | Ambrosia | -2962.6 4722.7 28.1 | 3 |
 | `0x21e7574dbe4ffd05` | Piece of scenery | Ambrosia | -2955.4 4721.7 27.3 | 3 |
 | `0xa0e50cd9b86ada7b` | Planks, wood · Repeatable piece, wood | Ambrosia | -3084.0 4141.8 24.2 | 5 |
 | `0x99f7aef54809e990` | Racing tent · Cabin, portable · Racing tent, cheques | Ambrosia | -2959.6 4709.7 23.2 | 83 |
-| `0xee744255552ef0ac` | Rubbish, litter · Torn paper · Envelope | Ambrosia | -2740.1 4560.6 22.7 | 28 |
 | `0xcf9ff1c2beaf3147` | Sign, for sale, Vice City | Ambrosia | -2668.9 4033.6 23.4 | 1 |
 | `0xc2c22944cdf7189a` | Gazebo · Table, display, cloth · Chair, metal | Belville | -1267.7 2712.6 10.6 | 10 |
 | `0x6a1fa1ff4f7d584f` | Paper roll | Belville | -1016.7 2914.6 10.1 | 3 |
 | `0x555c6a20c62edbb1` | Piece of scenery | Big Pine | -5310.8 -1999.6 0.7 | 1 |
-| `0x0ea0dae2832e909c` | Container · Feather flag, grease, national · Feather flag, Boone, speedway | Boone Speedway | -3096.6 -3346.1 5.1 | 156 |
-| `0x1ab50ba1114cca6b` | Container · Feather flag, grease, national · Feather flag, United States | Boone Speedway | -3096.6 -3409.2 7.2 | 125 |
+| `0x0ea0dae2832e909c` | Container · Feather flag, Grease Nation · Feather flag, Boone, speedway | Boone Speedway | -3096.6 -3346.1 5.1 | 156 |
+| `0x1ab50ba1114cca6b` | Container · Feather flag, Grease Nation · Feather flag, United States | Boone Speedway | -3096.6 -3409.2 7.2 | 125 |
 | `0x83f484fd2b85da37` | Crate, water · Wooden crate · Keg | Boone Speedway | -3065.6 -3550.0 7.7 | 7 |
 | `0x4695a581c9fc05ec` | Feather flag, oil · Feather flag, repair · Rubbish, tyre | Boone Speedway | -3120.0 -3434.5 5.8 | 21 |
 | `0x57bf2809b9ac3204` | Can, energy drink · Hatch · Drug, bag, empty | Capri | -6843.8 -60.0 7.5 | 16 |
@@ -850,17 +850,17 @@ RequestIpl('ky_35_player_completed_roof')
 | `0x895db50770776077` | Sign, for sale | Hamlet | -2727.7 -3560.7 6.1 | 1 |
 | `0xa5ed5eee079b8505` | Tarp, construction site, pallet · Dumpster · Portable toilet | Hamlet | -2663.8 -3437.7 7.7 | 57 |
 | `0xde579f9be9b83b54` | Truck, sack · Chair, metal · Plastic crate | Hamlet | -2944.2 -2663.7 8.1 | 15 |
-| `0x9a2f564c8568ac40` | Truck, sack · Rubbish, litter · Chair, metal | Hamlet | -2944.1 -2663.5 8.2 | 7 |
+| `0x9a2f564c8568ac40` | Truck, sack · Litter · Chair, metal | Hamlet | -2944.1 -2663.5 8.2 | 7 |
 | `0xd08ecec665cd87c0` | Ammunition · Body armour · Bag, commercial, first aid kit | Port Gellhorn | -6855.7 3984.1 14.1 | 62 |
 | `0xe6f57075b6c32d1d` | Armchair, worn · Rubbish, cardboard, flat · Plastic chair | Port Gellhorn | -6771.6 4118.0 1.5 | 35 |
 | `0x21a49669cab4a43e` | Arrow sign | Port Gellhorn | -6766.6 4031.6 2.9 | 1 |
 | `0x378c20e09dfb2d48` | Arrow sign | Port Gellhorn | -6766.7 4032.1 2.9 | 1 |
 | `0x50de3d6e12bb65c1` | Arrow sign | Port Gellhorn | -6766.8 4032.0 2.9 | 1 |
 | `0x6c8d2104d11d3ae3` | Arrow sign | Port Gellhorn | -6767.3 4031.9 2.9 | 1 |
+| `0x52888101168b589c` | Banknote counter · Cash, commercial, roll · Lighter | Port Gellhorn | -6855.3 3980.6 16.9 | 12 |
 | `0xc9dd524a9b12d7fe` | Barrel | Port Gellhorn | -6532.5 4291.7 3.2 | 5 |
 | `0xd3496bee8448279d` | Barrel, metal | Port Gellhorn | -6421.8 3355.6 3.9 | 3 |
-| `0x52888101168b589c` | Cash, counter · Cash, commercial, roll · Lighter | Port Gellhorn | -6855.3 3980.6 16.9 | 12 |
-| `0x5d1595d988e99c8c` | Chair, camping · Dining table · Rubbish, litter | Port Gellhorn | -6754.3 4105.6 1.7 | 15 |
+| `0x5d1595d988e99c8c` | Chair, camping · Dining table · Litter | Port Gellhorn | -6754.3 4105.6 1.7 | 15 |
 | `0xe4bcfb352a1fc677` | Cigarettes, Redwood | Port Gellhorn | -6347.7 4307.4 12.0 | 1 |
 | `0x928fe00e8edf4ade` | Container | Port Gellhorn | -6170.3 3972.2 21.9 | 1 |
 | `0xc3c6883c4aa8cac6` | Cool box · Cigarettes, Redwood | Port Gellhorn | -6337.0 4330.4 12.2 | 2 |
@@ -868,29 +868,29 @@ RequestIpl('ky_35_player_completed_roof')
 | `0x35c359f7f790afc0` | Dumpster | Port Gellhorn | -6478.4 3573.6 4.5 | 1 |
 | `0x635713d82b55cbca` | Dumpster | Port Gellhorn | -6478.2 3571.7 4.5 | 1 |
 | `0x904ed6e15521c9a8` | Dumpster · Bricks, rubble · Bin bag | Port Gellhorn | -6527.9 4038.2 9.2 | 37 |
-| `0xb2b678998099f5fd` | Dumpster · Dumpster, scrap · Rubbish | Port Gellhorn | -6548.5 3719.7 9.5 | 51 |
+| `0xb2b678998099f5fd` | Dumpster · Dumpster, scrap · Rubbish, scrap pile | Port Gellhorn | -6548.5 3719.7 9.5 | 51 |
 | `0x16af255986611ff2` | Dumpster · Rubbish, scrap · Metal barrier | Port Gellhorn | -6414.7 3319.7 4.0 | 50 |
 | `0xf337fd3b823c5899` | Fence, wood, board · Barrel, crushed | Port Gellhorn | -6520.0 4343.9 2.0 | 2 |
 | `0x6a23c36428f0ef96` | Fence, wood, board · Repeatable piece, wood · Rubbish, debris | Port Gellhorn | -6507.0 4298.6 8.2 | 8 |
 | `0x6ef17ddd1900a22a` | Fence, wood, board · Sawhorse · Toolbox | Port Gellhorn | -6595.2 4255.0 3.0 | 4 |
-| `0xea688a836e4cc6b2` | Fire, beach · Chair, camping · Rubbish, litter | Port Gellhorn | -6772.1 4136.8 1.0 | 9 |
-| `0xf3a3213692317552` | Gas tank · Fuel, can | Port Gellhorn | -6353.8 4322.6 11.2 | 3 |
+| `0xea688a836e4cc6b2` | Fire, beach · Chair, camping · Litter | Port Gellhorn | -6772.1 4136.8 1.0 | 9 |
+| `0xf3a3213692317552` | Gas tank · Fuel can | Port Gellhorn | -6353.8 4322.6 11.2 | 3 |
 | `0x224a83fc9f594d87` | Homeless camp, tent · Homeless camp, cart · Rubbish, cardboard | Port Gellhorn | -6866.5 3962.6 14.4 | 332 |
 | `0x6544702d2d229769` | Injector pen · Pills, commercial, bottle | Port Gellhorn | -6354.4 4330.1 12.4 | 2 |
+| `0x139209b04cc7beba` | Litter · Fire, beach · Cool box | Port Gellhorn | -6791.9 4092.7 1.0 | 6 |
 | `0x47b8b144fe1f31a6` | Molotov cocktail · Cigarette, packet, open · Pills, commercial, bottle | Port Gellhorn | -6485.9 3567.0 5.4 | 4 |
 | `0x54b219ad9d8efedd` | Oil, Grease Nation · Car, commercial, battery | Port Gellhorn | -6337.5 4320.2 11.2 | 2 |
 | `0xaf31db8df5d7e2cf` | Pallet, pile · Rope, drums · Buoy, dock | Port Gellhorn | -6656.9 3715.3 3.5 | 7 |
 | `0xc38d6c86fe580066` | Parasol · Plastic table · Chair, camping | Port Gellhorn | -6308.2 4082.7 21.2 | 5 |
 | `0x6f39939580e8968b` | Partition, wood · Football, mini · Chute, construction site | Port Gellhorn | -6786.6 3817.1 6.0 | 12 |
-| `0x3b50070ee4de5e2c` | Piece of scenery | Port Gellhorn | -6288.4 3357.4 5.1 | 1 |
 | `0xb597680866f3372c` | Piece of scenery | Port Gellhorn | -6277.2 4505.2 11.9 | 3 |
-| `0xbac8024ca7cefe71` | Piece of scenery | Port Gellhorn | -6285.1 3361.7 5.1 | 1 |
 | `0x93889b540f13d85d` | Pile of cash, commercial | Port Gellhorn | -6842.7 3997.6 7.9 | 5 |
 | `0x9925b446672d5b93` | Pile of cash, commercial | Port Gellhorn | -6558.5 4292.6 2.5 | 2 |
 | `0x26d03d3ff95d0520` | Pile of plant pots · Tarp · Rubbish, cardboard | Port Gellhorn | -6870.4 3959.6 13.1 | 178 |
 | `0xe5b971900b7183dc` | Pipes, concrete | Port Gellhorn | -6167.0 3968.6 23.1 | 3 |
 | `0xd06e4e97a52d6b8f` | Police tape, door, cloth | Port Gellhorn | -6186.3 4521.2 15.1 | 4 |
-| `0x139209b04cc7beba` | Rubbish, litter · Fire, beach · Cool box | Port Gellhorn | -6791.9 4092.7 1.0 | 6 |
+| `0x3b50070ee4de5e2c` | Skid mark | Port Gellhorn | -6288.4 3357.4 5.1 | 1 |
+| `0xbac8024ca7cefe71` | Skid mark | Port Gellhorn | -6285.1 3361.7 5.1 | 1 |
 | `0x8923235ad8184df4` | Speaker, stage · Speaker · Cable, roll | Port Gellhorn | -6517.5 4025.7 13.2 | 10 |
 | `0x14de3a3f613bd9bb` | Gazebo · Feather flag, Top Fun · Plastic table | Tortoise Lake | -6468.8 489.9 7.9 | 52 |
 | `0x17cfb132879fd0b5` | Parasol · Plastic table · Chair, camping | Tortoise Lake | -6358.5 290.1 8.4 | 6 |
@@ -986,6 +986,7 @@ RequestIpl('ky_35_player_completed_roof')
 | `0xdbc2bb5144f2c415` | Sun lounger, shade · Camera, digital · Plastic table, folding | Cottonmouth Lake | -3940.2 -5444.8 1.4 | 29 |
 | `0x5194a42a8735acda` | Bed | Gambit Bay | -2348.0 -5533.2 10.3 | 4 |
 | `0x66a1f6cc61898b4f` | Coffee table · Table, box · Crib, box | Gambit Bay | -2361.0 -5544.3 4.5 | 6 |
+| `0xf049100ce9949325` | Litter | Gambit Bay | -2000.0 -5465.4 4.5 | 6 |
 | `0x68156c2a5142c740` | Nail gun | Gambit Bay | -2352.3 -5521.2 5.0 | 1 |
 | `0x6c30f208280ee7af` | Parasol, beach · Sun lounger · Trolley | Gambit Bay | -2299.6 -5537.4 2.2 | 8 |
 | `0x0d67a2fa495b1687` | Piece of scenery | Gambit Bay | -2347.9 -5533.4 9.3 | 2 |
@@ -997,11 +998,10 @@ RequestIpl('ky_35_player_completed_roof')
 | `0x3e38e20e78575e52` | Plank, wood | Gambit Bay | -2344.2 -5532.5 2.2 | 7 |
 | `0x6eb3f1a964f23721` | Plank, wood | Gambit Bay | -2345.4 -5534.4 4.5 | 3 |
 | `0xa6f8ba76ad020385` | Poster | Gambit Bay | -2700.5 -5344.7 5.2 | 25 |
-| `0xf049100ce9949325` | Rubbish, litter | Gambit Bay | -2000.0 -5465.4 4.5 | 6 |
 | `0x718abb5e8adb6e88` | Tree log · Swamp lily | Gambit Bay | -2989.5 -5170.5 1.8 | 5 |
 | `0x8518040e646ea729` | Work light · Traffic cone | Gambit Bay | -2336.7 -5574.4 2.5 | 15 |
 | `0x1dd3bd2d070c4dbd` | Barbecue · Chair, camping · Wicker chair | Key Lento | -2954.7 -6681.6 1.3 | 15 |
-| `0x91b321aa643b39a9` | Chair, metal · Cool box · Beer, steamboat, open bottle | Key Lento | -2540.0 -5828.5 2.3 | 3 |
+| `0x91b321aa643b39a9` | Chair, metal · Cool box · Beer, Steamboat, open bottle | Key Lento | -2540.0 -5828.5 2.3 | 3 |
 | `0x1565e26cfe014587` | Cool box | Key Lento | -2680.2 -6047.7 2.2 | 1 |
 | `0x3c07d2e764aae096` | Cool box | Key Lento | -2680.2 -6047.7 2.2 | 1 |
 | `0xe7025be2e11d31d0` | Ice, bucket · Beer, Lavazas, open bottle | Key Lento | -2741.3 -6418.8 5.1 | 2 |
@@ -1011,10 +1011,10 @@ RequestIpl('ky_35_player_completed_roof')
 | `0x3120e96778d9f609` | Piece of scenery | Key Lento | -2931.9 -6424.7 4.1 | 1 |
 | `0xcfaa1cee771dc3c3` | Piece of scenery | Key Lento | -2532.0 -5818.1 2.2 | 3 |
 | `0xcffb3c833ecfdc14` | Piece of scenery | Key Lento | -2950.0 -6374.3 3.6 | 2 |
-| `0x8b4d181946f432d6` | Wreck, pickup · Scrap, car, exhaust · Rubbish | Key Lento | -3069.5 -6633.2 2.0 | 7 |
+| `0x8b4d181946f432d6` | Wreck, pickup · Scrap, car, exhaust · Rubbish, pile | Key Lento | -3069.5 -6633.2 2.0 | 7 |
 | `0xb2bf718e0def7176` | Balloon | Maroon Key | -4440.6 -6796.1 1.7 | 1 |
-| `0xdffccbb994bb3fb5` | Bin bag · Rubbish, litter | Maroon Key | -3375.7 -6806.5 2.1 | 46 |
-| `0xb008f294655189be` | Lighting tower trailer · Sign, construction site · Steel | Maroon Key | -3403.5 -6817.8 2.1 | 25 |
+| `0xdffccbb994bb3fb5` | Bin bag · Litter | Maroon Key | -3375.7 -6806.5 2.1 | 46 |
+| `0xb008f294655189be` | Lighting tower trailer · Sign, construction site · Steel sheet | Maroon Key | -3403.5 -6817.8 2.1 | 25 |
 | `0x59883fd015576d81` | Parasol, beach · Sun lounger · Cool box | Peregrine Bay | -1406.1 -5088.5 0.2 | 18 |
 | `0x3c75167adbad1466` | Piece of scenery | Peregrine Bay | -1185.5 -4539.7 0.9 | 3 |
 | `0xfd899483167da5f8` | Sign · Road block · Work light | Shoeless Keys | -2122.3 -5129.7 6.1 | 74 |
@@ -1044,10 +1044,10 @@ RequestIpl('ky_35_player_completed_roof')
 | `ec_dead_parachute_01` | Parachute caught in a tree | Mount Kalaga National Park | -3353.2 6233.2 360.5 | 3 |
 | `ec_doublecross_accident_01` | Road accident | Manifest Canyon | -4783.6 4939.7 65.6 | 1 |
 | `ec_hairy_man_footprints01` | Hairy man's footprints | Pelican River | -3726.1 -3160.4 3.0 | 1 |
-| `ec_hollowearth_01_before` | Hollow earth, the ground before | Emerald River | -4726.2 2480.3 16.1 | 3 |
-| `ec_hollowearth_02_dig_start` | Hollow earth, start of the dig | Emerald River | -4726.2 2480.3 16.1 | 3 |
-| `ec_hollowearth_04_sinkhole` | Hollow earth, the hole | Emerald River | -4726.2 2480.3 16.1 | 6 |
-| `ec_hollowearth_05_sinkhole_after` | Hollow earth, the hole, afterwards | Emerald River | -4760.8 2483.5 9.9 | 377 |
+| `ec_hollowearth_01_before` | Hollow Earth, the ground before | Emerald River | -4726.2 2480.3 16.1 | 3 |
+| `ec_hollowearth_02_dig_start` | Hollow Earth, start of the dig | Emerald River | -4726.2 2480.3 16.1 | 3 |
+| `ec_hollowearth_04_sinkhole` | Hollow Earth, the hole | Emerald River | -4726.2 2480.3 16.1 | 6 |
+| `ec_hollowearth_05_sinkhole_after` | Hollow Earth, the hole, afterwards | Emerald River | -4760.8 2483.5 9.9 | 377 |
 | `ec_hunting_signs` | Hunting shop signs | Dawson Dam | -2790.4 7374.1 71.6 | 2 |
 | `ec_killer_karen_confrontation` | Killer Karen, the confrontation | Leith River | -64.2 3593.6 3.2 | 9 |
 | `ec_killer_karen_confrontation_end` | Killer Karen, the confrontation, police scene | Leith River | -73.8 3597.6 3.8 | 5 |
@@ -1235,8 +1235,8 @@ RequestIpl('ky_35_player_completed_roof')
 | `0xc94e9cd56182d9bb` | Effect piece, fire · Effect piece, sugar, fire · Effect piece, sugar, smoke | Belville | -1952.7 3395.4 20.7 | 153 |
 | `0xff1d74f7b0cc8af4` | Effect piece, fire · Effect piece, sugar, fire · Effect piece, sugar, smoke | Belville | -2019.8 3191.4 20.3 | 85 |
 | `0xbf4f35c0326eb830` | Effect piece, sugar, smoke | Belville | -1943.2 3433.3 21.0 | 5 |
-| `0xbbf133b81d901a56` | Glass | Belville | -1189.8 3749.3 43.9 | 3 |
 | `0x4f2f866cfe114855` | Handbag, commercial · Make-up, powder · Make-up, foundation | Belville | -1370.1 4043.5 45.6 | 9 |
+| `0xbbf133b81d901a56` | Pane, glass | Belville | -1189.8 3749.3 43.9 | 3 |
 | `0x1b9181dcdd8a55c5` | Piece of scenery | Belville | -1189.8 3748.0 44.4 | 2 |
 | `0xffa83bab605d7562` | Piece of scenery | Belville | -1189.8 3748.0 44.3 | 1 |
 | `0x402ea4b732401f46` | Sign, for sale, Vice City | Belville | -1704.4 2631.8 12.8 | 1 |
@@ -1250,7 +1250,7 @@ RequestIpl('ky_35_player_completed_roof')
 | `0x6bc4ef93811e28c3` | Trolley, flatbed · Cage, animal | Bluegrass | -2409.7 -1679.2 3.2 | 4 |
 | `0xd6bc5c98dd395744` | Wooden crate · Pallet, farm | Bluegrass | -2575.9 -2166.7 3.2 | 3 |
 | `0xc6114d188214df58` | Chair, camping · Backpack · Cool box | Boone Speedway | -3284.2 -3611.1 0.4 | 14 |
-| `0xb6f3a6ebc5a59328` | Rubbish, litter, event · Luggage · Rag, tattoo | Boone Speedway | -3020.0 -3870.3 1.0 | 14 |
+| `0xb6f3a6ebc5a59328` | Litter, event · Luggage · Rag, tattoo | Boone Speedway | -3020.0 -3870.3 1.0 | 14 |
 | `0x7120abeb09c0665c` | Rubbish, washing machine · Rubbish, oven · Rubbish, debris | Boone Speedway | -3012.3 -4113.4 2.4 | 4 |
 | `0xadee36d62136cc45` | Swamp lily | Boone Speedway | -3447.8 -3440.8 1.5 | 4 |
 | `0xb5b2d7873c444218` | Swamp lily | Boone Speedway | -2955.8 -3783.5 1.2 | 4 |
@@ -1290,8 +1290,8 @@ RequestIpl('ky_35_player_completed_roof')
 | `0x89aee9cb306daee0` | Gazebo · Feather flag, Top Fun · Plastic table | Draper Island | -7420.5 5067.5 4.6 | 53 |
 | `0x63363740d95ff983` | Boat, row · Picnic table · Crate, water | Emerald River | -4295.5 1936.9 9.5 | 333 |
 | `0xabc17a01d074fae6` | Door · Fridge, half · Broom | Emerald River | -4747.8 2469.6 17.1 | 39 |
-| `0x65d765a5fd9cbcca` | Gazebo · Plastic table · Generator | Emerald River | -4760.8 2483.4 9.9 | 381 |
 | `0x3d0f28e96b272cd8` | Gazebo · Sign, Hollow Earth · Pallet, pile | Emerald River | -4760.4 2486.0 18.1 | 308 |
+| `0x65d765a5fd9cbcca` | Hollow globe · Gazebo · Plastic table | Emerald River | -4760.8 2483.4 9.9 | 381 |
 | `0xdc9056019c7c38a3` | Potted plant, areca palm, medium · Boat, row · Picnic table | Emerald River | -4306.2 1927.5 9.6 | 634 |
 | `0xb7d5a49669ebfd7d` | Sign, Hollow Earth · Pallet, pile · Pallet box | Emerald River | -4760.5 2486.0 18.1 | 299 |
 | `0x56e39e7bd90e50ac` | Handbag, commercial · Make-up, powder · Make-up, foundation | Emerald Springs | -4504.3 2601.4 10.9 | 7 |
@@ -1309,8 +1309,9 @@ RequestIpl('ky_35_player_completed_roof')
 | `0xca5549ca0258eccd` | Cleaning, trolley · Laundry, cart · Traffic drum | Frogswater | -5337.2 3445.6 65.8 | 29 |
 | `0x1f1445ccbf5ed6cc` | Concrete barrier, stack · Road block · Traffic drum | Frogswater | -5276.5 3452.1 64.7 | 35 |
 | `0x9c508fd9d317959d` | Container · Wreck, pickup · Rubbish, fridge | Frogswater | -4976.0 4585.9 6.2 | 59 |
-| `0x2e9c358e16440ca2` | Feather flag, grease, national · Feather flag, United States · Plastic barrier | Frogswater | -3863.1 5025.2 15.5 | 100 |
-| `0x0642546abeee6943` | Feather flag, grease, national · Feather flag, United States · Road block | Frogswater | -3861.8 5053.6 15.5 | 447 |
+| `0x2e9c358e16440ca2` | Feather flag, Grease Nation · Feather flag, United States · Plastic barrier | Frogswater | -3863.1 5025.2 15.5 | 100 |
+| `0x0642546abeee6943` | Feather flag, Grease Nation · Feather flag, United States · Road block | Frogswater | -3861.8 5053.6 15.5 | 447 |
+| `0x3d41d9dfb40ba94f` | Litter · Plastic chair · Litter, strip, 4 m | Frogswater | -5314.5 3473.7 65.1 | 16 |
 | `0xe1f2da4b4af97579` | Mannequin, base | Frogswater | -4776.6 4441.2 15.3 | 4 |
 | `0x105d909075b67c3b` | Picnic table · Crisps, bag, open · Cup, polystyrene | Frogswater | -3778.4 4910.8 18.1 | 5 |
 | `0xceacfe6fd6c686ac` | Pipes, plastic, stack · Generator · Road block | Frogswater | -5285.7 3468.7 64.7 | 58 |
@@ -1318,12 +1319,11 @@ RequestIpl('ky_35_player_completed_roof')
 | `0xd54747763d87e8ee` | Pipes, plastic, stack · Road block · Traffic drum | Frogswater | -5280.2 3450.2 64.7 | 41 |
 | `0x23abbcb224aedab7` | Plastic barrier · Hay bale | Frogswater | -3952.3 5038.2 15.2 | 39 |
 | `0x812a8247f65c9040` | Plastic barrier · Hay bale · Bale, racing | Frogswater | -4157.6 4460.4 44.9 | 231 |
-| `0xa2b9c2c9666e8be9` | Plastic chair · Rubbish, plastic chair · Rubbish, litter | Frogswater | -5316.6 3472.9 65.0 | 20 |
+| `0xa2b9c2c9666e8be9` | Plastic chair · Rubbish, plastic chair · Litter | Frogswater | -5316.6 3472.9 65.0 | 20 |
 | `0x662bd8a77cc98652` | Plastic table · Plastic chair · Chair, metal | Frogswater | -5334.2 3447.2 66.5 | 33 |
 | `0x0c48ea13304661a5` | Pumpkin, hanging | Frogswater | -5067.9 4567.4 5.0 | 1 |
 | `0x2037e1557eaabeea` | Racing tent · Racing tent, Thrillbilly · Gazebo | Frogswater | -3775.5 4967.4 16.8 | 752 |
 | `0x63e0bfe59d80cd62` | Racing tent, Thrillbilly · Camping, tent · Lift, cherry picker | Frogswater | -4099.4 4690.8 31.8 | 572 |
-| `0x3d41d9dfb40ba94f` | Rubbish, litter · Plastic chair · Rubbish, litter, strip, 4 m | Frogswater | -5314.5 3473.7 65.1 | 16 |
 | `0xbfa6e29cfa8801ad` | Sign, for sale, garage | Frogswater | -5448.2 3597.5 69.2 | 1 |
 | `0xb277df8ad431dee7` | Wooden crate · Rubbish, cardboard · Pumpkin | Frogswater | -5059.5 4573.2 4.0 | 14 |
 | `0x015f8ece91a6397d` | Wooden crate · Rubbish, plastic chair · Pumpkin | Frogswater | -4961.0 4557.4 7.1 | 3 |
@@ -1333,6 +1333,7 @@ RequestIpl('ky_35_player_completed_roof')
 | `0x4eae39916ff4e0b0` | Container · Wreck, pickup · Animal target | Gellhorn | -5636.1 1820.9 54.0 | 84 |
 | `0x4087dd448165c04d` | Handbag, commercial · Make-up, powder · Make-up, foundation | Gellhorn | -5430.4 2331.3 42.6 | 7 |
 | `0x65f1928c6e1348a7` | Handbag, commercial · Make-up, powder · Make-up, foundation | Gellhorn | -6143.3 1241.9 42.2 | 7 |
+| `0x3e740501059e1348` | Blown-up whale | Gellhorn Raceway | -7220.7 1466.0 1.6 | 4 |
 | `0x32f2748e1b6bc905` | Concrete barrier | Gellhorn Raceway | -6962.0 2194.0 17.6 | 63 |
 | `0x4e7c208440ffef5a` | Concrete barrier | Gellhorn Raceway | -6960.1 2185.0 17.6 | 25 |
 | `0x9a2ded7d688d4b2c` | Lift, cherry picker · Gazebo · Lift | Gellhorn Raceway | -7027.2 1896.9 16.0 | 99 |
@@ -1352,7 +1353,6 @@ RequestIpl('ky_35_player_completed_roof')
 | `0x54aff530126a607b` | Track barrier · Tyres, off-road · Concrete barrier | Gellhorn Raceway | -6926.0 2003.5 17.6 | 512 |
 | `0x919bdca41bed0274` | Track barrier · Tyres, off-road · Concrete barrier | Gellhorn Raceway | -6986.4 1976.0 17.6 | 496 |
 | `0x057b2418cc09a915` | Tyre wall, block · Concrete barrier · Tyre wall, double | Gellhorn Raceway | -7066.5 1961.1 16.0 | 392 |
-| `0x3e740501059e1348` | Whale | Gellhorn Raceway | -7220.7 1466.0 1.6 | 4 |
 | `0x3e8a09fdbff6219e` | Container · Pallet, broken · Rubbish, tyre | Grassrivers | -3935.8 -2062.5 27.4 | 11 |
 | `0x1689c838229b5b00` | Handbag, commercial · Make-up, powder · Make-up, foundation | Grassrivers | -4381.6 -2455.0 3.4 | 8 |
 | `0x3434d40de58c4eb2` | Garage door, 3.5 × 3 m · Door, house · Door frame, 1.1 m | Grayson | -5640.5 6766.2 16.3 | 8 |
@@ -1360,15 +1360,15 @@ RequestIpl('ky_35_player_completed_roof')
 | `0xa34f60fe9dde1a83` | Parasol, beach · Plastic table · Chair, metal | Grayson | -5675.1 6805.5 7.3 | 25 |
 | `0xbe1796521c859ceb` | Parasol, beach · Plastic table · Chair, metal | Grayson | -5675.2 6805.5 7.3 | 27 |
 | `0xa6af04e56d21bbb9` | Planks, wood · Repeatable piece, wood | Grayson | -5639.0 6763.8 16.3 | 5 |
-| `0xc778208feabec57c` | Sign · Sign, do not enter · Sign, MyWays, give way | Grayson | -5080.3 7054.6 31.8 | 93 |
-| `0x5a8c3130773fba29` | Speed limit sign · Route number sign · Turn sign, left hairpin | Grayson | -5215.5 7005.0 27.3 | 31 |
+| `0xc778208feabec57c` | Sign · Sign, Logging Ahead · Sign, do not enter | Grayson | -5080.3 7054.6 31.8 | 93 |
+| `0x5a8c3130773fba29` | Speed limit sign · Route number sign, North, 45 · Route number sign, South, 13 | Grayson | -5215.5 7005.0 27.3 | 31 |
 | `0x1109935d7ac43f02` | Swamp lily · Horse | Gullet Marsh | -3816.9 -3584.2 1.0 | 8 |
 | `0x7e0933d1d4deaa74` | Swamp lily · Horse | Gullet Marsh | -3850.5 -3571.9 0.8 | 8 |
 | `0x1cacf1198119521b` | Tree log · Swamp lily · Ivy, dry | Gullet Marsh | -3890.8 -3573.0 0.6 | 27 |
 | `0xf8c1b51bcd538e01` | Plastic barrier · Traffic drum | Hamlet | -2415.6 -3113.3 13.0 | 5 |
-| `0x7f5be334a19f47a7` | Book, log | Kalaga Reservoir | -2680.8 6541.5 173.8 | 1 |
-| `0xd44f36b6f3360d5f` | Book, log | Kalaga Reservoir | -2557.1 6286.7 233.2 | 1 |
 | `0x8663a924400b08c9` | Camping, tent · Plastic table · Chair, camping | Kalaga Reservoir | -3151.0 6300.4 314.7 | 55 |
+| `0x7f5be334a19f47a7` | Logbook | Kalaga Reservoir | -2680.8 6541.5 173.8 | 1 |
+| `0xd44f36b6f3360d5f` | Logbook | Kalaga Reservoir | -2557.1 6286.7 233.2 | 1 |
 | `0x06937937bc00d656` | Wreck, pickup | Kalaga Reservoir | -2457.9 5884.8 70.0 | 2 |
 | `0x08cfe66f2a8f92ba` | Piece of scenery | La Perle | -1239.9 1677.2 2.5 | 1 |
 | `0x50d192b1366dfa02` | Electric fence | Lake Leonida | -2597.2 5535.7 45.3 | 2 |
@@ -1378,7 +1378,7 @@ RequestIpl('ky_35_player_completed_roof')
 | `0xfafe6cb8cb9a8a35` | Piece of scenery | Lake Leonida | -2597.2 5535.2 43.7 | 3 |
 | `0xb7575f0751f76221` | Sign, for sale, Vice City | Lake Leonida | -2008.3 5356.8 21.0 | 1 |
 | `0x7ca47a7d7794a541` | Container · Tarp, farm, rolled · Metal shelf | Lake Tallaloko | -1421.7 7057.3 95.7 | 105 |
-| `0xd42490fd3be3f7b9` | Log, kit · Container · Wreck, pickup, Duneloader | Lake Tallaloko | -1401.8 7015.8 96.8 | 1427 |
+| `0xd42490fd3be3f7b9` | Logs, tied bundle · Container · Wreck, pickup, Duneloader | Lake Tallaloko | -1401.8 7015.8 96.8 | 1427 |
 | `0x1556ce751d5eb201` | Metal shelf · Workbench, wood · Clutter, boxes | Lake Tallaloko | -1396.4 7051.8 91.8 | 29 |
 | `0xe6cda72869ae897c` | Metal shelf · Workbench, wood · Clutter, boxes | Lake Tallaloko | -1397.0 7051.3 91.9 | 27 |
 | `0xd38e20fc6a9d4353` | Pallet, pile · Bag of compost · Wooden crate | Lake Tallaloko | -1381.3 7093.7 31.9 | 65 |
@@ -1419,7 +1419,7 @@ RequestIpl('ky_35_player_completed_roof')
 | `0xb626f17e4e8727d3` | Gazebo · Feather flag, Top Fun · Picnic table | Moreau | -3510.8 7557.8 73.1 | 97 |
 | `0x9d7ff09ab05b99fd` | Driftwood, large · Wreck, bus · Barrel, pile | Moreau River | -2554.2 7684.2 54.7 | 64 |
 | `0xda61a654be792227` | Piece of scenery | Moreau River | -2522.4 7716.3 55.4 | 3 |
-| `0xb43ddb0abb04ee74` | Satellite dish · Rubbish | Moreau River | -2521.4 7710.6 55.4 | 14 |
+| `0xb43ddb0abb04ee74` | Satellite dish · Rubbish, scrap pile | Moreau River | -2521.4 7710.6 55.4 | 14 |
 | `0xfc36b243576e0176` | Flag, hand | Mount Kalaga National Park | -3443.8 6475.1 394.2 | 1 |
 | `0xdb4f19fec45df512` | Planks, wood · Rubbish, cardboard · Rubbish, tyre, pile | Mount Kalaga National Park | -4308.2 5586.1 108.1 | 8 |
 | `0x116bff849d567dee` | Pallet box · Rubbish, debris | Nehrling River | -5480.8 -559.5 3.7 | 4 |
@@ -1427,17 +1427,17 @@ RequestIpl('ky_35_player_completed_roof')
 | `0xae254d77640c3bce` | Container · Picnic table · Vending machine, soda | Pelican River | -4159.4 -2942.4 1.7 | 17 |
 | `0xa6d058823b249aa6` | Gazebo · Container · Feather flag, Stanley | Pelican River | -4131.4 -2932.6 2.2 | 429 |
 | `0x253eabff937c5d3a` | Gazebo · Deck chair · Chair, camping | Pelican River | -4408.4 -3327.5 3.4 | 46 |
-| `0x72bb0c4195adad00` | Paint, tub · Rubbish, litter | Pelican River | -3742.0 -2711.0 58.1 | 2 |
+| `0x72bb0c4195adad00` | Paint, tub · Litter | Pelican River | -3742.0 -2711.0 58.1 | 2 |
 | `0x9518999c7a0cda1c` | Planks, wood · Plastic chair | Pelican River | -4148.0 -2980.4 2.0 | 2 |
 | `0x7934116ad7142ba1` | Racing tent · Feather flag · Plastic table | Pelican River | -4042.0 -2913.4 1.7 | 67 |
-| `0x5bf8c5b993fc4c85` | Tarp · Chair, camping · Rubbish, litter | Pelican River | -4403.0 -3326.7 3.5 | 20 |
+| `0x5bf8c5b993fc4c85` | Tarp · Chair, camping · Litter | Pelican River | -4403.0 -3326.7 3.5 | 20 |
 | `0x6112326bd0f253e9` | Tree log · Swamp lily | Pelican River | -3636.6 -3217.3 1.4 | 5 |
 | `0x8bd20919542cef57` | Cage, animal · Rubbish, table · Wooden crate | Pelican Valley | -3569.4 -4082.0 1.4 | 22 |
 | `0x5daff93d975ca5b6` | Cool box · Life jacket · Rubbish, debris | Pelican Valley | -3320.8 -4068.8 0.6 | 20 |
 | `0xfb3f9d90aa393d7c` | Door, house | Pelican Valley | -3017.6 -4118.9 1.8 | 1 |
 | `0x8e5ac7a2a7cd2dba` | Piece of scenery | Pelican Valley | -3019.8 -4120.8 1.7 | 2 |
-| `0xa058d9e19c313a7f` | Rubbish · Luggage · Bag, laptop | Pelican Valley | -4109.8 -3964.1 0.4 | 27 |
-| `0x8c151a39d2936199` | Workbench, wood · Rubbish, litter · Cage, animal | Pelican Valley | -3569.8 -4084.4 1.5 | 81 |
+| `0xa058d9e19c313a7f` | Rubbish, scrap pile · Luggage · Bag, laptop | Pelican Valley | -4109.8 -3964.1 0.4 | 27 |
+| `0x8c151a39d2936199` | Workbench, wood · Litter · Cage, animal | Pelican Valley | -3569.8 -4084.4 1.5 | 81 |
 | `0xa8532bbda55d8a26` | Cable drum · Planks, wood · Rubbish, debris | Peregrine Bay | -1878.8 -4056.3 1.3 | 3 |
 | `0xe4917dd574fc8783` | Handbag, commercial · Make-up, powder · Make-up, foundation | Port Gellhorn | -5689.5 3333.8 67.8 | 9 |
 | `0xf4b3b6788a819730` | Handbag, commercial · Make-up, powder · Make-up, foundation | Port Gellhorn | -5635.5 3607.5 82.2 | 7 |
@@ -1543,17 +1543,17 @@ RequestIpl('ky_35_player_completed_roof')
 | `0xdbf170032a7049ee` | Chain-link fence, 3 m · Chain-link fence, 2 m · Concrete barrier | Freedom City, arcade game Street Trash 3 | 2265.6 -6606.9 150.0 | 35 |
 | `0xe70c51608e134b76` | Chain-link fence, 3 m · Chain-link fence, 2 m · Concrete barrier | Freedom City, arcade game Street Trash 3 | 2186.0 -6683.2 150.0 | 20 |
 | `0x0c5f900319f97b17` | Flare | Freedom City, arcade game Street Trash 3 | 2315.6 -6552.7 150.0 | 3 |
-| `0x05e8b916790292b7` | Rubbish · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2258.8 -6540.1 150.0 | 16 |
-| `0x36d3b2e58030d1d0` | Rubbish · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2216.9 -6592.3 150.2 | 14 |
-| `0x6639c04c81323a33` | Rubbish · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2235.3 -6534.9 150.0 | 21 |
-| `0x89d15a269e884192` | Rubbish · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2257.5 -6636.0 150.1 | 27 |
-| `0x9339a6c5db497e41` | Rubbish · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2188.2 -6650.5 150.5 | 14 |
-| `0xaef6a6101a5e0631` | Rubbish · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2244.0 -6671.8 150.2 | 21 |
-| `0xc21670ee60ea2a32` | Rubbish · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2203.6 -6508.7 150.3 | 14 |
-| `0xec9d8e76387c81c1` | Rubbish · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2209.6 -6617.6 150.0 | 16 |
-| `0xf8ddb01179d83857` | Rubbish · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2189.3 -6549.5 150.0 | 21 |
+| `0x05e8b916790292b7` | Rubbish, pile · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2258.8 -6540.1 150.0 | 16 |
+| `0x36d3b2e58030d1d0` | Rubbish, pile · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2216.9 -6592.3 150.2 | 14 |
+| `0x6639c04c81323a33` | Rubbish, pile · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2235.3 -6534.9 150.0 | 21 |
+| `0x89d15a269e884192` | Rubbish, pile · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2257.5 -6636.0 150.1 | 27 |
+| `0x9339a6c5db497e41` | Rubbish, pile · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2188.2 -6650.5 150.5 | 14 |
+| `0xaef6a6101a5e0631` | Rubbish, pile · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2244.0 -6671.8 150.2 | 21 |
+| `0xc21670ee60ea2a32` | Rubbish, pile · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2203.6 -6508.7 150.3 | 14 |
+| `0xec9d8e76387c81c1` | Rubbish, pile · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2209.6 -6617.6 150.0 | 16 |
+| `0xf8ddb01179d83857` | Rubbish, pile · Dumpster · Metal barrier | Freedom City, arcade game Street Trash 3 | 2189.3 -6549.5 150.0 | 21 |
 | `0xc031fce067d0ea34` | Wooden crate · Crate, military · Plastic barrier | Freedom City, arcade game Street Trash 3 | 2314.2 -6562.7 150.0 | 20 |
-| `0x7f9409118f08a758` | Wreck · Rubbish · Wreck, sedan | Freedom City, arcade game Street Trash 3 | 2279.2 -6550.6 150.0 | 40 |
+| `0x7f9409118f08a758` | Wreck · Rubbish, pile · Wreck, sedan | Freedom City, arcade game Street Trash 3 | 2279.2 -6550.6 150.0 | 40 |
 | `0x002f880bbdca67f5` | Bridge, stairs · Cargo ship, doors · Door, ship | Leonida Bay | -6504.5 -4396.4 13.3 | 71 |
 | `0x1548dc1719e7cbe0` | Bridge, stairs · Cargo ship, doors · Door, ship | Leonida Bay | -6504.5 -4396.4 10.0 | 71 |
 | `0x1b9ada84d00326a5` | Bridge, stairs · Cargo ship, doors · Door, ship | Leonida Bay | -6500.0 -4396.5 -1.7 | 71 |

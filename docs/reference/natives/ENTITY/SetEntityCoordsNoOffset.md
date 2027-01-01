@@ -29,7 +29,7 @@ On the client: nothing. On the server: true when the request was sent to the gam
 
 ## Notes
 
-Client and server. Exact to the millimetre on a person, a car and seven objects (25/12/2026). A direct placement uses false, false, false, 0.0 after the position. The other options are not confirmed yet. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it. Seen in game on 24/12/2026, six ways of moving a ped during a gesture: with keepTasks, every frame of it played, 57 of 57; without, none.
+Client and server. Exact to the millimetre on a person, a car and seven objects (25/12/2026). A direct placement uses false, false, false, 0.0 after the position. The other options are not confirmed yet. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it. Seen in game on 24/12/2026, six ways of moving a ped during a gesture: with keepTasks, every frame of it played, 57 of 57; without, none. Twenty pebbles, barks and pieces of litter (rock_granite_rough_scr_sml_01, rock_group_coast_02a, veg_debris_litter_sml_02...) stay drawn where they were created, while GetEntityCoords gives the new place: delete them and create them again (31/12/2026).
 
 ## Example
 

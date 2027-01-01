@@ -210,7 +210,7 @@ GiveWeaponCollectionToPed(guard, 'LO_AMBIENT_AGGRESSIVE', 'loadout')
 | `LO_GANG_FAP_GUN1H_DEFAULT_UNEQUIPPED` | Duke 1922, Flashlight, Combat Knife (50%), Survival Knife (50%) |
 | `LO_GANG_FAP_GUN1H_SUPPRESSED` | Girardi ES9, Flashlight, Combat Knife (50%), Survival Knife (50%) |
 | `LO_GANG_FAP_GUN2H_DEFAULT` | Flashlight, Kozlov KZ-59 (70%), Combat Knife (50%), Survival Knife (50%), AdB FRA (30%) |
-| `LO_GANG_FAP_SHOTGUN_DEFAULT` | Girardi Verro, Flashlight, Combat Knife (50%), Survival Knife (50%),  (0%) |
+| `LO_GANG_FAP_SHOTGUN_DEFAULT` | Girardi Verro, Flashlight, Combat Knife (50%), Survival Knife (50%), Mason & Keen Longshot (0%) |
 | `LO_GANG_FAP_SMG_DEFAULT` | Flashlight, Deever Tech DSG (70%), Combat Knife (50%), Survival Knife (50%), BZI Vatra (30%) |
 | `LO_GANG_FINALCHAPTER_GUN1H_DEFAULT` | Girardi ES9 (42%), Brass Knuckles (40%), EDC Knife (30%), Switchblade (30%), Duke 1922 (21%), Zhang Wu Type 9 (15%), Klose K17 (11%), Schlamm DRX (11%) |
 | `LO_GANG_FINALCHAPTER_GUN1H_DEFAULT_EQUIPPED` | Girardi ES9 (42%), Brass Knuckles (40%), EDC Knife (30%), Switchblade (30%), Duke 1922 (21%), Zhang Wu Type 9 (15%), Klose K17 (11%), Schlamm DRX (11%) |
@@ -418,7 +418,7 @@ GiveWeaponCollectionToPed(guard, 'LO_AMBIENT_AGGRESSIVE', 'loadout')
 | `LO_CMP_GRLAB_GUN1H_DEFAULT` | Combat Knife, Schlamm DRX |
 | `LO_CMP_GRLAB_GUN2H_RIFLE` | Combat Knife, Schlamm DRX, Hawk & Little Mediator |
 | `LO_CMP_GRLAB_GUN2H_SHOTGUN` | Combat Knife, Schlamm DRX, Fortune & Son Gorse 425 |
-| `LO_CMP_GRLAB_GUN_RANDOM` | Combat Knife, Schlamm DRX, Fortune & Son Gorse 425 (40%), Hawk & Little Mediator (40%) |
+| `LO_CMP_GRLAB_GUN_RANDOM` | Combat Knife, Schlamm DRX, Fortune & Son Gorse 425 (40%), Hawk & Little Mediator (40%), Schlamm DRX (20%) |
 | `LO_CMP_KDOCK_BAT_CHARGE` | Baseball Bat, Combat Knife |
 | `LO_COA_HELIS` | Duke 556, Baton, Binoculars, Klose K17 |
 | `LO_COA_HELIS_ROCKET` | Duke 556, Hauners H-AT, Baton, Binoculars, Klose K17 |
@@ -474,7 +474,7 @@ GiveWeaponCollectionToPed(guard, 'LO_AMBIENT_AGGRESSIVE', 'loadout')
 | `LO_CSS_SKYMR_DR_MERLE` | Hunting Knife, Flashlight |
 | `LO_DUMPSTER_PED_GUN` | Klose K17 MCD |
 | `LO_ECO_FINALE_MUTANDIS_LOADOUT` | Deever Tech DSG (60%), Klose K17 (40%) |
-| `LO_GOLF` |  (100%) |
+| `LO_GOLF` | Golf Club, driver (20%), Golf Club, iron (20%), Golf Club, mini-golf putter (20%), Golf Club, putter (20%), Golf Club, wedge (20%) |
 | `LO_HAMMER_LADY` | Claw Hammer |
 | `LO_HOMELESS_DEFAULT` | EDC Knife (50%), Switchblade (50%) |
 | `LO_HUNTER_GUN2H_SNIPER_EQUIPPED` | Fortune & Son Laird 350, Bushcraft Knife (50%), Hunting Knife (50%) |

@@ -1,6 +1,6 @@
 # Values for functions
 
-The 1,158 values that some functions choose from: how a character fights, what it is afraid of, the crimes the police notices, the look of a point on the map. They come from the tables of the game, so it really has them,
+The 1,209 values that some functions choose from: how a character fights, what it is afraid of, the crimes the police notices, the look of a point on the map. They come from the tables of the game, so it really has them,
 but they have not all been tried one by one. These functions say nothing when a value is unknown to the game. One without a known name goes by its number.
 
 ## Motion states
@@ -153,6 +153,7 @@ SetPedFiringPattern(ped, 'FIRING_PATTERN_AGGRO_BURST')
 | `FIRING_PATTERN_POST_PURSUIT_SHORTARM` | Post pursuit shortarm |
 | `FIRING_PATTERN_PURSUIT_LONGARM` | Pursuit longarm |
 | `FIRING_PATTERN_PURSUIT_SHORTARM` | Pursuit shortarm |
+| `FIRING_PATTERN_SWAT_FULL_AUTO_LONGARM` | SWAT, full auto, long gun |
 | `SEMI_AUTO_MULTI_BURST` | Semi auto multi burst |
 | `FIRING_PATTERN_SET_AGGRESSIVE` | Set aggressive |
 | `FIRING_PATTERN_SET_DEFAULT` | Set default |
@@ -161,7 +162,6 @@ SetPedFiringPattern(ped, 'FIRING_PATTERN_AGGRO_BURST')
 | `FIRING_PATTERN_SLOW_SHOT` | Slow shot |
 | `FIRING_PATTERN_SLOW_SHOT_IN_COVER` | Slow shot in cover |
 | `FIRING_PATTERN_STUN_GUN_SHOOTING` | Stun gun shooting |
-| `FIRING_PATTERN_SWAT_FULL_AUTO_LONGARM` | Swat full auto longarm |
 | `FIRING_PATTERN_TACTICAL_FULL_AUTO_LONGARM` | Tactical full auto longarm |
 | `TIMELINE` | Timeline |
 | `TIMELINE_BLINDFIRE` | Timeline blindfire |
@@ -258,11 +258,17 @@ SetPedPersonality(ped, 'gang_3amclub')
 | Value | What it is |
 |---|---|
 | `gang_3amclub` | 3 AM Club gang |
+| `biker` | Biker |
+| `BODY_BUILDER` | Bodybuilder |
 | `gym_bro` | Bodybuilder |
+| `Bouncer` | Bouncer |
 | `GANG_CASHCITY` | Cash City gang |
 | `chicken` | Chicken |
 | `coastguard` | Coastguard |
+| `Construction` | Construction worker |
 | `convince_legends_ped` | Convince Legends mission |
+| `Criminal` | Criminal |
+| `corpse` | Dead body |
 | `dirty_cop` | Dirty cop |
 | `gang_fap` | FAP gang |
 | `gang_finalchapter` | Final Chapter gang |
@@ -277,9 +283,13 @@ SetPedPersonality(ped, 'gang_3amclub')
 | `gang_mafia` | Mafia |
 | `military` | Military |
 | `noose` | NOOSE |
+| `GEN_POP` | Ordinary people |
 | `gang_ptt` | PTT gang |
+| `Fishing` | People fishing |
 | `gang_san4san` | San 4 San gang |
+| `Service` | Service workers |
 | `shark` | Shark |
+| `Tourist` | Tourist |
 | `STANDARD_ALLIGATOR` | Usual alligator |
 | `STANDARD_ANIMAL` | Usual animal |
 | `standard_bird` | Usual bird |
@@ -289,8 +299,8 @@ SetPedPersonality(ped, 'gang_3amclub')
 | `0x20a90f50` | Aggressive, fights like "Aggressive passer-by, average fighter" |
 | `0x3562d5b5` | Aggressive, fights like "Aggressive passer-by, average fighter" |
 | `0x4742d2c4` | Aggressive, fights like "Aggressive passer-by, average fighter" |
-| `0x66c3e3cf` | Aggressive, fights like "Aggressive passer-by, average fighter" |
 | `0xe9244112` | Aggressive, fights like "Aggressive passer-by, average fighter" |
+| `0x66c3e3cf` | Aggressive, fights like "Aggressive passer-by, average fighter", Pool shark's |
 | `0x1b6bb0d5` | Aggressive, fights like "Aggressive passer-by, strong fighter" |
 | `0x5ac06731` | Aggressive, fights like "Aggressive passer-by, strong fighter" |
 | `0xb15d6450` | Aggressive, fights like "Aggressive passer-by, strong fighter" |
@@ -298,25 +308,20 @@ SetPedPersonality(ped, 'gang_3amclub')
 | `0x026cd426` | Aggressive, fights like "Aggressive passer-by" |
 | `0x0396bfef` | Aggressive, fights like "Aggressive passer-by" |
 | `0x155b36bf` | Aggressive, fights like "Aggressive passer-by" |
-| `0x182155fc` | Aggressive, fights like "Aggressive passer-by" |
 | `0x25174a10` | Aggressive, fights like "Aggressive passer-by" |
 | `0x27872a54` | Aggressive, fights like "Aggressive passer-by" |
 | `0x2ae7e60a` | Aggressive, fights like "Aggressive passer-by" |
-| `0x2eba07e6` | Aggressive, fights like "Aggressive passer-by" |
 | `0x314d8e88` | Aggressive, fights like "Aggressive passer-by" |
-| `0x36d051ed` | Aggressive, fights like "Aggressive passer-by" |
 | `0x394e9fd7` | Aggressive, fights like "Aggressive passer-by" |
 | `0x3edd3b17` | Aggressive, fights like "Aggressive passer-by" |
 | `0x40f1aa09` | Aggressive, fights like "Aggressive passer-by" |
 | `0x43fcfc17` | Aggressive, fights like "Aggressive passer-by" |
 | `0x48ae5213` | Aggressive, fights like "Aggressive passer-by" |
 | `0x4cb13df7` | Aggressive, fights like "Aggressive passer-by" |
-| `0x53348fdf` | Aggressive, fights like "Aggressive passer-by" |
 | `0x54b38316` | Aggressive, fights like "Aggressive passer-by" |
 | `0x5666611a` | Aggressive, fights like "Aggressive passer-by" |
 | `0x5e230689` | Aggressive, fights like "Aggressive passer-by" |
 | `0x63443de9` | Aggressive, fights like "Aggressive passer-by" |
-| `0x6498c116` | Aggressive, fights like "Aggressive passer-by" |
 | `0x6b5710da` | Aggressive, fights like "Aggressive passer-by" |
 | `0x74206131` | Aggressive, fights like "Aggressive passer-by" |
 | `0x7702f409` | Aggressive, fights like "Aggressive passer-by" |
@@ -334,31 +339,36 @@ SetPedPersonality(ped, 'gang_3amclub')
 | `0xb477f162` | Aggressive, fights like "Aggressive passer-by" |
 | `0xb4888d4e` | Aggressive, fights like "Aggressive passer-by" |
 | `0xb91c52f7` | Aggressive, fights like "Aggressive passer-by" |
-| `0xc325170f` | Aggressive, fights like "Aggressive passer-by" |
 | `0xc8305a34` | Aggressive, fights like "Aggressive passer-by" |
 | `0xc856e82b` | Aggressive, fights like "Aggressive passer-by" |
-| `0xc94b8606` | Aggressive, fights like "Aggressive passer-by" |
-| `0xce3cd974` | Aggressive, fights like "Aggressive passer-by" |
 | `0xd5e34883` | Aggressive, fights like "Aggressive passer-by" |
 | `0xd9972b90` | Aggressive, fights like "Aggressive passer-by" |
 | `0xddace76f` | Aggressive, fights like "Aggressive passer-by" |
 | `0xe0009524` | Aggressive, fights like "Aggressive passer-by" |
-| `0xe11510bf` | Aggressive, fights like "Aggressive passer-by" |
 | `0xe2a555fc` | Aggressive, fights like "Aggressive passer-by" |
-| `0x3f56a187` | Aggressive, fights like "Army" |
+| `0xc325170f` | Aggressive, fights like "Aggressive passer-by", Andy's |
+| `0x2eba07e6` | Aggressive, fights like "Aggressive passer-by", At the cash machine's |
+| `0x53348fdf` | Aggressive, fights like "Aggressive passer-by", Boobie's |
+| `0xe11510bf` | Aggressive, fights like "Aggressive passer-by", Cordite Brown's |
+| `0xce3cd974` | Aggressive, fights like "Aggressive passer-by", DJ TipDollaz's |
+| `0x182155fc` | Aggressive, fights like "Aggressive passer-by", Hammer Lady's |
+| `0xc94b8606` | Aggressive, fights like "Aggressive passer-by", Squats at the gym's |
+| `0x36d051ed` | Aggressive, fights like "Aggressive passer-by", Street scene's |
+| `0x6498c116` | Aggressive, fights like "Aggressive passer-by", Street scene's |
 | `0x491dfbd4` | Aggressive, fights like "Army" |
-| `0xbbedadc5` | Aggressive, fights like "Army" |
-| `0xdec9d4d1` | Aggressive, fights like "Army" |
-| `0x8b02bfe5` | Aggressive, fights like "Bodybuilder" |
-| `0x9af43706` | Aggressive, fights like "Bodybuilder" |
-| `0x9e50a4a8` | Aggressive, fights like "Bodybuilder" |
+| `0xdec9d4d1` | Aggressive, fights like "Army", Kevin Kueh's |
+| `0xbbedadc5` | Aggressive, fights like "Army", Liz Jackson's |
+| `0x3f56a187` | Aggressive, fights like "Army", Vinny Capsik's |
+| `0x9af43706` | Aggressive, fights like "Bodybuilder", Francisco Delgado's |
+| `0x8b02bfe5` | Aggressive, fights like "Bodybuilder", Kordell Grant's |
+| `0x9e50a4a8` | Aggressive, fights like "Bodybuilder", Nate's |
 | `0x18a19757` | Aggressive, fights like "Bouncer" |
 | `0x809e5461` | Aggressive, fights like "Criminal" |
 | `0x85d5b61a` | Aggressive, fights like "Criminal" |
 | `0xccafe535` | Aggressive, fights like "Criminal" |
 | `0x97e95706` | Aggressive, fights like "FAP" |
+| `0x7b4502d5` | Aggressive, fights like "Gang, Final Chapter" |
 | `0x03e053ab` | Aggressive, fights like "Gang, average" |
-| `0x7b4502d5` | Aggressive, fights like "Gang, last chapter" |
 | `0x27e21e2d` | Aggressive, fights like "Gang, strong" |
 | `0x142f7535` | Aggressive, fights like "Gang, usual" |
 | `0x4f2f64a0` | Aggressive, fights like "Gang, usual" |
@@ -374,11 +384,10 @@ SetPedPersonality(ped, 'gang_3amclub')
 | `0xa238978b` | Aggressive, fights like "Guard, amateur" |
 | `0x24cd26af` | Aggressive, fights like "Guard, professional" |
 | `0xd175bdfb` | Aggressive, fights like "Guard, professional" |
-| `0xe68f2312` | Aggressive, fights like "Guard, tactical" |
+| `0xe68f2312` | Aggressive, fights like "Guard, tactical", "Buddy...?"'s |
 | `0xe09d9a5c` | Aggressive, fights like "Guardia" |
 | `0xb5c8aee5` | Aggressive, fights like "Guard" |
 | `0x1fe4d6ce` | Aggressive, fights like "Hothead, strong" |
-| `0x4ff207f0` | Aggressive, fights like "Hothead, strong" |
 | `0x6d4c6224` | Aggressive, fights like "Hothead, strong" |
 | `0x755af29e` | Aggressive, fights like "Hothead, strong" |
 | `0x8ba1ff3a` | Aggressive, fights like "Hothead, strong" |
@@ -386,40 +395,48 @@ SetPedPersonality(ped, 'gang_3amclub')
 | `0xa0f1040e` | Aggressive, fights like "Hothead, strong" |
 | `0xce299000` | Aggressive, fights like "Hothead, strong" |
 | `0xd7d94b8e` | Aggressive, fights like "Hothead, strong" |
+| `0x4ff207f0` | Aggressive, fights like "Hothead, strong", Kyle as a monster's |
 | `0x05fd8459` | Aggressive, fights like "Hothead, untrained" |
 | `0x094e9938` | Aggressive, fights like "Hothead, untrained" |
 | `0x4174db30` | Aggressive, fights like "Hothead, untrained" |
 | `0x75ae91f2` | Aggressive, fights like "Hothead, untrained" |
-| `0x9c498375` | Aggressive, fights like "Hothead, untrained" |
 | `0xb02b3947` | Aggressive, fights like "Hothead, untrained" |
 | `0xbc67bd4a` | Aggressive, fights like "Hothead, untrained" |
 | `0xcdc3d712` | Aggressive, fights like "Hothead, untrained" |
+| `0x9c498375` | Aggressive, fights like "Hothead, untrained", Joey Rackett's |
 | `0x449ecea3` | Aggressive, fights like "Kingfishers" |
 | `0xa5b225a6` | Aggressive, fights like "Kingfishers" |
-| `0x522c0585` | Aggressive, fights like "Kolt and Associates" |
+| `0x522c0585` | Aggressive, fights like "Kolt and Associates", Random encounter's |
 | `0x3bf82aee` | Aggressive, fights like "M7 Mara" |
-| `0xe5e59944` | Aggressive, fights like "PTT" |
+| `0xe5e59944` | Aggressive, fights like "PTT", Shop robbery's |
 | `0x08755292` | Aggressive, fights like "Polilla Negra" |
-| `0x7bf2af21` | Aggressive, fights like "San4San" |
+| `0x7bf2af21` | Aggressive, fights like "San4San", Ambush out of a vehicle's |
 | `0x1889e64b` | Aggressive, fights like "Shady character" |
-| `0x4f58f1dd` | Aggressive, fights like "Shady character" |
 | `0x5d1a38f7` | Aggressive, fights like "Shady character" |
 | `0xec25ff79` | Aggressive, fights like "Shady character" |
+| `0x4f58f1dd` | Aggressive, fights like "Shady character", "Thrillbillies"'s |
 | `0x0829e9e4` | Aggressive, fights like "Shover" |
 | `0x0e4e9465` | Aggressive, fights like "Shover" |
 | `0x39780cfb` | Aggressive, fights like "Shover" |
 | `0x5abf4613` | Aggressive, fights like "Shover" |
 | `0x7de824f5` | Aggressive, fights like "Shover" |
 | `0x90b9635f` | Aggressive, fights like "Shover" |
-| `0x92096e34` | Aggressive, fights like "Shover" |
 | `0xa28b7727` | Aggressive, fights like "Shover" |
 | `0xb25e8efd` | Aggressive, fights like "Shover" |
-| `0xb852f94d` | Aggressive, fights like "Shover" |
-| `0xe4473648` | Aggressive, fights like "Shover" |
 | `0xfc6d0b74` | Aggressive, fights like "Shover" |
-| `0xfd8dea5d` | Aggressive, fights like "Shover" |
+| `0x92096e34` | Aggressive, fights like "Shover", Drunk looking for a fight's |
+| `0xb852f94d` | Aggressive, fights like "Shover", Jermaine Dukes's |
+| `0xe4473648` | Aggressive, fights like "Shover", Pricilla's |
+| `0xfd8dea5d` | Aggressive, fights like "Shover", Wax's |
 | `0xe8114a52` | Aggressive, fights like "Trigger-happy shopkeeper" |
 | `0x41c1b6d8` | Aggressive, fights like "Usual" |
+| `0x2ad600b4` | Artists and hipsters |
+| `0x4d9c3af9` | Bar and outdoor staff |
+| `0xf0bc9566` | Bohemian entrepreneurs |
+| `0x120dcaea` | City rednecks |
+| `0xb1f454a4` | Costumed fighters |
+| `0x08dba0f8` | DJs |
+| `0xc254e0af` | Dancers |
 | `0x096391f3` | Dog, fights like "Animal" |
 | `0x1c7fd128` | Dog, fights like "Animal" |
 | `0x2670b9e4` | Dog, fights like "Animal" |
@@ -428,11 +445,26 @@ SetPedPersonality(ped, 'gang_3amclub')
 | `0xae257f33` | Dog, fights like "Animal" |
 | `0xcbeac6ef` | Dog, fights like "Animal" |
 | `0xd1c62278` | Dog, fights like "Animal" |
+| `0x6df3a263` | Drug addicts |
+| `0x671a40a7` | Executives |
+| `0xf6751ef9` | Fashionable people |
+| `0x1b8e6286` | Firefighters |
+| `0x0eb7b412` | Glamorous tourists |
+| `0x20d652b8` | High rollers |
+| `0x766d350e` | Homeless people |
 | `0x07c73408` | Horse, fights like "Animal" |
-| `0x2b161c68` | Player, fights like "Jason, played by the game" |
+| `0x7ea26372` | Inmates |
+| `0xc2bf5be2` | Meth addicts |
+| `0xf31dc77c` | Motocross riders |
+| `0x3d523aec` | Mud park party-goers |
+| `0xea0b2b34` | Paramedics |
+| `0x6ca5fec4` | People in discoveries and puzzles |
+| `0xfcf1e305` | People on a night out |
+| `0xdc04422b` | Petty criminals |
+| `0x2b161c68` | Player, fights like "Jason, played by the game", Jason's |
 | `0x5cf82c83` | Player, fights like "Jason" |
-| `0xff31a8c6` | Player, fights like "Lucia, played by the game" |
-| `0x94700fd3` | Player, fights like "Lucia" |
+| `0xff31a8c6` | Player, fights like "Lucia, played by the game", Lucia's |
+| `0x94700fd3` | Player, fights like "Lucia", Arcade game's |
 | `0x1c6c4d26` | Player, fights like "The player" |
 | `0x48c58e62` | Player, fights like "The player" |
 | `0x57b170a9` | Player, fights like "The player" |
@@ -446,21 +478,26 @@ SetPedPersonality(ped, 'gang_3amclub')
 | `0xa4af7c32` | Police, fights like "Police" |
 | `0xa455a0f1` | Police, fights like "SWAT" |
 | `0x0bed3868` | Police, fights like "Tactical police" |
+| `0x4fe4c69b` | Ride drivers |
+| `0x099df089` | Shop staff |
+| `0x6844780a` | Sporty people |
+| `0xc74e267b` | Story characters |
+| `0x0b1b6f81` | Story extras |
+| `0x5c1b4355` | Sugar babies |
+| `0x1dc53df5` | Sugar daddies |
+| `0x1a5e6a6f` | Swimmers |
 | `0x82bba511` | Timid, fights like "Criminal" |
 | `0x322d1e8f` | Timid, fights like "Guard" |
 | `0x49997008` | Timid, fights like "Hothead, strong" |
 | `0x87b68797` | Timid, fights like "Mafia" |
 | `0x0d3de9bc` | Timid, fights like "Shy" |
-| `0x0f018b6b` | Timid, fights like "Shy" |
 | `0x12f71d30` | Timid, fights like "Shy" |
 | `0x18bc332b` | Timid, fights like "Shy" |
-| `0x1e0d121b` | Timid, fights like "Shy" |
 | `0x230fd1bd` | Timid, fights like "Shy" |
 | `0x282b445d` | Timid, fights like "Shy" |
 | `0x2995bcc5` | Timid, fights like "Shy" |
 | `0x2de13c99` | Timid, fights like "Shy" |
 | `0x307d463c` | Timid, fights like "Shy" |
-| `0x3851d828` | Timid, fights like "Shy" |
 | `0x398be75d` | Timid, fights like "Shy" |
 | `0x40287bbb` | Timid, fights like "Shy" |
 | `0x441e75da` | Timid, fights like "Shy" |
@@ -477,13 +514,11 @@ SetPedPersonality(ped, 'gang_3amclub')
 | `0x69c96a9e` | Timid, fights like "Shy" |
 | `0x6a9834f8` | Timid, fights like "Shy" |
 | `0x6e69c84c` | Timid, fights like "Shy" |
-| `0x77b1d64b` | Timid, fights like "Shy" |
 | `0x78ea4287` | Timid, fights like "Shy" |
 | `0x7a747380` | Timid, fights like "Shy" |
 | `0x8aabc490` | Timid, fights like "Shy" |
 | `0x9a99322b` | Timid, fights like "Shy" |
 | `0x9b2be369` | Timid, fights like "Shy" |
-| `0xa96482bd` | Timid, fights like "Shy" |
 | `0xb8da16a9` | Timid, fights like "Shy" |
 | `0xc075212c` | Timid, fights like "Shy" |
 | `0xc1fea3f9` | Timid, fights like "Shy" |
@@ -496,9 +531,20 @@ SetPedPersonality(ped, 'gang_3amclub')
 | `0xe26b1202` | Timid, fights like "Shy" |
 | `0xe6dadc41` | Timid, fights like "Shy" |
 | `0xec21e481` | Timid, fights like "Shy" |
-| `0x6935eded` | Timid, fights like "Usual" |
+| `0x3851d828` | Timid, fights like "Shy", Bud's |
+| `0xa96482bd` | Timid, fights like "Shy", DJ Pretzel's |
+| `0x0f018b6b` | Timid, fights like "Shy", Maryam Ansari's |
+| `0x1e0d121b` | Timid, fights like "Shy", Street scene's |
+| `0x77b1d64b` | Timid, fights like "Shy", Street scene's |
 | `0x72e9301a` | Timid, fights like "Usual" |
 | `0xf03cd918` | Timid, fights like "Usual" |
+| `0x6935eded` | Timid, fights like "Usual", "Bad Driver!"'s |
+| `0x19e3b4fb` | Uniformed staff |
+| `0x97ba9f34` | Unnamed |
+| `0x3b366d22` | Unnamed, Bikini's |
+| `0xf5e7d1cd` | Unnamed, Rock musician's |
+| `0x062fcf2e` | Unnamed, Shane's |
+| `0xf681ccbe` | Unnamed, White T-shirt and shorts's |
 | `0x6e698e83` | Unnamed, fights like "Aggressive passer-by" |
 | `0x7435a81c` | Unnamed, fights like "Aggressive passer-by" |
 | `0xc8fd279f` | Unnamed, fights like "Aggressive passer-by" |
@@ -515,16 +561,13 @@ SetPedPersonality(ped, 'gang_3amclub')
 | `0xdf822072` | Unnamed, fights like "Animal" |
 | `0x4d66234d` | Unnamed, fights like "Criminal" |
 | `0x04b6765c` | Unnamed, fights like "Hothead, strong" |
-| `0xc721d1e4` | Unnamed, fights like "Shady character" |
-| `0x052677bf` | Unnamed, fights like "Shouter" |
+| `0xc721d1e4` | Unnamed, fights like "Shady character", Drunk on a tractor's |
 | `0x086183cd` | Unnamed, fights like "Shouter" |
 | `0x0de17906` | Unnamed, fights like "Shouter" |
 | `0x252318ca` | Unnamed, fights like "Shouter" |
 | `0x2a08639e` | Unnamed, fights like "Shouter" |
-| `0x351a4985` | Unnamed, fights like "Shouter" |
 | `0x36dd55ad` | Unnamed, fights like "Shouter" |
 | `0x36f440c4` | Unnamed, fights like "Shouter" |
-| `0x37018082` | Unnamed, fights like "Shouter" |
 | `0x38b4842d` | Unnamed, fights like "Shouter" |
 | `0x3b282e1f` | Unnamed, fights like "Shouter" |
 | `0x43909d4a` | Unnamed, fights like "Shouter" |
@@ -533,27 +576,35 @@ SetPedPersonality(ped, 'gang_3amclub')
 | `0x7c22d11a` | Unnamed, fights like "Shouter" |
 | `0x81ac5c6e` | Unnamed, fights like "Shouter" |
 | `0x89318c33` | Unnamed, fights like "Shouter" |
-| `0x8a3e7118` | Unnamed, fights like "Shouter" |
-| `0x8f78c1aa` | Unnamed, fights like "Shouter" |
 | `0x94d10b3d` | Unnamed, fights like "Shouter" |
 | `0x964fb59a` | Unnamed, fights like "Shouter" |
-| `0xa39d21fb` | Unnamed, fights like "Shouter" |
-| `0xb679637d` | Unnamed, fights like "Shouter" |
 | `0xbaf8bd5e` | Unnamed, fights like "Shouter" |
 | `0xc0821af3` | Unnamed, fights like "Shouter" |
-| `0xc4a592c9` | Unnamed, fights like "Shouter" |
 | `0xc60b1c82` | Unnamed, fights like "Shouter" |
-| `0xc6a6f807` | Unnamed, fights like "Shouter" |
 | `0xca412506` | Unnamed, fights like "Shouter" |
 | `0xd0089109` | Unnamed, fights like "Shouter" |
 | `0xd2d5fb26` | Unnamed, fights like "Shouter" |
 | `0xd581b0e8` | Unnamed, fights like "Shouter" |
-| `0xe5b63ecf` | Unnamed, fights like "Shouter" |
-| `0xf097a31d` | Unnamed, fights like "Shouter" |
-| `0xf3dc6720` | Unnamed, fights like "Shouter" |
 | `0xf5296be7` | Unnamed, fights like "Shouter" |
 | `0xfb35b1fd` | Unnamed, fights like "Shouter" |
+| `0x37018082` | Unnamed, fights like "Shouter", Broken-down car's |
+| `0x8f78c1aa` | Unnamed, fights like "Shouter", Donnie Carter's |
+| `0xf097a31d` | Unnamed, fights like "Shouter", Evelyn Andrews's |
+| `0x052677bf` | Unnamed, fights like "Shouter", Handcuffed suspect's |
+| `0xf3dc6720` | Unnamed, fights like "Shouter", Jada Watts's |
+| `0xb679637d` | Unnamed, fights like "Shouter", Jimmy's |
+| `0xe5b63ecf` | Unnamed, fights like "Shouter", Karim's |
+| `0x8a3e7118` | Unnamed, fights like "Shouter", Lori Heder's |
+| `0xc4a592c9` | Unnamed, fights like "Shouter", Omar Dawoud's |
+| `0xa39d21fb` | Unnamed, fights like "Shouter", Outside a club's |
+| `0xc6a6f807` | Unnamed, fights like "Shouter", Rosebud's |
+| `0x351a4985` | Unnamed, fights like "Shouter", Street scene's |
 | `0x9f221d6d` | Unnamed, fights like "Usual" |
+| `0xc3845e94` | Unnamed, "Cash Injections"'s |
+| `0xb7d44cb5` | Unnamed, "Twin Flames"'s |
+| `0x7b45015e` | Unstable people |
+| `0x798bb743` | Vice City posers |
+| `0xc9c104dc` | Wealthy tourists |
 
 ## Reactions to events
 
@@ -619,6 +670,19 @@ SetPedBrawlingStyle(ped, 'BS_ALLIGATOR')
 | `BS_BOSS_SHACKFIGHT` | Shack fight boss |
 | `BS_SHARK` | Shark |
 | `BS_SNAKE` | Snake |
+| `0x0e1858ac` | Arcade game, street fight, man |
+| `0x2edcac85` | Arcade game, street fight, woman, Arcade game's |
+| `0x9daa7ccb` | Big cat |
+| `0xf406c995` | Big dog |
+| `0x6e2e05e3` | Bush, Bush's |
+| `0x74da4f19` | Coral snake, Eastern Coral Snake's |
+| `0x9b87bb6b` | Large bird |
+| `0xb0834096` | Medium-sized dog or coyote |
+| `0xb82e781a` | Small animal |
+| `0xb097b6d6` | Small bird |
+| `0x66cd72e5` | Small dog |
+| `0x0c7ca2d2` | Small snake |
+| `0x67124c71` | Snapping turtle, Snapping Turtle's |
 | `0x05041564` | Unnamed |
 | `0x0e04fced` | Unnamed |
 | `0x14ca226e` | Unnamed |
@@ -649,20 +713,7 @@ SetPedBrawlingStyle(ped, 'BS_ALLIGATOR')
 | `0xef999993` | Unnamed |
 | `0xf33c55b6` | Unnamed |
 | `0xfa1ba09f` | Unnamed |
-| `0x802c604d` | Unnamed, used by 0e0e822d |
-| `0x0e1858ac` | Unnamed, used by ag_beu_player01_m_00 |
-| `0x2edcac85` | Unnamed, used by ag_beu_player02_f_00 |
-| `0x9b87bb6b` | Unnamed, used by crb_anhinga_anhinga_m_00 |
-| `0xb097b6d6` | Unnamed, used by crb_cardinal_northern_m_00 |
-| `0x9daa7ccb` | Unnamed, used by crm_bobcat_florida_m_00 |
-| `0xb82e781a` | Unnamed, used by crm_cat_feral_m_00 |
-| `0xb0834096` | Unnamed, used by crm_coyote_legendary_m_00 |
-| `0xf406c995` | Unnamed, used by crm_dog_boxerstray_m_00 |
-| `0x66cd72e5` | Unnamed, used by crm_dog_bulldogfrenchstray_m_00 |
-| `0x74da4f19` | Unnamed, used by crr_snake_coraleastern_m_00 |
-| `0x0c7ca2d2` | Unnamed, used by crr_snake_corn_m_00 |
-| `0x67124c71` | Unnamed, used by crr_turtle_snappingflorida_m_00 |
-| `0x6e2e05e3` | Unnamed, used by cs_bush |
+| `0x802c604d` | Usual |
 
 ## Combat styles
 
@@ -901,166 +952,164 @@ SuppressCrimeThisFrame(PlayerPedId(), 'CRIME_ARSON', 0, 0)
 For [BlipAddForStyle](natives/MAP/BlipAddForStyle.md).
 
 ```lua
-local blip = BlipAddForStyle('BLIP_STYLE_ACTIVITY_AMERICAN_FOOTBALL')
+local blip = BlipAddForStyle('BLIP_STYLE_AMBIENT_ATM')
 ```
 
 | Value | What it is |
 |---|---|
-| `BLIP_STYLE_ACTIVITY_AMERICAN_FOOTBALL` | Activity, American football |
-| `BLIP_STYLE_ACTIVITY_BASKETBALL` | Activity, basketball |
-| `BLIP_STYLE_ACTIVITY_FISHING` | Activity, fishing |
-| `BLIP_STYLE_ACTIVITY_GOLF` | Activity, golf |
-| `BLIP_STYLE_ACTIVITY_GYM` | Activity, gym |
-| `BLIP_STYLE_ACTIVITY_MEDITATION` | Activity, meditation |
-| `BLIP_STYLE_ACTIVITY_RACING_MC` | Activity, race |
-| `BLIP_STYLE_PSI_ADRENALINE` | Adrenaline |
+| `BLIP_STYLE_AMBIENT_ATM` | ATM |
+| `BLIP_STYLE_HEAT_CCTV_ACTIVE` | Active CCTV |
+| `BLIP_STYLE_HEAT_APPEARANCE` | Appearance Heat |
 | `BLIP_STYLE_ARCADE_TOPDOWN_PICKUP` | Arcade, item to pick up |
 | `BLIP_STYLE_ARCADE_SURVIVOR_PICKUP` | Arcade, survivor, item to pick up |
 | `BLIP_STYLE_AREA` | Area |
 | `BLIP_STYLE_AMBIENT_BAG` | Bag |
 | `BLIP_STYLE_AMBIENT_BAG_WEAPON` | Bag, weapon |
+| `BLIP_STYLE_STORE_BAR` | Bar |
+| `BLIP_STYLE_STORE_BAR_TANKARD` | Bar |
 | `BLIP_STYLE_BASE_JUMP` | Base jump, white |
+| `BLIP_STYLE_ACTIVITY_BASKETBALL` | Basketball |
 | `BLIP_STYLE_AMBIENT_BELONGINGS` | Belongings |
 | `BLIP_STYLE_BOAT_TOUR` | Boat tour, white |
-| `BLIP_STYLE_VEHICLE_BROKEN` | Car |
-| `BLIP_STYLE_VEHICLE_DESTROYED` | Car |
-| `BLIP_STYLE_VEHICLE_IMPOUNDED` | Car |
+| `BLIP_STYLE_MISSION_PAYMENT_APP` | BuckMe |
+| `BLIP_STYLE_BUS_STOP` | Bus Stop |
+| `BLIP_STYLE_ROBBERY_CCTV` | CCTV |
+| `BLIP_STYLE_STORE_MOD_CAR` | Car Mod Shop |
 | `BLIP_STYLE_CAR` | Car, friendly |
-| `BLIP_STYLE_AMBIENT_ATM` | Cash machine |
-| `blip_style_cash_type_pocket` | Cash, pocket |
 | `BLIP_STYLE_CENTER` | Centre |
+| `BLIP_STYLE_STORE_MOD_BIKE_AMERICAN` | Chopper Mod Shop |
 | `BLIP_STYLE_RADIUS` | Circle, objective |
-| `BLIP_STYLE_STORE_CLOTHES` | Clothes shop |
+| `BLIP_STYLE_STORE_CLOTHES` | Clothes Store |
+| `BLIP_STYLE_HEAT_CCTV_CLOUD` | Cloud CCTV |
 | `BLIP_STYLE_COLLECTIBLE` | Collectible |
+| `BLIP_STYLE_COLLECTIBLE_CARD` | Collectible Cards |
 | `BLIP_STYLE_COLLECTIBLE_KENTONS_TREASURE` | Collectible, Kentons, treasure |
-| `BLIP_STYLE_COLLECTIBLE_DOUBLOONS` | Collectible, doubloons |
-| `BLIP_STYLE_COLLECTIBLE_METEORITE` | Collectible, meteorite |
-| `BLIP_STYLE_COLLECTIBLE_CARD` | Collectible, trading card |
 | `BLIP_STYLE_COLLECTIBLE_UNDERWATER` | Collectible, underwater |
 | `BLIP_STYLE_COLLECTIBLE_VINYL` | Collectible, vinyl record |
-| `BLIP_STYLE_STORE_CONVENIENCE` | Convenience store |
-| `BLIP_STYLE_STORE_ELECTRONICS` | Electronics shop |
-| `BLIP_STYLE_ENEMY` | Enemy, enemy |
+| `BLIP_STYLE_STORE_CONVENIENCE` | Convenience Store |
+| `BLIP_STYLE_ACTIVITY_RACING_DEMOLITION` | Demolition Races |
+| `BLIP_STYLE_VEHICLE_DESTROYED` | Destroyed Vehicle |
+| `BLIP_STYLE_STORE_MOD_BIKE_OFFROAD` | Dirt Bike Mod Shop |
+| `BLIP_STYLE_DOCK` | Dock |
+| `BLIP_STYLE_STORE_MOD_CAR_DONK` | Donk Mod Shop |
+| `BLIP_STYLE_COLLECTIBLE_DOUBLOONS` | Doubloons |
+| `BLIP_STYLE_ACTIVITY_RACING_DRONE` | Drone Racing |
+| `BLIP_STYLE_HEAT_DYEPACK` | Dye Pack |
+| `BLIP_STYLE_STORE_ELECTRONICS` | Electronics Store |
+| `BLIP_STYLE_ENEMY` | Enemy |
 | `BLIP_STYLE_INCAPACITATED` | Enemy, unable to move |
+| `BLIP_STYLE_STORE_OFFER` | Exclusive |
 | `BLIP_STYLE_MISSION_EXPLORATION` | Exploration mission |
 | `BLIP_STYLE_FERRY` | Ferry |
+| `BLIP_STYLE_ACTIVITY_FISHING` | Fishing |
+| `BLIP_STYLE_PSI_SPECIAL_ABILITY` | Focus |
+| `BLIP_STYLE_PSI_SPECIAL_ABILITY_ADRENALINE` | Focus Overpowered |
+| `BLIP_STYLE_ACTIVITY_AMERICAN_FOOTBALL` | Football |
 | `BLIP_STYLE_FRIENDLY` | Friend, friendly |
 | `BLIP_STYLE_GARAGE` | Garage |
+| `BLIP_STYLE_ACTIVITY_GOLF` | Golf |
 | `BLIP_STYLE_AMBIENT_GOLF` | Golf, ball |
 | `BLIP_STYLE_GOLF_TEEOFF` | Golf, tee-off |
-| `BLIP_STYLE_STORE_GUN` | Gun shop |
-| `BLIP_STYLE_ACTIVITY_GUN_RANGE` | Gun shop, range |
+| `BLIP_STYLE_ACTIVITY_GUN_RANGE` | Gun Range |
+| `BLIP_STYLE_STORE_GUN` | Gun Store |
+| `BLIP_STYLE_ACTIVITY_GYM` | Gym |
 | `BLIP_STYLE_PSI_HEALTH` | Health |
-| `BLIP_STYLE_PSI_HEALTH_ADRENALINE` | Health, boosted |
+| `BLIP_STYLE_PSI_HEALTH_ADRENALINE` | Health Overpowered |
 | `BLIP_STYLE_PSI_HEALTH_BUFFED` | Health, boosted |
-| `BLIP_STYLE_HEAT_APPEARANCE` | Heat, appearance |
-| `BLIP_STYLE_HEAT_DYEPACK` | Heat, dye pack |
-| `BLIP_STYLE_HEAT_OUTFIT` | Heat, outfit |
-| `BLIP_STYLE_HEAT_PARTNER` | Heat, partner |
-| `BLIP_STYLE_HEAT_CCTV_CLOUD` | Heat, security camera, cloud |
-| `BLIP_STYLE_HEAT_CCTV_INACTIVE` | Heat, security camera, off |
-| `BLIP_STYLE_HEAT_CCTV_ACTIVE` | Heat, security camera, on |
-| `BLIP_STYLE_HEAT_TRUNK` | Heat, trunk |
-| `BLIP_STYLE_HEAT_VEHICLE` | Heat, vehicle |
-| `BLIP_STYLE_HEAT_WEAPON` | Heat, weapon |
+| `BLIP_STYLE_HEAT_TRUNK` | Heat, car boot |
+| `BLIP_STYLE_HELIPAD` | Helipad |
+| `BLIP_STYLE_STORE_MOD_CAR_HOTROD` | Hot Rod Mod Shop |
+| `BLIP_STYLE_HOTEL` | Hotel |
 | `BLIP_STYLE_SAFEHOUSE` | House |
-| `BLIP_STYLE_ACTIVITY_HUNTING` | Hunting, area |
+| `BLIP_STYLE_ACTIVITY_HUNTING` | Hunting Area |
+| `BLIP_STYLE_HEAT_CCTV_INACTIVE` | Inactive CCTV |
 | `BLIP_STYLE_INTERACTION_CIRCLE` | Interaction, circle |
 | `BLIP_STYLE_INTERACTION_CIRCLE_DISABLED` | Interaction, circle, unavailable |
 | `BLIP_STYLE_INVESTIGATION` | Investigation |
 | `BLIP_STYLE_INVESTIGATION_ENEMY` | Investigation, enemy |
 | `BLIP_STYLE_PICKUP` | Item to pick up |
 | `BLIP_STYLE_LANDMARK` | Landmark, black |
-| `BLIP_STYLE_STORE_LIQUOR` | Liquor shop |
+| `BLIP_STYLE_STORE_LIQUOR` | Liquor Store |
 | `BLIP_STYLE_LOCK` | Lock |
-| `BLIP_STYLE_LOCK_UP` | Lock, up |
+| `BLIP_STYLE_LOCK_UP` | Lock-up |
+| `BLIP_STYLE_STORE_MOD_CAR_LOWRIDER` | Lowrider Mod Shop |
+| `BLIP_STYLE_STORE_MOD_CAR_HIGHEND` | Luxury Mod Shop |
 | `BLIP_STYLE_MAILBOX` | Mailbox |
 | `BLIP_STYLE_LOCATION_MALIBU_CLUB` | Malibu, club, 1 |
+| `BLIP_STYLE_ACTIVITY_MEDITATION` | Meditation |
+| `BLIP_STYLE_COLLECTIBLE_METEORITE` | Meteorites |
 | `BLIP_STYLE_MISSION` | Mission |
 | `BLIP_STYLE_MISSION_RADIUS` | Mission area, circle, objective |
-| `BLIP_STYLE_MISSION_PAYMENT_APP` | Mission, cash, payment, app |
+| `BLIP_STYLE_STORE_MOD_VEHICLE` | Mod Shop |
+| `BLIP_STYLE_STORE_MOD_BIKE` | Motorcycle Mod Shop |
+| `BLIP_STYLE_ACTIVITY_RACING_MC` | Mud Club Races |
+| `BLIP_STYLE_STORE_MOD_CAR_MUSCLE` | Muscle Mod Shop |
+| `BLIP_STYLE_ACTIVITY_RACING_MUSCLE` | Muscle Racing |
 | `BLIP_STYLE_NEUTRAL` | Neutral |
-| `BLIP_STYLE_NEW_ITEM` | New, item, star |
+| `BLIP_STYLE_NEW_ITEM` | New item, star |
+| `BLIP_STYLE_ACTIVITY_NIGHTCLUB` | Nightclub |
 | `BLIP_STYLE_COMPANION` | Objective |
 | `BLIP_STYLE_OBJECTIVE` | Objective |
 | `BLIP_STYLE_OBJECTIVE_MINOR` | Objective, secondary |
+| `BLIP_STYLE_STORE_MOD_CAR_OFFROAD` | Off-Road Mod Shop |
+| `BLIP_STYLE_ACTIVITY_RACING_OFFROAD` | Off-Road Racing |
+| `BLIP_STYLE_RACING_CLASS_OFFROAD` | Off-Road Rating |
+| `BLIP_STYLE_HEAT_OUTFIT` | Outfit Heat |
+| `BLIP_STYLE_PSI_ADRENALINE` | Overpowered |
 | `BLIP_STYLE_BUDDY` | Partner |
+| `BLIP_STYLE_HEAT_PARTNER` | Partner Heat |
+| `BLIP_STYLE_STORE_PAYNSPRAY` | Pay 'n' Spray |
+| `BLIP_STYLE_STORE_GAS_STATION` | Petrol station |
+| `BLIP_STYLE_PICKUP_WEAPON` | Pistol |
 | `BLIP_STYLE_LOCATION` | Place, black |
-| `BLIP_STYLE_BUS_STOP` | Place, bus stop |
-| `BLIP_STYLE_DOCK` | Place, dock |
-| `BLIP_STYLE_HANGER` | Place, hanger |
-| `BLIP_STYLE_HELIPAD` | Place, helipad |
-| `BLIP_STYLE_HOTEL` | Place, hotel |
-| `BLIP_STYLE_ACTIVITY_NIGHTCLUB` | Place, nightclub |
-| `BLIP_STYLE_TRAIN_STATION` | Place, train station |
+| `BLIP_STYLE_HANGER` | Place, hangar |
 | `BLIP_STYLE_PLAYER_BASE` | Player |
 | `BLIP_STYLE_DEAD` | Player, dead |
 | `BLIP_STYLE_PLAYER_OVERHEAD` | Player, seen from above, friendly |
 | `BLIP_STYLE_PLAYER_VISIBLE` | Player, visible |
+| `blip_style_cash_type_pocket` | Pocket Cash |
 | `BLIP_STYLE_COP` | Police officer |
 | `BLIP_STYLE_PROPERTY` | Property |
-| `BLIP_STYLE_RACING_CLASS_OFFROAD` | Race, class, off-road |
-| `BLIP_STYLE_RACING_CLASS_STREET` | Race, class, street |
-| `BLIP_STYLE_ACTIVITY_RACING_DEMOLITION` | Race, demolition derby |
-| `BLIP_STYLE_ACTIVITY_RACING_DRONE` | Race, drone |
-| `BLIP_STYLE_ACTIVITY_RACING_MUSCLE` | Race, muscle |
-| `BLIP_STYLE_ACTIVITY_RACING_OFFROAD` | Race, off-road |
-| `BLIP_STYLE_ACTIVITY_RACING_STREET` | Race, street |
-| `BLIP_STYLE_ACTIVITY_RACING_TRACK` | Race, track |
+| `BLIP_STYLE_STORE_MOD_CAR_RACE` | Racing Mod Shop |
 | `BLIP_STYLE_STORE_FOOD` | Restaurant |
-| `BLIP_STYLE_STORE_FOOD_TAKEAWAY` | Restaurant, takeaway |
 | `BLIP_STYLE_ROBBERY_SAFE` | Robbery, safe |
-| `BLIP_STYLE_ROBBERY_CCTV` | Robbery, security camera |
-| `BLIP_STYLE_SAFEHOUSE_STASH` | Safe house, stash |
 | `BLIP_STYLE_AMBIENT_SAFEHOUSE` | Safehouse |
-| `BLIP_STYLE_STORE_PAYNSPRAY` | Shop, Pay 'n' Spray |
-| `BLIP_STYLE_STORE_BAR` | Shop, bar |
-| `BLIP_STYLE_STORE_BAR_TANKARD` | Shop, bar, Tankard |
-| `BLIP_STYLE_STORE_MOD_BIKE` | Shop, bike |
-| `BLIP_STYLE_STORE_MOD_BIKE_AMERICAN` | Shop, bike, American |
-| `BLIP_STYLE_STORE_MOD_BIKE_OFFROAD` | Shop, bike, off-road |
-| `BLIP_STYLE_STORE_MOD_BIKE_RACING` | Shop, bike, race |
-| `BLIP_STYLE_STORE_MOD_CAR_DONK` | Shop, car, donk |
-| `BLIP_STYLE_STORE_MOD_CAR_HIGHEND` | Shop, car, high-end |
-| `BLIP_STYLE_STORE_MOD_CAR_HOTROD` | Shop, car, hot rod |
-| `BLIP_STYLE_STORE_MOD_CAR_LOWRIDER` | Shop, car, lowrider |
-| `BLIP_STYLE_STORE_MOD_CAR_MUSCLE` | Shop, car, muscle |
-| `BLIP_STYLE_STORE_MOD_CAR_OFFROAD` | Shop, car, off-road |
-| `BLIP_STYLE_STORE_MOD_CAR_RACE` | Shop, car, race |
-| `BLIP_STYLE_STORE_MOD_CAR` | Shop, car, standard |
-| `BLIP_STYLE_STORE_MOD_CAR_STREET` | Shop, car, street |
-| `BLIP_STYLE_STORE_MOD_CAR_VINTAGE` | Shop, car, vintage |
-| `BLIP_STYLE_STORE_MOD_CAR_VINYL` | Shop, car, vinyl record |
-| `BLIP_STYLE_STORE_GAS_STATION` | Shop, gas, station |
-| `BLIP_STYLE_STORE_OFFER` | Shop, offer |
-| `BLIP_STYLE_STORE` | Shop, shop |
-| `BLIP_STYLE_STORE_TATTOO` | Shop, tattoo parlour |
-| `BLIP_STYLE_STORE_MOD_VEHICLE` | Shop, vehicle |
+| `BLIP_STYLE_SECURITY_VAN` | Security Van |
+| `BLIP_STYLE_STORE` | Shop |
+| `BLIP_STYLE_STORE_MOD_CAR_VINYL` | Shop, car wraps |
 | `BLIP_STYLE_MISSION_SIDE` | Side mission |
 | `BLIP_STYLE_AMBIENT_ENTITY` | Something of the city, white |
-| `BLIP_STYLE_PSI_SPECIAL_ABILITY` | Special, special ability |
-| `BLIP_STYLE_PSI_SPECIAL_ABILITY_ADRENALINE` | Special, special ability, boosted |
 | `BLIP_STYLE_PSI_SPECIAL_ABILITY_BUFFED` | Special, special ability, boosted |
-| `BLIP_STYLE_MOD_SPECIALIST` | Specialist |
+| `BLIP_STYLE_MOD_SPECIALIST` | Specialist Mod Shop |
+| `BLIP_STYLE_STORE_MOD_BIKE_RACING` | Sports Bike Mod Shop |
 | `BLIP_STYLE_PSI_STAMINA` | Stamina |
-| `BLIP_STYLE_PSI_STAMINA_ADRENALINE` | Stamina, boosted |
+| `BLIP_STYLE_PSI_STAMINA_ADRENALINE` | Stamina Overpowered |
 | `BLIP_STYLE_PSI_STAMINA_BUFFED` | Stamina, boosted |
+| `BLIP_STYLE_SAFEHOUSE_STASH` | Stash |
 | `BLIP_STYLE_MISSION_STORY` | Story mission |
-| `BLIP_STYLE_STUNT_JUMP` | Stunt, jumps |
+| `BLIP_STYLE_ACTIVITY_RACING_STREET` | Street Racing |
+| `BLIP_STYLE_RACING_CLASS_STREET` | Street Rating |
+| `BLIP_STYLE_STUNT_JUMP` | Stunt jumps |
+| `BLIP_STYLE_STORE_FOOD_TAKEAWAY` | Takeout |
+| `BLIP_STYLE_STORE_TATTOO` | Tattoo Parlor |
 | `BLIP_STYLE_TAXI` | Taxi |
-| `default` | Usual icon, grey |
+| `BLIP_STYLE_ACTIVITY_RACING_TRACK` | Track Racing |
+| `BLIP_STYLE_TRAIN_STATION` | Train Station |
+| `BLIP_STYLE_STORE_MOD_CAR_STREET` | Tuner Mod Shop |
 | `BLIP_STYLE_VANTAGE_POINT` | Vantage point, point |
+| `BLIP_STYLE_VEHICLE_BROKEN` | Vehicle |
+| `BLIP_STYLE_VEHICLE_IMPOUNDED` | Vehicle |
+| `BLIP_STYLE_HEAT_VEHICLE` | Vehicle Heat |
 | `BLIP_STYLE_STORE_VEHICLE` | Vehicle shop |
-| `BLIP_STYLE_SECURITY_VAN` | Vehicle, security van |
+| `BLIP_STYLE_STORE_MOD_CAR_VINTAGE` | Vintage Mod Shop |
 | `BLIP_STYLE_WARNING_FLASH` | Warning, flashing, state, stun |
 | `BLIP_STYLE_COLLECTIBLE_WATCH` | Watch |
 | `BLIP_STYLE_WAYPOINT` | Waypoint |
-| `BLIP_STYLE_PICKUP_WEAPON` | Weapon, pistol |
+| `BLIP_STYLE_HEAT_WEAPON` | Weapon Heat |
 | `BLIP_STYLE_WARNING_GRENADE` | Weapon, warning, grenade |
+| `default` | _ |
 | `0xf2edb419` | Badge, bag |
 | `0x89279a0e` | Bag |
-| `0x07d256f7` | Car |
-| `0xd5287ecc` | Car |
 | `0x21cc972f` | Cash |
 | `0xcd9e909b` | Cash |
 | `0x6cd4a9af` | Cash, stash |
@@ -1068,6 +1117,7 @@ local blip = BlipAddForStyle('BLIP_STYLE_ACTIVITY_AMERICAN_FOOTBALL')
 | `0x50a12a3a` | Gang |
 | `0xe87fc040` | Garage |
 | `0x98448c8d` | Menu entry |
+| `0xf9cbfff2` | Pistol |
 | `0xf23c0999` | Room, planning |
 | `0xf11dc66f` | Secret |
 | `0x1985f6bb` | Speech bubble |
@@ -1103,8 +1153,9 @@ local blip = BlipAddForStyle('BLIP_STYLE_ACTIVITY_AMERICAN_FOOTBALL')
 | `0xd2f0bf47` | Unnamed, white |
 | `0xd6c488dd` | Unnamed, white |
 | `0xdb06a0d3` | Unnamed, white |
-| `0xa7bf8ab9` | Weapon, locker |
-| `0xf9cbfff2` | Weapon, pistol |
+| `0x07d256f7` | Vehicle |
+| `0xd5287ecc` | Vehicle |
+| `0xa7bf8ab9` | Weapon Locker |
 | `0xec802823` | Weapon, warning, stun |
 
 ## Map icon changes
@@ -1125,7 +1176,6 @@ BlipAddModifier(blip, 'BLIP_MODIFIER_ARCADE_TOPDOWN_PICKUP_CHRONOS')
 | `BLIP_MODIFIER_ARCADE_TOPDOWN_PICKUP_SHOTGUN` | Arcade, item to pick up, shotgun |
 | `BLIP_MODIFIER_ARCADE_SURVIVOR_PICKUP_XP` | Arcade, survivor, item to pick up |
 | `BLIP_MODIFIER_ARCADE_SURVIVOR_PICKUP_ASSAULT` | Arcade, survivor, item to pick up, assault rifle |
-| `BLIP_MODIFIER_ARCADE_SURVIVOR_PICKUP_GEAR` | Arcade, survivor, item to pick up, gear |
 | `BLIP_MODIFIER_ARCADE_SURVIVOR_PICKUP_HEALTH` | Arcade, survivor, item to pick up, health |
 | `BLIP_MODIFIER_ARCADE_SURVIVOR_PICKUP_MEDKIT` | Arcade, survivor, item to pick up, medkit |
 | `BLIP_MODIFIER_ARCADE_SURVIVOR_PICKUP_PISTOL` | Arcade, survivor, item to pick up, pistol |
@@ -1177,19 +1227,19 @@ BlipAddModifier(blip, 'BLIP_MODIFIER_ARCADE_TOPDOWN_PICKUP_CHRONOS')
 | `BLIP_MODIFIER_COUNTER_07` | Counter, 7 |
 | `BLIP_MODIFIER_COUNTER_08` | Counter, 8 |
 | `BLIP_MODIFIER_COUNTER_09` | Counter, 9 |
-| `BLIP_MODIFIER_ENEMY` | Enemy, enemy |
+| `BLIP_MODIFIER_ENEMY` | Enemy |
 | `BLIP_MODIFIER_MISSION_EXPLORATION` | Exploration mission |
 | `BLIP_MODIFIER_FRIENDLY` | Friend, friendly |
-| `BLIP_MODIFIER_GANG_M7` | Gang |
-| `BLIP_MODIFIER_GANG_SAN4SAN` | Gang |
-| `BLIP_MODIFIER_GANG_GUARDIABROTHERS` | Gang, Guardia Brothers |
-| `BLIP_MODIFIER_GANG_KINGFISHERS` | Gang, Kingfishers |
-| `BLIP_MODIFIER_GANG_KOLTS` | Gang, Kolts |
-| `BLIP_MODIFIER_GANG_POLLILANEGRA` | Gang, Polilla Negra |
-| `BLIP_MODIFIER_GANG_PTTY` | Gang, Ptty |
-| `BLIP_MODIFIER_GANG_FINAL_CHAPTER` | Gang, final chapter |
+| `BLIP_MODIFIER_GANG_FINAL_CHAPTER` | Gang, Final Chapter |
+| `BLIP_MODIFIER_GANG_M7` | Gang, M7 Mara |
+| `BLIP_MODIFIER_GANG_SAN4SAN` | Gang, San4San |
+| `BLIP_MODIFIER_ARCADE_SURVIVOR_PICKUP_GEAR` | Gear |
+| `BLIP_MODIFIER_GANG_GUARDIABROTHERS` | Guardia Brothers |
 | `BLIP_MODIFIER_HIDDEN` | Hidden |
 | `BLIP_MODIFIER_INVESTIGATION_ENEMY` | Investigation, enemy |
+| `BLIP_MODIFIER_GANG_KINGFISHERS` | Kingfishers |
+| `BLIP_MODIFIER_GANG_KOLTS` | Kolt & Associates |
+| `BLIP_MODIFIER_GANG_POLLILANEGRA` | La Polilla Negra |
 | `BLIP_MODIFIER_MISSION` | Mission |
 | `BLIP_MODIFIER_OVERLAY_MISSION_D` | Mission badge |
 | `BLIP_MODIFIER_COUNTER_1` | Number badge, 1 |
@@ -1212,14 +1262,15 @@ BlipAddModifier(blip, 'BLIP_MODIFIER_ARCADE_TOPDOWN_PICKUP_CHRONOS')
 | `BLIP_MODIFIER_COUNTER_7` | Number badge, 7 |
 | `BLIP_MODIFIER_COUNTER_8` | Number badge, 8 |
 | `BLIP_MODIFIER_COUNTER_9` | Number badge, 9 |
-| `BLIP_MODIFIER_OBJECTIVE` | Objective, objective |
+| `BLIP_MODIFIER_OBJECTIVE` | Objective |
+| `BLIP_MODIFIER_GANG_PTTY` | PTT Youngin$ |
 | `BLIP_MODIFIER_INTIMACY_OPPORTUNITY` | Partner badge, hanging out |
 | `BLIP_MODIFIER_PARTNER_HANGOUT` | Partner badge, hanging out |
+| `BLIP_MODIFIER_GAS_STATION` | Petrol station |
 | `BLIP_MODIFIER_PLAYER_VISIBLE` | Player, visible |
-| `BLIP_MODIFIER_GAS_STATION` | Shop, gas, station |
 | `BLIP_MODIFIER_MISSION_SIDE` | Side mission, black |
 | `BLIP_MODIFIER_SPECIAL` | Special |
-| `BLIP_MODIFIER_MISSION_STORY` | Story mission, story mission |
+| `BLIP_MODIFIER_MISSION_STORY` | Story mission |
 | `BLIP_MODIFIER_TASK_TRACKER` | Task being followed |
 | `BLIP_MODIFIER_UNAVAILABLE` | Unavailable, grey |
 | `BLIP_MODIFIER_VEHICLE` | Vehicle |

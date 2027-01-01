@@ -26,12 +26,14 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_LAUNCHED_SPEARGUN` | Arras Bullhead |
 | `PICKUP_WEAPON_SPECIAL_FLAREGUN` | Arras Flasher |
 | `PICKUP_WEAPON_SMG_HEAVY` | BZI Vatra |
+| `PICKUP_WEAPON_SMG_HEAVY_SHOP_STANDARD_02` | BZI Vatra, gun shop, 2 |
 | `PICKUP_WEAPON_SMG_HEAVY_EXCON_PUZZYS_01` | BZI Vatra, hidden find |
 | `PICKUP_WEAPON_SMG_HEAVY_MISSION_MNYKIDNP_01` | BZI Vatra, mission |
 | `PICKUP_WEAPON_SMG_HEAVY_AMBIENT_GUARDIA_01` | BZI Vatra, ordinary, Guardia |
 | `PICKUP_WEAPON_SMG_HEAVY_AMBIENT_KOLT_01` | BZI Vatra, ordinary, Kolt gang |
 | `PICKUP_WEAPON_SMG_HEAVY_AMBIENT_M7_01` | BZI Vatra, ordinary, M7 |
 | `PICKUP_WEAPON_SMG_HEAVY_AMBIENT_PTT_01` | BZI Vatra, ordinary, PTT |
+| `PICKUP_SMG_HEAVY_REWARD_CMP_INDWG_01` | BZI Vatra, reward |
 | `PICKUP_WEAPON_SMG_HEAVY_REWARD_KOLT_01` | BZI Vatra, reward, Kolt gang |
 | `PICKUP_WEAPON_SMG_HEAVY_SHOP_FEATURED_01` | BZI Vatra, shop window |
 | `PICKUP_WEAPON_MELEE_BAT` | Baseball Bat |
@@ -57,6 +59,7 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_TOOL_BINOCULARS_HIGHTECH` | Binoculars |
 | `PICKUP_WEAPON_MELEE_KNUCKLE` | Brass Knuckles |
 | `PICKUP_WEAPON_MELEE_KNIFE_FIXED` | Bushcraft Knife |
+| `PICKUP_WEAPON_MELEE_KNIFE_FIXED_EXCON_SECRELM3_01` | Bushcraft Knife, hidden find |
 | `PICKUP_WEAPON_MELEE_KNIFE_FIXED_CHARACTER_DONNIE_01` | Bushcraft Knife, of a character, Donnie |
 | `PICKUP_WEAPON_MELEE_KNIFE_FIXED_IE_PUZZTHP_01` | Bushcraft Knife, street event |
 | `PICKUP_WEAPON_TOOL_CAMERA` | Camera |
@@ -75,12 +78,15 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_SMG_TACTICAL_FEATURED_01` | Deever Tech DSG, 1 |
 | `PICKUP_WEAPON_SMG_TACTICAL_AMBIENT_CASHCITY_01` | Deever Tech DSG, Cash City, ordinary |
 | `PICKUP_WEAPON_SMG_TACTICAL_AMBIENT_CASHCITY_02` | Deever Tech DSG, Cash City, ordinary, 2 |
+| `PICKUP_WEAPON_SMG_TACTICAL_SHOP_STANDARD_01` | Deever Tech DSG, gun shop |
+| `PICKUP_WEAPON_SMG_TACTICAL_SHOP_RANGE_01` | Deever Tech DSG, gun shop, shooting range |
 | `PICKUP_WEAPON_SMG_TACTICAL_MISSION_BIL_PENT_B_01` | Deever Tech DSG, mission |
 | `PICKUP_WEAPON_SMG_TACTICAL_MISSION_MNYKIDNP_FLASH_01` | Deever Tech DSG, mission |
 | `PICKUP_WEAPON_SMG_TACTICAL_AMBIENT_GENERIC_01` | Deever Tech DSG, ordinary |
 | `PICKUP_WEAPON_SMG_TACTICAL_AMBIENT_GENERIC_02` | Deever Tech DSG, ordinary, 2 |
 | `PICKUP_WEAPON_SMG_TACTICAL_AMBIENT_GENERIC_03` | Deever Tech DSG, ordinary, 3 |
 | `PICKUP_WEAPON_SMG_TACTICAL_AMBIENT_PTT_01` | Deever Tech DSG, ordinary, PTT |
+| `PICKUP_WEAPON_LAUNCHED_GRENADE_BONUS_01` | Deever Tech GLR40, bonus |
 | `PICKUP_WEAPON_LAUNCHED_GRENADE_STANDARD` | Deever Tech GLR40, standard |
 | `PICKUP_WEAPON_MELEE_KNIFE_DIVER` | Diving Knife |
 | `PICKUP_WEAPON_MELEE_KNIFE_DIVER_DISCOAPP2` | Diving Knife |
@@ -88,11 +94,15 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_PISTOL_SERVICE` | Duke 1922 |
 | `PICKUP_WEAPON_PISTOL_SERVICE_AMBIENT_FCHAPTER_01` | Duke 1922, Final Chapter, ordinary |
 | `PICKUP_WEAPON_PISTOL_SERVICE_AMBIENT_DIRTYCOP_01` | Duke 1922, dirty cop, ordinary |
+| `PICKUP_WEAPON_PISTOL_SERVICE_SHOP_FACTORY_01` | Duke 1922, gun shop, factory |
+| `PICKUP_WEAPON_PISTOL_SERVICE_SHOP_HUNTING_01` | Duke 1922, gun shop, hunting |
+| `PICKUP_WEAPON_PISTOL_SERVICE_SHOP_RANGE_01` | Duke 1922, gun shop, shooting range |
 | `PICKUP_WEAPON_PISTOL_SERVICE_EXCON_DTMKU_01` | Duke 1922, hidden find |
 | `PICKUP_WEAPON_PISTOL_SERVICE_EXCON_PUZZBWPB_01` | Duke 1922, hidden find |
 | `PICKUP_WEAPON_PISTOL_SERVICE_EXCON_PUZZMBA2_01` | Duke 1922, hidden find |
 | `PICKUP_WEAPON_PISTOL_SERVICE_EXCON_SECREOTRBF_01` | Duke 1922, hidden find |
 | `PICKUP_WEAPON_PISTOL_SERVICE_EXCON_PUZZMBA2_02` | Duke 1922, hidden find, 2 |
+| `PICKUP_WEAPON_PISTOL_SERVICE_SHOP_HIGHEND_01` | Duke 1922, high-end gun shop |
 | `PICKUP_WEAPON_PISTOL_SERVICE_AMBIENT_MILITARY` | Duke 1922, military, ordinary |
 | `PICKUP_WEAPON_PISTOL_SERVICE_MISSION_MNYKIDNP_FLASH_01` | Duke 1922, mission |
 | `PICKUP_WEAPON_PISTOL_SERVICE_MISSION_MNYKIDNP_SUPPRESSED_01` | Duke 1922, mission |
@@ -100,14 +110,22 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_PISTOL_SERVICE_CHARACTER_BRIAN_01` | Duke 1922, of a character, Brian |
 | `PICKUP_WEAPON_PISTOL_SERVICE_CHARACTER_BRIAN_02` | Duke 1922, of a character, Brian, 2 |
 | `PICKUP_WEAPON_PISTOL_SERVICE_CHARACTER_RAUL_01` | Duke 1922, of a character, Raul |
+| `PICKUP_WEAPON_PISTOL_SERVICE_AMBIENT_GUARDIA` | Duke 1922, ordinary, Guardia |
 | `PICKUP_WEAPON_PISTOL_SERVICE_AMBIENT_GUARDIA_01` | Duke 1922, ordinary, Guardia |
 | `PICKUP_WEAPON_PISTOL_SERVICE_AMBIENT_KFISH_01` | Duke 1922, ordinary, Kingfishers |
 | `PICKUP_WEAPON_PISTOL_SERVICE_AMBIENT_KOLT_01` | Duke 1922, ordinary, Kolt gang |
+| `PICKUP_WEAPON_PISTOL_SERVICE_AMBIENT_LPN` | Duke 1922, ordinary, La Polilla Negra |
+| `PICKUP_WEAPON_PISTOL_SERVICE_AMBIENT_M7` | Duke 1922, ordinary, M7 |
+| `PICKUP_WEAPON_PISTOL_SERVICE_AMBIENT_CIV` | Duke 1922, ordinary, civilian |
 | `PICKUP_WEAPON_PISTOL_SERVICE_SHOP_FEATURED_01` | Duke 1922, shop window |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE` | Duke 556 |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_CASHCITY_01` | Duke 556, Cash City |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_FCHAPTER_01` | Duke 556, Final Chapter, ordinary |
+| `PICKUP_WEAPON_AUTORIFLE_CARBINE_CMP_WPNEX_01` | Duke 556, Leonida Carrier Warehouse |
+| `PICKUP_WEAPON_AUTORIFLE_CARBINE_REWARD_CMP_WPNEX_01` | Duke 556, Leonida Carrier Warehouse, reward |
+| `PICKUP_WEAPON_AUTORIFLE_CARBINE_REWARD_CMP_WPNEX_02` | Duke 556, Leonida Carrier Warehouse, reward, 2 |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_DIRTYCOP_01` | Duke 556, dirty cop, ordinary |
+| `PICKUP_WEAPON_AUTORIFLE_CARBINE_SHOP_STANDARD_02` | Duke 556, gun shop, 2 |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_EXCON_DISCOPSU_01` | Duke 556, hidden find |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_EXCON_PUZZBWSH_01` | Duke 556, hidden find |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_MILITARY` | Duke 556, military, ordinary |
@@ -116,9 +134,11 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_MISSION_STEAL_HELIS_01` | Duke 556, mission |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_MISSION_BIL_FINAL_02` | Duke 556, mission, 2 |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_MISSION_BIL_FINAL_03` | Duke 556, mission, 3 |
+| `PICKUP_WEAPON_AUTORIFLE_CARBINE_CHARACTER_LORI_01` | Duke 556, of a character, Lori |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_CHARACTER_RAUL_01` | Duke 556, of a character, Raul |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_CHARACTER_RAUL_02` | Duke 556, of a character, Raul, 2 |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_GENERIC_10` | Duke 556, ordinary, 10 |
+| `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_3AM` | Duke 556, ordinary, 3 AM Club |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_GENERIC_04` | Duke 556, ordinary, 4 |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_GENERIC_05` | Duke 556, ordinary, 5 |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_GENERIC_06` | Duke 556, ordinary, 6 |
@@ -126,18 +146,23 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_FAP_01` | Duke 556, ordinary, FAP |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_KFISH_01` | Duke 556, ordinary, Kingfishers |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_KFISH_02` | Duke 556, ordinary, Kingfishers, 2 |
+| `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_LPN` | Duke 556, ordinary, La Polilla Negra |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_M7_01` | Duke 556, ordinary, M7 |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_PTT_01` | Duke 556, ordinary, PTT |
+| `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_S4S` | Duke 556, ordinary, San 4 San |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_S4S_01` | Duke 556, ordinary, San 4 San |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_LAW_03` | Duke 556, ordinary, police, 3 |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_LAW_04` | Duke 556, ordinary, police, 4 |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_AMBIENT_LAW_05` | Duke 556, ordinary, police, 5 |
-| `PICKUP_WEAPON_AUTORIFLE_CARBINE_REWARD_CMP_WPNEX_02` | Duke 556, reward, 2 |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_REWARD_KOLT_01` | Duke 556, reward, Kolt gang |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_REWARD_KOLT_02` | Duke 556, reward, Kolt gang, 2 |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_SHOP_FEATURED_01` | Duke 556, shop window |
 | `PICKUP_WEAPON_AUTORIFLE_CARBINE_IE_GUNNT_01` | Duke 556, street event |
+| `PICKUP_WEAPON_AUTORIFLE_CARBINE_IE_TARGF_01` | Duke 556, target practice, street event |
+| `PICKUP_WEAPON_AUTORIFLE_CARBINE_IE_TARGP_01` | Duke 556, target practice, street event |
+| `PICKUP_WEAPON_AUTORIFLE_CARBINE_MISSION_BIL_WHEEL_01` | Duke 556, "Discharge Time", mission |
 | `PICKUP_WEAPON_REVOLVER_MAGNUM` | Duke Mustang .357 |
+| `PICKUP_WEAPON_REVOLVER_MAGNUM_SHOP_STANDARD_01` | Duke Mustang .357, gun shop |
 | `PICKUP_WEAPON_REVOLVER_MAGNUM_EXCON_DISCOSTS_01` | Duke Mustang .357, hidden find |
 | `PICKUP_WEAPON_REVOLVER_MAGNUM_CHARACTER_KORDELL_01` | Duke Mustang .357, of a character, Kordell |
 | `PICKUP_WEAPON_REVOLVER_MAGNUM_AMBIENT_GENERIC_01` | Duke Mustang .357, ordinary |
@@ -157,11 +182,13 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_PISTOL_FIFTYCAL_REWARD_PUZZBEW_01` | Fairview Kalinga .50, reward |
 | `PICKUP_WEAPON_MELEE_KNIFE_FILLET_01A` | Fillet Knife, 1 |
 | `PICKUP_WEAPON_SPORTS_FISHINGROD` | Fishing Rod |
+| `PICKUP_WEAPON_SPORTS_FISHINGROD_CHARACTER_CAL_01` | Fishing Rod, of a character, Cal |
 | `PICKUP_WEAPON_THROWN_FLASHBANG` | Flash Grenade |
 | `PICKUP_WEAPON_TOOL_FLASHLIGHT` | Flashlight |
 | `PICKUP_WEAPON_TOOL_FLASHLIGHT_TACTICAL` | Flashlight |
 | `PICKUP_WEAPON_SPORTS_AMERICAN_FOOTBALL` | Football |
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_SHORT` | Fortune & Son Gorse 425 |
+| `PICKUP_WEAPON_SHOTGUN_PUMPACTION_SHORT_SHOP_STANDARD_01` | Fortune & Son Gorse 425, gun shop |
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_SHORT_EXCON_DISCODAIC_01` | Fortune & Son Gorse 425, hidden find |
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_SHORT_SHOP_FEATURED_01` | Fortune & Son Gorse 425, shop window |
 | `PICKUP_WEAPON_SNIPER_COUNTRY` | Fortune & Son Laird 350 |
@@ -178,6 +205,7 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_AMBIENT_FCHAPTER_01` | Fortune & Son Moreland 850, Final Chapter, ordinary |
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_AMBIENT_FCHAPTER_SHORT_01` | Fortune & Son Moreland 850, Final Chapter, ordinary, short |
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_AMBIENT_DIRTYCOP_01` | Fortune & Son Moreland 850, dirty cop, ordinary |
+| `PICKUP_WEAPON_SHOTGUN_PUMPACTION_SHOP_STANDARD_02` | Fortune & Son Moreland 850, gun shop, 2 |
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_MISSION_BIL_PENT_B_01` | Fortune & Son Moreland 850, mission |
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_MISSION_BAN_FINAL_SHORT_01` | Fortune & Son Moreland 850, mission, short |
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_AMBIENT_GENERIC_01` | Fortune & Son Moreland 850, ordinary |
@@ -189,6 +217,7 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_AMBIENT_KFISH_02` | Fortune & Son Moreland 850, ordinary, Kingfishers, 2 |
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_AMBIENT_KOLT_01` | Fortune & Son Moreland 850, ordinary, Kolt gang |
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_AMBIENT_KOLT_02` | Fortune & Son Moreland 850, ordinary, Kolt gang, 2 |
+| `PICKUP_WEAPON_SHOTGUN_PUMPACTION_AMBIENT_M7` | Fortune & Son Moreland 850, ordinary, M7 |
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_AMBIENT_LAW` | Fortune & Son Moreland 850, ordinary, police |
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_AMBIENT_KOLT_SHORT_01` | Fortune & Son Moreland 850, ordinary, short, Kolt gang |
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_AMBIENT_PTT_SHORT_01` | Fortune & Son Moreland 850, ordinary, short, PTT |
@@ -199,6 +228,8 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_SHOP_FEATURED_01` | Fortune & Son Moreland 850, shop window |
 | `PICKUP_WEAPON_SHOTGUN_PUMPACTION_STANDARD` | Fortune & Son Moreland 850, standard |
 | `PICKUP_WEAPON_THROWN_GRENADE` | Frag Grenade |
+| `PICKUP_WEAPON_THROWN_GRENADE_FULL` | Frag Grenade, full stock |
+| `PICKUP_WEAPON_FUELCAN` | Fuel can |
 | `PICKUP_WEAPON_TOOL_FUELCAN` | Gas Can |
 | `PICKUP_WEAPON_SHOTGUN_SEMIAUTO_AMBIENT_FCHAPTER_01` | Girardi AZ1200, Final Chapter, ordinary |
 | `PICKUP_WEAPON_SHOTGUN_SEMIAUTO_REWARD_FCHAPTER_01` | Girardi AZ1200, Final Chapter, reward |
@@ -208,9 +239,12 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_SHOTGUN_SEMIAUTO_STANDARD` | Girardi AZ1200, standard |
 | `PICKUP_WEAPON_PISTOL_MILITARY_BURST` | Girardi ES18 |
 | `PICKUP_WEAPON_PISTOL_MILITARY_BURST_REWARD_GUARDIA_01` | Girardi ES18, Guardia, reward |
+| `PICKUP_WEAPON_PISTOL_MILITARY_BURST_SHOP_HIGHEND_01` | Girardi ES18, high-end gun shop |
 | `PICKUP_WEAPON_PISTOL_MILITARY` | Girardi ES9 |
 | `PICKUP_WEAPON_PISTOL_MILITARY_AMBIENT_FCHAPTER_01` | Girardi ES9, Final Chapter, ordinary |
+| `PICKUP_WEAPON_PISTOL_MILITARY_BONUS_JASON_01` | Girardi ES9, Jason, bonus |
 | `PICKUP_WEAPON_PISTOL_MILITARY_AMBIENT_DIRTYCOP_01` | Girardi ES9, dirty cop, ordinary |
+| `PICKUP_WEAPON_PISTOL_MILITARY_SHOP_STANDARD_02` | Girardi ES9, gun shop, 2 |
 | `PICKUP_WEAPON_PISTOL_MILITARY_MISSION_BIL_FINAL_B_01` | Girardi ES9, mission |
 | `PICKUP_WEAPON_PISTOL_MILITARY_CHARACTER_JASON_01` | Girardi ES9, of a character, Jason |
 | `PICKUP_WEAPON_PISTOL_MILITARY_AMBIENT_GENERIC_01` | Girardi ES9, ordinary |
@@ -222,26 +256,33 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_PISTOL_MILITARY_SHOP_FEATURED_01` | Girardi ES9, shop window |
 | `PICKUP_WEAPON_SHOTGUN_COMBAT` | Girardi Super400 |
 | `PICKUP_WEAPON_SHOTGUN_COMBAT_CMP_GRLAB_01` | Girardi Super400, 1 |
+| `PICKUP_WEAPON_SHOTGUN_COMBAT_SHOP_HIGHEND_01` | Girardi Super400, high-end gun shop |
 | `PICKUP_WEAPON_SHOTGUN_COMBAT_MISSION_BIL_FINAL_01` | Girardi Super400, mission |
 | `PICKUP_WEAPON_SHOTGUN_COMBAT_MISSION_BIL_FINAL_02` | Girardi Super400, mission, 2 |
 | `PICKUP_WEAPON_SHOTGUN_COMBAT_CHARACTER_NATE_01` | Girardi Super400, of a character, Nate |
 | `PICKUP_WEAPON_SHOTGUN_COMBAT_SHOP_FEATURED_01` | Girardi Super400, shop window |
 | `PICKUP_WEAPON_SHOTGUN_SEMIAUTO_SHORT` | Girardi Verro |
 | `PICKUP_WEAPON_SHOTGUN_SEMIAUTO_SHORT_REWARD_FCHAPTER_01` | Girardi Verro, Final Chapter, reward |
-| `PICKUP_WEAPON_SPORTS_GOLF_DRIVER` | Golf Club |
-| `PICKUP_WEAPON_SPORTS_GOLF_IRON` | Golf Club |
-| `PICKUP_WEAPON_SPORTS_GOLF_PUTTER` | Golf Club |
-| `PICKUP_WEAPON_SPORTS_GOLF_PUTTER_MINI` | Golf Club |
-| `PICKUP_WEAPON_SPORTS_GOLF_WEDGE` | Golf Club |
+| `PICKUP_WEAPON_SHOTGUN_SEMIAUTO_SHORT_SHOP_HIGHEND_01` | Girardi Verro, high-end gun shop |
+| `PICKUP_WEAPON_SPORTS_GOLF_DRIVER` | Golf Club, driver |
+| `PICKUP_WEAPON_SPORTS_GOLF_IRON` | Golf Club, iron |
+| `PICKUP_WEAPON_SPORTS_GOLF_PUTTER_MINI` | Golf Club, mini-golf putter |
+| `PICKUP_WEAPON_SPORTS_GOLF_PUTTER` | Golf Club, putter |
+| `PICKUP_WEAPON_SPORTS_GOLF_WEDGE` | Golf Club, wedge |
+| `PICKUP_WEAPON_SPORTS_GOLF_BALL` | Golf ball |
 | `PICKUP_WEAPON_SHOTGUN_ASSAULT` | Goodwin Comshot 12 |
 | `PICKUP_WEAPON_SHOTGUN_ASSAULT_ARCADE_TOPDOWN` | Goodwin Comshot 12, arcade game |
 | `PICKUP_WEAPON_SHOTGUN_ASSAULT_EXCON_DISCOKLMG_01` | Goodwin Comshot 12, hidden find |
 | `PICKUP_WEAPON_SHOTGUN_ASSAULT_MISSION_DTCHDT_01` | Goodwin Comshot 12, mission |
 | `PICKUP_WEAPON_HEAVY_GPMG` | Goodwin LMG 6 |
 | `PICKUP_WEAPON_HEAVY_GPMG_CHARACTER_KORDELL_01` | Goodwin LMG 6, of a character, Kordell |
+| `PICKUP_WEAPON_HEAVY_GPMG_PUZZSCP3_01` | Goodwin LMG 6, puzzle |
 | `PICKUP_WEAPON_HEAVY_GPMG_STANDARD` | Goodwin LMG 6, standard |
 | `PICKUP_WEAPON_GRENADE` | Grenade |
+| `PICKUP_WEAPON_GRENADE_FULL` | Grenades, full stock |
+| `PICKUP_WEAPON_HANDGUN` | Handgun |
 | `PICKUP_WEAPON_LAUNCHED_RPG` | Hauners H-AT |
+| `PICKUP_WEAPON_LAUNCHED_RPG_BONUS_01` | Hauners H-AT, bonus |
 | `PICKUP_WEAPON_LAUNCHED_RPG_HOMING` | Hauners H-AT, homing |
 | `PICKUP_WEAPON_LAUNCHED_RPG_AMBIENT_GENERIC_01` | Hauners H-AT, ordinary |
 | `PICKUP_WEAPON_REVOLVER_CIVILIAN_REWARD_FCHAPTER_01` | Hawk & Little .38, Final Chapter, reward |
@@ -254,6 +295,8 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_TACRIFLE_CARBINE` | Hawk & Little Mediator |
 | `PICKUP_WEAPON_TACRIFLE_CARBINE_SHOP_FEATURED_01` | Hawk & Little Mediator, shop window |
 | `PICKUP_WEAPON_REVOLVER_LONG` | Hawk & Little Morgan |
+| `PICKUP_WEAPON_REVOLVER_LONG_BONUS_JASON_01` | Hawk & Little Morgan, Jason, bonus |
+| `PICKUP_WEAPON_REVOLVER_LONG_BONUS_LUCIA_01` | Hawk & Little Morgan, Lucia, bonus |
 | `PICKUP_WEAPON_HEAVY` | Heavy |
 | `PICKUP_WEAPON_LAUNCHED_COMPACTGL` | Hillinger Boomer |
 | `PICKUP_WEAPON_LAUNCHED_COMPACTGL_AMBIENT_LAW_01` | Hillinger Boomer, ordinary, police |
@@ -264,6 +307,7 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_TACRIFLE_MARKSMAN` | Hillinger M306 |
 | `PICKUP_WEAPON_TACRIFLE_MARKSMAN_ADV` | Hillinger M306 TMR |
 | `PICKUP_WEAPON_TACRIFLE_MARKSMAN_ADV_EXCON_PUZZBEW_01` | Hillinger M306 TMR, hidden find |
+| `PICKUP_WEAPON_TACRIFLE_MARKSMAN_SHOP_FACTORY_01` | Hillinger M306, gun shop, factory |
 | `PICKUP_WEAPON_TACRIFLE_MARKSMAN_MISSION_BIL_PENT_B_01` | Hillinger M306, mission |
 | `PICKUP_WEAPON_TACRIFLE_MARKSMAN_AMBIENT_GENERIC_01` | Hillinger M306, ordinary |
 | `PICKUP_WEAPON_TACRIFLE_MARKSMAN_AMBIENT_PRISONTOWER_01` | Hillinger M306, ordinary |
@@ -271,12 +315,14 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_MELEE_KNIFE` | Hunting Knife |
 | `PICKUP_WEAPON_PISTOL_POLYMER` | Klose K17 |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AUTO` | Klose K17 MCD |
+| `PICKUP_WEAPON_PISTOL_POLYMER_AUTO_SHOP_FACTORY_01` | Klose K17 MCD, gun shop, factory |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AUTO_EXCON_DISCOMDD_01` | Klose K17 MCD, hidden find |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AUTO_IE_DUMP_01` | Klose K17 MCD, street event |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_CASHCITY_01` | Klose K17, Cash City, ordinary |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_CASHCITY_AUTO_01` | Klose K17, Cash City, ordinary |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_CASHCITY_02` | Klose K17, Cash City, ordinary, 2 |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_FCHAPTER_01` | Klose K17, Final Chapter, ordinary |
+| `PICKUP_WEAPON_PISTOL_POLYMER_BONUS_LUCIA_01` | Klose K17, Lucia, bonus |
 | `PICKUP_WEAPON_PISTOL_POLYMER_EXCON_DISCODCA_01` | Klose K17, hidden find |
 | `PICKUP_WEAPON_PISTOL_POLYMER_MISSION_AIR_FINAL_01` | Klose K17, mission |
 | `PICKUP_WEAPON_PISTOL_POLYMER_MISSION_BIL_BOSS_01` | Klose K17, mission |
@@ -285,12 +331,17 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_PISTOL_POLYMER_CHARACTER_JASIR_01` | Klose K17, of a character |
 | `PICKUP_WEAPON_PISTOL_POLYMER_CHARACTER_VINNY_01` | Klose K17, of a character |
 | `PICKUP_WEAPON_PISTOL_POLYMER_CHARACTER_LUCIA_01` | Klose K17, of a character, Lucia |
+| `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_3AM` | Klose K17, ordinary, 3 AM Club |
+| `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_GUARDIA` | Klose K17, ordinary, Guardia |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_KOLT` | Klose K17, ordinary, Kolt gang |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_KOLT_01` | Klose K17, ordinary, Kolt gang |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_M7_01` | Klose K17, ordinary, M7 |
+| `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_PTT` | Klose K17, ordinary, PTT |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_PTT_01` | Klose K17, ordinary, PTT |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_PTT_AUTO_01` | Klose K17, ordinary, PTT |
+| `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_S4S` | Klose K17, ordinary, San 4 San |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_S4S_01` | Klose K17, ordinary, San 4 San |
+| `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_CIV` | Klose K17, ordinary, civilian |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_LAW` | Klose K17, ordinary, police |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_LAW_02` | Klose K17, ordinary, police, 2 |
 | `PICKUP_WEAPON_PISTOL_POLYMER_AMBIENT_LAW_05` | Klose K17, ordinary, police, 5 |
@@ -298,14 +349,19 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_PISTOL_POLYMER_REWARD_S4S_01` | Klose K17, reward, San 4 San |
 | `PICKUP_WEAPON_PISTOL_POLYMER_SHOP_FEATURED_01` | Klose K17, shop window |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_SHORT` | Kozlov Hind |
+| `PICKUP_WEAPON_AUTORIFLE_ASSAULT_SHORT_SHOP_STANDARD_01` | Kozlov Hind, gun shop |
+| `PICKUP_WEAPON_AUTORIFLE_ASSAULT_SHORT_SHOP_RANGE_01` | Kozlov Hind, gun shop, shooting range |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_SHORT_SHOP_FEATURED_01` | Kozlov Hind, shop window |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_SHORT_IE_CCRASH_01` | Kozlov Hind, street event |
 | `PICKUP_WEAPON_SHOTGUN_AUTO` | Kozlov KVGA-12 |
 | `PICKUP_WEAPON_SHOTGUN_AUTO_REWARD_FCHAPTER_01` | Kozlov KVGA-12, Final Chapter, reward |
+| `PICKUP_WEAPON_SHOTGUN_AUTO_SHOP_FACTORY_01` | Kozlov KVGA-12, gun shop, factory |
 | `PICKUP_WEAPON_SHOTGUN_AUTO_MISSION_BILMOTEL_01` | Kozlov KVGA-12, mission |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT` | Kozlov KZ-59 |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_AMBIENT_CASHCITY_01` | Kozlov KZ-59, Cash City, ordinary |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_AMBIENT_CASHCITY_SHORT_02` | Kozlov KZ-59, Cash City, ordinary, short, 2 |
+| `PICKUP_WEAPON_AUTORIFLE_ASSAULT_CMP_WPNEX` | Kozlov KZ-59, Leonida Carrier Warehouse |
+| `PICKUP_WEAPON_AUTORIFLE_ASSAULT_SHOP_STANDARD_01` | Kozlov KZ-59, gun shop |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_EXCON_DISCODPS_01` | Kozlov KZ-59, hidden find |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_MISSION_BIL_PENT_B_01` | Kozlov KZ-59, mission |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_MISSION_MNYKIDNP_FLASH_01` | Kozlov KZ-59, mission |
@@ -320,10 +376,14 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_AMBIENT_GENERIC_06` | Kozlov KZ-59, ordinary, 6 |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_AMBIENT_GENERIC_07` | Kozlov KZ-59, ordinary, 7 |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_AMBIENT_GENERIC_08` | Kozlov KZ-59, ordinary, 8 |
+| `PICKUP_WEAPON_AUTORIFLE_ASSAULT_AMBIENT_GUARDIA` | Kozlov KZ-59, ordinary, Guardia |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_AMBIENT_GUARDIA_01` | Kozlov KZ-59, ordinary, Guardia |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_AMBIENT_GUARDIA_SHORT_01` | Kozlov KZ-59, ordinary, Guardia, short |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_AMBIENT_KOLT_01` | Kozlov KZ-59, ordinary, Kolt gang |
+| `PICKUP_WEAPON_AUTORIFLE_ASSAULT_AMBIENT_LPN` | Kozlov KZ-59, ordinary, La Polilla Negra |
+| `PICKUP_WEAPON_AUTORIFLE_ASSAULT_AMBIENT_M7` | Kozlov KZ-59, ordinary, M7 |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_AMBIENT_M7_01` | Kozlov KZ-59, ordinary, M7 |
+| `PICKUP_WEAPON_AUTORIFLE_ASSAULT_AMBIENT_S4S` | Kozlov KZ-59, ordinary, San 4 San |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_AMBIENT_S4S_01` | Kozlov KZ-59, ordinary, San 4 San |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_AMBIENT_PTT_SHORT_01` | Kozlov KZ-59, ordinary, short, PTT |
 | `PICKUP_WEAPON_AUTORIFLE_ASSAULT_REWARD_LPN_01` | Kozlov KZ-59, reward, La Polilla Negra |
@@ -333,20 +393,25 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_MELEE_MACHETE` | Machete |
 | `PICKUP_WEAPON_MELEE_MALLETHAMMER_01A` | Mallet, 1 |
 | `PICKUP_WEAPON_SHOTGUN_DOUBLE` | Mason & Keen Longshot |
+| `PICKUP_WEAPON_SHOTGUN_DOUBLE_SHOP_STANDARD_01` | Mason & Keen Longshot, gun shop |
 | `PICKUP_WEAPON_SHOTGUN_DOUBLE_AMBIENT_BIKER` | Mason & Keen Longshot, ordinary |
 | `PICKUP_WEAPON_SHOTGUN_DOUBLE_SHOP_FEATURED_01` | Mason & Keen Longshot, shop window |
 | `PICKUP_WEAPON_SHOTGUN_DOUBLE_SHORT` | Mason & Keen Shortstraw |
 | `PICKUP_WEAPON_SHOTGUN_DOUBLE_SHORT_CMP_CWASH_01` | Mason & Keen Shortstraw, 1 |
+| `PICKUP_WEAPON_SHOTGUN_DOUBLE_SHORT_SHOP_STANDARD_01` | Mason & Keen Shortstraw, gun shop |
 | `PICKUP_WEAPON_MELEE_HAMMER` | Melee |
 | `PICKUP_WEAPON_MELEE_SHOVEL_02A` | Melee, 2 |
 | `PICKUP_WEAPON_MELEE_SPADE_02A` | Melee, 2 |
 | `PICKUP_WEAPON_TOOL_DETECTOR` | Metal Detector |
 | `PICKUP_WEAPON_SPORTS_AMERICAN_FOOTBALL_MINI` | Mini Football |
 | `PICKUP_WEAPON_MOLOTOV` | Molotov |
+| `PICKUP_WEAPON_MOLOTOV_FULL` | Molotov cocktails, full stock |
+| `PICKUP_WEAPON_GENERIC` | Ordinary weapon |
 | `PICKUP_WEAPON_MELEE_WRENCH_01A` | Pipe Wrench, 1 |
 | `PICKUP_WEAPON_MELEE_WRENCH_01B` | Pipe Wrench, 1 |
 | `PICKUP_WEAPON_MELEE_PIPE_01A` | Pipe, 1 |
 | `PICKUP_WEAPON_MELEE_POOLCUE` | Pool Cue |
+| `PICKUP_WEAPON_MELEE_POOLCUE_STANDARD_02` | Pool Cue, standard, 2 |
 | `PICKUP_WEAPON_RIFLE` | Rifle |
 | `PICKUP_WEAPON_PISTOL_TACTICAL` | Schlamm DRX |
 | `PICKUP_WEAPON_PISTOL_TACTICAL_AMBIENT_CASHCITY_01` | Schlamm DRX, Cash City, ordinary |
@@ -370,10 +435,12 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_SMG_COMBATPDW_SHOP_FEATURED_01` | Schlamm DW-9, shop window |
 | `PICKUP_WEAPON_SMG_COMBATPDW_IE_FURPT_01` | Schlamm DW-9, street event |
 | `PICKUP_WEAPON_REVOLVER_HEAVY_EXCON_DISCOCS2_01` | Scorpio Akulus, hidden find |
+| `PICKUP_WEAPON_REVOLVER_HEAVY_SHOP_HIGHEND_01` | Scorpio Akulus, high-end gun shop |
 | `PICKUP_WEAPON_REVOLVER_HEAVY_MISSION_BIL_PENT_B_01` | Scorpio Akulus, mission |
 | `PICKUP_WEAPON_REVOLVER_HEAVY_REWARD_KFISH_01` | Scorpio Akulus, reward, Kingfishers |
 | `PICKUP_WEAPON_REVOLVER_HEAVY_STANDARD` | Scorpio Akulus, standard |
 | `PICKUP_WEAPON_PISTOL_CIVILIAN` | Scorpio Nipper .38 |
+| `PICKUP_WEAPON_PISTOL_CIVILIAN_SHOP_STANDARD_01` | Scorpio Nipper .38, gun shop |
 | `PICKUP_WEAPON_PISTOL_CIVILIAN_EXCON_DISCOCP1_01` | Scorpio Nipper .38, hidden find |
 | `PICKUP_WEAPON_PISTOL_CIVILIAN_EXCON_PUZZBWSB_01` | Scorpio Nipper .38, hidden find |
 | `PICKUP_WEAPON_PISTOL_CIVILIAN_CHARACTER_DUNK_01` | Scorpio Nipper .38, of a character |
@@ -395,6 +462,7 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_SHOTGUN_SBS` | Shrewsbury Drifter |
 | `PICKUP_WEAPON_SHOTGUN_SBS_SHOP_PAWN_01` | Shrewsbury Drifter, 1 |
 | `PICKUP_WEAPON_SHOTGUN_SBS_AMBIENT_FCHAPTER_SHORT_01` | Shrewsbury Drifter, Final Chapter, ordinary, short |
+| `PICKUP_WEAPON_SHOTGUN_SBS_SHOP_STANDARD_01` | Shrewsbury Drifter, gun shop |
 | `PICKUP_WEAPON_SHOTGUN_SBS_AMBIENT_KFISH_01` | Shrewsbury Drifter, ordinary, Kingfishers |
 | `PICKUP_WEAPON_SHOTGUN_SBS_SHOP_FEATURED_01` | Shrewsbury Drifter, shop window |
 | `PICKUP_WEAPON_SHOTGUN_SBS_STANDARD_EXCON_DISCOMC_01` | Shrewsbury Drifter, standard, hidden find |
@@ -402,13 +470,18 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_SHOTGUN_SBS_SHORT_SHOP_FEATURED_01` | Shrewsbury Hobo, shop window |
 | `PICKUP_WEAPON_SHOTGUN_SBS_SHORT_IE_TORTR_01` | Shrewsbury Hobo, street event |
 | `PICKUP_WEAPON_SNIPER_HUNTER` | Shrewsbury SM-69 |
+| `PICKUP_WEAPON_SNIPER_HUNTER_SHOP_STANDARD_02` | Shrewsbury SM-69, gun shop, 2 |
 | `PICKUP_WEAPON_SNIPER_HUNTER_EXCON_DISCOCS2_01` | Shrewsbury SM-69, hidden find |
 | `PICKUP_WEAPON_SNIPER_HUNTER_EXCON_SECRESDR2_01` | Shrewsbury SM-69, hidden find |
 | `PICKUP_WEAPON_SNIPER_HUNTER_MISSION_COLLEHUNT_01` | Shrewsbury SM-69, mission |
 | `PICKUP_WEAPON_SNIPER_HUNTER_AMBIENT_KOLT_01` | Shrewsbury SM-69, ordinary, Kolt gang |
 | `PICKUP_WEAPON_SNIPER_HUNTER_SHOP_FEATURED_01` | Shrewsbury SM-69, shop window |
 | `PICKUP_WEAPON_SNIPER_HUNTER_ADV` | Shrewsbury SMS-01 |
+| `PICKUP_WEAPON_SNIPER_HUNTER_ADV_SHOP_FACTORY_01` | Shrewsbury SMS-01, gun shop, factory |
+| `PICKUP_WEAPON_SNIPER_HUNTER_ADV_SHOP_HUNTING_01` | Shrewsbury SMS-01, gun shop, hunting |
+| `PICKUP_WEAPON_SNIPER_HUNTER_ADV_SHOP_RANGE_01` | Shrewsbury SMS-01, gun shop, shooting range |
 | `PICKUP_WEAPON_SNIPER_HUNTER_ADV_EXCON_SECRESDR3_01` | Shrewsbury SMS-01, hidden find |
+| `PICKUP_WEAPON_SNIPER_HUNTER_ADV_SHOP_HIGHEND_01` | Shrewsbury SMS-01, high-end gun shop |
 | `PICKUP_WEAPON_SNIPER_HUNTER_ADV_IE_GUNNT_01` | Shrewsbury SMS-01, street event |
 | `PICKUP_WEAPON_MELEE_SLEDGEHAMMER_01A` | Sledgehammer, 1 |
 | `PICKUP_WEAPON_SNIPER` | Sniper |
@@ -417,6 +490,7 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_MELEE_KNIFE_SURVIVAL` | Survival Knife |
 | `PICKUP_WEAPON_MELEE_KNIFE_SWITCHBLADE` | Switchblade |
 | `PICKUP_WEAPON_SPORTS_TENNIS_RACKET` | Tennis Racket |
+| `PICKUP_WEAPON_SPORTS_TENNIS_BALL` | Tennis ball |
 | `PICKUP_WEAPON_MELEE_TORQUEWRENCH_01A` | Torque Wrench, 1 |
 | `PICKUP_WEAPON_MELEE_KNIFE_VEGETABLE_01A` | Vegetable Knife, 1 |
 | `PICKUP_WEAPON_SPORTS_VOLLEYBALL` | Volleyball |
@@ -429,8 +503,10 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_AUTORIFLE_SPECIAL_AMBIENT_GENERIC_03` | Vom Feuer VF-G1, ordinary, 3 |
 | `PICKUP_WEAPON_AUTORIFLE_SPECIAL_REWARD_LPN_01` | Vom Feuer VF-G1, reward, La Polilla Negra |
 | `PICKUP_WEAPON_SMG_COMPACT` | Vom Feuer VF5 |
-| `PICKUP_WEAPON_SMG_COMPACT_BANK_HEIST_04` | Vom Feuer VF5, 4 |
 | `PICKUP_WEAPON_SMG_COMPACT_REWARD_GUARDIA_01` | Vom Feuer VF5, Guardia, reward |
+| `PICKUP_WEAPON_SMG_COMPACT_BANK_HEIST_01` | Vom Feuer VF5, bank robbery |
+| `PICKUP_WEAPON_SMG_COMPACT_BANK_HEIST_04` | Vom Feuer VF5, bank robbery, 4 |
+| `PICKUP_WEAPON_SMG_COMPACT_SHOP_RANGE_01` | Vom Feuer VF5, gun shop, shooting range |
 | `PICKUP_WEAPON_SMG_COMPACT_EXCON_SECREARO_01` | Vom Feuer VF5, hidden find |
 | `PICKUP_WEAPON_SMG_COMPACT_AMBIENT_GENERIC_01` | Vom Feuer VF5, ordinary |
 | `PICKUP_WEAPON_SMG_COMPACT_AMBIENT_GENERIC_02` | Vom Feuer VF5, ordinary, 2 |
@@ -442,12 +518,17 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `PICKUP_WEAPON_SMG_COMPACT_SHORT` | Vom Feuer VF5C |
 | `PICKUP_WEAPON_SPORTS_FLYING_DISC` | Wheee Disc |
 | `PICKUP_WEAPON_SMG_MICRO` | Wortham W-10 |
+| `PICKUP_WEAPON_SMG_MICRO_SHOP_STANDARD_01` | Wortham W-10, gun shop |
+| `PICKUP_WEAPON_SMG_MICRO_SHOP_STANDARD_02` | Wortham W-10, gun shop, 2 |
 | `PICKUP_WEAPON_SMG_MICRO_CHARACTER_DIMEZ_01` | Wortham W-10, of a character |
 | `PICKUP_WEAPON_SMG_MICRO_CHARACTER_TYRONE_01` | Wortham W-10, of a character |
 | `PICKUP_WEAPON_SMG_MICRO_CHARACTER_DIMEZ_02` | Wortham W-10, of a character, 2 |
 | `PICKUP_WEAPON_SMG_MICRO_AMBIENT_GUARDIA_01` | Wortham W-10, ordinary, Guardia |
+| `PICKUP_WEAPON_SMG_MICRO_AMBIENT_M7` | Wortham W-10, ordinary, M7 |
 | `PICKUP_WEAPON_SMG_MICRO_AMBIENT_M7_01` | Wortham W-10, ordinary, M7 |
+| `PICKUP_WEAPON_SMG_MICRO_AMBIENT_PTT` | Wortham W-10, ordinary, PTT |
 | `PICKUP_WEAPON_SMG_MICRO_AMBIENT_PTT_01` | Wortham W-10, ordinary, PTT |
+| `PICKUP_WEAPON_SMG_MICRO_AMBIENT_S4S` | Wortham W-10, ordinary, San 4 San |
 | `PICKUP_WEAPON_SMG_MICRO_AMBIENT_S4S_01` | Wortham W-10, ordinary, San 4 San |
 | `PICKUP_WEAPON_SMG_MICRO_REWARD_S4S_01` | Wortham W-10, reward, San 4 San |
 | `PICKUP_WEAPON_SMG_MICRO_REWARD_EXCON_01` | Wortham W-10, reward, hidden find |
@@ -486,12 +567,15 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 |---|---|
 | `PICKUP_AMMO_VARIABLE` | Ammo, amount of your choice |
 | `PICKUP_AMMO_MG` | Ammo, machine gun |
+| `PICKUP_AMMO_MARKSMAN` | Ammo, marksman rifle |
 | `PICKUP_AMMO_MINIGUN` | Ammo, minigun |
 | `PICKUP_AMMO_PISTOL` | Ammo, pistol |
+| `PICKUP_AMMO_REVOLVER` | Ammo, revolver |
 | `PICKUP_AMMO_RIFLE` | Ammo, rifle |
 | `PICKUP_AMMO_SHOTGUN` | Ammo, shotgun |
 | `PICKUP_AMMO_SHOTGUN_BAG` | Ammo, shotgun, bag |
 | `PICKUP_AMMO_SNIPER` | Ammo, sniper rifle |
+| `PICKUP_AMMO_SPORTING` | Ammo, sporting rifle |
 | `PICKUP_AMMO_SMG` | Ammo, submachine gun |
 
 ## First aid
@@ -517,6 +601,7 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 
 | Name | What it is |
 |---|---|
+| `PICKUP_GENERIC` | Ordinary item |
 | `0x3f951148` | Ammo box, assault rifle |
 | `0x3f63e35f` | Ammo box, pistol |
 | `0x6915aea2` | Ammo box, shotgun |
@@ -524,17 +609,14 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `0xe912b7b6` | Can, energy drink |
 | `0x21c22f11` | DVD |
 | `0x0d756689` | Egg, Easter |
-| `0xbef4bae2` | Golf, ball |
 | `0x09b7a974` | Parachute, bag |
 | `0xf60fe8b1` | Pile of cash, commercial |
 | `0x2712b02a` | Slice of pizza |
-| `0x60c639e5` | Tennis, ball |
 | `0x011aef05` | Unnamed item |
 | `0x017c544a` | Unnamed item |
 | `0x029f4ac4` | Unnamed item |
 | `0x03b928f9` | Unnamed item |
 | `0x051f909e` | Unnamed item |
-| `0x06b0efd9` | Unnamed item |
 | `0x06f51662` | Unnamed item |
 | `0x070852cc` | Unnamed item |
 | `0x0780e8c8` | Unnamed item |
@@ -543,40 +625,29 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `0x0a1c9160` | Unnamed item |
 | `0x0d8e9ac7` | Unnamed item |
 | `0x0e0d63c6` | Unnamed item |
-| `0x0e733203` | Unnamed item |
 | `0x0fc228f8` | Unnamed item |
 | `0x10916046` | Unnamed item |
-| `0x10abe119` | Unnamed item |
-| `0x10cf574c` | Unnamed item |
 | `0x118ea5f1` | Unnamed item |
 | `0x12105076` | Unnamed item |
 | `0x1294a5eb` | Unnamed item |
 | `0x12b736e9` | Unnamed item |
 | `0x12d406f7` | Unnamed item |
 | `0x1357bf09` | Unnamed item |
-| `0x13a136ee` | Unnamed item |
 | `0x13ac6e35` | Unnamed item |
 | `0x13f89169` | Unnamed item |
-| `0x1410f495` | Unnamed item |
-| `0x14697c6a` | Unnamed item |
-| `0x14794d94` | Unnamed item |
 | `0x15210704` | Unnamed item |
 | `0x1549b49a` | Unnamed item |
 | `0x16524629` | Unnamed item |
-| `0x19937506` | Unnamed item |
 | `0x1b9581c2` | Unnamed item |
 | `0x1c72b716` | Unnamed item |
-| `0x1d5c47ab` | Unnamed item |
 | `0x1d914731` | Unnamed item |
 | `0x1daea77c` | Unnamed item |
 | `0x1e80887a` | Unnamed item |
 | `0x1ead6366` | Unnamed item |
 | `0x21a95bac` | Unnamed item |
 | `0x2426000b` | Unnamed item |
-| `0x27a4ba7f` | Unnamed item |
 | `0x27a8cd82` | Unnamed item |
 | `0x28d37f29` | Unnamed item |
-| `0x29175d05` | Unnamed item |
 | `0x29956d23` | Unnamed item |
 | `0x2d0c5e16` | Unnamed item |
 | `0x2d26f0ee` | Unnamed item |
@@ -584,41 +655,31 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `0x2d701fab` | Unnamed item |
 | `0x2d7b8a5f` | Unnamed item |
 | `0x2e78e6c3` | Unnamed item |
-| `0x2ede6b85` | Unnamed item |
 | `0x2ee8823b` | Unnamed item |
 | `0x2ff9c0f8` | Unnamed item |
 | `0x313f7f4f` | Unnamed item |
 | `0x31eff27d` | Unnamed item |
 | `0x32b13a9e` | Unnamed item |
-| `0x335882a5` | Unnamed item |
 | `0x335e41b6` | Unnamed item |
-| `0x339ae7e0` | Unnamed item |
 | `0x3439c0c0` | Unnamed item |
 | `0x358c51b2` | Unnamed item |
 | `0x3641095a` | Unnamed item |
 | `0x36d18a5a` | Unnamed item |
 | `0x36f30683` | Unnamed item |
 | `0x37ef6e0f` | Unnamed item |
-| `0x388b5041` | Unnamed item |
 | `0x38f9ab60` | Unnamed item |
 | `0x3944f402` | Unnamed item |
 | `0x39b50ad6` | Unnamed item |
-| `0x40486dcf` | Unnamed item |
-| `0x4137c1fc` | Unnamed item |
 | `0x4222c582` | Unnamed item |
 | `0x4241f151` | Unnamed item |
-| `0x4281c040` | Unnamed item |
 | `0x42b6cc5d` | Unnamed item |
 | `0x43f724c6` | Unnamed item |
 | `0x444180a2` | Unnamed item |
 | `0x4598d8dd` | Unnamed item |
-| `0x4847ee01` | Unnamed item |
 | `0x48955d91` | Unnamed item |
 | `0x48d4531f` | Unnamed item |
 | `0x4a0d7d15` | Unnamed item |
 | `0x4a70ce22` | Unnamed item |
-| `0x4c618288` | Unnamed item |
-| `0x4ce7b376` | Unnamed item |
 | `0x4d1daab3` | Unnamed item |
 | `0x4d914a05` | Unnamed item |
 | `0x4ed53bfd` | Unnamed item |
@@ -627,82 +688,50 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `0x4fad15ba` | Unnamed item |
 | `0x505d4f41` | Unnamed item |
 | `0x5401d979` | Unnamed item |
-| `0x56dd872c` | Unnamed item |
 | `0x588807cd` | Unnamed item |
-| `0x5ae4378e` | Unnamed item |
 | `0x5c5ad114` | Unnamed item |
 | `0x5d24e38f` | Unnamed item |
-| `0x5de6b93c` | Unnamed item |
-| `0x5e264eca` | Unnamed item |
-| `0x5e85a844` | Unnamed item |
 | `0x6011a2ad` | Unnamed item |
 | `0x62236348` | Unnamed item |
-| `0x62398eaf` | Unnamed item |
-| `0x62d05569` | Unnamed item |
 | `0x63ab599b` | Unnamed item |
 | `0x64c61fde` | Unnamed item |
-| `0x6522617c` | Unnamed item |
-| `0x657466db` | Unnamed item |
 | `0x65cba58a` | Unnamed item |
 | `0x66f9fbf5` | Unnamed item |
-| `0x69a2b6e4` | Unnamed item |
 | `0x6a5f02c8` | Unnamed item |
-| `0x6a63f6c3` | Unnamed item |
 | `0x6ba435a0` | Unnamed item |
-| `0x6bf894bb` | Unnamed item |
 | `0x6caf8e64` | Unnamed item |
-| `0x6d16a081` | Unnamed item |
 | `0x6d292aba` | Unnamed item |
 | `0x6d8b405d` | Unnamed item |
 | `0x6dcb57c1` | Unnamed item |
-| `0x6de14cbe` | Unnamed item |
 | `0x6f04f662` | Unnamed item |
-| `0x6f9a8ca4` | Unnamed item |
-| `0x6f9a9e1b` | Unnamed item |
 | `0x71af85a9` | Unnamed item |
-| `0x72768268` | Unnamed item |
-| `0x72f762b7` | Unnamed item |
 | `0x75418919` | Unnamed item |
-| `0x75f94aac` | Unnamed item |
 | `0x76444e89` | Unnamed item |
 | `0x7769a3a2` | Unnamed item |
-| `0x7906c8b8` | Unnamed item |
 | `0x7a4fb5cc` | Unnamed item |
-| `0x7d8ddcca` | Unnamed item |
-| `0x7df4d389` | Unnamed item |
 | `0x80232e12` | Unnamed item |
 | `0x80b79a28` | Unnamed item |
-| `0x80caecb7` | Unnamed item |
 | `0x8184ffb4` | Unnamed item |
-| `0x827560b4` | Unnamed item |
 | `0x847dbaba` | Unnamed item |
 | `0x84e77471` | Unnamed item |
 | `0x85feacde` | Unnamed item |
 | `0x8c0463ad` | Unnamed item |
 | `0x8c1804d3` | Unnamed item |
-| `0x8c1f3952` | Unnamed item |
-| `0x8e9aefe8` | Unnamed item |
 | `0x8fce2a10` | Unnamed item |
 | `0x903df8e1` | Unnamed item |
 | `0x9167efb2` | Unnamed item |
 | `0x93cf2a4c` | Unnamed item |
-| `0x93f96bad` | Unnamed item |
 | `0x944d0f25` | Unnamed item |
-| `0x9472bbb4` | Unnamed item |
 | `0x959b4f86` | Unnamed item |
 | `0x95b43dc0` | Unnamed item |
 | `0x95cb055e` | Unnamed item |
-| `0x96d90d19` | Unnamed item |
 | `0x97616ce9` | Unnamed item |
 | `0x97875be5` | Unnamed item |
 | `0x99a1cd64` | Unnamed item |
 | `0x99f9372b` | Unnamed item |
 | `0x9adcaa07` | Unnamed item |
 | `0x9b273f0a` | Unnamed item |
-| `0x9c75cd5b` | Unnamed item |
-| `0x9d207044` | Unnamed item |
 | `0x9e6e911b` | Unnamed item |
-| `0xa0097f7a` | Unnamed item |
 | `0xa04db20a` | Unnamed item |
 | `0xa09f6277` | Unnamed item |
 | `0xa147804f` | Unnamed item |
@@ -710,32 +739,24 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `0xa181c2b3` | Unnamed item |
 | `0xa2928cd2` | Unnamed item |
 | `0xa3b5ab0a` | Unnamed item |
-| `0xa3dc0e64` | Unnamed item |
 | `0xa479da67` | Unnamed item |
 | `0xa5070cf0` | Unnamed item |
 | `0xa641da79` | Unnamed item |
 | `0xa7814884` | Unnamed item |
 | `0xa88a8f3b` | Unnamed item |
-| `0xa88f0fc5` | Unnamed item |
 | `0xa94eb0b1` | Unnamed item |
-| `0xaa2abd43` | Unnamed item |
 | `0xab038822` | Unnamed item |
 | `0xacca4f7c` | Unnamed item |
 | `0xad8c1176` | Unnamed item |
 | `0xaee421ee` | Unnamed item |
-| `0xaf566ab3` | Unnamed item |
 | `0xafdf2491` | Unnamed item |
 | `0xaffde04d` | Unnamed item |
 | `0xb05defe3` | Unnamed item |
 | `0xb15eaa6a` | Unnamed item |
-| `0xb1aa8f87` | Unnamed item |
 | `0xb42a7bfd` | Unnamed item |
 | `0xb43e741b` | Unnamed item |
-| `0xb534ed64` | Unnamed item |
 | `0xb55c3dc9` | Unnamed item |
 | `0xb5a54e14` | Unnamed item |
-| `0xb8400af6` | Unnamed item |
-| `0xb999e5dc` | Unnamed item |
 | `0xba19ffed` | Unnamed item |
 | `0xbd88af4f` | Unnamed item |
 | `0xbe8ddeaf` | Unnamed item |
@@ -745,22 +766,15 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `0xc01c03db` | Unnamed item |
 | `0xc0b34f91` | Unnamed item |
 | `0xc11949df` | Unnamed item |
-| `0xc27a5f13` | Unnamed item |
-| `0xc2bd6a54` | Unnamed item |
 | `0xc5ae3791` | Unnamed item |
 | `0xc8ac9a25` | Unnamed item |
 | `0xca8c65b9` | Unnamed item |
 | `0xca959d66` | Unnamed item |
 | `0xcd19b2b1` | Unnamed item |
-| `0xcfb071b9` | Unnamed item |
-| `0xd1114869` | Unnamed item |
 | `0xd33bb249` | Unnamed item |
 | `0xd3434c5d` | Unnamed item |
-| `0xd38a8cf9` | Unnamed item |
-| `0xd38fc5c0` | Unnamed item |
 | `0xd40c4d76` | Unnamed item |
 | `0xd429b6bc` | Unnamed item |
-| `0xd49f0573` | Unnamed item |
 | `0xd4b73e10` | Unnamed item |
 | `0xd4fb1c1a` | Unnamed item |
 | `0xd56c4a3b` | Unnamed item |
@@ -768,41 +782,27 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `0xd62ee215` | Unnamed item |
 | `0xd656c56d` | Unnamed item |
 | `0xd7dc3d32` | Unnamed item |
-| `0xdb67e6cc` | Unnamed item |
 | `0xdc88cdda` | Unnamed item |
-| `0xdcf2ce73` | Unnamed item |
 | `0xdcfa2fc5` | Unnamed item |
 | `0xdf488392` | Unnamed item |
-| `0xe023918e` | Unnamed item |
-| `0xe1cb54ca` | Unnamed item |
 | `0xe1d7a559` | Unnamed item |
 | `0xe2ac7a9b` | Unnamed item |
 | `0xe2ed6fb3` | Unnamed item |
-| `0xe4b3ee28` | Unnamed item |
 | `0xe56011a1` | Unnamed item |
-| `0xe6a87b53` | Unnamed item |
 | `0xe71866f0` | Unnamed item |
-| `0xe7bce926` | Unnamed item |
 | `0xe7ee3ac4` | Unnamed item |
-| `0xe879a210` | Unnamed item |
-| `0xe91baf3f` | Unnamed item |
-| `0xed834a51` | Unnamed item |
 | `0xedca8942` | Unnamed item |
 | `0xee3dc197` | Unnamed item |
-| `0xf1521638` | Unnamed item |
 | `0xf220abb4` | Unnamed item |
 | `0xf262133f` | Unnamed item |
 | `0xf2ab7eb0` | Unnamed item |
-| `0xf2cd485b` | Unnamed item |
 | `0xf3387113` | Unnamed item |
 | `0xf38a82b2` | Unnamed item |
 | `0xf514fa09` | Unnamed item |
 | `0xf57bbe69` | Unnamed item |
-| `0xf81668a5` | Unnamed item |
 | `0xf82b9bfd` | Unnamed item |
 | `0xf9574c75` | Unnamed item |
 | `0xfd2f5aba` | Unnamed item |
 | `0xfd45d99d` | Unnamed item |
 | `0xfe88c575` | Unnamed item |
 | `0xfe93dc48` | Unnamed item |
-| `0xfeb2a7fb` | Unnamed item |

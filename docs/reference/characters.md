@@ -249,8 +249,8 @@ end)
 | `com_kbos_radr_m_00` | "Hey Arnold!", man |
 | `com_mech_stfc_f_00` | Job for a contact, woman |
 | `com_mech_stfc_m_00` | Job for a contact, man |
-| `com_oldf_clot_m_00` | Job for a contact, clothes, man |
-| `com_rob_kill_m_00` | Job for a contact, killing, man |
+| `com_oldf_clot_m_00` | "If the Clothes Fit", man |
+| `com_rob_kill_m_00` | "Bad Driver!", man |
 | `com_show_links_f_00` | Job for a contact, woman |
 | `com_show_links_m_00` | Job for a contact, man |
 | `con_cbn_dop_m_00` | Contact, man |
@@ -511,71 +511,71 @@ end)
 | `cs_zaria_luckett` | Zaria Luckett |
 | `csc_dig_data_f_00` | "Lawyer Up", woman |
 | `csc_drt_cnvy_m_00` | "Twist Wrist, Smash, Grab", man |
-| `csc_drt_final_f_01` | Side story, finale, woman |
-| `csc_drt_final_m_00` | Side story, finale, man |
-| `csc_drt_final_m_02` | Side story, finale, man |
-| `csc_drt_mall_f_00` | Side story, shopping mall, woman |
-| `csc_drt_mall_m_00` | Side story, shopping mall, man |
-| `csc_drt_prep_m_00` | Side story, setup, man |
-| `csc_eco_finale_f_00` | Side story, woman |
-| `csc_eco_finale_m_00` | Side story, man |
-| `csc_eco_frack_f_00` | Side story, fracking site, woman |
-| `csc_eco_frack_m_00` | Side story, fracking site, man |
-| `csc_eco_frack_m_01` | Side story, fracking site, man |
-| `csc_eco_moint_f_00` | Side story, woman |
-| `csc_eco_moint_m_00` | Side story, man |
-| `csc_eco_monk_f_00` | Side story, monkeys, woman |
-| `csc_eco_monk_m_00` | Side story, monkeys, man |
-| `csc_eco_whale_f_00` | Side story, orca, woman |
-| `csc_eco_whale_f_01` | Side story, orca, woman |
-| `csc_eco_whale_m_00` | Side story, orca, man |
-| `csc_eco_whale_m_01` | Side story, orca, man |
-| `csc_eco_whint_m_00` | Side story, man |
-| `csc_mlm_dlvr1_f_00` | Side story, woman |
-| `csc_mlm_dlvr2_f_00` | Side story, woman |
-| `csc_mlm_dlvr3_f_00` | Side story, woman |
-| `csc_mlm_dlvr3_m_00` | Side story, man |
-| `csc_mlm_initi_f_00` | Side story, woman |
-| `csc_mlm_initi_m_00` | Side story, man |
-| `csc_mlm_ledr2_f_00` | Side story, woman |
-| `csc_mlm_ledr2_m_00` | Side story, man |
-| `csc_mlm_ledr2_m_01` | Side story, man |
-| `csc_mlm_wrhs_f_00` | Side story, warehouse, woman |
-| `csc_mlm_wrhs_m_00` | Side story, warehouse, man |
+| `csc_drt_final_f_01` | "Hometown Heroes", woman 2 |
+| `csc_drt_final_m_00` | "Hometown Heroes", man |
+| `csc_drt_final_m_02` | "Hometown Heroes", man 3 |
+| `csc_drt_mall_f_00` | "Mall Rats", woman |
+| `csc_drt_mall_m_00` | "Mall Rats", man |
+| `csc_drt_prep_m_00` | "The Impaler", man |
+| `csc_eco_finale_f_00` | "Dodo, Rise!", woman |
+| `csc_eco_finale_m_00` | "Dodo, Rise!", man |
+| `csc_eco_frack_f_00` | "Twin Flames", woman |
+| `csc_eco_frack_m_00` | "Twin Flames", man |
+| `csc_eco_frack_m_01` | "Twin Flames", man 2 |
+| `csc_eco_moint_f_00` | "The Chimpathon", woman |
+| `csc_eco_moint_m_00` | "The Chimpathon", man |
+| `csc_eco_monk_f_00` | "Bring Out the Chimp", woman |
+| `csc_eco_monk_m_00` | "Bring Out the Chimp", man |
+| `csc_eco_whale_f_00` | "Sisters of the Sea", woman |
+| `csc_eco_whale_f_01` | "Sisters of the Sea", woman 2 |
+| `csc_eco_whale_m_00` | "Sisters of the Sea", man |
+| `csc_eco_whale_m_01` | "Sisters of the Sea", man 2 |
+| `csc_eco_whint_m_00` | "VC Oceanarium", man |
+| `csc_mlm_dlvr1_f_00` | "Climbing the Cellerichain", woman |
+| `csc_mlm_dlvr2_f_00` | "Climbing the Cellerichain", woman |
+| `csc_mlm_dlvr3_f_00` | "Climbing the Cellerichain", woman |
+| `csc_mlm_dlvr3_m_00` | "Climbing the Cellerichain", man |
+| `csc_mlm_initi_f_00` | "PEACH!", woman |
+| `csc_mlm_initi_m_00` | "PEACH!", man |
+| `csc_mlm_ledr2_f_00` | "Read the Label", woman |
+| `csc_mlm_ledr2_m_00` | "Read the Label", man |
+| `csc_mlm_ledr2_m_01` | "Read the Label", man 2 |
+| `csc_mlm_wrhs_f_00` | "Puff Puff Pass", woman |
+| `csc_mlm_wrhs_m_00` | "Puff Puff Pass", man |
 | `csc_mom_flip_f_00` | "Mami Knows Best", woman |
 | `csc_mom_msevn_f_00` | "South Leonida Real Estate", woman |
-| `csc_srs_bybst_f_00` | Side story, woman |
-| `csc_srs_bybst_m_01` | Side story, man |
-| `csc_srs_meet_f_00` | Side story, meeting, woman |
-| `csc_srs_meet_m_00` | Side story, meeting, man |
-| `csc_srs_ropes_m_00` | Side story, man |
-| `csc_stu_intro_f_00` | Side story, start, woman |
-| `csc_stu_intro_m_00` | Side story, start, man |
-| `csc_stu_party_f_00` | Side story, party, woman |
-| `csc_stu_party_m_00` | Side story, party, man |
-| `csc_stu_party_m_01` | Side story, party, man |
-| `csc_stu_party_m_02` | Side story, party, man |
-| `csc_stu_stadm_f_00` | Side story, stadium, woman |
-| `csc_stu_stadm_f_01` | Side story, stadium, woman |
-| `csc_stu_stadm_m_00` | Side story, stadium, man |
-| `csc_stu_stadm_m_01` | Side story, stadium, man |
-| `csc_stu_stn06_f_00` | Side story, woman |
-| `csc_stu_stn06_m_00` | Side story, man |
-| `csc_trh_plane_m_01` | Side story, plane, man |
-| `css_farmtr_m_00` | Side character, farm, man |
-| `css_farmtr_m_01` | Side character, farm, man |
-| `css_miscv_f_00` | Side character, woman |
-| `css_misjv_f_00` | Side character, woman |
-| `css_mmghh_m_00` | Side character, man |
-| `css_rmdppk_f_00` | Side character, woman |
-| `css_rmdppk_m_00` | Side character, man |
+| `csc_srs_bybst_f_00` | "Brother to Brother", woman |
+| `csc_srs_bybst_m_01` | "Brother to Brother", man 2 |
+| `csc_srs_meet_f_00` | "See You Again", woman |
+| `csc_srs_meet_m_00` | "See You Again", man |
+| `csc_srs_ropes_m_00` | "Bumper to Bumper", man |
+| `csc_stu_intro_f_00` | "The Unknown Stuntman", woman |
+| `csc_stu_intro_m_00` | "The Unknown Stuntman", man |
+| `csc_stu_party_f_00` | "The AudaCity", woman |
+| `csc_stu_party_m_00` | "The AudaCity", man |
+| `csc_stu_party_m_01` | "The AudaCity", man 2 |
+| `csc_stu_party_m_02` | "The AudaCity", man 3 |
+| `csc_stu_stadm_f_00` | "Quit Your Job, Sell Your House", woman |
+| `csc_stu_stadm_f_01` | "Quit Your Job, Sell Your House", woman 2 |
+| `csc_stu_stadm_m_00` | "Quit Your Job, Sell Your House", man |
+| `csc_stu_stadm_m_01` | "Quit Your Job, Sell Your House", man 2 |
+| `csc_stu_stn06_f_00` | "AudaCity Stunts: Downtown", woman |
+| `csc_stu_stn06_m_00` | "AudaCity Stunts: Downtown", man |
+| `csc_trh_plane_m_01` | "Maritime Disputes", man 2 |
+| `css_farmtr_m_00` | "Buddy...?", man |
+| `css_farmtr_m_01` | "Buddy...?", man 2 |
+| `css_miscv_f_00` | "Tree Photo", woman |
+| `css_misjv_f_00` | "Junkyard Photo", woman |
+| `css_mmghh_m_00` | "Advanced Skunk Apeonomics", man |
+| `css_rmdppk_f_00` | "By Invitation Only", woman |
+| `css_rmdppk_m_00` | "By Invitation Only", man |
 | `css_skyml_m_00` | Side character, man |
-| `css_skymr_m_00` | Side character, man |
-| `css_surcrd_f_00` | Side character, woman |
-| `css_surcrd_m_00` | Side character, man |
-| `css_ufoara_m_00` | Side character, UFO, man |
-| `css_ufoara_m_01` | Side character, UFO, man |
-| `css_ufoara_m_02` | Side character, UFO, man |
+| `css_skymr_m_00` | "The Final Flush", man |
+| `css_surcrd_f_00` | "Breaking and Entering Vol II", woman |
+| `css_surcrd_m_00` | "Breaking and Entering Vol II", man |
+| `css_ufoara_m_00` | "Non-Disclosure Agreement", man |
+| `css_ufoara_m_01` | "Non-Disclosure Agreement", man 2 |
+| `css_ufoara_m_02` | "Non-Disclosure Agreement", man 3 |
 | `cti_deal_blst_m_00` | Tip from a contact, deal, man |
 | `cti_deal_cctl_m_00` | Tip from a contact, deal, man |
 | `cti_deal_crrl_m_00` | Tip from a contact, deal, man |
@@ -607,38 +607,38 @@ end)
 | `cti_mech_mudr_m_00` | Tip from a contact, man |
 | `cti_mech_stol_f_00` | Tip from a contact, woman |
 | `cti_mech_stol_m_00` | Tip from a contact, man |
-| `cti_pil_rd_bug_m_00` | Tip from a contact, man |
-| `cti_pil_rd_bug_m_01` | Tip from a contact |
+| `cti_pil_rd_bug_m_00` | "Search Thorpe Adventures", man |
+| `cti_pil_rd_bug_m_01` | "Search Thorpe Adventures", man 2 |
 | `cti_pil_rd_sh_m_00` | "Clean Up After Donnie", man |
-| `cti_pil_rd_sh_m_01` | "Clean Up After Donnie", man |
+| `cti_pil_rd_sh_m_01` | "Clean Up After Donnie", man 2 |
 | `cti_show_airg_m_00` | Tip from a contact, man |
 | `cti_show_esta_m_00` | Tip from a contact, man |
 | `cti_show_wans_m_00` | Tip from a contact, man |
-| `ex_discoasp_bmx_rider_m_00` | Discovery, BMX rider, man |
-| `ex_discoasp_m_00` | Discovery, man |
+| `ex_discoasp_bmx_rider_m_00` | BMX rider, man |
+| `ex_discoasp_m_00` | BMX rider, man |
 | `ex_discoba_m_00` | Discovery, man |
 | `ex_discobc_f_00` | Discovery, woman |
 | `ex_discobc_m_00` | Discovery, man |
-| `ex_discobds_m_00` | Discovery, man |
+| `ex_discobds_m_00` | Body in a submarine, man |
 | `ex_discobws_m_00` | Discovery, man |
 | `ex_discocce_m_00` | Discovery, man |
 | `ex_discochh_m_00` | Discovery, man |
 | `ex_discodap_f_00` | Discovery, woman |
 | `ex_discodbj_m_00` | Discovery, man |
-| `ex_discodjs_m_00` | Discovery, man |
+| `ex_discodjs_m_00` | Dead jet-ski rider, man |
 | `ex_discoemrsh_m_00` | Discovery, man |
 | `ex_discofph_f_00` | Discovery, woman |
 | `ex_discofph_m_00` | Discovery, man |
 | `ex_discohec_m_00` | Discovery, man |
 | `ex_discohs_m_00` | Discovery, man |
 | `ex_discomdd_m_00` | Discovery, man |
-| `ex_discopa_m_00` | Discovery, man |
-| `ex_discosc_m_00` | Discovery, man |
+| `ex_discopa_m_00` | Dead parachutist, man |
+| `ex_discosc_m_00` | Dead diver, man |
 | `ex_discoscdh_m_00` | Discovery, man |
 | `ex_discoscmg_m_00` | Discovery, man |
 | `ex_discoscpsg_m_00` | Discovery, man |
-| `ex_discoti_f_00` | Discovery, woman |
-| `ex_discoti_tower_influencer_f_00` | Discovery, tower block, influencer, woman |
+| `ex_discoti_f_00` | Influencer up the tower, woman |
+| `ex_discoti_tower_influencer_f_00` | Influencer up the tower, woman |
 | `ex_discowc_f_00` | Discovery, woman |
 | `ex_discowc_m_00` | Discovery, man |
 | `ex_discowdc_f_00` | Discovery, woman |
@@ -663,15 +663,15 @@ end)
 | `ex_puzzump4_m_00` | Puzzle, man |
 | `ex_puzzys_m_00` | Puzzle, man |
 | `ex_secrearo_f_00` | Secret, woman |
-| `ex_secredim_m_00` | Secret, man |
+| `ex_secredim_m_00` | The other dimension, man |
 | `ex_secreiic_m_00` | Secret, man |
-| `ex_secrelm_m_00` | Secret, man |
+| `ex_secrelm_m_00` | Ghost of the lighthouse, man |
 | `ex_secreofh1_f_00` | Secret, woman |
-| `ex_secreprt_m_00` | Secret, man |
-| `ex_secresdr_m_00` | Secret, man |
-| `ex_secrevbcs_chainsawman_m_00` | Secret, chainsaw man, man |
-| `ex_secrevbcs_f_00` | Secret, woman |
-| `ex_secrevbcs_m_00` | Secret, man |
+| `ex_secreprt_m_00` | Pirate treasure, man |
+| `ex_secresdr_m_00` | Dead secret agent, man |
+| `ex_secrevbcs_chainsawman_m_00` | The chainsaw man, man |
+| `ex_secrevbcs_f_00` | The chainsaw man, woman |
+| `ex_secrevbcs_m_00` | The chainsaw man, man |
 | `fro_barbw_f_00` | Front business, barbershop, cannabis, woman |
 | `fro_barbw_m_00` | Front business, barbershop, cannabis, man |
 | `fro_bikbr_m_01` | Front business, biker bar, Final Chapter, man |
@@ -684,9 +684,9 @@ end)
 | `fro_gasme_m_01` | Front business, gas station, meth, man |
 | `fro_golfc_m_00` | Front business, golf, man |
 | `fro_rshoes_m_01` | Front business, rare shoes, San4San, man |
-| `ft_pgift_f_00` | Errand, gift, woman |
-| `ft_pgift_m_00` | Errand, gift, man |
-| `ft_pjewel_f_00` | Errand, jewel, woman |
+| `ft_pgift_f_00` | "Flowers For a Lady", woman |
+| `ft_pgift_m_00` | "Flowers For a Lady", man |
+| `ft_pjewel_f_00` | "Keepsake", woman |
 | `g_f_m_cashcity_00` | Cash City, woman |
 | `g_m_m_cashcity_00` | Cash City, man |
 | `g_m_m_cmp_ccart_00` | Hideout, car theft ring, man |
@@ -709,243 +709,243 @@ end)
 | `g_m_m_fro_gasme_00` | Front business, gas station, meth, man |
 | `g_m_m_penthouse_security_00` | Penthouse security, man |
 | `g_m_m_penthouse_security_01` | Penthouse security, man |
-| `ho_par_cfrwk_f_00` | Outing with a friend, woman |
-| `ho_par_cfrwk_m_00` | Outing with a friend, man |
-| `ho_par_dtowk_f_00` | Outing with a friend, woman |
-| `ho_par_dtowk_m_00` | Outing with a friend, man |
-| `ho_par_holpo_f_00` | Outing with a friend, hotel pool, woman |
-| `ho_par_holpo_m_00` | Outing with a friend, hotel pool, man |
-| `ho_par_holpo_m_01` | Outing with a friend, hotel pool, man |
+| `ho_par_cfrwk_f_00` | "Clock Out", woman |
+| `ho_par_cfrwk_m_00` | "Clock Out", man |
+| `ho_par_dtowk_f_00` | "Clock In", woman |
+| `ho_par_dtowk_m_00` | "Clock In", man |
+| `ho_par_holpo_f_00` | "Pool Day", woman |
+| `ho_par_holpo_m_00` | "Pool Day", man |
+| `ho_par_holpo_m_01` | "Pool Day", man 2 |
 | `ho_par_keco_m_00` | Outing with a friend, man |
-| `ho_par_tattoo_f_00` | Outing with a friend, tattoo parlour, woman |
-| `ie_abufo_f_00` | Random encounter, woman |
-| `ie_allam_f_00` | Random encounter, woman |
-| `ie_armcr_m_01` | Random encounter, man |
-| `ie_atmcr_f_00` | Random encounter, woman |
-| `ie_atmcr_m_00` | Random encounter, man |
-| `ie_atmfb_f_00` | Random encounter, woman |
-| `ie_atmfc_f_00` | Random encounter, woman |
-| `ie_atmff_m_00` | Random encounter, man |
-| `ie_atmfn_m_00` | Random encounter, man |
-| `ie_atmrb_m_00` | Random encounter, man |
-| `ie_atss_f_00` | Random encounter, woman |
-| `ie_atss_m_00` | Random encounter, man |
-| `ie_bchar_f_00` | Random encounter, woman |
-| `ie_bdcr_f_00` | Random encounter, woman |
-| `ie_bdcr_m_00` | Random encounter, man |
-| `ie_bdcw_m_01` | Random encounter, man |
-| `ie_beinf_f_00` | Random encounter, woman |
-| `ie_beinf_m_00` | Random encounter, man |
-| `ie_bprfd_f_00` | Random encounter, woman |
+| `ho_par_tattoo_f_00` | "Couples Tattoo", woman |
+| `ie_abufo_f_00` | Abducted by a UFO, woman |
+| `ie_allam_f_00` | Alley ambush, woman |
+| `ie_armcr_m_01` | Armoured truck robbery, man 2 |
+| `ie_atmcr_f_00` | At the cash machine, woman |
+| `ie_atmcr_m_00` | At the cash machine, man |
+| `ie_atmfb_f_00` | At the cash machine, woman |
+| `ie_atmfc_f_00` | At the cash machine, woman |
+| `ie_atmff_m_00` | At the cash machine, man |
+| `ie_atmfn_m_00` | At the cash machine, man |
+| `ie_atmrb_m_00` | Cash machine torn out, man |
+| `ie_atss_f_00` | Quad bike stunts, woman |
+| `ie_atss_m_00` | Quad bike stunts, man |
+| `ie_bchar_f_00` | Handcuffed suspect, woman |
+| `ie_bdcr_f_00` | Broken-down car, short temper, woman |
+| `ie_bdcr_m_00` | Broken-down car, short temper, man |
+| `ie_bdcw_m_01` | Broken-down car by the road, man 2 |
+| `ie_beinf_f_00` | Beach influencer and a shark, woman |
+| `ie_beinf_m_00` | Beach influencer and a shark, man |
+| `ie_bprfd_f_00` | Bulletproof demonstration, woman |
 | `ie_bvgng_m_01` | Random encounter, man |
-| `ie_calss_f_00` | Random encounter, woman |
-| `ie_capan_m_00` | Random encounter, man |
+| `ie_calss_f_00` | Cashier streaming live, woman |
+| `ie_capan_m_00` | Cashier having a panic attack, man |
 | `ie_card_f_00` | Random encounter, woman |
 | `ie_card_m_00` | Random encounter, man |
-| `ie_cflee_f_00` | Random encounter, woman |
-| `ie_cjbit_m_00` | Random encounter, man |
-| `ie_cnvst_f_00` | Random encounter, woman |
-| `ie_cnvst_m_00` | Random encounter, man |
-| `ie_copsc_f_01` | Random encounter, woman |
-| `ie_copsc_m_02` | Random encounter, man |
-| `ie_couch_f_00` | Random encounter, woman |
-| `ie_cpdwn_m_02` | Random encounter, man |
-| `ie_crmfl_f_00` | Random encounter, woman |
-| `ie_crsea_m_00` | Random encounter, man |
-| `ie_csagg_f_00` | Random encounter, woman |
-| `ie_csban_m_00` | Random encounter, man |
-| `ie_csout_f_00` | Random encounter, woman |
-| `ie_cstun_f_00` | Random encounter, woman |
-| `ie_cstun_m_00` | Random encounter, man |
-| `ie_ctpvr_m_00` | Random encounter, man |
-| `ie_ctpvt_f_00` | Random encounter, woman |
-| `ie_ctpvt_m_00` | Random encounter, man |
+| `ie_cflee_f_00` | Thief running from a shop, woman |
+| `ie_cjbit_m_00` | Stolen car, someone in the boot, man |
+| `ie_cnvst_f_00` | Shop robbed with an alligator, woman |
+| `ie_cnvst_m_00` | Shop robbed with an alligator, man |
+| `ie_copsc_f_01` | Gang scattering from the police, woman 2 |
+| `ie_copsc_m_02` | Gang scattering from the police, man 3 |
+| `ie_couch_f_00` | Sofa to load, woman |
+| `ie_cpdwn_m_02` | Police pat-down, man 3 |
+| `ie_crmfl_f_00` | Floor giving way, woman |
+| `ie_crsea_m_00` | Drug plane, man |
+| `ie_csagg_f_00` | Violent shop robbery, woman |
+| `ie_csban_m_00` | Robbery with a banana, man |
+| `ie_csout_f_00` | Robbery by an addict, woman |
+| `ie_cstun_f_00` | Arrest of someone in crisis, woman |
+| `ie_cstun_m_00` | Arrest of someone in crisis, man |
+| `ie_ctpvr_m_00` | Car thief, man |
+| `ie_ctpvt_f_00` | Thief forcing a boot, woman |
+| `ie_ctpvt_m_00` | Thief forcing a boot, man |
 | `ie_dlsup_m_01` | Random encounter, man |
-| `ie_driby_m_01` | Random encounter, man |
+| `ie_driby_m_01` | Drive-by shooting, man 2 |
 | `ie_drvai_m_00` | Random encounter, man |
 | `ie_dtft_f_00` | Random encounter, woman |
 | `ie_dtft_m_00` | Random encounter, man |
-| `ie_dtmel_f_00` | Random encounter, woman |
-| `ie_dtmel_m_00` | Random encounter, man |
-| `ie_duist_m_00` | Random encounter, man |
-| `ie_duit_f_00` | Random encounter, woman |
-| `ie_duit_m_00` | Random encounter, man |
-| `ie_elklt_m_00` | Random encounter, man |
-| `ie_elklt_m_01` | Random encounter, man |
-| `ie_emmob_f_00` | Random encounter, woman |
-| `ie_emvdl_f_00` | Random encounter, woman |
-| `ie_emvdl_m_00` | Random encounter, man |
-| `ie_emvdl_m_01` | Random encounter, man |
-| `ie_esctm_f_00` | Random encounter, woman |
+| `ie_dtmel_f_00` | Drunk looking for a fight, woman |
+| `ie_dtmel_m_00` | Drunk looking for a fight, man |
+| `ie_duist_m_00` | Drink-driving stop, man |
+| `ie_duit_f_00` | Drunk on a tractor, woman |
+| `ie_duit_m_00` | Drunk on a tractor, man |
+| `ie_elklt_m_00` | Emergency landing, Kolt gang, man |
+| `ie_elklt_m_01` | Emergency landing, Kolt gang, man 2 |
+| `ie_emmob_f_00` | Race challenge, woman |
+| `ie_emvdl_f_00` | Emergency vehicle, woman |
+| `ie_emvdl_m_00` | Emergency vehicle, man |
+| `ie_emvdl_m_01` | Emergency vehicle, man 2 |
+| `ie_esctm_f_00` | Arrest at 3 a.m., woman |
 | `ie_fhtc_m_00` | Random encounter, man |
-| `ie_flrob_m_01` | Random encounter, man |
-| `ie_gangi_m_01` | Random encounter, man |
-| `ie_gasfu_f_00` | Random encounter, woman |
+| `ie_flrob_m_01` | Shop robbery, man 2 |
+| `ie_gangi_m_01` | Gang initiation, man 2 |
+| `ie_gasfu_f_00` | Petrol pump accident, woman |
 | `ie_gloce_f_00` | Random encounter, woman |
 | `ie_gloce_m_00` | Random encounter, man |
 | `ie_gscon_m_00` | Random encounter, man |
-| `ie_gunnt_m_00` | Random encounter, man |
-| `ie_haufw_f_00` | Random encounter, woman |
+| `ie_gunnt_m_00` | Gun nut, man |
+| `ie_haufw_f_00` | Haunted motorway, woman |
 | `ie_highc_m_00` | Random encounter, man |
-| `ie_hopoa_m_00` | Random encounter, man |
-| `ie_hopoa_m_01` | Random encounter, man |
-| `ie_hopoa_m_02` | Random encounter, man |
-| `ie_htfsh_m_00` | Random encounter, man |
+| `ie_hopoa_m_00` | Ambush out of a vehicle, man |
+| `ie_hopoa_m_01` | Ambush out of a vehicle, man 2 |
+| `ie_hopoa_m_02` | Ambush out of a vehicle, man 3 |
+| `ie_htfsh_m_00` | Fishing with explosives, man |
 | `ie_mstvl_m_00` | Random encounter, man |
-| `ie_mugms_f_00` | Random encounter, woman |
-| `ie_mugms_m_00` | Random encounter, man |
-| `ie_murder_m_00` | Random encounter, man |
-| `ie_nervc_m_00` | Random encounter, man |
-| `ie_nkdjn_f_00` | Random encounter, woman |
+| `ie_mugms_f_00` | Mugging from a scooter, woman |
+| `ie_mugms_m_00` | Mugging from a scooter, man |
+| `ie_murder_m_00` | Murder island, man |
+| `ie_nervc_m_00` | Nervous clerk, man |
+| `ie_nkdjn_f_00` | Naked man on the run, woman |
 | `ie_nttul_m_00` | Random encounter, man |
-| `ie_panch_m_00` | Random encounter, man |
-| `ie_polcc_m_00` | Random encounter, man |
-| `ie_pracq_f_00` | Random encounter, woman |
-| `ie_psmug_f_01` | Random encounter, woman |
-| `ie_pvcji_f_00` | Random encounter, woman |
-| `ie_pvcji_m_00` | Random encounter, man |
-| `ie_pvcjt_f_00` | Random encounter, woman |
-| `ie_pvcjt_m_00` | Random encounter, man |
-| `ie_qqclb_f_00` | Random encounter, woman |
-| `ie_qqclb_m_00` | Random encounter, man |
-| `ie_qqgym_f_00` | Random encounter, woman |
-| `ie_qqint_m_00` | Random encounter, man |
-| `ie_sdliv_f_00` | Random encounter, woman |
-| `ie_sdliv_m_00` | Random encounter, man |
-| `ie_sdliv_m_01` | Random encounter, man |
-| `ie_sepco_m_00` | Random encounter, man |
-| `ie_sexrb_m_00` | Random encounter, man |
-| `ie_smgrb_f_00` | Random encounter, woman |
-| `ie_smgrb_m_00` | Random encounter, man |
-| `ie_smgrb_robbers_m_00` | Random encounter, man |
-| `ie_snach_f_00` | Random encounter, woman |
-| `ie_sraid_f_00` | Random encounter, woman |
-| `ie_sraid_m_00` | Random encounter, man |
-| `ie_sraig_f_00` | Random encounter, woman |
-| `ie_sraig_f_01` | Random encounter, woman |
-| `ie_sraig_m_00` | Random encounter, man |
-| `ie_stahk_m_00` | Random encounter, man |
-| `ie_stinf_m_00` | Random encounter, man |
-| `ie_stveh_m_00` | Random encounter, man |
-| `ie_targf_m_00` | Random encounter, man |
-| `ie_tortr_m_00` | Random encounter, man |
-| `ie_trapf_m_00` | Random encounter, man |
+| `ie_panch_m_00` | Panther chase, man |
+| `ie_polcc_m_00` | "No Paws Clause", man |
+| `ie_pracq_f_00` | "This is a Free Call From...", woman |
+| `ie_psmug_f_01` | Smuggling deal, woman 2 |
+| `ie_pvcji_f_00` | Carjacker after your car, woman |
+| `ie_pvcji_m_00` | Carjacker after your car, man |
+| `ie_pvcjt_f_00` | Carjacker after your car, woman |
+| `ie_pvcjt_m_00` | Carjacker after your car, man |
+| `ie_qqclb_f_00` | Outside a club, woman |
+| `ie_qqclb_m_00` | Outside a club, man |
+| `ie_qqgym_f_00` | Squats at the gym, woman |
+| `ie_qqint_m_00` | Street interview, man |
+| `ie_sdliv_f_00` | "Out for Delivery", woman |
+| `ie_sdliv_m_00` | "Out for Delivery", man |
+| `ie_sdliv_m_01` | "Out for Delivery", man 2 |
+| `ie_sepco_m_00` | Quarrelling couple, man |
+| `ie_sexrb_m_00` | Robots breaking loose, man |
+| `ie_smgrb_f_00` | Smash and grab, woman |
+| `ie_smgrb_m_00` | Smash and grab, man |
+| `ie_smgrb_robbers_m_00` | Smash and grab, man |
+| `ie_snach_f_00` | Snatch thief, woman |
+| `ie_sraid_f_00` | Police raid on a flat, woman |
+| `ie_sraid_m_00` | Police raid on a flat, man |
+| `ie_sraig_f_00` | Police raid on a garage, woman |
+| `ie_sraig_f_01` | Police raid on a garage, woman 2 |
+| `ie_sraig_m_00` | Police raid on a garage, man |
+| `ie_stahk_m_00` | Hiker attacked by a bear, man |
+| `ie_stinf_m_00` | Street influencer, man |
+| `ie_stveh_m_00` | Stuck vehicle, man |
+| `ie_targf_m_00` | Target practice, man |
+| `ie_tortr_m_00` | Torture, man |
+| `ie_trapf_m_00` | Driver trapped in a fire, man |
 | `ie_tubed_m_00` | Random encounter, man |
 | `ie_vnldr_m_01` | Random encounter, man |
-| `ie_vrbow_f_00` | Random encounter, woman |
-| `ie_vrbow_m_00` | Random encounter, man |
-| `ie_yards_f_00` | Random encounter, woman |
+| `ie_vrbow_f_00` | Attacker on your car, woman |
+| `ie_vrbow_m_00` | Attacker on your car, man |
+| `ie_yards_f_00` | Yard sale, woman |
 | `m_air_beach_f_00` | "Cash Injections", woman |
 | `m_air_beach_m_00` | "Cash Injections", man |
-| `m_air_beach_m_01` | "Cash Injections", man |
+| `m_air_beach_m_01` | "Cash Injections", man 2 |
 | `m_air_date_f_00` | Story mission, date, woman |
-| `m_air_final_f_01` | "VCIA Takedown", woman |
-| `m_air_final_m_01` | "VCIA Takedown", man |
-| `m_air_final_m_02` | "VCIA Takedown", man |
-| `m_air_final_m_03` | "VCIA Takedown", man |
-| `m_air_hack_f_01` | "Delivery Method", woman |
-| `m_air_hack_m_01` | "Delivery Method", man |
-| `m_air_hack_m_02` | "Delivery Method", man |
+| `m_air_final_f_01` | "VCIA Takedown", woman 2 |
+| `m_air_final_m_01` | "VCIA Takedown", man 2 |
+| `m_air_final_m_02` | "VCIA Takedown", man 3 |
+| `m_air_final_m_03` | "VCIA Takedown", man 4 |
+| `m_air_hack_f_01` | "Delivery Method", woman 2 |
+| `m_air_hack_m_01` | "Delivery Method", man 2 |
+| `m_air_hack_m_02` | "Delivery Method", man 3 |
 | `m_air_scope_m_00` | "Too Much Baggage", man |
 | `m_air_tail_f_00` | "Heavy Lifting", woman |
 | `m_air_tail_m_00` | "Heavy Lifting", man |
 | `m_air_train_m_00` | "Making Gainz", man |
 | `m_air_truck_f_00` | "Power Play", woman |
-| `m_air_truck_f_01` | "Power Play", woman |
-| `m_air_truck_f_03` | "Power Play", woman |
+| `m_air_truck_f_01` | "Power Play", woman 2 |
+| `m_air_truck_f_03` | "Power Play", woman 4 |
 | `m_air_truck_m_00` | "Power Play", man |
-| `m_air_truck_m_02` | "Power Play", man |
-| `m_air_truck_m_03` | "Power Play", man |
-| `m_ant_chase_f_00` | Story mission, chase, woman |
-| `m_ant_chase_m_00` | Story mission, chase, man |
+| `m_air_truck_m_02` | "Power Play", man 3 |
+| `m_air_truck_m_03` | "Power Play", man 4 |
+| `m_ant_chase_f_00` | "Dubious Provenance", woman |
+| `m_ant_chase_m_00` | "Dubious Provenance", man |
 | `m_ant_search_f_00` | Story mission, search, woman |
 | `m_ant_search_m_00` | Story mission, search, man |
 | `m_ban_final_f_00` | "The Cartel Heist", woman |
 | `m_ban_final_m_00` | "The Cartel Heist", man |
 | `m_ban_safe_f_00` | "Safe Word", woman |
 | `m_ban_safe_m_00` | "Safe Word", man |
-| `m_ban_safe_m_01` | "Safe Word", man |
-| `m_ban_setup_f_01` | "Sinfrontera National Bank", woman |
-| `m_ban_setup_m_01` | "Sinfrontera National Bank", man |
-| `m_bil_final_f_00` | Story mission, finale, woman |
-| `m_bil_final_m_00` | Story mission, finale, man |
-| `m_bil_fun_f_01` | "Day Release", woman |
+| `m_ban_safe_m_01` | "Safe Word", man 2 |
+| `m_ban_setup_f_01` | "Sinfrontera National Bank", woman 2 |
+| `m_ban_setup_m_01` | "Sinfrontera National Bank", man 2 |
+| `m_bil_final_f_00` | "The End of the Road", woman |
+| `m_bil_final_m_00` | "The End of the Road", man |
+| `m_bil_fun_f_01` | "Day Release", woman 2 |
 | `m_bil_house_f_00` | "Home Sweet Home", woman |
-| `m_bil_house_f_01` | "Home Sweet Home", woman |
-| `m_bil_house_m_02` | "Home Sweet Home", man |
-| `m_bil_motel_m_01` | "Checking Out", man |
+| `m_bil_house_f_01` | "Home Sweet Home", woman 2 |
+| `m_bil_house_m_02` | "Home Sweet Home", man 3 |
+| `m_bil_motel_m_01` | "Checking Out", man 2 |
 | `m_bil_pent_f_00` | "The End of the Road", woman |
-| `m_bil_pent_m_02` | "The End of the Road", man |
-| `m_bil_pent_m_03` | "The End of the Road", man |
-| `m_bil_pent_m_04` | "The End of the Road", man |
+| `m_bil_pent_m_02` | "The End of the Road", man 3 |
+| `m_bil_pent_m_03` | "The End of the Road", man 4 |
+| `m_bil_pent_m_04` | "The End of the Road", man 5 |
 | `m_bil_pent_outro_f_00` | "The End of the Road", woman |
 | `m_bil_pent_outro_m_00` | "The End of the Road", man |
-| `m_bil_pick_f_02` | "Tourist Trap", woman |
-| `m_bil_pick_m_03` | "Tourist Trap", man |
-| `m_bil_preci_m_06` | "Protective Custody", man |
+| `m_bil_pick_f_02` | "Tourist Trap", woman 3 |
+| `m_bil_pick_m_03` | "Tourist Trap", man 4 |
+| `m_bil_preci_m_06` | "Protective Custody", man 7 |
 | `m_bil_red_f_00` | "Caught Slipping", woman |
 | `m_bil_red_m_00` | "Caught Slipping", man |
 | `m_bill_fun_hotel_m_00` | Story mission, party, hotel, man |
 | `m_clb_deal_f_00` | "Dealer's Choice", woman |
 | `m_clb_deal_m_00` | "Dealer's Choice", man |
-| `m_clb_deal_m_01` | "Dealer's Choice", man |
-| `m_clb_deal_m_02` | "Dealer's Choice", man |
+| `m_clb_deal_m_01` | "Dealer's Choice", man 2 |
+| `m_clb_deal_m_02` | "Dealer's Choice", man 3 |
 | `m_clb_heli_f_00` | "Photo/Shoot", woman |
 | `m_clb_heli_m_00` | "Photo/Shoot", man |
-| `m_clb_heli_m_01` | "Photo/Shoot", man |
+| `m_clb_heli_m_01` | "Photo/Shoot", man 2 |
 | `m_clb_meet_f_00` | "Welcome to Vice City", woman |
 | `m_clb_meet_m_00` | "Welcome to Vice City", man |
-| `m_clb_meet_m_01` | "Welcome to Vice City", man |
-| `m_clb_party_m_01` | "Headliners", man |
-| `m_clb_party_m_02` | "Headliners", man |
+| `m_clb_meet_m_01` | "Welcome to Vice City", man 2 |
+| `m_clb_party_m_01` | "Headliners", man 2 |
+| `m_clb_party_m_02` | "Headliners", man 3 |
 | `m_clb_promo_f_00` | "Watch It", woman |
-| `m_clb_promo_f_01` | "Watch It", woman |
+| `m_clb_promo_f_01` | "Watch It", woman 2 |
 | `m_clb_promo_m_00` | "Watch It", man |
-| `m_clb_promo_m_01` | "Watch It", man |
+| `m_clb_promo_m_01` | "Watch It", man 2 |
 | `m_clb_scuff_f_00` | "Top Billing", woman |
 | `m_clb_scuff_m_00` | "Top Billing", man |
 | `m_clb_steal_f_00` | "Ride or Die", woman |
-| `m_clb_steal_f_01` | "Ride or Die", woman |
-| `m_clb_steal_f_02` | "Ride or Die", woman |
+| `m_clb_steal_f_01` | "Ride or Die", woman 2 |
+| `m_clb_steal_f_02` | "Ride or Die", woman 3 |
 | `m_clb_steal_m_00` | "Ride or Die", man |
-| `m_clb_steal_m_01` | "Ride or Die", man |
-| `m_clb_steal_m_02` | "Ride or Die", man |
+| `m_clb_steal_m_01` | "Ride or Die", man 2 |
+| `m_clb_steal_m_02` | "Ride or Die", man 3 |
 | `m_clb_tower_f_00` | "Bricked Up", woman |
 | `m_clb_tower_m_00` | "Bricked Up", man |
-| `m_clb_tower_m_03` | "Bricked Up", man |
+| `m_clb_tower_m_03` | "Bricked Up", man 4 |
 | `m_clb_video_f_00` | "Cooties", woman |
 | `m_clb_video_m_00` | "Cooties", man |
 | `m_coa_dog_m_00` | "Doggie Bag", man |
-| `m_coa_raid_f_00` | Story mission, raid, woman |
-| `m_coa_raid_m_00` | Story mission, raid, man |
-| `m_coa_ship_m_01` | Story mission, ship, man |
+| `m_coa_raid_f_00` | "Operation Savage Glory", woman |
+| `m_coa_raid_m_00` | "Operation Savage Glory", man |
+| `m_coa_ship_m_01` | "Operation Savage Glory", man 2 |
 | `m_int_bank_f_00` | "Buck Me", woman |
 | `m_int_bank_m_00` | "Buck Me", man |
-| `m_int_plnsh_m_02` | "Clear Skies", man |
+| `m_int_plnsh_m_02` | "Clear Skies", man 3 |
 | `m_int_priso_drivers_m_00` | "Coming Home", man |
-| `m_int_priso_m_01` | "Coming Home", man |
+| `m_int_priso_m_01` | "Coming Home", man 2 |
 | `m_int_prolo_f_00` | "Prologue", woman |
-| `m_int_prolo_f_01` | "Prologue", woman |
-| `m_int_prolo_f_02` | "Prologue", woman |
+| `m_int_prolo_f_01` | "Prologue", woman 2 |
+| `m_int_prolo_f_02` | "Prologue", woman 3 |
 | `m_int_prolo_intro_f_00` | "Prologue", woman |
 | `m_int_prolo_intro_m_00` | "Prologue", man |
-| `m_int_prolo_m_01` | "Prologue", man |
+| `m_int_prolo_m_01` | "Prologue", man 2 |
 | `m_mny_car_f_00` | "Company Cars", woman |
 | `m_mny_car_m_00` | "Company Cars", man |
 | `m_mny_hotel_f_00` | "Ocean Beach", woman |
-| `m_mny_hotel_f_01` | "Ocean Beach", woman |
+| `m_mny_hotel_f_01` | "Ocean Beach", woman 2 |
 | `m_mny_hotel_m_00` | "Ocean Beach", man |
-| `m_mny_kidnp_f_01` | "Child's Play", woman |
-| `m_mny_kidnp_m_01` | "Child's Play", man |
-| `m_mny_kidnp_m_02` | "Child's Play", man |
-| `m_mny_party_f_01` | "Party Hard", woman |
-| `m_mny_party_m_02` | "Party Hard", man |
-| `m_mny_party_m_04` | "Party Hard", man |
+| `m_mny_kidnp_f_01` | "Child's Play", woman 2 |
+| `m_mny_kidnp_m_01` | "Child's Play", man 2 |
+| `m_mny_kidnp_m_02` | "Child's Play", man 3 |
+| `m_mny_party_f_01` | "Party Hard", woman 2 |
+| `m_mny_party_m_02` | "Party Hard", man 3 |
+| `m_mny_party_m_04` | "Party Hard", man 5 |
 | `m_mtl_ambul_f_00` | "Ambulance Chaser", woman |
 | `m_mtl_ambul_m_00` | "Ambulance Chaser", man |
 | `m_mtl_cont_f_00` | "Afternoon Delight", woman |
 | `m_mtl_cont_m_00` | "Afternoon Delight", man |
-| `m_mtl_cont_m_01` | "Afternoon Delight", man |
+| `m_mtl_cont_m_01` | "Afternoon Delight", man 2 |
 | `m_mtl_mud_f_00` | "Thrillbillies", woman |
 | `m_mtl_mud_m_00` | "Thrillbillies", man |
 | `m_mtl_pain_f_00` | "Slam Dunk", woman |
@@ -957,7 +957,7 @@ end)
 | `m_rob_drive_m_00` | "First Impressions", man |
 | `m_rob_veh_f_00` | "Meet the Heders", woman |
 | `m_rob_veh_m_00` | "Meet the Heders", man |
-| `m_rob_veh_m_03` | "Meet the Heders", man |
+| `m_rob_veh_m_03` | "Meet the Heders", man 4 |
 | `s_f_x_aa_airlineattendant_00` | Flight attendant, woman |
 | `s_f_x_aa_ammunationcity_00` | Ammu-Nation staff, city, woman |
 | `s_f_x_aa_ammunationphils_00` | Ammu-Nation staff, Phil's, woman |
@@ -1245,7 +1245,7 @@ end)
 | `0x36cf24f1` | Tank top, leggings and beanie, woman |
 | `0x38778412` | Plaid shirt and jeans, man |
 | `0x3a3c7f9f` | Bikini and sunglasses, woman |
-| `0x3baf2b7e` |  |
+| `0x3baf2b7e` | Stage costume, visor with ears, woman |
 | `0x3f8b5d64` | Motorcycle officer, woman |
 | `0x49c1f56b` | Bikini, woman |
 | `0x49efa289` | Waitress, apron |
@@ -1290,7 +1290,7 @@ end)
 | `0x9b40b097` | Suit and tie, man |
 | `0x9b9a9909` | Shirt and tie, man |
 | `0x9c1a555c` | Deputy sheriff, hat, woman |
-| `0x9db67a49` |  |
+| `0x9db67a49` | Undressed character |
 | `0x9f31e1b8` | Shirtless, shorts and cap, man |
 | `0x9f44742c` | Suit and tie, man |
 | `0xa26f2b15` | Polo, shorts and cap, man |
@@ -1300,17 +1300,17 @@ end)
 | `0xa4dfdb5e` | Face hidden by a bandana, woman |
 | `0xabefd8f6` | White coat, woman |
 | `0xadd74457` | Police officer, hat, man |
-| `0xb26357cb` |  |
-| `0xb384511c` |  |
+| `0xb26357cb` | Stage costume, purple boots, woman |
+| `0xb384511c` | Undressed character, 2 |
 | `0xb519437c` | Shirtless, long shorts and tattoos, man |
-| `0xb8057d9a` |  |
+| `0xb8057d9a` | Undressed character, 3 |
 | `0xb92b3186` | Polo with name tag, man |
 | `0xb9f4858a` | Motorcycle officer, man |
 | `0xba41de66` | Motocross rider, woman |
 | `0xbb954cc4` | T-shirt, shorts and cap, man |
 | `0xc467be19` | Racing suit and helmet, man |
-| `0xc4c235be` |  |
-| `0xc880f4cb` |  |
+| `0xc4c235be` | Stage costume, white gloves and boots, woman |
+| `0xc880f4cb` | Undressed character, 4 |
 | `0xc8b5c430` | Crop top and wide trousers, woman |
 | `0xc8d471a4` | Polo and trousers, man |
 | `0xc8efb27e` | Mesh top and denim skirt, woman |
@@ -1332,9 +1332,9 @@ end)
 | `0xe4e0a82e` | Shirt, jeans and cap, man |
 | `0xe567a2b0` | Plaid shirt, man |
 | `0xe5e14be4` | Cyclist, helmet and shorts, man |
-| `0xe61db54c` |  |
+| `0xe61db54c` | Stage costume, glasses and white stockings, woman |
 | `0xe8668519` | Police vest, man |
-| `0xeb09a31d` |  |
+| `0xeb09a31d` | Undressed character, 5 |
 | `0xeb818c9e` | Muscular, tank top, man |
 | `0xec99c69f` | Security guard in shorts, woman |
 | `0xee6b4659` | Bikini top and shiny shorts, woman |
@@ -1443,6 +1443,7 @@ end)
 | `a_f_x_aa_touristinternational_beach_mixed_mid_00` | International tourist, woman, beachwear |
 | `a_f_x_aa_touristrevealingdaywear_mixed_mixed_mid_00` | Tourist, light day clothes, woman |
 | `a_f_x_aa_touristshootinglodge_casual_mixed_mid_00` | Tourist at a hunting lodge, woman, casual clothes |
+| `a_f_x_aa_touristvacationshopping_mixed_mixed_mid_00` | Holidaymaker out shopping, woman |
 | `a_f_x_aa_townersstreet_casual_mixed_low_00` | Street townsperson, woman, casual clothes |
 | `a_f_x_aa_trailerparkcity_mixed_mixed_low_00` | City trailer park resident, woman |
 | `a_f_x_aa_watersportslocals_swim_mixed_mid_00` | Local, water sports, woman, swimwear |
@@ -1573,6 +1574,7 @@ end)
 | `a_m_x_aa_touristrevealingdaywear_mixed_mixed_mid_00` | Tourist, light day clothes, man |
 | `a_m_x_aa_touristrevealingdayweargay_mixed_mixed_mid_00` | Gay tourist, light day clothes, man |
 | `a_m_x_aa_touristshootinglodge_casual_mixed_mid_00` | Tourist at a hunting lodge, man, casual clothes |
+| `a_m_x_aa_touristvacationshopping_mixed_mixed_mid_00` | Holidaymaker out shopping, man |
 | `a_m_x_aa_townersstreet_casual_mixed_low_00` | Street townsperson, man, casual clothes |
 | `a_m_x_aa_trailerparkcity_mixed_mixed_low_00` | City trailer park resident, man |
 | `a_m_x_aa_trucksurf_mixed_mixed_mid_00` | Truck surfing, man |
@@ -1612,61 +1614,61 @@ end)
 | `a_m_y_kl_genpop_casual_mixed_mid_00` | Passer-by, man, casual clothes, young, Key Lento |
 | `ag_beu_f_00` | Arcade game, beat 'em up, woman |
 | `ag_beu_m_00` | Arcade game, beat 'em up, man |
-| `cs_null` |  |
-| `csc_stu_plane_f_00` | Side story, plane, woman |
-| `csc_stu_plane_m_00` | Side story, plane, man |
-| `ie_allam_m_00` | Random encounter, man |
-| `ie_bchar_m_00` | Random encounter, man |
-| `ie_bdcs_f_00` | Random encounter, woman |
-| `ie_bkglf_f_00` | Random encounter, woman |
-| `ie_bkglf_m_00` | Random encounter, man |
-| `ie_bodis_m_00` | Random encounter, man |
-| `ie_bprfd_m_00` | Random encounter, man |
-| `ie_brjmp_f_00` | Random encounter, woman |
-| `ie_brjmp_m_00` | Random encounter, man |
+| `cs_null` | Empty character |
+| `csc_stu_plane_f_00` | "Catching a Whale", woman |
+| `csc_stu_plane_m_00` | "Catching a Whale", man |
+| `ie_allam_m_00` | Alley ambush, man |
+| `ie_bchar_m_00` | Handcuffed suspect, man |
+| `ie_bdcs_f_00` | Broken-down car, woman |
+| `ie_bkglf_f_00` | Someone at the cash machine, woman |
+| `ie_bkglf_m_00` | Someone at the cash machine, man |
+| `ie_bodis_m_00` | Getting rid of a body, man |
+| `ie_bprfd_m_00` | Bulletproof demonstration, man |
+| `ie_brjmp_f_00` | Bridge jumper, woman |
+| `ie_brjmp_m_00` | Bridge jumper, man |
 | `ie_bshu_m_00` | Random encounter, man |
-| `ie_cacoo_m_00` | Random encounter, man |
-| `ie_cahld_m_00` | Random encounter, man |
-| `ie_cflee_m_00` | Random encounter, man |
-| `ie_csout_m_00` | Random encounter, man |
-| `ie_ctfal_f_00` | Random encounter, woman |
-| `ie_dcsha_f_00` | Random encounter, woman |
-| `ie_dcsha_m_00` | Random encounter, man |
-| `ie_dgthf_m_00` | Random encounter, man |
+| `ie_cacoo_m_00` | Cashier who recognises you, man |
+| `ie_cahld_m_00` | Someone hands you a gun, man |
+| `ie_cflee_m_00` | Thief running from a shop, man |
+| `ie_csout_m_00` | Robbery by an addict, man |
+| `ie_ctfal_f_00` | Offering help, woman |
+| `ie_dcsha_f_00` | Dirty cop shakedown, woman |
+| `ie_dcsha_m_00` | Dirty cop shakedown, man |
+| `ie_dgthf_m_00` | Dog thief, man |
 | `ie_dlsup_m_00` | Random encounter, man |
 | `ie_drvai_f_00` | Random encounter, woman |
-| `ie_duist_f_00` | Random encounter, woman |
-| `ie_eland_m_00` | Random encounter, man |
-| `ie_fmhe_m_00` | Random encounter, man |
-| `ie_frwyc_f_00` | Random encounter, woman |
-| `ie_frwyc_m_00` | Random encounter, man |
-| `ie_fwypr_f_00` | Random encounter, woman |
-| `ie_fwypr_m_00` | Random encounter, man |
-| `ie_gasfu_m_00` | Random encounter, man |
-| `ie_geoca_m_00` | Random encounter, man |
-| `ie_ha_m_00` | Random encounter, man |
-| `ie_hhac_f_00` | Random encounter, woman |
-| `ie_hhac_m_00` | Random encounter, man |
-| `ie_lgtow_f_00` | Random encounter, woman |
-| `ie_lgtow_m_00` | Random encounter, man |
-| `ie_ndp_m_00` | Random encounter, man |
-| `ie_nervc_f_00` | Random encounter, woman |
-| `ie_overp_f_00` | Random encounter, woman |
-| `ie_overp_m_00` | Random encounter, man |
-| `ie_pracq_m_00` | Random encounter, man |
-| `ie_rncow_m_00` | Random encounter, man |
-| `ie_sepco_f_00` | Random encounter, woman |
-| `ie_sexrb_f_00` | Random encounter, woman |
-| `ie_snach_m_00` | Random encounter, man |
-| `ie_stawc_f_00` | Random encounter, woman |
-| `ie_stawc_m_00` | Random encounter, man |
-| `ie_targp_m_00` | Random encounter, man |
-| `ie_tourp_m_00` | Random encounter, man |
-| `ie_vinfl_f_00` | Random encounter, woman |
+| `ie_duist_f_00` | Drink-driving stop, woman |
+| `ie_eland_m_00` | Emergency landing, man |
+| `ie_fmhe_m_00` | Husband in danger, man |
+| `ie_frwyc_f_00` | Motorway race, woman |
+| `ie_frwyc_m_00` | Motorway race, man |
+| `ie_fwypr_f_00` | Protest with a bear, woman |
+| `ie_fwypr_m_00` | Protest with a bear, man |
+| `ie_gasfu_m_00` | Petrol pump accident, man |
+| `ie_geoca_m_00` | Geocaching, man |
+| `ie_ha_m_00` | Hunting accident, man |
+| `ie_hhac_f_00` | Getaway crash, woman |
+| `ie_hhac_m_00` | Getaway crash, man |
+| `ie_lgtow_f_00` | Lifeguard tower, woman |
+| `ie_lgtow_m_00` | Lifeguard tower, man |
+| `ie_ndp_m_00` | Drunk party-goers, man |
+| `ie_nervc_f_00` | Nervous clerk, woman |
+| `ie_overp_f_00` | Throwing things off a bridge, woman |
+| `ie_overp_m_00` | Throwing things off a bridge, man |
+| `ie_pracq_m_00` | "This is a Free Call From...", man |
+| `ie_rncow_m_00` | Runaway cow, man |
+| `ie_sepco_f_00` | Quarrelling couple, woman |
+| `ie_sexrb_f_00` | Robots breaking loose, woman |
+| `ie_snach_m_00` | Snatch thief, man |
+| `ie_stawc_f_00` | Stranded boat, woman |
+| `ie_stawc_m_00` | Stranded boat, man |
+| `ie_targp_m_00` | Target practice, man |
+| `ie_tourp_m_00` | Tourists by the sea, man |
+| `ie_vinfl_f_00` | Influencer and selfies, woman |
 | `ie_vnldr_f_00` | Random encounter, woman |
 | `ie_vnldr_m_00` | Random encounter, man |
-| `ie_vrge_f_00` | Random encounter, woman |
-| `ie_vrpo_m_00` | Random encounter, man |
+| `ie_vrge_f_00` | "Dog Days", woman |
+| `ie_vrpo_m_00` | Driver passed out, man |
 | `m_air_bus_m_00` | "Amateur Hour", man |
 | `m_air_drone_f_00` | "Close Surveillance", woman |
 | `m_air_drone_m_00` | "Close Surveillance", man |
@@ -1685,7 +1687,7 @@ end)
 | `m_bil_fun_m_00` | "Day Release", man |
 | `m_bil_pent_b_m_00` | "The End of the Road", man |
 | `m_bil_pick_f_00` | "Tourist Trap", woman |
-| `m_bil_pick_m_02` | "Tourist Trap", man |
+| `m_bil_pick_m_02` | "Tourist Trap", man 3 |
 | `m_bil_preci_f_00` | "Protective Custody", woman |
 | `m_bil_preci_m_00` | "Protective Custody", man |
 | `m_bil_preg_f_00` | Hospital Staff |
@@ -1750,14 +1752,13 @@ end)
 | `shops_m_mannequin_upper_nohead_short` | Shop mannequin, bust, headless, short, man |
 | `shops_m_mannequin_upper_short` | Shop mannequin, bust, short, man |
 | `0x3880c938` | Bikini, woman |
-| `0x39c52653` |  |
+| `0x39c52653` | Character that does not show in game |
 | `0x429f8882` | Tank top and cargo trousers, woman |
 | `0x521066a3` | Smart blazer and trousers, woman |
 | `0x62bf9866` | Track jacket and cap, man |
 | `0x75a86ba9` | Off-shoulder blouse and long skirt, woman |
 | `0x788a59f5` | Zip jacket and light trousers, man |
 | `0x7970a632` | Armed with a rifle, bandana, man |
-| `0x8064bada` | Open shirt over a T-shirt, shorts, man |
 | `0x847ee9f9` | Open shirt, camo trousers and bucket hat, man |
 | `0x905f654c` | Shiny party outfit, woman |
 | `0x98452287` | Long top and leggings, elderly, woman |
@@ -1770,7 +1771,6 @@ end)
 | `0xee1c7f90` | Blue polo and cowboy hat, man |
 | `0xf1c161ba` | Tactical vest and rifle, man |
 | `0xf5a54477` | Tank top and loose trousers, man |
-| `0xfaca9bc2` | Halter top and wide trousers, woman |
 
 ## At work
 
@@ -1780,35 +1780,35 @@ end)
 | `cmp_kstsh_f_01` | Hideout, stash house, Kolt, woman |
 | `cmp_kstsh_m_01` | Hideout, stash house, Kolt, man |
 | `com_show_trailer_m_00` | "Delivery Day", man |
-| `com_smglr_rp_m_00` | Job for a contact, man |
+| `com_smglr_rp_m_00` | "The Last Mile: Passing the Torch", man |
 | `con_show_deal_f_00` | Contact, deal, woman |
 | `cs_dirtycop_01` | Dirty cop |
 | `cs_dirtycop_02` | Dirty cop |
 | `cs_pricilla_pace` | Pricilla |
-| `csc_drt_final_f_02` | Side story, finale, woman |
-| `csc_drt_final_m_03` | Side story, finale, man |
-| `csc_eco_whale_m_02` | Side story, orca, man |
-| `m_air_truck_m_01` | "Power Play", man |
-| `m_ban_final_m_02` | "The Cartel Heist", man |
-| `m_ban_final_m_03` | "The Cartel Heist", man |
-| `m_bil_house_m_01` | "Home Sweet Home", man |
-| `m_bil_pent_m_01` | "The End of the Road", man |
-| `m_bil_pick_f_01` | "Tourist Trap", woman |
+| `csc_drt_final_f_02` | "Hometown Heroes", woman 3 |
+| `csc_drt_final_m_03` | "Hometown Heroes", man 4 |
+| `csc_eco_whale_m_02` | "Sisters of the Sea", man 3 |
+| `m_air_truck_m_01` | "Power Play", man 2 |
+| `m_ban_final_m_02` | "The Cartel Heist", man 3 |
+| `m_ban_final_m_03` | "The Cartel Heist", man 4 |
+| `m_bil_house_m_01` | "Home Sweet Home", man 2 |
+| `m_bil_pent_m_01` | "The End of the Road", man 2 |
+| `m_bil_pick_f_01` | "Tourist Trap", woman 2 |
 | `m_bil_pick_m_00` | "Tourist Trap", man |
-| `m_bil_pick_m_01` | "Tourist Trap", man |
-| `m_bil_preci_f_01` | "Protective Custody", woman |
-| `m_bil_preci_m_04` | "Protective Custody", man |
-| `m_bil_preci_m_05` | "Protective Custody", man |
-| `m_bil_wheel_m_02` | "Discharge Time", man |
-| `m_clb_tower_f_02` | "Bricked Up", woman |
-| `m_clb_tower_m_02` | "Bricked Up", man |
+| `m_bil_pick_m_01` | "Tourist Trap", man 2 |
+| `m_bil_preci_f_01` | "Protective Custody", woman 2 |
+| `m_bil_preci_m_04` | "Protective Custody", man 5 |
+| `m_bil_preci_m_05` | "Protective Custody", man 6 |
+| `m_bil_wheel_m_02` | "Discharge Time", man 3 |
+| `m_clb_tower_f_02` | "Bricked Up", woman 3 |
+| `m_clb_tower_m_02` | "Bricked Up", man 3 |
 | `m_coa_dog_f_00` | "Doggie Bag", woman |
 | `m_coa_helis_m_00` | "Bird in the Hand", man |
-| `m_coa_helis_m_01` | "Bird in the Hand", man |
-| `m_coa_raid_m_01` | Story mission, raid, man |
-| `m_mny_party_m_03` | "Party Hard", man |
+| `m_coa_helis_m_01` | "Bird in the Hand", man 2 |
+| `m_coa_raid_m_01` | "Operation Savage Glory", man 2 |
+| `m_mny_party_m_03` | "Party Hard", man 4 |
 | `m_rob_boat_m_02` | Story mission, boat, man |
-| `m_rob_veh_m_02` | "Meet the Heders", man |
+| `m_rob_veh_m_02` | "Meet the Heders", man 3 |
 | `s_f_m_dirtycops_00` | Dirty cop, woman |
 | `s_f_m_prison_guard_00` | Prison guard, woman |
 | `s_f_x_aa_alderneyjoes_00` | Alderney Joe's staff, woman |
@@ -2194,7 +2194,7 @@ end)
 | `cmp_weedg_m_01` | Hideout, cannabis farm, M7, man |
 | `cmp_wrkvn_f_00` | Hideout, work van garage, Kolt, woman |
 | `cmp_wrkvn_m_00` | Hideout, work van garage, Kolt, man |
-| `com_cbo_cbint_m_01` | "Boobie Time", man |
+| `com_cbo_cbint_m_01` | "Boobie Time", man 2 |
 | `cs_abel` | Abel |
 | `cs_burim` | Burim |
 | `cs_dardan` | Dardan |
@@ -2210,17 +2210,17 @@ end)
 | `cs_s4s_artist_02` | San4San artist |
 | `cs_s4s_artist_03` | San4San artist |
 | `cs_s4s_artist_04` | San4San artist |
-| `csc_drt_final_f_00` | Side story, finale, woman |
-| `csc_drt_final_m_01` | Side story, finale, man |
+| `csc_drt_final_f_00` | "Hometown Heroes", woman |
+| `csc_drt_final_m_01` | "Hometown Heroes", man 2 |
 | `csc_mom_flip_m_00` | "Mami Knows Best", man |
 | `csc_mom_msevn_m_00` | "South Leonida Real Estate", man |
-| `csc_mom_msevn_m_01` | "South Leonida Real Estate", man |
-| `csc_srs_bybst_m_00` | Side story, man |
-| `csc_srs_meet_m_01` | Side story, meeting, man |
-| `csc_trh_plane_m_00` | Side story, plane, man |
-| `css_farmcw_f_00` | Side character, farm, woman |
-| `css_farmcw_m_00` | Side character, farm, man |
-| `cti_pil_rd_bc_m_00` | Tip from a contact, man |
+| `csc_mom_msevn_m_01` | "South Leonida Real Estate", man 2 |
+| `csc_srs_bybst_m_00` | "Brother to Brother", man |
+| `csc_srs_meet_m_01` | "See You Again", man 2 |
+| `csc_trh_plane_m_00` | "Maritime Disputes", man |
+| `css_farmcw_f_00` | "Hazardous Materials", woman |
+| `css_farmcw_m_00` | "Hazardous Materials", man |
+| `cti_pil_rd_bc_m_00` | "Search the Recreation Area", man |
 | `fro_bikbr_f_00` | Front business, biker bar, Final Chapter, woman |
 | `fro_bikbr_f_01` | Front business, biker bar, Final Chapter, woman |
 | `fro_bikbr_m_00` | Front business, biker bar, Final Chapter, man |
@@ -2265,92 +2265,92 @@ end)
 | `g_m_m_san4san_cooks_00` | San4San |
 | `g_m_m_san4san_grd_00` | San4San, guard, man |
 | `g_m_m_san4san_ldr_00` | San4San, leader, man |
-| `ie_armcr_m_00` | Random encounter, man |
-| `ie_bdcw_m_00` | Random encounter, man |
-| `ie_bnkrg_m_00` | Random encounter, man |
-| `ie_bnkrg_m_01` | Random encounter, man |
+| `ie_armcr_m_00` | Armoured truck robbery, man |
+| `ie_bdcw_m_00` | Broken-down car by the road, man |
+| `ie_bnkrg_m_00` | Bank robbers coming out, man |
+| `ie_bnkrg_m_01` | Bank robbers coming out, man 2 |
 | `ie_bvgng_m_00` | Random encounter, man |
-| `ie_ccrash_m_00` | Random encounter, man |
-| `ie_copsc_f_00` | Random encounter, woman |
-| `ie_copsc_f_02` | Random encounter, woman |
-| `ie_copsc_m_00` | Random encounter, man |
-| `ie_copsc_m_01` | Random encounter, man |
-| `ie_cpdwn_f_00` | Random encounter, woman |
-| `ie_cpdwn_f_01` | Random encounter, woman |
-| `ie_cpdwn_m_00` | Random encounter, man |
-| `ie_cpdwn_m_01` | Random encounter, man |
-| `ie_crsea_m_01` | Random encounter, man |
-| `ie_driby_m_00` | Random encounter, man |
+| `ie_ccrash_m_00` | Crash after a joyride, man |
+| `ie_copsc_f_00` | Gang scattering from the police, woman |
+| `ie_copsc_f_02` | Gang scattering from the police, woman 3 |
+| `ie_copsc_m_00` | Gang scattering from the police, man |
+| `ie_copsc_m_01` | Gang scattering from the police, man 2 |
+| `ie_cpdwn_f_00` | Police pat-down, woman |
+| `ie_cpdwn_f_01` | Police pat-down, woman 2 |
+| `ie_cpdwn_m_00` | Police pat-down, man |
+| `ie_cpdwn_m_01` | Police pat-down, man 2 |
+| `ie_crsea_m_01` | Drug plane, man 2 |
+| `ie_driby_m_00` | Drive-by shooting, man |
 | `ie_drvai_m_01` | Random encounter, man |
 | `ie_drvai_m_02` | Random encounter, man |
 | `ie_drvai_m_03` | Random encounter, man |
-| `ie_esctm_m_00` | Random encounter, man |
-| `ie_flrob_f_00` | Random encounter, woman |
-| `ie_flrob_m_00` | Random encounter, man |
-| `ie_gange_m_00` | Random encounter, man |
-| `ie_gange_m_01` | Random encounter, man |
-| `ie_gange_m_02` | Random encounter, man |
-| `ie_gange_m_03` | Random encounter, man |
-| `ie_gangi_f_00` | Random encounter, woman |
-| `ie_gangi_m_00` | Random encounter, man |
-| `ie_hitka_m_00` | Random encounter, man |
-| `ie_hopam_f_00` | Random encounter, woman |
-| `ie_hopam_m_00` | Random encounter, man |
-| `ie_hopam_m_01` | Random encounter, man |
-| `ie_hopam_m_02` | Random encounter, man |
+| `ie_esctm_m_00` | Arrest at 3 a.m., man |
+| `ie_flrob_f_00` | Shop robbery, woman |
+| `ie_flrob_m_00` | Shop robbery, man |
+| `ie_gange_m_00` | Gang beating, man |
+| `ie_gange_m_01` | Gang beating, man 2 |
+| `ie_gange_m_02` | Gang beating, man 3 |
+| `ie_gange_m_03` | Gang beating, man 4 |
+| `ie_gangi_f_00` | Gang initiation, woman |
+| `ie_gangi_m_00` | Gang initiation, man |
+| `ie_hitka_m_00` | Contract on a target, man |
+| `ie_hopam_f_00` | Ambush out of a vehicle, woman |
+| `ie_hopam_m_00` | Ambush out of a vehicle, man |
+| `ie_hopam_m_01` | Ambush out of a vehicle, man 2 |
+| `ie_hopam_m_02` | Ambush out of a vehicle, man 3 |
 | `ie_nttul_m_01` | Random encounter, man |
-| `ie_psmug_f_00` | Random encounter, woman |
-| `ie_psmug_m_00` | Random encounter, man |
-| `ie_psmug_m_01` | Random encounter, man |
-| `ie_psmug_m_02` | Random encounter, man |
-| `ie_psmug_m_03` | Random encounter, man |
-| `ie_rager_f_00` | Random encounter, woman |
-| `ie_rager_m_00` | Random encounter, man |
-| `ie_secdd_m_00` | Random encounter, man |
-| `ie_secdd_m_01` | Random encounter, man |
-| `ie_senvg_m_00` | Random encounter, man |
-| `ie_senvg_m_01` | Random encounter, man |
-| `ie_stick_f_00` | Random encounter, woman |
-| `ie_stick_m_00` | Random encounter, man |
+| `ie_psmug_f_00` | Smuggling deal, woman |
+| `ie_psmug_m_00` | Smuggling deal, man |
+| `ie_psmug_m_01` | Smuggling deal, man 2 |
+| `ie_psmug_m_02` | Smuggling deal, man 3 |
+| `ie_psmug_m_03` | Smuggling deal, man 4 |
+| `ie_rager_f_00` | After the party, woman |
+| `ie_rager_m_00` | After the party, man |
+| `ie_secdd_m_00` | Deal gone wrong, man |
+| `ie_secdd_m_01` | Deal gone wrong, man 2 |
+| `ie_senvg_m_00` | "One for the Road", man |
+| `ie_senvg_m_01` | "One for the Road", man 2 |
+| `ie_stick_f_00` | Hold-up, woman |
+| `ie_stick_m_00` | Hold-up, man |
 | `ie_stlth_m_00` | Random encounter, man |
-| `ie_tortr_m_01` | Random encounter, man |
+| `ie_tortr_m_01` | Torture, man 2 |
 | `ie_vnldr_m_02` | Random encounter, man |
-| `ie_vrge_m_00` | Random encounter, man |
-| `ie_windw_m_00` | Random encounter, man |
-| `ie_windw_m_01` | Random encounter, man |
+| `ie_vrge_m_00` | "Dog Days", man |
+| `ie_windw_m_00` | Burglary through a window, man |
+| `ie_windw_m_01` | Burglary through a window, man 2 |
 | `m_ban_carte_f_00` | "The Missing Link", woman |
 | `m_ban_carte_m_00` | "The Missing Link", man |
-| `m_ban_carte_m_01` | "The Missing Link", man |
-| `m_ban_final_m_01` | "The Cartel Heist", man |
+| `m_ban_carte_m_01` | "The Missing Link", man 2 |
+| `m_ban_final_m_01` | "The Cartel Heist", man 2 |
 | `m_ban_rescu_m_00` | "Security Expert", man |
 | `m_bil_house_m_00` | "Home Sweet Home", man |
 | `m_bil_motel_m_00` | "Checking Out", man |
 | `m_bil_pent_m_00` | "The End of the Road", man |
-| `m_bil_preci_m_01` | "Protective Custody", man |
-| `m_bil_preci_m_02` | "Protective Custody", man |
-| `m_bil_preci_m_03` | "Protective Custody", man |
-| `m_bil_wheel_m_01` | "Discharge Time", man |
-| `m_clb_tower_f_01` | "Bricked Up", woman |
-| `m_clb_tower_m_01` | "Bricked Up", man |
-| `m_coa_raid_m_02` | Story mission, raid, man |
-| `m_coa_ship_m_00` | Story mission, ship, man |
+| `m_bil_preci_m_01` | "Protective Custody", man 2 |
+| `m_bil_preci_m_02` | "Protective Custody", man 3 |
+| `m_bil_preci_m_03` | "Protective Custody", man 4 |
+| `m_bil_wheel_m_01` | "Discharge Time", man 2 |
+| `m_clb_tower_f_01` | "Bricked Up", woman 2 |
+| `m_clb_tower_m_01` | "Bricked Up", man 2 |
+| `m_coa_raid_m_02` | "Operation Savage Glory", man 3 |
+| `m_coa_ship_m_00` | "Operation Savage Glory", man |
 | `m_int_air_m_00` | "Swamped", man |
-| `m_int_air_m_01` | "Swamped", man |
-| `m_int_chase_f_02` | "Gone Fishing", woman |
+| `m_int_air_m_01` | "Swamped", man 2 |
+| `m_int_chase_f_02` | "Gone Fishing", woman 3 |
 | `m_int_chase_m_00` | "Gone Fishing", man |
-| `m_int_chase_m_01` | "Gone Fishing", man |
+| `m_int_chase_m_01` | "Gone Fishing", man 2 |
 | `m_int_plnsh_f_00` | "Clear Skies", woman |
-| `m_int_plnsh_m_01` | "Clear Skies", man |
-| `m_mny_escrt_f_01` | "Adventures in Babysitting", woman |
-| `m_mny_escrt_m_01` | "Adventures in Babysitting", man |
+| `m_int_plnsh_m_01` | "Clear Skies", man 2 |
+| `m_mny_escrt_f_01` | "Adventures in Babysitting", woman 2 |
+| `m_mny_escrt_m_01` | "Adventures in Babysitting", man 2 |
 | `m_mny_kidnp_f_00` | "Child's Play", woman |
 | `m_mny_kidnp_m_00` | "Child's Play", man |
-| `m_mny_party_m_01` | "Party Hard", man |
-| `m_mtl_drive_f_01` | "Girls' Trip", woman |
-| `m_mtl_drive_m_01` | "Girls' Trip", man |
-| `m_mtl_pain_f_01` | "Slam Dunk", woman |
+| `m_mny_party_m_01` | "Party Hard", man 2 |
+| `m_mtl_drive_f_01` | "Girls' Trip", woman 2 |
+| `m_mtl_drive_m_01` | "Girls' Trip", man 2 |
+| `m_mtl_pain_f_01` | "Slam Dunk", woman 2 |
 | `m_mtl_pain_m_00` | "Slam Dunk", man |
-| `m_rob_veh_m_01` | "Meet the Heders", man |
+| `m_rob_veh_m_01` | "Meet the Heders", man 2 |
 | `0x140e3a05` | PTT Youngin$ |
 | `0x2293570f` | PTT Youngin$ |
 | `0x9afc7788` | PTT Youngin$ |
@@ -2573,7 +2573,7 @@ end)
 | `crm_horse_generic_m_00` | American Quarter Horse |
 | `crm_macaque_rhesus_m_00` | Rhesus Macaque |
 | `crm_manatee_florida_m_00` | Leonida Manatee |
-| `crm_manatee_formaldehyde_m_00` |  |
+| `crm_manatee_formaldehyde_m_00` | Preserved Manatee |
 | `crm_monkey_capuchinwhiteheaded_m_00` | White-Headed Capuchin |
 | `crm_mouse_house_m_00` | House Mouse |
 | `crm_muskrat_roundtailed_m_00` | Round-Tailed Muskrat |
@@ -2708,7 +2708,7 @@ end)
 | `crf_jellyfish_moon_m_00` | Moon Jellyfish |
 | `crf_lionfish_red_m_00` | Red Lionfish |
 | `crf_mackerel_spanishatlantic_m_00` | Atlantic Spanish Mackerel |
-| `crf_mermaid_formaldehyde_f_00` |  |
+| `crf_mermaid_formaldehyde_f_00` | Preserved Mermaid |
 | `crf_parrotfish_stoplight_m_00` | Stoplight Parrotfish |
 | `crf_permit_generic_m_00` | Permit |
 | `crf_pickeral_redfin_m_00` | Redfin Pickerel |
@@ -2788,4 +2788,4 @@ end)
 
 | Name | Animal |
 |---|---|
-| `cri_fly_blow_m_00` |  |
+| `cri_fly_blow_m_00` | Blowfly |

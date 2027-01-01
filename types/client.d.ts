@@ -19072,7 +19072,7 @@ declare function StartEntityFire(entity: Entity, fireScale: number, boneIndex: n
  * Casts a ray between two points and has its result at once: GetShapeTestResult answers in the same frame.
  * @param startPoint World coordinates of the start of the segment, in metres.
  * @param endPoint World coordinates of the end of the segment, in metres.
- * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants
+ * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 plants, even a bush a car drives through
  * @param ignoreEntity Entity excluded from the query, or 0 for no exclusion.
  * @param optionFlags What it goes through. 4: nothing, all that is solid stops it
  * @returns A handle for the synchronous line-of-sight probe.
@@ -19220,7 +19220,7 @@ declare function StartScriptConversation(conversation: Hash): number;
  * @param dimensions Full size along the three box axes in metres. Use nonnegative lengths.
  * @param rotation Euler angles around the three axes, in degrees.
  * @param rotationOrder Euler rotation order, 0-5. Use the order used to produce the angles. Order 2 occurs with entity rotations. Seen in the game: 2, 0.
- * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants
+ * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 plants, even a bush a car drives through
  * @param ignoreEntity Entity excluded from the query, or 0 for no exclusion.
  * @param optionFlags Additional collision query options. The low two bits select the mode (0-3). Higher bits are discarded. Seen in the game: 4.
  * @returns A handle for an oriented box collision test.
@@ -19231,7 +19231,7 @@ declare function StartShapeTestBox(position: Place, dimensions: Place, rotation:
  * @param startPoint World coordinates of the start of the segment, in metres.
  * @param endPoint World coordinates of the end of the segment, in metres.
  * @param radius Nonnegative distance in metres.
- * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants
+ * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 plants, even a bush a car drives through
  * @param ignoreEntity Entity excluded from the query, or 0 for no exclusion.
  * @param optionFlags What it goes through, by the values of StartExpensiveSynchronousShapeTestLosProbe: 4, nothing
  * @returns A handle for a capsule collision test.
@@ -19241,7 +19241,7 @@ declare function StartShapeTestCapsule(startPoint: Place, endPoint: Place, radiu
  * Returns a handle for the line-of-sight shape test between the two points.
  * @param startPoint World coordinates of the start of the segment, in metres.
  * @param endPoint World coordinates of the end of the segment, in metres.
- * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants
+ * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 plants, even a bush a car drives through
  * @param ignoreEntity Entity excluded from the query, or 0 for no exclusion.
  * @param optionFlags What it goes through. 4: nothing, all that is solid stops it
  * @returns A handle for the line-of-sight shape test between the two points.
@@ -19252,7 +19252,7 @@ declare function StartShapeTestLosProbe(startPoint: Place, endPoint: Place, trac
  * @param startPoint World coordinates of the start of the segment, in metres.
  * @param endPoint World coordinates of the end of the segment, in metres.
  * @param radius Nonnegative distance in metres. Seen in the game: 0.1.
- * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants
+ * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 plants, even a bush a car drives through
  * @param ignoreEntity Entity excluded from the query, or 0 for no exclusion.
  * @param optionFlags What it goes through, by the values of StartExpensiveSynchronousShapeTestLosProbe: 4, nothing
  * @returns A handle for a sphere swept between the supplied points.

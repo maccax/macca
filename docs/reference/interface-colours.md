@@ -146,7 +146,7 @@ print(red, green, blue, alpha)
 | `color_shop_icon_unaffordable` | Shop, icon, too expensive | `#D8303A` |
 | `color_shop_icon_warning` | Shop, icon, warning | `#FEB101` |
 | `color_shop_value_unaffordable` | Shop, value, too expensive | `#676767` |
-| `color_spotting` |  | `#FEB101` |
+| `color_spotting` | Spotting | `#FEB101` |
 | `color_star` | Star | `#7ADD95` |
 | `color_state_disabled` | State, disabled | `#676767` |
 | `color_state_failure` | State, failure | `#D8303A` |

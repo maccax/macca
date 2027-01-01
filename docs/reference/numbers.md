@@ -151,9 +151,9 @@ SetPedConfigFlag(ped, 1, true)
 | 1 | Allow medics to provide care | `PCF_AllowMedicsToAttend` |
 | 3 | Prevent being dragged out of a vehicle | `PCF_DontAllowToBeDraggedOutOfVehicle` |
 | 5 | Has a bounty | `PCF_HasBounty` |
-| 6 | Prevent ejection through the windshield | `PCF_DisableExitThroughWindscreen` |
+| 6 | Prevent ejection through the windscreen | `PCF_DisableExitThroughWindscreen` |
 | 7 | Do not affect the wanted level | `PCF_DontInfluenceWantedLevel` |
-| 8 | Disable target lock on passersby | `PCF_DisableLockonToRandomPeds` |
+| 8 | Disable target lock on passers-by | `PCF_DisableLockonToRandomPeds` |
 | 9 | Allow locking onto friendly players | `PCF_AllowLockonToFriendlyPlayers` |
 | 12 | Force aiming | `PCF_ForcedAim` |
 | 13 | Guide the arm when opening a door | `PCF_OpenDoorArmIK` |
@@ -357,7 +357,7 @@ SetPedConfigFlag(ped, 1, true)
 | 497 | Disable melee blocking | `PCF_DisableMeleeBlocking` |
 | 520 | Show a map icon when nearby | `PCF_BlipOnProximity` |
 | 521 | Prevent crash damage | `PCF_DisableCrashDamage` |
-| 524 | Prevent sliding over the hood | `PCF_DisableBonnetSlide` |
+| 524 | Prevent sliding over the bonnet | `PCF_DisableBonnetSlide` |
 | 527 | Disable jumping | `PCF_DisableJumping` |
 | 528 | Disable climbing | `PCF_DisableClimbing` |
 | 529 | Disable automatic jumps | `PCF_DisableAutoJumping` |
@@ -389,7 +389,7 @@ SetPedConfigFlag(ped, 1, true)
 | 642 | Prevent crouching in cover | `PCF_DisableCrouchWhileInCover` |
 | 644 | Prevent ragdoll on collision during a jump | `PCF_DisableJumpRagdollOnCollision` |
 | 646 | Disable parachuting | `PCF_DisableParachuting` |
-| 648 | Disable the flashlight | `PCF_DisableFlashLight` |
+| 648 | Disable the torch | `PCF_DisableFlashLight` |
 | 649 | Disable combat audio | `PCF_DisableCombatAudio` |
 | 650 | Disable ambient melee moves | `PCF_DisableAmbientMeleeMoves` |
 | 651 | Allow special abilities in vehicles | `PCF_AllowSpecialAbilityInVehicle` |
@@ -455,7 +455,7 @@ SetPedCombatAttributes(ped, 2, true)
 | 18 | Fight as a lone helicopter pilot | `CanCombatAsLoneHeliPilot` |
 | 19 | Allow commandeering vehicles | `CanCommandeerVehicles` |
 | 20 | Allow cruising and blocking in a vehicle | `CanCruiseAndBlockInVehicle` |
-| 21 | Allow evasive maneuvers in helicopter combat | `CanEvadeInHeliCombat` |
+| 21 | Allow evasive manoeuvres in helicopter combat | `CanEvadeInHeliCombat` |
 | 22 | Allow executing the target | `CanExecuteTarget` |
 | 23 | Fight armed opponents while unarmed | `CanFightArmedPedsWhenNotArmed` |
 | 24 | Allow ignoring the penalty for blocked sight | `CanIgnoreBlockedLosWeighting` |
@@ -464,7 +464,7 @@ SetPedCombatAttributes(ped, 2, true)
 | 28 | Shoot without a clear line of sight | `CanShootWithoutLos` |
 | 29 | Allow taunting from a vehicle | `CanTauntInVehicle` |
 | 31 | Allow radio use | `CanUseRadio` |
-| 33 | Clear the main defense area on arrival | `ClearPrimaryDefensiveAreaWhenReached` |
+| 33 | Clear the main defence area on arrival | `ClearPrimaryDefensiveAreaWhenReached` |
 | 37 | Do not switch from pursuit to blocking | `DisableBlockFromPursueDuringVehicleChase` |
 | 38 | Suppress reactions to bullets | `DisableBulletReactions` |
 | 40 | Disable adjustments to the cover arc | `DisableCoverArcAdjustments` |
@@ -478,7 +478,7 @@ SetPedCombatAttributes(ped, 2, true)
 | 53 | Disable secondary targets | `DisableSecondaryTarget` |
 | 55 | Disable shooting guns out of hands | `DisableShootGunOutOfHand` |
 | 56 | Do not shoot the last gun out of a hand | `DisableShootLastGunOutOfHand` |
-| 58 | Disable spinout maneuvers during a chase | `DisableSpinOutDuringVehicleChase` |
+| 58 | Disable spinout manoeuvres during a chase | `DisableSpinOutDuringVehicleChase` |
 | 59 | Reject tactical positions without clear sight | `DisableTacticalPointsWithoutClearLos` |
 | 60 | Keep the same target during a vehicle pursuit | `DisableTargetChangesDuringVehiclePursuit` |
 | 61 | Shoot from a moving vehicle | `DoDrivebys` |
@@ -490,18 +490,18 @@ SetPedCombatAttributes(ped, 2, true)
 | 75 | Allow leaving vehicles | `LeaveVehicles` |
 | 76 | Keep a minimum distance from the target | `MaintainMinDistanceToTarget` |
 | 77 | Reach the location before looking for cover | `MoveToLocationBeforeCoverSearch` |
-| 78 | Engage on reaching the defense area | `OpenCombatWhenDefensiveAreaIsReached` |
+| 78 | Engage on reaching the defence area | `OpenCombatWhenDefensiveAreaIsReached` |
 | 79 | Use perfect accuracy | `PerfectAccuracy` |
-| 80 | Allow charging beyond the defense area | `PermitChargeBeyondDefensiveArea` |
+| 80 | Allow charging beyond the defence area | `PermitChargeBeyondDefensiveArea` |
 | 81 | Prefer aerial combat when flying | `PreferAirCombatWhenInAircraft` |
 | 85 | Prefer melee combat | `PreferMelee` |
 | 86 | Prefer targets other than aircraft | `PreferNonAircraftTargets` |
 | 87 | Avoid tackling when possible | `PreferNotToTackle` |
-| 89 | Stop if the target flees the defense area | `QuitWhenTargetFleesDefensiveArea` |
+| 89 | Stop if the target flees the defence area | `QuitWhenTargetFleesDefensiveArea` |
 | 90 | Stop if the target flees the fight | `QuitWhenTargetFleesInteractionFight` |
 | 93 | Aim only on the current side of the vehicle | `RestrictInVehicleAimingToCurrentSide` |
 | 96 | Advance if no cover is found | `SwitchToAdvanceIfCantFindCover` |
-| 97 | Switch to defense in cover | `SwitchToDefensiveIfInCover` |
+| 97 | Switch to defence in cover | `SwitchToDefensiveIfInCover` |
 | 98 | Take position by the vehicle after a chase | `TakePositionAtVehicleAfterPursuit` |
 | 99 | Treat the character as in combat | `TreatAsInCombat` |
 | 102 | Use cover | `UseCover` |
@@ -516,7 +516,7 @@ SetPedCombatAttributes(ped, 2, true)
 | 122 | Flee if the target injures a passenger | `FleeIfAnyPassengerDamagedByTarget` |
 | 123 | Wait for a siege before fleeing | `WaitToFleeUntilSiege` |
 | 124 | Wait for a breach before fleeing | `WaitToFleeUntilBreach` |
-| 125 | Allow shooting tires from a moving vehicle | `ForceAllowDrivebyShootTires` |
+| 125 | Allow shooting tyres from a moving vehicle | `ForceAllowDrivebyShootTires` |
 | 126 | Do not shoot at targets on foot during a drive-by | `DisableDrivebyTargetOnFoot` |
 | 127 | Allow shooting from boats | `CanShootFromBoat` |
 | 134 | Pick up better weapons | `AllowPickupBetterWeapons` |
@@ -577,9 +577,9 @@ SetCombatFloat(ped, 1, 1.0)
 | 50 | Moderate suppression threshold | `PinnedDownModeratelySuppressedAmount` |
 | 51 | Moderate suppression duration | `PinnedDownModeratelySuppressedTime` |
 | 52 | Suppression threshold for taking cover | `PinnedDownTakeCoverAmount` |
-| 53 | Chance of successfully shooting out a tire | `ShootOutTireSuccessChance` |
+| 53 | Chance of successfully shooting out a tyre | `ShootOutTireSuccessChance` |
 | 55 | Distance to start firing while stationary | `StartStandAndFireDistance` |
-| 56 | Time between aggressive chase maneuvers | `TimeBetweenAggressiveMovesDuringVehicleChase` |
+| 56 | Time between aggressive chase manoeuvres | `TimeBetweenAggressiveMovesDuringVehicleChase` |
 | 57 | Time between peeks from cover | `TimeBetweenPeeks` |
 | 59 | Time to shoot at an injured target | `TimeToShootAtInjuredTarget` |
 | 61 | Charge trigger time at long range | `TriggerChargeTime_Far` |
@@ -745,8 +745,8 @@ print(IsPedRespondingToEvent(ped, 1))
 | 149 | Barking guard dog | `EVENT_SHOCKING_GUARD_DOG_BARKING` |
 | 151 | Door forced open | `EVENT_SHOCKING_DOOR_BARGED_OPEN` |
 | 152 | Broken door | `EVENT_SHOCKING_DOOR_BROKEN` |
-| 153 | Driving on the sidewalk | `EVENT_SHOCKING_DRIVING_ON_PAVEMENT` |
-| 154 | Bicycle on the sidewalk | `EVENT_SHOCKING_BICYCLE_ON_PAVEMENT` |
+| 153 | Driving on the pavement | `EVENT_SHOCKING_DRIVING_ON_PAVEMENT` |
+| 154 | Bicycle on the pavement | `EVENT_SHOCKING_BICYCLE_ON_PAVEMENT` |
 | 155 | Engine revs | `EVENT_SHOCKING_ENGINE_REVVED` |
 | 156 | Entry into an interior | `EVENT_SHOCKING_ENTERED_INTERIOR` |
 | 159 | Mask put on | `EVENT_SHOCKING_EQUIPPED_MASK` |
@@ -996,7 +996,7 @@ SetTaskVehicleChaseBehaviorFlag(ped, 1, true)
 | 4 | Prevent pursuit | `BF_CantPursue` |
 | 8 | Prevent ramming | `BF_CantRam` |
 | 16 | Prevent spinning the target out | `BF_CantSpinOut` |
-| 32 | Prevent aggressive maneuvers | `BF_CantMakeAggressiveMove` |
+| 32 | Prevent aggressive manoeuvres | `BF_CantMakeAggressiveMove` |
 | 64 | Do not cruise ahead while blocking | `BF_CantCruiseInFrontDuringBlock` |
 | 128 | Ram repeatedly | `BF_UseContinuousRam` |
 | 256 | Do not pull alongside | `BF_CantPullAlongside` |
@@ -1098,7 +1098,7 @@ SmashVehicleWindow(vehicle, 0)
 | Number | What it does | Name in the game |
 |---|---|---|
 | 0 | Windshield | `VEH_EXT_WINDSCREEN` |
-| 1 | Rear windshield | `VEH_EXT_WINDSCREEN_R` |
+| 1 | Rear windscreen | `VEH_EXT_WINDSCREEN_R` |
 | 2 | Front left window | `VEH_EXT_WINDOW_LF` |
 | 3 | Front right window | `VEH_EXT_WINDOW_RF` |
 | 4 | Rear left window | `VEH_EXT_WINDOW_LR` |

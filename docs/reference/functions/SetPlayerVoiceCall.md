@@ -30,11 +30,18 @@ Server only. Needs the voice chat of Macca: `setr voice_enabled 1`. Without it, 
 ## Example
 
 ```lua
--- server: two players on the phone
+-- server: without a call, SetPlayerVoiceCall hangs up
+local function HangUp(a, b)
+    SetPlayerVoiceCall(a)
+    SetPlayerVoiceCall(b)
+end
+
+-- server: two players on the phone; to be called once both have accepted
 local function Call(a, b)
     local id = ('%d-%d'):format(a, b)
-    SetPlayerVoiceCall(a, id)
-    SetPlayerVoiceCall(b, id)
+    if SetPlayerVoiceCall(a, id) and SetPlayerVoiceCall(b, id) then return true end
+    HangUp(a, b) -- one of them has just left
+    return false
 end
 ```
 

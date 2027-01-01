@@ -65,7 +65,7 @@ SetPedCombatInfo(guard, 'MILITARY')
 | `GANG_3AMCLUB` | 3AM Club | Poor | Average | Bold | 1 |  |
 | `GANG_AVERAGE` | Gang, average | Average | Average | Bold | 1 |  |
 | `GANG_FAP` | FAP | Professional | Average | Bold | 1 |  |
-| `GANG_FINALCHAPTER` | Gang, last chapter | Professional | Good | Bold | 1 |  |
+| `GANG_FINALCHAPTER` | Gang, Final Chapter | Professional | Good | Bold | 1 |  |
 | `GANG_GUARDIA` | Guardia | Average | Good | Bold | 1 |  |
 | `GANG_KINGFISHERS` | Kingfishers | Average | Good | Bold | 1 |  |
 | `GANG_KOLTANDASSOC` | Kolt and Associates | Poor | Average | Bold | 1 |  |
