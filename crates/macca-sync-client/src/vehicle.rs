@@ -256,6 +256,16 @@ pub fn order(current: [f32; 3], wanted: &Pose) -> Order {
     Order::Drive(v, wanted.rotation)
 }
 
+/// Créée par le serveur et jamais conduite, elle est tombée, ou a glissé dans une pente : sa place est celle où elle s'est posée ici, à moins d'un mètre près. Sinon, sans corps une fois endormie,
+/// elle était remise à sa naissance, et retombait, sans fin (`chute-serveur-b` ; 0,7 m de glissade et deux sauts en douze secondes, `repos-b`, 01/01/2027). Partie plus loin, elle y revient
+/// PARK_TRIES fois si elle est tombée : née au bord d'un toit, elle en retombait toutes les trois secondes (`repos-c`). Poussée sur le plat, elle y revient toujours : sa place est la même pour tous.
+fn landed(wanted: [f32; 3], current: [f32; 3], returns: u8) -> [f32; 3] {
+    let (drop, aside) = (wanted[2] - current[2], api::flat_distance(wanted, current));
+    let here = (-BODILESS_M..SETTLE_M).contains(&drop) && aside < 1.0;
+    let fell = returns >= PARK_TRIES && drop > FELL_M && drop.hypot(aside) < PLACE_M;
+    if here || fell { current } else { wanted }
+}
+
 /// La hauteur de sa route là où elle est : en retard dans une pente, elle est plus bas que sa pose sans manquer de sol. La pente se lit dans sa vitesse.
 fn on_its_way(current: [f32; 3], wanted: &Pose) -> [f32; 3] {
     let v = wanted.velocity;
@@ -280,7 +290,12 @@ const APPROACH_MAX: f32 = 5.0;
 /// son conducteur, il la rejoint les PARK_RETRY_MS premières ; ensuite, replacé PARK_TRIES fois au plus, PARK_RETRY_MS d'écart.
 /// La tâche de conduite s'arrête d'elle-même à 1 m environ du but.
 const SETTLE_M: f32 = 2.0;
+const _: () = assert!(footing::NEW_UNDER_M < SETTLE_M);
+/// Plus bas que ça, une voiture du serveur est tombée de là où elle est née ; moins, un choc l'a poussée.
+const FELL_M: f32 = 0.8;
 const PARK_TRIES: u8 = 2;
+/// Muette depuis tant, une voiture dont la dernière pose est celle du serveur est garée : un conducteur aurait déjà envoyé la sienne.
+const PARKED_MS: u64 = 1000;
 const PARK_RETRY_MS: u64 = 3000;
 /// Le jeu a-t-il encore la copie ? Demandé toutes les EXISTS_EVERY_MS.
 const EXISTS_EVERY_MS: u64 = 1000;
@@ -440,7 +455,7 @@ enum State {
     Loading,
     Creating(u64),
     Ready(Ref),
-    Missing { local: Ref, fresh: bool },
+    Missing { local: Ref, fresh: bool, since: u64 },
     Failed,
 }
 
@@ -547,6 +562,10 @@ pub struct RemoteVehicle {
     /// La marionnette de son conducteur, seule conductrice ([`RemoteVehicle::keep_exclusive`]).
     exclusive: Exclusive,
     park_tries: u8,
+    /// Créée par le serveur : depuis quand elle est là, si elle est lâchée, et combien de fois elle est revenue à sa naissance.
+    ready_ms: u64,
+    let_go: bool,
+    returns: u8,
     park_ms: u64,
     /// La dernière fois que le jeu l'a dite là.
     exists_ms: u64,
@@ -651,6 +670,9 @@ impl RemoteVehicle {
             kept: (None, 0),
             exclusive: Exclusive::default(),
             park_tries: 0,
+            ready_ms: 0,
+            let_go: false,
+            returns: 0,
             park_ms: 0,
             exists_ms: 0,
             hold: None,
@@ -752,6 +774,24 @@ impl RemoteVehicle {
         before.is_some_and(|a| (b.velocity[2] - a.velocity[2]) * 1000.0 / ((b.time_ms - a.time_ms) as f32) < DROP)
     }
 
+    /// Créée par le serveur, et jamais conduite : la seule pose qu'elle ait est celle de sa naissance.
+    fn brand_new(&self) -> bool {
+        self.last == Some((1, 0))
+    }
+
+    /// Son support a eu le temps d'arriver : si un sol est assez près sous elle, elle y descend.
+    fn let_go_in_time(&mut self, v: Ref, wanted: &Pose, shown_ms: u64) {
+        if self.let_go || shown_ms < self.ready_ms + footing::SUPPORT_MS {
+            return;
+        }
+        if super::puppet::ground_under(v, wanted.position, game::depth(v).unwrap_or(footing::WHEELS_M), footing::NEW_UNDER_M) {
+            self.let_go = true;
+            game::let_fall(v);
+        } else {
+            self.ready_ms = shown_ms;
+        }
+    }
+
     /// Figée ici aussi, à la place exacte de l'original : personne ne la pousse, et une plateforme qui la tourne la fait tourner. De même celle dont la route manque ici
     /// ([`Footing`]), à sa pose. Faux : elle roule.
     fn stands_still(&mut self, v: Ref, current: [f32; 3], wanted: &Pose, driven: bool, shown_ms: u64) -> bool {
@@ -759,8 +799,11 @@ impl RemoteVehicle {
         self.scripted = self.pinned || self.scripted && !self.arrived;
         // Tenue, elle suit ses poses jusqu'à un sol, une chute comprise. Figée par un script, elle n'en cherche plus : soulevée juste avant d'être dite figée, elle restait tenue après coup.
         let was = self.footing.held();
-        let stands = !self.scripted && self.family == Some(Family::Ground) && (was || !self.drops());
-        let footless = self.footing.holds(current, on_its_way(current, wanted), stands, shown_ms, || super::puppet::ground_under(v, wanted.position, game::depth(v).unwrap_or(footing::WHEELS_M)));
+        // Neuve, elle attend son support à sa place ; lâchée, il se cherche ailleurs (`game::falls`).
+        let new = self.brand_new() && !self.let_go;
+        let stands = !self.scripted && self.family == Some(Family::Ground) && (was || !self.drops()) && (new || !self.brand_new());
+        let under = if new { footing::SAG_M } else { footing::SOUND_UNDER_M };
+        let footless = self.footing.holds(current, on_its_way(current, wanted), stands, new, shown_ms, || super::puppet::ground_under(v, wanted.position, game::depth(v).unwrap_or(footing::WHEELS_M), under));
         let still = self.scripted || footless;
         if footless != was && !self.scripted {
             tracing::info!(target: "macca_bridge", "véhicules : {:?} {}", self.netid, if footless { "n'a pas de sol ici, tenu à sa pose" } else { "a retrouvé un sol, rendu à ses roues" });
@@ -1005,7 +1048,7 @@ impl RemoteVehicle {
         self.exclusive = Exclusive::default();
         self.hold = None;
         self.frozen_rest = None;
-        self.state = if self.adopted.is_some() { State::Missing { local, fresh: false } } else { State::Loading };
+        self.state = if self.adopted.is_some() { State::Missing { local, fresh: false, since: self.exists_ms } } else { State::Loading };
     }
 
     /// Appelée avant la lecture des poses et uniquement hors du mandat local. Une absence
@@ -1026,11 +1069,13 @@ impl RemoteVehicle {
             }
             Some(false) => {}
         }
-        let State::Missing { fresh, .. } = self.state else {
+        let State::Missing { fresh, since, .. } = self.state else {
             self.missing(local, super::boarding::keep_wheel);
             return Some(local);
         };
-        if !fresh || self.poses.is_empty() || model == 0 || known().is_some() {
+        // Garée par le serveur, elle n'enverra plus de pose : la dernière vaut. Supprimée, un `Remove` me l'aurait ôtée.
+        let parked = self.last.is_some_and(|(_, sequence)| sequence == 0) && now >= since + PARKED_MS;
+        if !(fresh || parked) || self.poses.is_empty() || model == 0 || known().is_some() {
             return None;
         }
         let mut copy = match u32::try_from(model) {
@@ -1458,6 +1503,7 @@ impl RemoteVehicle {
                     (self.dressed, self.dressed_ms) = (None, shown_ms);
                     (self.worn, self.wear_ms) = (None, shown_ms);
                     self.born = Some(vehicle_wear::read(v));
+                    (self.ready_ms, self.let_go, self.returns) = (shown_ms, false, 0);
                     self.state = State::Ready(v);
                 }
                 Some(tasks::Status::Failure(e)) => self.try_again(e, shown_ms),
@@ -1515,8 +1561,15 @@ impl RemoteVehicle {
                     let speed = wanted.velocity[0].hypot(wanted.velocity[1]);
                     self.signals.apply(v, signals::with_engine(wanted.flags, speed, c.throttle), shown_ms);
                 }
+                // Avant de la tenir : tenue, elle ne serait jamais lâchée.
+                if self.brand_new() {
+                    self.let_go_in_time(v, &wanted, shown_ms);
+                }
                 if self.asleep_since.is_none() && self.stands_still(v, current, &wanted, driver.is_some(), shown_ms) {
                     return;
+                }
+                if self.brand_new() && self.let_go {
+                    wanted.position = landed(wanted.position, current, self.returns);
                 }
                 if let Some(frame) = self.probe {
                     self.release_stale_controls(&wanted, seated);
@@ -1558,6 +1611,7 @@ impl RemoteVehicle {
                 }
                 let adrift = gap > BODILESS_M || (current[2] - wanted.position[2]).abs() > BODILESS_HEIGHT_M || wanted_speed > AIR_STILL;
                 if (bodiless && adrift) || self.frozen % FROZEN_AGAIN >= FROZEN_PASSES {
+                    self.returns = self.returns.saturating_add(u8::from(bodiless && adrift));
                     self.release_stale_controls(&wanted, seated);
                     game::place(v, wanted.position, wanted.rotation[2]);
                     // À plat, son cap suffit : l'incliner coûte la moitié de la pose.
@@ -2022,6 +2076,26 @@ mod tests {
         }
     }
 
+    /// Celle que je viens de garer, et que le jeu a rangée lui-même : sa dernière pose est celle du serveur, aucune autre ne
+    /// viendra. Elle manquait jusqu'à ma sortie de la zone.
+    #[test]
+    fn a_parked_vehicle_the_game_put_away_comes_back_by_itself() {
+        let (id, local) = (NetId { index: 4, generation: 7 }, [20, 9]);
+        let mut packet = racing(1000);
+        (packet.header.netid, packet.header.epoch, packet.header.sequence) = (id, 3, 0);
+        (packet.velocity, packet.flags) = ([0; 3], 0);
+        let mut car = RemoteVehicle::adopt(id, 0x6789, local);
+        car.take(&packet, 1000, 1100);
+        assert_eq!(car.check_original(2100, |_| Some(false), || unreachable!()), Some(local));
+        car.check_original(2400, |_| Some(false), || None);
+        assert!(matches!(car.state, State::Missing { .. }), "un conducteur arrive peut-être");
+        car.check_original(3100, |_| Some(false), || Some([1, 4]));
+        assert!(matches!(car.state, State::Missing { .. }), "encore connue ailleurs");
+        car.check_original(3400, |_| Some(false), || None);
+        assert!(car.adopted.is_none() && matches!(car.state, State::Loading));
+        assert_eq!(car.poses.back().unwrap().position, packet.position);
+    }
+
     #[test]
     fn an_ignored_capture_cannot_replace_a_missing_original() {
         let local = [11, 7];
@@ -2405,6 +2479,23 @@ mod tests {
             car.take(&fast, 1010, 1160);
             assert!(car.shown(1200).is_none());
         }
+    }
+
+    /// Née à 2,3 m, posée à 0,8 m, ou glissée un peu plus bas dans la pente : elle y reste. Poussée plus loin, soulevée, ou passée sous la route, elle revient à sa pose.
+    #[test]
+    fn a_server_vehicle_stays_where_it_landed() {
+        let born = [10.0, 20.0, 2.3];
+        for current in [[10.5, 20.0, 0.8], [10.0, 20.0, 1.9], [10.7, 20.0, 2.2], born] {
+            assert_eq!(landed(born, current, 0), current);
+        }
+        for current in [[10.0, 20.0, 2.7], [10.0, 20.0, 0.2], [12.0, 20.0, 0.8]] {
+            assert_eq!(landed(born, current, PARK_TRIES - 1), born, "{current:?}");
+        }
+        // Tombée d'un toit, deux fois : elle reste en bas. Passée sous la carte, elle revient toujours.
+        let (fallen, lost) = ([13.0, 20.0, -1.0], [10.0, 20.0, -40.0]);
+        assert_eq!([landed(born, fallen, PARK_TRIES - 1), landed(born, fallen, PARK_TRIES), landed(born, lost, PARK_TRIES)], [born, fallen, born]);
+        // Percutée vingt fois sur un parking : toujours la même place.
+        assert_eq!(landed(born, [13.0, 20.0, 2.2], 20), born);
     }
 
     #[test]

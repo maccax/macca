@@ -476,9 +476,9 @@ const STYLE_TRIES: u8 = 40;
 const STILL_M: f32 = 0.02;
 const STILL_TURN: f32 = 0.03;
 
-/// Un sol, ici, juste sous elle à cette place ; `depth` : de son pivot à ses pieds ou à ses roues.
-pub(super) fn ground_under(e: Ref, at: [f32; 3], depth: f32) -> bool {
-    game::ray_hit([at[0], at[1], at[2] + footing::SOUND_UP_M], [at[0], at[1], at[2] - depth - footing::SOUND_UNDER_M], e).is_some()
+/// Un sol, ici, sous elle à cette place ; `depth` : de son pivot à ses pieds ou à ses roues ; `under` : jusqu'où plus bas.
+pub(super) fn ground_under(e: Ref, at: [f32; 3], depth: f32, under: f32) -> bool {
+    game::ray_hit([at[0], at[1], at[2] + footing::SOUND_UP_M], [at[0], at[1], at[2] - depth - under], e).is_some()
 }
 
 impl Puppet {
@@ -1223,7 +1223,7 @@ impl Puppet {
         self.scripted = self.frozen || self.scripted && !self.arrived;
         // Figée par un script, elle ne cherche plus de sol, et ne reste pas tenue après coup.
         let was = self.footing.held();
-        let footless = self.footing.holds(current, wanted.position, !self.scripted && footing::stands(wanted), now_ms, || ground_under(e, wanted.position, footing::FEET_M));
+        let footless = self.footing.holds(current, wanted.position, !self.scripted && footing::stands(wanted), false, now_ms, || ground_under(e, wanted.position, footing::FEET_M, footing::SOUND_UNDER_M));
         let still = self.scripted || footless;
         if footless != was && !self.scripted {
             tracing::info!(target: "macca_bridge", "marionnette : {}", if footless { "rien ne la porte ici, tenue à sa pose" } else { "le sol est là, rendue à ses pas" });

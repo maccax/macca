@@ -223,6 +223,7 @@ macro_rules! contract {
             fn set_handbrake(v: Ref, on: bool);
             fn ground_ready(e: Ref) -> bool;
             fn wake_physics(e: Ref);
+            fn let_fall(v: Ref);
             fn set_forward_speed(v: Ref, speed: f32);
             fn push(e: Ref, force: [f32; 3]);
             fn set_dynamic(e: Ref, dynamic: bool);
@@ -311,6 +312,7 @@ macro_rules! contract {
             fn bone_index(e: Ref, name: u32) -> Option<u32>;
             fn bone(e: Ref, name: u32) -> Option<[f32; 3]>;
             fn gameplay_camera() -> Option<([f32; 3], [f32; 3])>;
+            fn gameplay_camera_shown() -> bool;
         }
         mod body {
             fn asked(e: u64) -> Option<(f32, f32)>;

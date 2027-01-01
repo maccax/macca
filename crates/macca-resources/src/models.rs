@@ -290,8 +290,8 @@ pub fn fits(weapon: u32, part: u32) -> bool {
     spot(weapon, part).is_some()
 }
 
-/// Ce qu'un montage dit aux autres joueurs, au plus (`macca_sync::MAX_PARTS`).
-const MOST_PIECES: usize = 40;
+/// Ce qu'un montage dit aux autres joueurs, au plus : `macca_sync::MAX_PARTS`, comparé par macca-game à la construction.
+pub const MOST_PIECES: usize = 40;
 
 /// Les pièces à monter : celles qu'on demande, celles que son créateur donne à une arme ajoutée, puis celles d'origine des emplacements qu'elles ne prennent pas. Le jeu, lui, ne met que la liste : une pièce donnée seule laissait
 /// une arme invisible (25/12/2026). Une liste qui a la carcasse, ou une allure d'une seule pièce, est entière : les 181 montages du jeu sont faits ainsi, et onze

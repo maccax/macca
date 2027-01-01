@@ -25,6 +25,8 @@ static END: AtomicBool = AtomicBool::new(false);
 static END_TRIED: AtomicBool = AtomicBool::new(false);
 static CLIENT_STOPPED: AtomicBool = AtomicBool::new(false);
 static WORLD_READY: OnceLock<fn() -> bool> = OnceLock::new();
+/// Les véhicules demandés par des scripts, pas encore nés.
+static VEHICLES_ASKED: std::sync::Mutex<std::collections::BTreeSet<u64>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
 
 struct InScript;
 
@@ -454,10 +456,12 @@ impl Host for GameHost {
     // Les créations par une tâche du jeu : le cap en radians pour le jeu ; la demande avance à chaque passage.
     fn vehicle_task(&self, joaat: u32, position: [f32; 3], heading_degrees: f32, preparation: Option<u32>) -> Result<u64, String> {
         let m = models::resolve(joaat).map_err(|e| format!("this model {e}"))?;
-        Ok(match preparation {
+        let id = match preparation {
             Some(p) => tasks::vehicle_prepared(p, position, heading_degrees.to_radians()),
             None => tasks::vehicle(m.id, position, heading_degrees.to_radians()),
-        })
+        };
+        VEHICLES_ASKED.lock().unwrap_or_else(|e| e.into_inner()).insert(id);
+        Ok(id)
     }
 
     fn ped_task(&self, joaat: u32, position: [f32; 3], heading_degrees: f32) -> Result<u64, String> {
@@ -599,12 +603,20 @@ impl Host for GameHost {
     }
 
     fn task_state(&self, request: u64) -> Option<Result<[u64; 2], String>> {
-        match tasks::status(request) {
+        let state = match tasks::status(request) {
             None => Some(Err("unknown request".to_owned())),
             Some(tasks::Status::Pending) => None,
             Some(tasks::Status::Done(reference)) => Some(Ok(reference)),
             Some(tasks::Status::Failure(reason)) => Some(Err(reason.to_owned())),
+        };
+        // Un véhicule qui vient de naître pour un script.
+        if let Some(done) = &state
+            && VEHICLES_ASKED.lock().unwrap_or_else(|e| e.into_inner()).remove(&request)
+            && let Ok(v) = done
+        {
+            crate::game::let_fall(*v);
         }
+        state
     }
 }
 

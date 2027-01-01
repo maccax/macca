@@ -2,7 +2,7 @@
 //! charge), ouvert dès le lancement ; celui du serveur à sa place dès l'arrivée de ses ressources, si l'une en déclare
 //! un (`loadscreen`). Par-dessus le jeu et ses pages, sans prendre les entrées. Qui le ferme :
 //! une ressource (`ShutdownLoadingScreen`, sauf `loadscreen_manual_shutdown 'yes'` ; `ShutdownLoadingScreenNui`)
-//! ou le pont quand le jeu a fini son arrivée (la caméra près du joueur, au plus AUTO_CLOSE_MS après la couche prête),
+//! ou le pont quand le jeu a fini son arrivée (sa caméra près du joueur, et c'est elle qu'on voit ; au plus AUTO_CLOSE_MS après la couche prête),
 //! et le son du jeu, s'il est coupé au départ, revient alors. La page reçoit :
 //! `{"type":"loadingLog","code":…}` (connecting, downloading, resources, game, home, session, player, world, scripts,
 //! spawn)
@@ -98,6 +98,14 @@ static AUTO_SINCE: Mutex<Option<(std::time::Instant, Option<std::time::Instant>)
 const AUTO_NEAR_M: f32 = 30.0;
 const AUTO_STEADY_MS: u128 = 1000;
 const AUTO_CLOSE_MS: u128 = 30_000;
+/// Le personnage reste adossé à un mur cinq secondes, sous une autre caméra, avant que le joueur n'ait la main (vu en jeu le 01/01/2027) : l'écran attend la bonne, mais pas plus que cela. Une
+/// ressource peut avoir pris la caméra dès son départ.
+const AUTO_SEEN_MS: u128 = 6_000;
+
+/// L'écran peut-il se fermer ? La caméra du jeu est près du joueur depuis `near` ms, on la voit ou non, la couche est prête depuis `waited` ms.
+fn arrived(near: Option<u128>, seen: bool, waited: u128) -> bool {
+    near.is_some_and(|ms| ms >= AUTO_STEADY_MS) && (seen || waited >= AUTO_SEEN_MS)
+}
 
 /// Le départ en cours : depuis quand il compte, ce qu'il devrait durer, le téléchargement (reçu, total), et le fichier des durées.
 static SINCE: Mutex<Option<Instant>> = Mutex::new(None);
@@ -273,9 +281,17 @@ fn elapsed_ms() -> Option<u64> {
     SINCE.lock().unwrap_or_else(|e| e.into_inner()).map(|t| t.elapsed().as_millis() as u64)
 }
 
-/// La couche est prête : ce départ sert à prévoir le suivant.
-fn note_pace() {
-    let (Some(ms), Some(times)) = (elapsed_ms(), TIMES.get()) else { return };
+/// La durée de ce départ quand la couche est prête, tant que l'écran n'est pas fermé (0 : pas encore, ou déjà notée).
+static READY_MS: AtomicU64 = AtomicU64::new(0);
+
+/// L'écran se ferme : ce départ sert à prévoir le suivant. Fermé parce que le joueur a la main, il compte en entier ; sinon jusqu'à la couche prête, car un joueur peut choisir son
+/// personnage pendant deux minutes.
+fn note_pace(whole: bool) {
+    let ready = READY_MS.swap(0, Ordering::AcqRel);
+    if ready == 0 {
+        return;
+    }
+    let (ms, Some(times)) = (elapsed_ms().filter(|_| whole).unwrap_or(ready), TIMES.get()) else { return };
     let expected = EXPECTED_MS.load(Ordering::Acquire);
     tracing::info!(target: "macca_bridge", "écran de chargement : ce départ a pris {ms} ms, {expected} attendues");
     if !WAITED.load(Ordering::Acquire)
@@ -338,7 +354,7 @@ fn watch() {
             match step {
                 "spawn" => {
                     lines.extend(["world", "scripts", "spawn"]);
-                    note_pace();
+                    READY_MS.store(elapsed_ms().unwrap_or(0), Ordering::Release);
                     // Plus de ressource d'apparition par défaut : le pont ferme l'écran quand le jeu a fini.
                     AUTO_CLOSE.call_once(|| {
                         *AUTO_SINCE.lock().unwrap_or_else(|e| e.into_inner()) = Some((std::time::Instant::now(), None));
@@ -378,10 +394,12 @@ fn auto_close() {
     let now = std::time::Instant::now();
     let near_since = if near { Some(near_since.unwrap_or(now)) } else { None };
     *AUTO_SINCE.lock().unwrap_or_else(|e| e.into_inner()) = Some((ready_at, near_since));
-    let steady = near_since.is_some_and(|t| now.duration_since(t).as_millis() >= AUTO_STEADY_MS);
-    let late = now.duration_since(ready_at).as_millis() >= AUTO_CLOSE_MS;
+    let waited = now.duration_since(ready_at).as_millis();
+    let steady = arrived(near_since.map(|t| now.duration_since(t).as_millis()), crate::game::gameplay_camera_shown(), waited);
+    let late = waited >= AUTO_CLOSE_MS;
     if steady || late {
         say(if steady { "fermé par le pont : le joueur est arrivé" } else { "fermé par le pont : 30 s après la couche prête" });
+        note_pace(steady);
         close_by_bridge();
     }
 }
@@ -389,6 +407,7 @@ fn auto_close() {
 /// Aucun script ne tournera, ni celui d'une ressource ni `auto_close` : rien d'autre ne fermerait l'écran.
 pub fn give_up() {
     say("closed by the bridge: the scripts do not run");
+    note_pace(false);
     close_by_bridge();
 }
 
@@ -433,6 +452,7 @@ pub fn close(forced: bool) {
     super::pages::close_loadscreen(&s.resource);
     say(if forced { "fermé par ShutdownLoadingScreenNui" } else { "fermé par ShutdownLoadingScreen" });
     *shown = None;
+    note_pace(false);
     reveal();
 }
 
@@ -453,6 +473,14 @@ mod tests {
 
     fn ours(path: &str) -> String {
         String::from_utf8_lossy(&DefaultFiles.read(DEFAULT, path).unwrap().unwrap_or_else(|| panic!("{path} manque"))).into_owned()
+    }
+
+    /// Le joueur voit le jeu quand il peut jouer ; une ressource qui a pris la caméra ne le retient pas.
+    #[test]
+    fn the_screen_closes_on_a_camera_the_player_sees() {
+        assert!(!arrived(None, true, 20_000), "la caméra est encore loin");
+        assert!(!arrived(Some(AUTO_STEADY_MS - 1), true, 2_000) && arrived(Some(AUTO_STEADY_MS), true, 2_000));
+        assert!(!arrived(Some(4_000), false, AUTO_SEEN_MS - 1) && arrived(Some(4_000), false, AUTO_SEEN_MS));
     }
 
     /// Une langue du lanceur sans ses textes s'afficherait en anglais.
