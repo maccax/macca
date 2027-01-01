@@ -72,6 +72,7 @@
     "macca.server.content_map_disputed": "{0}: {1} objects of the game are already changed by {2}, whose name comes first in the alphabet: it keeps them",
     "macca.server.content_vehicles_refused": "{0}/{1}: {0} adds no vehicle, none of its lists of vehicles is sent. {2}",
     "macca.server.content_vehicles_disputed": "{0} adds no vehicle: {1} is already added by {2}, whose name comes first in the alphabet",
+    "macca.server.content_vehicles_unknown": "{0}: the vehicle {1} names {2}, which is not a vehicle of the game. Players will not have it",
     "macca.server.content_vehicles_limit": "{0} adds no vehicle. With it, the resources of this server would add {1} vehicles, more than a player accepts ({2})",
     "macca.server.content_clothes_refused": "{0}/{1}: {0} adds no garment, none of its lists of clothes is sent. {2}",
     "macca.server.content_clothes_disputed": "{0} adds no garment: {1} is already added by {2}, whose name comes first in the alphabet",

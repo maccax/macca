@@ -777,6 +777,11 @@ fn the_lists_of_vehicles_reach_the_player() {
     let both = shipping.prepare(&catalog, &["sp-lib".to_owned(), "sp-a".to_owned()]).unwrap();
     assert_eq!(sent(&both), ["sp-a/stream/rue.json", "sp-a/stream/vehicles.json"]);
     assert!(both.report.notes.iter().any(|n| n.starts_with("sp-lib") && n.contains("comet_rose") && n.contains("sp-a")), "{:?}", both.report.notes);
+    // Une faute de frappe se dit au serveur, par le nom fautif ; la liste part, ses autres véhicules valent.
+    put("[jeu]/sp-a/stream/vehicles.json", &garage("comet_rose").replace("cometretro", "cometretr"));
+    let typo = shipping.prepare(&catalog, &one).unwrap();
+    assert_eq!(sent(&typo), ["sp-a/stream/rue.json", "sp-a/stream/vehicles.json"]);
+    assert_eq!(typo.report.notes.iter().filter(|n| n.contains("comet_rose names cometretr, which is not")).count(), 1, "{:?}", typo.report.notes);
 }
 
 /// Les vêtements ajoutés, de la même façon.

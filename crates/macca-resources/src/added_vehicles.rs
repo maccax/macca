@@ -78,6 +78,8 @@ pub struct Added {
     /// Les véhicules du jeu qui lui prêtent leurs sons et leur conduite.
     pub sounds: Option<String>,
     pub handling: Option<String>,
+    /// Celui qui lui prête ses places et la façon d'y monter.
+    pub seats: Option<String>,
     /// Sa conduite, réglée à partir de celle-là.
     pub tuning: Option<Tuning>,
     pub zones: BTreeMap<u8, Zone>,
@@ -105,14 +107,19 @@ pub fn good_name(name: &str) -> bool {
     (2..=LONGEST).contains(&name.len()) && name.starts_with(|c: char| c.is_ascii_lowercase()) && name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
 }
 
-/// Lit un fichier entier : une seule ligne fausse, et rien n'en est gardé. L'erreur dit où.
+/// Lit un fichier chez le joueur. Un réglage qu'il ne connaît pas vient d'un serveur plus récent : il s'ignore, le reste vaut.
 pub fn read(text: &[u8]) -> Result<Vehicles, String> {
+    parse(text, false)
+}
+
+/// Lit un fichier entier : une seule ligne fausse, et rien n'en est gardé. L'erreur dit où.
+fn parse(text: &[u8], strict: bool) -> Result<Vehicles, String> {
     if text.len() > MAX_FILE {
         return Err(format!("more than {} MB", MAX_FILE >> 20));
     }
     // La marque que des éditeurs de Windows posent en tête d'un fichier.
     let whole = json::decode(text.strip_prefix(b"\xef\xbb\xbf").unwrap_or(text))?;
-    let whole = keys(&whole, "", &["format", "name", "vehicles"])?;
+    let whole = keys(&whole, "", &["format", "name", "vehicles"], strict)?;
     if whole.get("format").and_then(|f| f.as_integer()) != Some(FORMAT) {
         return Err(format!("format: expected {FORMAT}"));
     }
@@ -123,7 +130,7 @@ pub fn read(text: &[u8]) -> Result<Vehicles, String> {
     let mut all = Vehicles::new();
     for (name, v) in list {
         let name = name.as_text().filter(|n| good_name(n)).ok_or_else(|| format!("vehicles: a vehicle is named with small letters without accents, digits and _, a letter first, {LONGEST} at most"))?;
-        let added = one(v, &format!("vehicles.{name}"))?;
+        let added = one(v, &format!("vehicles.{name}"), strict)?;
         if added.like == name {
             return Err(format!("vehicles.{name}: a vehicle of the game is never replaced, give yours a name of its own"));
         }
@@ -132,8 +139,8 @@ pub fn read(text: &[u8]) -> Result<Vehicles, String> {
     Ok(all)
 }
 
-fn one(v: &ScriptValue, at: &str) -> Result<Added, String> {
-    let all = keys(v, at, &["like", "paint", "rim", "tyre", "sounds", "handling", "tuning", "zones", "own_body", "title", "make", "lights"])?;
+fn one(v: &ScriptValue, at: &str, strict: bool) -> Result<Added, String> {
+    let all = keys(v, at, &["like", "paint", "rim", "tyre", "sounds", "handling", "seats", "tuning", "zones", "own_body", "title", "make", "lights"], strict)?;
     let game = |key: &str| match all.get(key) {
         None => Ok(None),
         // Ses noms ont parfois une capitale dans ses fichiers ; il les cherche en minuscules.
@@ -148,7 +155,7 @@ fn one(v: &ScriptValue, at: &str) -> Result<Added, String> {
         let at = format!("{at}.tuning");
         let names = Tuning::LIMITS.map(|l| l.0);
         let own = tuning.insert(Tuning::default());
-        for (name, value) in keys(v, &at, &names)? {
+        for (name, value) in keys(v, &at, &names, strict)? {
             let (_, low, high) = Tuning::LIMITS[names.iter().position(|n| *n == name).unwrap_or(0)];
             if !value.as_float().is_some_and(|n| own.set(name, n as f32)) {
                 return Err(format!("{at}.{name}: expected a number from {low} to {high}"));
@@ -170,7 +177,7 @@ fn one(v: &ScriptValue, at: &str) -> Result<Added, String> {
         for (zone, v) in all {
             let number = zone.as_text().and_then(|z| z.parse::<u8>().ok()).ok_or_else(|| format!("{at}.zones: a zone is a number from 0 to 255"))?;
             let at = format!("{at}.zones.{number}");
-            let v = keys(v, &at, &["matter", "colour"])?;
+            let v = keys(v, &at, &["matter", "colour"], strict)?;
             let matter = v.get("matter").map(|m| m.as_text().and_then(code).ok_or_else(|| format!("{at}.matter: expected eight hexadecimal digits"))).transpose()?;
             let shade = v.get("colour").map(|c| c.as_text().and_then(colour).ok_or_else(|| format!("{at}.colour: expected a colour like \"#ff2878\""))).transpose()?;
             if matter.is_none() && shade.is_none() {
@@ -197,7 +204,33 @@ fn one(v: &ScriptValue, at: &str) -> Result<Added, String> {
             lights.insert(bone.to_owned(), by.ok_or_else(|| format!("{at}.{bone}: expected three numbers, in metres, {MAX_MOVE} at most"))?);
         }
     }
-    Ok(Added { lights, title: shown("title")?, make: shown("make")?, own_body, zones, tuning, like: game("like")?.ok_or_else(|| format!("{at}.like: which vehicle of the game does it come from?"))?, paint, rim: game("rim")?, tyre: game("tyre")?, sounds: game("sounds")?, handling: game("handling")? })
+    let (like, seats) = (game("like")?.ok_or_else(|| format!("{at}.like: which vehicle of the game does it come from?"))?, game("seats")?);
+    // Un vélo n'a ni les places ni les gestes d'un camion. Un véhicule que cette version de la liste ne connaît pas se juge chez le joueur.
+    if let Some(seats) = &seats
+        && let (Some(ours), Some(theirs)) = (sort(&like), sort(seats))
+        && ours != theirs
+    {
+        return Err(format!("{at}.seats: {seats} and {like} are not the same sort of vehicle"));
+    }
+    Ok(Added { lights, title: shown("title")?, make: shown("make")?, own_body, zones, tuning, like, seats, paint, rim: game("rim")?, tyre: game("tyre")?, sounds: game("sounds")?, handling: game("handling")? })
+}
+
+/// Les véhicules du jeu que celui-ci nomme et que cette version du jeu n'a pas : des fautes de frappe, le plus souvent.
+pub fn unknown(added: &Added) -> Vec<&str> {
+    let named = [Some(&added.like), added.sounds.as_ref(), added.handling.as_ref(), added.seats.as_ref()];
+    let mut out: Vec<&str> = named.into_iter().flatten().map(String::as_str).filter(|n| !crate::models::is_games(crate::models::Kind::Vehicles, crate::hash::joaat(n.as_bytes()))).collect();
+    out.dedup();
+    out
+}
+
+/// Ce qui se conduit et se monte pareil : la route, les deux-roues, l'eau, les avions, les hélicoptères, le rail.
+fn sort(name: &str) -> Option<&'static str> {
+    let m = crate::models::find(crate::models::Kind::Vehicles, crate::hash::joaat(name.as_bytes()))?;
+    Some(match m.family {
+        "cars" | "work" | "services" => "road",
+        "aircraft" => m.category,
+        other => other,
+    })
 }
 
 fn code(text: &str) -> Option<u32> {
@@ -220,7 +253,7 @@ pub fn is_ours(path: &str, text: &[u8]) -> bool {
 pub fn folder<'a>(files: impl IntoIterator<Item = (&'a str, &'a [u8])>) -> Result<Vehicles, (&'a str, String)> {
     let mut all = Vehicles::new();
     for (path, text) in files {
-        for (name, added) in read(text).map_err(|why| (path, why))? {
+        for (name, added) in parse(text, true).map_err(|why| (path, why))? {
             if all.contains_key(&name) {
                 return Err((path, format!("vehicles.{name}: already in another file of this resource")));
             }
@@ -245,13 +278,13 @@ mod tests {
         "comet_rose": { "like": "cometretro", "paint": "#ff2878", "rim": "rim_street_025", "sounds": "Banshee", "handling": "banshee",
             "tuning": { "power": 1.5, "raise": -0.02, "front_drive": 1 },
             "zones": { "46": { "matter": "4F24EF88", "colour": "#d9c29a" }, "7": { "colour": "#000000" } } },
-        "benne": { "like": "dump", "own_body": true, "title": "Benne à Léo", "make": "Léo", "lights": { "taillight_l": [-0.187, 0.35, 0] } } } }"##;
+        "benne": { "like": "dump", "seats": "Brigade", "own_body": true, "title": "Benne à Léo", "make": "Léo", "lights": { "taillight_l": [-0.187, 0.35, 0] } } } }"##;
 
     #[test]
     fn a_garage_is_read() {
         let all = read(GARAGE.as_bytes()).unwrap();
         assert_eq!(all.keys().collect::<Vec<_>>(), ["benne", "comet_rose"]);
-        assert_eq!(all["benne"], Added { like: "dump".into(), own_body: true, title: Some("Benne à Léo".into()), make: Some("Léo".into()), lights: BTreeMap::from([("taillight_l".into(), [-0.187, 0.35, 0.0])]), ..Added::default() });
+        assert_eq!(all["benne"], Added { like: "dump".into(), seats: Some("brigade".into()), own_body: true, title: Some("Benne à Léo".into()), make: Some("Léo".into()), lights: BTreeMap::from([("taillight_l".into(), [-0.187, 0.35, 0.0])]), ..Added::default() });
         let rose = &all["comet_rose"];
         assert_eq!((rose.paint, rose.sounds.as_deref(), rose.tyre.as_deref()), (Some([255, 40, 120]), Some("banshee"), None));
         assert_eq!(rose.tuning, Some(Tuning { power: 1.5, raise: -0.02, front_drive: Some(1.0), ..Tuning::default() }));
@@ -272,6 +305,8 @@ mod tests {
             ("\"like\": \"dump\"", "\"like\": 4", "vehicles.benne.like"),
             ("#ff2878", "ff2878", "vehicles.comet_rose.paint"),
             ("#ff2878", "#+f2878", "vehicles.comet_rose.paint"),
+            ("\"Brigade\"", "\"fcr\"", "vehicles.benne.seats: fcr and dump are not the same sort of vehicle"),
+            ("\"Brigade\"", "8", "vehicles.benne.seats"),
             ("\"rim\"", "\"rims\"", "unknown name \"rims\""),
             ("1.5", "50", "vehicles.comet_rose.tuning.power: expected a number from 0.05 to 20"),
             ("1.5", "\"fort\"", "vehicles.comet_rose.tuning.power"),
@@ -286,12 +321,26 @@ mod tests {
         ] {
             let wrong = GARAGE.replacen(from, to, 1);
             assert_ne!(wrong, GARAGE, "{from}");
-            let why = read(wrong.as_bytes()).unwrap_err();
+            let why = parse(wrong.as_bytes(), true).unwrap_err();
             assert!(why.contains(says), "{to} : {why}");
         }
         assert!(read(&vec![b' '; MAX_FILE + 1]).is_err());
         let many: String = (0..=MAX_VEHICLES).map(|k| format!("\"v{k}\":{{\"like\":\"dump\"}},")).collect();
         assert!(read(format!("{{\"format\":1,\"vehicles\":{{{}}}}}", many.trim_end_matches(',')).as_bytes()).unwrap_err().contains("more than"));
+    }
+
+    /// Un serveur plus récent que le joueur : ses réglages neufs s'ignorent, partout où il peut y en avoir. Le créateur, lui, apprend sa faute.
+    #[test]
+    fn a_player_ignores_what_a_newer_server_says() {
+        let newer = GARAGE.replace("\"name\"", "\"author\": 4, \"name\"").replace("\"power\"", "\"drift\": 2, \"power\"").replace("\"matter\"", "\"shine\": 1, \"matter\"").replace("\"like\"", "\"doors\": [1], \"like\"");
+        assert_eq!(read(newer.as_bytes()), read(GARAGE.as_bytes()));
+        assert!(parse(newer.as_bytes(), true).is_err() && folder([("stream/a.json", newer.as_bytes())]).is_err());
+    }
+
+    #[test]
+    fn a_name_the_game_does_not_have_is_known_before_the_game() {
+        let all = read(GARAGE.replace("\"handling\": \"banshee\"", "\"handling\": \"banshe\"").as_bytes()).unwrap();
+        assert_eq!((unknown(&all["comet_rose"]), unknown(&all["benne"])), (vec!["banshe"], vec![]));
     }
 
     #[test]

@@ -391,6 +391,12 @@ fn refused(m: &Manifest, notes: &mut Vec<String>) -> HashSet<String> {
             out.extend(files.into_iter().map(|f| f.0));
         }
     }
+    // Un nom que le jeu n'a pas : ce véhicule-là manquera chez les joueurs, les autres non. Une version du jeu plus récente que nos listes l'a peut-être : la liste part.
+    for (vehicle, added) in vehicles(&listed(m, added_vehicles::is_ours)).unwrap_or_default() {
+        for name in added_vehicles::unknown(&added) {
+            notes.push(macca_locales::say("content_vehicles_unknown", &[&m.name, &vehicle, &name]));
+        }
+    }
     out
 }
 

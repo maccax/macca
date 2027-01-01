@@ -383,6 +383,11 @@ pub fn find(kind: Kind, hash: u32) -> Option<&'static Model> {
     list(kind).iter().find(|m| m.hash == hash).or_else(added)
 }
 
+/// Un modèle du jeu lui-même, pas celui d'une ressource.
+pub fn is_games(kind: Kind, hash: u32) -> bool {
+    list(kind).iter().any(|m| m.hash == hash)
+}
+
 /// Tous ceux de ce genre : ceux du jeu dans l'ordre de leur liste, puis les véhicules que des ressources ajoutent.
 pub fn all(kind: Kind) -> Vec<&'static Model> {
     let added: Vec<_> = if kind == Kind::Vehicles { ADDED.read().unwrap_or_else(|e| e.into_inner()).values().copied().collect() } else { Vec::new() };

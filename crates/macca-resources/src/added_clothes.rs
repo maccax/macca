@@ -25,14 +25,19 @@ pub struct Garment {
 /// Les vêtements d'une liste, par leur nom.
 pub type Clothes = BTreeMap<String, Garment>;
 
-/// Lit un fichier entier : une seule ligne fausse, et rien n'en est gardé. L'erreur dit où.
+/// Lit un fichier chez le joueur. Un réglage qu'il ne connaît pas vient d'un serveur plus récent : il s'ignore, le reste vaut.
 pub fn read(text: &[u8]) -> Result<Clothes, String> {
+    parse(text, false)
+}
+
+/// Lit un fichier entier : une seule ligne fausse, et rien n'en est gardé. L'erreur dit où.
+fn parse(text: &[u8], strict: bool) -> Result<Clothes, String> {
     if text.len() > MAX_FILE {
         return Err(format!("more than {} MB", MAX_FILE >> 20));
     }
     // La marque que des éditeurs de Windows posent en tête d'un fichier.
     let whole = json::decode(text.strip_prefix(b"\xef\xbb\xbf").unwrap_or(text))?;
-    let whole = keys(&whole, "", &["format", "name", "clothes"])?;
+    let whole = keys(&whole, "", &["format", "name", "clothes"], strict)?;
     if whole.get("format").and_then(|f| f.as_integer()) != Some(FORMAT) {
         return Err(format!("format: expected {FORMAT}"));
     }
@@ -43,13 +48,13 @@ pub fn read(text: &[u8]) -> Result<Clothes, String> {
     let mut all = Clothes::new();
     for (name, v) in list {
         let name = name.as_text().filter(|n| good_name(n)).ok_or_else(|| format!("clothes: a garment is named with small letters without accents, digits and _, a letter first, {LONGEST} at most"))?;
-        all.insert(name.to_owned(), one(v, &format!("clothes.{name}"))?);
+        all.insert(name.to_owned(), one(v, &format!("clothes.{name}"), strict)?);
     }
     Ok(all)
 }
 
-fn one(v: &ScriptValue, at: &str) -> Result<Garment, String> {
-    let all = keys(v, at, &["like", "tints"])?;
+fn one(v: &ScriptValue, at: &str, strict: bool) -> Result<Garment, String> {
+    let all = keys(v, at, &["like", "tints"], strict)?;
     let code = |t: &str| (t.len() == 8 && t.bytes().all(|b| b.is_ascii_hexdigit())).then(|| u32::from_str_radix(t, 16).ok()).flatten().filter(|c| *c != 0);
     let like = all.get("like").and_then(|l| l.as_text()).and_then(code).ok_or_else(|| format!("{at}.like: expected a piece of the game, eight hexadecimal digits"))?;
     let tints = all.get("tints").and_then(|t| three(t)).ok_or_else(|| format!("{at}.tints: expected three numbers from 0 to 255"))?;
@@ -72,7 +77,7 @@ pub fn is_ours(path: &str, text: &[u8]) -> bool {
 pub fn folder<'a>(files: impl IntoIterator<Item = (&'a str, &'a [u8])>) -> Result<Clothes, (&'a str, String)> {
     let mut all = Clothes::new();
     for (path, text) in files {
-        for (name, one) in read(text).map_err(|why| (path, why))? {
+        for (name, one) in parse(text, true).map_err(|why| (path, why))? {
             if all.contains_key(&name) {
                 return Err((path, format!("clothes.{name}: already in another file of this resource")));
             }
@@ -119,7 +124,7 @@ mod tests {
         ] {
             let wrong = CLOSET.replacen(from, to, 1);
             assert_ne!(wrong, CLOSET, "{from}");
-            let why = read(wrong.as_bytes()).unwrap_err();
+            let why = parse(wrong.as_bytes(), true).unwrap_err();
             assert!(why.contains(says), "{to} : {why}");
         }
         assert!(read(&vec![b' '; MAX_FILE + 1]).is_err());

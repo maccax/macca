@@ -472,6 +472,8 @@ macro_rules! contract {
             fn give(resource: &str, list: &[u8]) -> String;
             // Celui de ce nom, par son empreinte ou son code de 64 bits, est donné, et pas encore dans le jeu.
             fn is_coming(name: u64) -> bool;
+            // Les véhicules et les vêtements que le jeu n'a pas pris depuis la dernière question : la ressource, une tabulation, la phrase ; une ligne chacun.
+            fn refusals() -> String;
         }
         mod start_media {
             fn start_state() -> (bool, bool);

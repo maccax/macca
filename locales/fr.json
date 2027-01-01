@@ -75,6 +75,7 @@
     "macca.server.content_map_disputed": "{0} : {1} objets du jeu sont déjà changés par {2}, dont le nom vient avant dans l'alphabet : elle les garde",
     "macca.server.content_vehicles_refused": "{0}/{1} : {0} n'ajoute aucun véhicule, aucune de ses listes de véhicules ne part. {2}",
     "macca.server.content_vehicles_disputed": "{0} n'ajoute aucun véhicule : {1} est déjà ajouté par {2}, dont le nom vient avant dans l'alphabet",
+    "macca.server.content_vehicles_unknown": "{0} : le véhicule {1} nomme {2}, qui n'est pas un véhicule du jeu. Les joueurs ne l'auront pas",
     "macca.server.content_vehicles_limit": "{0} n'ajoute aucun véhicule. Avec elle, les ressources de ce serveur en ajouteraient {1}, plus que ce qu'un joueur accepte ({2})",
     "macca.server.content_clothes_refused": "{0}/{1} : {0} n'ajoute aucun vêtement, aucune de ses listes de vêtements ne part. {2}",
     "macca.server.content_clothes_disputed": "{0} n'ajoute aucun vêtement : {1} est déjà ajouté par {2}, dont le nom vient avant dans l'alphabet",

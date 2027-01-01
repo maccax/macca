@@ -51,14 +51,14 @@ pub type MapChanges = HashMap<u64, MapEdit>;
 /// Un objet du monde : sa carte, son rang, sa copie.
 pub type Spot = (u64, u16, Option<u16>);
 
-/// Lit un fichier entier : une seule ligne fausse, et rien n'en est gardé. L'erreur dit où.
+/// Lit un fichier entier : une seule ligne fausse, et rien n'en est gardé. L'erreur dit où. Chez le joueur aussi : une carte dont un réglage manque serait pire que celle du jeu.
 pub fn read(text: &[u8]) -> Result<MapChanges, String> {
     if text.len() > MAX_FILE {
         return Err(format!("more than {} MB", MAX_FILE >> 20));
     }
     // La marque que des éditeurs de Windows posent en tête d'un fichier.
     let whole = json::decode(text.strip_prefix(b"\xef\xbb\xbf").unwrap_or(text))?;
-    let whole = keys(&whole, "", &["format", "name", "maps"])?;
+    let whole = keys(&whole, "", &["format", "name", "maps"], true)?;
     match whole.get("format").and_then(|f| f.as_integer()) {
         Some(FORMAT) => {}
         _ => return Err(format!("format: expected {FORMAT}")),
@@ -139,13 +139,17 @@ fn order(c: &Change) -> (u16, Option<u16>) {
     (c.rank, c.copy)
 }
 
-/// Les valeurs d'un objet JSON, par leur nom. Un nom inconnu se dit : une faute de frappe ne doit pas faire croire que tout va bien.
-pub(crate) fn keys<'a>(v: &'a ScriptValue, at: &str, known: &[&str]) -> Result<HashMap<&'a str, &'a ScriptValue>, String> {
+/// Les valeurs d'un objet JSON, par leur nom. `strict` : un nom inconnu est une erreur, une faute de frappe ne doit pas faire croire que tout va bien. Sinon il
+/// s'ignore : il vient d'une version plus récente.
+pub(crate) fn keys<'a>(v: &'a ScriptValue, at: &str, known: &[&str], strict: bool) -> Result<HashMap<&'a str, &'a ScriptValue>, String> {
     let ScriptValue::Table(pairs) = v else { return Err(format!("{at}{}expected an object", if at.is_empty() { "" } else { ": " })) };
     let mut all = HashMap::new();
     for (k, v) in pairs {
         let k = k.as_text().unwrap_or_default();
         if !known.contains(&k) {
+            if !strict {
+                continue;
+            }
             return Err(format!("{at}{}unknown name \"{k}\"", if at.is_empty() { "" } else { ": " }));
         }
         all.insert(k, v);
@@ -169,14 +173,14 @@ fn position(v: Option<&&ScriptValue>) -> Option<[f32; 3]> {
 }
 
 fn edit(v: &ScriptValue, at: &str) -> Result<MapEdit, String> {
-    let map = keys(v, at, &["objects", "changes"])?;
+    let map = keys(v, at, &["objects", "changes"], true)?;
     let small = |v: Option<&&ScriptValue>| v.and_then(|n| n.as_integer()).and_then(|n| u16::try_from(n).ok());
     let objects = small(map.get("objects")).ok_or_else(|| format!("{at}.objects: expected how many objects this map holds"))?;
     let Some(ScriptValue::List(list)) = map.get("changes") else { return Err(format!("{at}.changes: expected a list")) };
     let mut changes = Vec::with_capacity(list.len());
     for (i, c) in list.iter().enumerate() {
         let at = format!("{at}.changes[{i}]");
-        let c = keys(c, &at, &["object", "rank", "copy", "was", "to", "turn", "hide"])?;
+        let c = keys(c, &at, &["object", "rank", "copy", "was", "to", "turn", "hide"], true)?;
         let object = c.get("object").and_then(|o| o.as_text()).and_then(code).ok_or_else(|| format!("{at}.object: expected 16 hexadecimal digits"))?;
         let rank = small(c.get("rank")).ok_or_else(|| format!("{at}.rank: expected the object's rank in its map"))?;
         let copy = match c.get("copy") {

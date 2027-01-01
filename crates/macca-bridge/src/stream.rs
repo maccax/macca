@@ -206,10 +206,15 @@ fn give_all(resource: &str, files: &[StreamFile]) -> Vec<String> {
 /// À chaque tour : ceux qui attendaient le jeu, puis ce que leurs fichiers de types déclarent.
 pub fn turn() {
     let (early, types) = with(|s| (!s.early.is_empty(), !s.types.is_empty()));
+    // Un véhicule ou un vêtement ajouté entre bien après sa ressource : ce que le jeu n'a pas pris se dit alors, à son créateur aussi.
+    for (resource, why) in added_vehicles::refusals().lines().filter_map(|l| l.split_once('\t')) {
+        macca_resources::console::add(&format!("[{resource}] {why}"));
+    }
     if early && loose_files::ready() {
         for (resource, files, garages) in with(|s| std::mem::take(&mut s.early)) {
             for problem in give_all(&resource, &files).into_iter().chain(add_vehicles(&resource, &garages)) {
                 tracing::warn!(target: "macca_bridge", "stream : {resource} : {problem}");
+                macca_resources::console::add(&format!("[{resource}] {problem}"));
             }
         }
     }
