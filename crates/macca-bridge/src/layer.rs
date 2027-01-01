@@ -500,7 +500,11 @@ impl Host for GameHost {
     }
 
     fn ped_clothes(&self, ped: [u64; 2], body: bool) -> Option<Vec<(u32, u32, u32)>> {
-        crate::game::body::ped_of(ped).and_then(|e| crate::game::clothes::pieces(e, body))
+        use crate::game::clothes::pieces;
+        let e = crate::game::body::ped_of(ped)?;
+        // Une pièce sans objet d'inventaire (des bottes, un collier) passe pour une partie du corps : sa place dit ce qu'elle est.
+        let (worn, parts): (Vec<_>, Vec<_>) = pieces(e, true)?.into_iter().partition(|p| macca_resources::clothes::is_worn(p.2));
+        if body { Some(parts) } else { Some([pieces(e, false)?, worn].concat()) }
     }
 
     fn entity_pool(&self, vehicles: bool) -> Vec<[u64; 2]> {

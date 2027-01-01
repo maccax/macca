@@ -20,7 +20,7 @@ GetPedClothes(ped: Ped): table
 
 ## Returns
 
-The clothing pieces the ped wears, in the game's order: a list of { kit, state, slot, name }: two 32-bit codes, the name of the slot, as in GetClothesSlots, then the name of the piece, which SetPedClothes takes. The name is missing when we do not know it. Empty if they cannot be read.
+The clothing pieces the ped wears, jewels and boots included: a list of { kit, state, slot, name }: two 32-bit codes, the name of the slot, as in GetClothesSlots, then the name of the piece, which SetPedClothes takes. The name is missing when we do not know it. Empty if they cannot be read.
 
 ## Notes
 

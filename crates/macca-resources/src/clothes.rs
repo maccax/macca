@@ -1,7 +1,7 @@
 //! Le vestiaire du jeu : ses vêtements, ses coiffures, ses barbes, ses couleurs et ses tatouages, rangés par place sur le corps, sous le nom que le jeu
 //! leur donne. Une liste par version du jeu (du SDK, sinon `data/sample`), lue une fois, au premier appel.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{OnceLock, RwLock};
 
 use crate::{hash::joaat, models};
@@ -136,9 +136,33 @@ pub fn slot_name(code: u32) -> String {
     names.get(&code).map_or_else(|| format!("{code:08x}"), |name| (*name).to_owned())
 }
 
+/// Si une pièce à cette place est un vêtement ou un bijou, et non une partie du corps : une couleur, un tatouage, une coiffure, une corpulence.
+pub fn is_worn(code: u32) -> bool {
+    const BODY: [&str; 21] = [
+        "armpitHair", "beard", "bodyHair", "bodyShape", "brows", "chestHair", "chin", "chops", "eyes", "fingernails", "hair", "heads", "lashes", "legHair", "makeup", "mustache", "skinTone", "stubble", "tattoo",
+        "teeth", "toenails",
+    ];
+    static WORN: OnceLock<HashSet<u32>> = OnceLock::new();
+    let worn = |slot: &str| matches!(slot, "hairAccs" | "teethAccs") || !BODY.iter().any(|part| slot.starts_with(part));
+    WORN.get_or_init(|| list().iter().filter(|p| worn(p.slot)).map(|p| p.code).collect()).contains(&code)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_boot_is_worn_and_a_haircut_is_not() {
+        let is = |slot: &str| is_worn(joaat(slot.as_bytes()));
+        for slot in ["boots", "necklaces", "hairAccs", "teethAccs", "piercingInvLip", "hats", "watches"] {
+            assert!(is(slot), "{slot}");
+        }
+        // Une place inconnue reste où le jeu la met.
+        for slot in ["hair", "hairColor", "beard", "tattooArmSleeveLt", "bodyShapeWeight", "eyes", "teeth", "makeupLipstick", "skinTone", "blood_head", "bodyUppers"] {
+            assert!(!is(slot), "{slot}");
+        }
+        assert!(is_worn(0x36f7_8b53), "les sacs, dont la place n'a pas l'empreinte de son nom");
+    }
 
     #[test]
     fn a_name_gives_the_piece_made_for_this_body() {
