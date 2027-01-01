@@ -6,6 +6,7 @@ pub mod client;
 pub mod console;
 pub mod layer;
 pub mod rights;
+pub mod banned;
 pub mod bans;
 mod blocks;
 pub mod hash;

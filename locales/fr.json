@@ -568,7 +568,7 @@
     "macca.multiplayer.refusal.full": "Le serveur est plein.",
     "macca.multiplayer.refusal.kicked": "Le serveur vous a renvoyé.",
     "macca.multiplayer.refusal.refused": "Le serveur ne vous a pas laissé entrer.",
-    "macca.multiplayer.refusal.content": "Les fichiers envoyés par le serveur ont été refusés.",
+    "macca.multiplayer.refusal.content": "Les fichiers du serveur sont incomplets ou abîmés. Réessayez. Si cela continue, prévenez son équipe.",
     "macca.multiplayer.refusal.stop": "Le serveur s'est arrêté.",
     "macca.multiplayer.refusal.lost": "La connexion au serveur est perdue.",
     "macca.multiplayer.refusal.address": "L'adresse du serveur est illisible.",

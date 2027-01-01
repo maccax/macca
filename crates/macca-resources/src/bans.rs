@@ -6,6 +6,7 @@
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::banned::Banned;
 use crate::json::{Options, decode, encode};
 use crate::value::ScriptValue;
 
@@ -29,12 +30,10 @@ impl Ban {
         self.expires == 0 || now < self.expires
     }
 
-    /// Ce que lit le joueur banni (en anglais, comme les autres raisons du réseau).
+    /// Ce que le serveur dit au joueur banni ; son lanceur le lui redit dans sa langue.
     pub fn message(&self) -> String {
-        let until =
-            if self.expires == 0 { "permanently".to_owned() } else { format!("until {} UTC", date(self.expires)) };
-        let reason = if self.reason.is_empty() { "no reason given" } else { &self.reason };
-        format!("banned from this server {until}: {reason} (ban #{})", self.number)
+        let until = (self.expires != 0).then(|| date(self.expires));
+        Banned { until: until.as_deref(), reason: &self.reason, number: Some(self.number) }.to_string()
     }
 
     /// Une ligne de la liste `bans`.

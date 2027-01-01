@@ -3,6 +3,8 @@
 //! Les joueurs du banc portent l'identifiant `license:solo`.
 
 use super::Bench;
+use crate::banned::Banned;
+use crate::bans::Ban;
 
 /// Un banc réglé comme le programme serveur (la liste de droits décide), avec ces lignes dans `permissions.cfg`.
 fn server(permissions: &str) -> Bench {
@@ -87,6 +89,30 @@ fn a_banned_player_leaves_then_is_refused_until_the_ban_is_lifted() {
     b.server_command("unban #1");
     b.rounds(1);
     assert_eq!(b.lines(), ["unban: no ban matches '#1'"]);
+}
+
+/// Le lanceur relit un ban pour le redire dans la langue du joueur. Les phrases sont écrites ici en toutes lettres : des serveurs en service les disent déjà, elles ne changent plus.
+#[test]
+fn the_launcher_reads_every_ban() {
+    let ban = |reason: &str, expires| Ban { number: 12, identifiers: Vec::new(), name: String::new(), reason: reason.to_owned(), author: String::new(), created: 0, expires };
+    for (ban, said, until, reason) in [
+        (ban("triche au volant", 0), "banned from this server permanently: triche au volant (ban #12)", None, "triche au volant"),
+        (ban("", 1_796_974_800), "banned from this server until 2026-12-11 07:40 UTC: no reason given (ban #12)", Some("2026-12-11 07:40"), ""),
+        // Un admin écrit ce qu'il veut, même ce qui ressemble à la suite.
+        (ban("encore (ban #3) : until 2026 UTC: fin", 0), "banned from this server permanently: encore (ban #3) : until 2026 UTC: fin (ban #12)", None, "encore (ban #3) : until 2026 UTC: fin"),
+    ] {
+        assert_eq!(ban.message(), said);
+        assert_eq!(Banned::read(said), Some(Banned { until, reason, number: Some(12) }), "{said}");
+    }
+    // Coupé en route, il dit encore qui et pourquoi, jamais un faux numéro.
+    let whole = ban("triche", 0).message();
+    for end in whole.len() - 9..whole.len() {
+        let cut = Banned::read(&whole[..end]).unwrap();
+        assert!(cut.number.is_none() && cut.reason.starts_with("triche"), "{} : {cut:?}", &whole[..end]);
+    }
+    for other in ["", "réservé aux membres", "You are banned from this server", "banned from this server until demain"] {
+        assert_eq!(Banned::read(other), None, "{other}");
+    }
 }
 
 #[test]

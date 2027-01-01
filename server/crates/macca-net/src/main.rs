@@ -75,6 +75,7 @@ mod program {
     use macca_link::frames::{self, Step};
     use macca_link::return_path::server_is_ahead;
     use macca_link::{Kind, Settings as LinkSettings};
+    use macca_resources::banned::Banned;
     use macca_network::{Caller, ClientEndpoint, ConsoleLink, ConsoleRefusal, PublicKey, Closing, ProbeRefusal, Probing, SEAT_GONE, Seat, Settings, Tracked, Monitor};
     use macca_network::player_identity::{self, PlayerKey};
     use macca_resources::scriptings::Catalog;
@@ -102,7 +103,7 @@ mod program {
     const FULL_OUTPUT: u8 = 8;
 
     /// Le temps que la sonde attend une réponse, comme celle de l'annuaire. QUIC redemande après une, trois, puis sept secondes : à trois, deux paquets perdus de suite, ou un PC chargé, faisaient dire d'un serveur ouvert
-    /// qu'il ne répond pas. Le lanceur en laisse huit (`PROBE_MAX`).
+    /// qu'il ne répond pas. Le lanceur en laisse vingt, le nom compris (`PROBE_MAX`).
     const PROBE_DELAY: Duration = Duration::from_secs(5);
 
     /// Sans un paquet du serveur pendant ce temps (un signe de vie passe chaque
@@ -447,6 +448,10 @@ mod program {
 
     /// Le genre d'un refus, d'après sa raison (les textes du réseau et de l'envoi du code).
     pub(crate) fn classify(reason: &str) -> Kind {
+        // Banni par son adresse, un joueur l'apprend dès la porte. Son admin écrit ce qu'il veut : les mots cherchés ensuite n'y diraient rien.
+        if Banned::read(reason).is_some() {
+            return Kind::Refused;
+        }
         let r = reason.to_lowercase();
         let any_of = |patterns: &[&str]| patterns.iter().any(|m| r.contains(m));
         if any_of(&["server key refused", "server key changed", "server certificate", "presented no key"]) {
@@ -465,7 +470,6 @@ mod program {
             "resources could not be received",
             "could not send a resource file",
             "refused a file of its own",
-            "does not send resources",
         ]) {
             Kind::Content
         } else if any_of(&[
@@ -1001,7 +1005,7 @@ mod program {
                 // Rien n'est refusé : le serveur n'a pas fini, ou ne répond plus.
                 ("the files from the server did not progress for 30 s", Kind::Unreachable),
                 ("the server is still preparing its files", Kind::Unreachable),
-                ("this server does not send resources: connect with your own resources", Kind::Content),
+                ("this server does not send resources: connect with your own resources", Kind::Other),
                 ("the server is shutting down", Kind::Stop),
                 ("unreadable server address 'abc' (expected host:port)", Kind::Address),
                 ("quelque chose d'autre", Kind::Other),
@@ -1013,6 +1017,23 @@ mod program {
             assert_eq!(kind_closing(None, "connection timed out"), Kind::Lost);
             assert_eq!(kind_closing(Some(Closing::Stop), "the server is shutting down"), Kind::Stop);
             assert_eq!(kind_closing(Some(Closing::Resume), "the session cannot be resumed"), Kind::Lost);
+        }
+
+        /// « Ses fichiers sont abîmés » ne se dit que de fichiers que ce PC écarte, ou que le serveur n'a pas su donner : jamais quand c'est lui qui refuse.
+        #[test]
+        fn a_server_that_refuses_never_means_damaged_files() {
+            let banned = |reason: &str, expires| macca_resources::bans::Ban { number: 7, identifiers: Vec::new(), name: String::new(), reason: reason.to_owned(), author: String::new(), created: 0, expires };
+            for (reason, expires) in [("", 0), ("took the resources from the server", 0), ("a file from the server was refused", 1_800_000_000), ("the server is full, timed out, kicked", 0)] {
+                let said = banned(reason, expires).message();
+                assert_eq!(classify(&said), Kind::Refused, "{said}");
+            }
+            let full = macca_resources::transport::full(64);
+            for refused in [
+                full.as_str(), SEAT_GONE, "no player number left", "this server does not send resources: connect with your own resources", "the server is shutting down",
+                "the server is still preparing its files", "protocol error: unexpected handshake options (9)", "version mismatch: the server speaks protocol 2 with frames v1, the player protocol 3",
+            ] {
+                assert_ne!(classify(refused), Kind::Content, "{refused}");
+            }
         }
 
         /// Un vrai serveur refuse, et le lanceur lit lequel des deux est en avance.
