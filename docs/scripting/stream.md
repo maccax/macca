@@ -39,7 +39,7 @@ end)
 | `.zbn` | floors and walls alone, that stop characters and cars, with nothing to see |
 | `.zmap`, `.zmt` | a map, and the rooms of an [interior](added-interiors.md) |
 
-**Objects and animations, for now.** A vehicle to drive, a weapon, a character or clothes of your own are not possible yet.
+**A vehicle, clothes, a weapon or an interior of your own** takes a list, or a few files, in the same folder: [vehicles](added-vehicles.md), [clothes](added-clothes.md), [weapons](added-weapons.md), [interiors](added-interiors.md). A character of your own is not possible yet.
 
 They are files of this game. A file made for the previous one (`.ydr`, `.ytd`, `.ycd`...) is refused: it has to be made again.
 
