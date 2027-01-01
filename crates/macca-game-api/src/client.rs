@@ -373,6 +373,9 @@ pub mod game {
         pub use super::super::raw::prompts::*;
     }
 
+    pub mod arrival {
+        pub use super::super::raw::arrival::*;
+    }
     pub mod population {
         pub use super::super::raw::population::*;
     }

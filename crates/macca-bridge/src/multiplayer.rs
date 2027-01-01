@@ -254,6 +254,11 @@ pub fn start() {
     // Avant que les scripts du jeu tournent : une ressource pourra en couper (`SetGameScriptEnabled`).
     let _ = crate::game::programs::install();
     let home_skipped = on("MACCA_START_SKIP_HOME") && crate::game::start_media::skip_home_screen();
+    // La scène de reprise du jeu, passée comme par un joueur. En essai : `first`, dès que le jeu l'accepte ; `seen`, quand son
+    // image revient.
+    if let Some(when) = variable("MACCA_START_SKIP_SCENE") {
+        crate::game::arrival::skip_scene(when == "first");
+    }
     macca_locales::initialize(None);
     let settings = layer_settings(&home, &address, &key);
     let _ = SERVER_FOLDER.set(home.join("servers").join(&key));
@@ -352,9 +357,20 @@ fn may_restart(return_file: &Path, now: u64) -> bool {
     write_then_rename(&path, &times.iter().map(|t| format!("{t}\n")).collect::<String>()).is_ok()
 }
 
-/// Les ressources du serveur peuvent démarrer : le monde est là.
+/// Les ressources du serveur peuvent démarrer : le jeu a rendu la main au joueur (`arrival.rs`). S'il ne le dit jamais, le monde du moteur, une demi-minute plus tard.
 pub(crate) fn layer_ready() -> bool {
-    crate::host_api::world_ready()
+    const PATIENCE: std::time::Duration = std::time::Duration::from_secs(30);
+    static WORLD: OnceLock<std::time::Instant> = OnceLock::new();
+    static LATE: AtomicBool = AtomicBool::new(false);
+    if crate::game::arrival::over() || LATE.load(Ordering::Relaxed) {
+        return true;
+    }
+    if !crate::host_api::world_ready() || WORLD.get_or_init(std::time::Instant::now).elapsed() < PATIENCE {
+        return false;
+    }
+    tracing::warn!(target: "macca_bridge", "multijoueur : le jeu n'a pas dit qu'il rend la main, 30 s après le monde ; les ressources démarrent quand même");
+    LATE.store(true, Ordering::Relaxed);
+    true
 }
 
 /// Le pont ne peut rien poser dans ce jeu : c'est dit au joueur, et au lanceur dans le fichier de retour. Le jeu reste ouvert,

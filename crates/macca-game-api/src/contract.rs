@@ -433,6 +433,10 @@ macro_rules! contract {
             fn read(key: u32) -> Option<String>;
             fn region(at: [f32; 3], level: i32) -> Option<u32>;
         }
+        mod arrival {
+            fn over() -> bool;
+            fn skip_scene(at_once: bool);
+        }
         mod population {
             fn set(peds: f32, traffic: f32, parked: f32) -> bool;
         }
