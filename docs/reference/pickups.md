@@ -610,7 +610,7 @@ CreatePickup('PICKUP_HEALTH_STANDARD', GetOffsetFromEntityInWorldCoords(me, vect
 | `0x21c22f11` | DVD |
 | `0x0d756689` | Egg, Easter |
 | `0x09b7a974` | Parachute, bag |
-| `0xf60fe8b1` | Pile of cash, commercial |
+| `0xf60fe8b1` | Pile of cash |
 | `0x2712b02a` | Slice of pizza |
 | `0x011aef05` | Unnamed item |
 | `0x017c544a` | Unnamed item |

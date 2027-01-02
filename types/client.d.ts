@@ -18789,7 +18789,7 @@ declare function SetWeatherTypeFrozen(frozen: boolean): void;
  */
 declare function SetWhistleConfigForPed(ped: Ped, configHash: Hash, value: number): void;
 /**
- * Sets wind speed. A negative value clears the override.
+ * Meant to set the wind speed. In this version of the game it changes nothing: the weather sets the wind.
  * @param windSpeed Wind speed override. A negative value releases it. Physical speed units are not confirmed yet.
  */
 declare function SetWindSpeed(windSpeed: number): void;

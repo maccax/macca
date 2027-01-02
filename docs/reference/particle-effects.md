@@ -2264,7 +2264,7 @@ end)
 | `anm_css_fmm_grd_disturb_door` | `anm_css_fmm` | On the ground, disturbed air, door |  |
 | `anm_css_fmm_grd_disturb_jump` | `anm_css_fmm` | On the ground, disturbed air |  |
 | `anm_css_fmm_seagull_drool_trail` | `anm_css_fmm` | Drool, trail | yes |
-| `anm_css_mistv_dust_wood_plank_fall` | `anm_css_mistv` | Dust, wood, plank, autumn leaves, "Trailer Park Photo" |  |
+| `anm_css_mistv_dust_wood_plank_fall` | `anm_css_mistv` | Dust, wood, falling plank, "Trailer Park Photo" |  |
 | `anm_css_mistv_dust_wood_plank_open` | `anm_css_mistv` | Dust, wood, plank coming away, "Trailer Park Photo" |  |
 | `anm_css_mt_scv_window_schmutz` | `anm_css_mt_scv` | Window, Schmutz | yes |
 | `anm_css_rmbdp_saliva_spit` | `anm_css_rmbdp` | Saliva, spit |  |
