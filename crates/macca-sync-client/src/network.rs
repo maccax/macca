@@ -110,11 +110,14 @@ struct MyVehicle {
 
 /// Une création de véhicule redemandée au plus souvent que ça, faute de réponse.
 const DRIVE_RETRY_MS: u64 = 3000;
+const ASKED_MAX: usize = 8;
 
 #[derive(Default)]
 struct DriveRequests {
     token: u32,
     pending: Option<(Ref, u64)>,
+    /// Les dernières demandes sans réponse : de quelle voiture elle parle, quand elle arrive après que j'en suis sorti.
+    asked: VecDeque<(u32, Ref)>,
 }
 
 impl DriveRequests {
@@ -131,7 +134,19 @@ impl DriveRequests {
             return false;
         }
         self.pending = Some((local, now));
+        if self.asked.back() != Some(&(self.token, local)) {
+            if self.asked.len() == ASKED_MAX {
+                self.asked.pop_front();
+            }
+            self.asked.push_back((self.token, local));
+        }
         true
+    }
+
+    /// La réponse à cette demande est là : sa voiture.
+    fn answered(&mut self, token: u32) -> Option<Ref> {
+        let k = self.asked.iter().position(|&(t, _)| t == token)?;
+        self.asked.remove(k).map(|(_, local)| local)
     }
 
     fn accepts(&self, token: Option<u32>, local: Ref, known: Option<NetId>, vehicle: NetId) -> bool {
@@ -1854,13 +1869,13 @@ impl State {
     }
 
     fn confirm_drive(&mut self, vehicle: NetId, epoch: u32, token: Option<u32>) {
-        let Some(me) = game::player_ped().filter(|&p| game::seat(p) == Some(-1)) else { return };
-        let Some(local) = game::vehicle_of(me) else { return };
-        if vehicle.is_none() || epoch == 0 || self.vehicle_of(vehicle).is_some_and(|v| v != local)
-            || !self.drive_requests.accepts(token, local, self.netid_of_vehicle(local), vehicle)
-        {
-            return;
-        }
+        let asked = token.and_then(|t| self.drive_requests.answered(t));
+        let wheel = game::player_ped().filter(|&p| game::seat(p) == Some(-1)).and_then(game::vehicle_of);
+        let Some(local) = wheel.filter(|&local| {
+            !vehicle.is_none() && epoch != 0 && self.vehicle_of(vehicle).is_none_or(|v| v == local) && self.drive_requests.accepts(token, local, self.netid_of_vehicle(local), vehicle)
+        }) else {
+            return self.numbered_late(vehicle, asked, game::exists);
+        };
         self.drive_requests.pending = None;
         // La demande de création valait déjà prise du volant. Éviter un deuxième
         // aller-retour Drive / Driving dès que le numéro du véhicule est connu.
@@ -1887,6 +1902,20 @@ impl State {
             copy.keep_local(local, epoch);
         }
         self.my_vehicle = Some(MyVehicle { netid: vehicle, epoch, sequence: 0, local, signals: (0, 0) });
+    }
+
+    /// Le numéro d'une voiture neuve, arrivé après que j'en suis sorti : le serveur l'a, garée. La vraie la suit, au lieu d'une copie dans elle ; supprimée entre-temps par un script, elle part pour tous (elle
+    /// restait là, série du 02/01/2027).
+    fn numbered_late(&mut self, vehicle: NetId, asked: Option<Ref>, exists: impl FnOnce(Ref) -> bool) {
+        let Some(local) = asked.filter(|_| !vehicle.is_none() && self.vehicle_of(vehicle).is_none()) else { return };
+        // Remonté dedans entre-temps, je l'ai demandée deux fois : le premier numéro lui reste, le second se rend.
+        let here = self.netid_of_vehicle(local).is_none() && exists(local);
+        if here {
+            self.mine.insert(vehicle, local);
+        } else {
+            self.net.send_message(&EntityMessage::Despawn { netid: vehicle });
+        }
+        tracing::info!(target: "macca_bridge", "véhicules : {vehicle:?} numéroté après que j'en suis sorti : {}", if here { "la vraie est ici" } else { "plus à moi, rendu au serveur" });
     }
 
     /// Le véhicule d'un autre, dans sa case ; un des miens (je l'ai quitté, le vrai est là) n'a pas de copie.
@@ -2987,7 +3016,7 @@ mod tests {
 
     #[test]
     fn a_full_pipe_cannot_leave_the_old_car_eligible() {
-        let mut requests = DriveRequests { token: u32::MAX - 1, pending: None };
+        let mut requests = DriveRequests { token: u32::MAX - 1, ..Default::default() };
         let id = NetId { index: 15, generation: 4 };
         assert!(requests.request([1, 1], 0, |n| n == u32::MAX));
         assert!(!requests.request([1, 2], 1, |n| { assert_eq!(n, 1); false }));
@@ -3096,6 +3125,34 @@ mod tests {
             assert!(s.vehicles.is_empty() && s.pushing.is_empty());
             s.apply(EntityMessage::Create { netid: car, epoch: 6, kind: KIND_VEHICLE, model: 17, owner: 0, instance: 0, slot: 4, pose: macca_sync::Pose::Vehicle(VehiclePose::default()) });
             assert_eq!((s.vehicle_of(car), s.population.netid_of(local)), (Some(local), None), "la vraie, sans copie");
+        }
+    }
+
+    /// Son numéro arrive après que j'en suis sorti : la vraie suit le serveur, sans copie ; supprimée entre-temps, elle part pour tous. Une réponse à rien ne change rien.
+    #[test]
+    fn a_new_car_numbered_after_i_left_it_is_neither_doubled_nor_forgotten() {
+        let (car, local) = (NetId { index: 7, generation: 3 }, [70, 1]);
+        for here in [true, false] {
+            let net = Quiet::default();
+            let gone = net.gone.clone();
+            let mut s = session(Box::new(net));
+            s.me = Some((NetId { index: 1, generation: 1 }, 1));
+            assert!(s.drive_requests.request(local, 0, |t| t == 1) && s.drive_requests.request([71, 1], 10, |t| t == 2));
+            let asked = s.drive_requests.answered(1);
+            assert_eq!((asked, s.drive_requests.answered(1)), (Some(local), None), "une réponse, une fois, même après une autre demande");
+            s.numbered_late(car, asked, |_| here);
+            s.numbered_late(NetId { index: 8, generation: 1 }, None, |_| unreachable!());
+            assert_eq!((s.mine.get(&car).copied(), gone.lock().unwrap().clone()), (here.then_some(local), if here { vec![] } else { vec![car] }));
+            if here {
+                s.apply(EntityMessage::Create { netid: car, epoch: 2, kind: KIND_VEHICLE, model: 17, owner: 0, instance: 0, slot: 4, pose: macca_sync::Pose::Vehicle(VehiclePose::default()) });
+                assert_eq!(s.vehicle_of(car), Some(local), "la vraie, sans copie");
+                // Remonté dans la même avant la réponse : demandée deux fois, elle garde son premier numéro.
+                let second = NetId { index: 9, generation: 1 };
+                assert!(s.drive_requests.request(local, 20, |t| t == 3));
+                let asked = s.drive_requests.answered(3);
+                s.numbered_late(second, asked, |_| true);
+                assert_eq!((s.vehicle_of(car), gone.lock().unwrap().clone()), (Some(local), vec![second]));
+            }
         }
     }
 

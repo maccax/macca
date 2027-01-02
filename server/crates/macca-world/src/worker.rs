@@ -414,10 +414,17 @@ impl Handle {
     /// `NONE`, `seat` −1) est créé à son nom, le plus ancien retiré au-delà de MAX_OWN_VEHICLES ; un véhicule connu doit
     /// vivre. Le monde change les propriétaires et prévient les autres.
     pub fn drive(&self, player: u32, vehicle: NetId, model: u64, seat: i8, pose: Pose) {
-        if self.place(player, vehicle, model, seat, pose).is_some()
-            && let Some(r) = self.local.borrow_mut().requested.get_mut(&player)
+        if self.place(player, vehicle, model, seat, pose).is_none() {
+            return;
+        }
+        let l = &mut *self.local.borrow_mut();
+        if let Some(r) = l.requested.get_mut(&player)
             && (seat != -1 || vehicle != r.active)
         {
+            // Sorti avant la réponse : le monde ne la donnera plus, mais son jeu doit savoir quel numéro a la voiture qu'il vient de laisser, ou de supprimer. Mandat zéro : pas le volant.
+            if r.awaiting && !r.active.is_none() {
+                l.replies.push((player, EntityMessage::DrivingNew { token: r.token, vehicle: r.active, epoch: 0 }));
+            }
             r.active = NetId::NONE;
             r.awaiting = false;
         }
@@ -1212,6 +1219,10 @@ mod requests {
         h.drive_new(1, u32::MAX, 42, pose);
         assert_eq!(h.local.borrow().requested[&1].active, second);
         h.drive(1, NetId::NONE, 0, -3, Pose::Vehicle(pose));
+        // Sorti avant la réponse : le numéro se dit quand même, une fois, sans le volant.
+        assert_eq!(h.local.borrow().replies, [(1, EntityMessage::DrivingNew { token: 1, vehicle: second, epoch: 0 })]);
+        h.drive(1, NetId::NONE, 0, -3, Pose::Vehicle(pose));
+        assert_eq!(h.local.borrow().replies.len(), 1);
         h.drive_new(1, 1, 43, pose);
         assert_eq!(h.local.borrow().vehicles[&1], vec![first, second]);
         assert!(h.local.borrow().requested[&1].active.is_none());
