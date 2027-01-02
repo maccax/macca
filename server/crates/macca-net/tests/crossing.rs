@@ -7,6 +7,7 @@ mod shared;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Output, Stdio};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -47,11 +48,14 @@ fn weight(folder: &Path) -> u64 {
     std::fs::read_dir(folder).into_iter().flatten().flatten().map(|f| if f.path().is_dir() { weight(&f.path()) } else { f.metadata().map_or(0, |m| m.len()) }).sum()
 }
 
-/// Un port libre en UDP et en TCP : le même serveur, puis un autre à sa place.
+/// Un port libre en UDP et en TCP : le même serveur, puis un autre à sa place. Hors de ceux que le système distribue : un autre programme le prenait avant que le serveur ne
+/// s'ouvre (02/01/2027).
 fn free_port() -> u16 {
+    static DRAWN: AtomicU32 = AtomicU32::new(0);
     loop {
-        let port = std::net::UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-        if std::net::TcpListener::bind(("127.0.0.1", port)).is_ok() {
+        let draw = std::process::id().wrapping_add(7919 * DRAWN.fetch_add(1, Ordering::Relaxed));
+        let port = 20_000 + (draw % 12_000) as u16;
+        if std::net::UdpSocket::bind(("127.0.0.1", port)).is_ok() && std::net::TcpListener::bind(("127.0.0.1", port)).is_ok() {
             return port;
         }
     }
