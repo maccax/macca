@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried on 2 January 2027 on objects the map places in several colours: 145 out of 155 changed. The ones the game draws in batches (materials named prop_batch...) do not: 2 out of 37.
 
 ## Example
 

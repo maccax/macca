@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own.
+Client only. Called in game without error on 21/12/2026; on the 30 objects tried on 2 January 2027 it changed nothing. For an object, use SetObjectTintIndex.
 
 ## Example
 
