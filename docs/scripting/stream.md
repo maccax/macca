@@ -46,6 +46,8 @@ They are files of this game. A file made for the previous one (`.ydr`, `.ytd`, `
 Do you write these files with your own tool? A list of definitions (`.ztyp`, `.zmap`, `.zmt`) says how many of its 4 KB pages the game keeps once it is read: the 16-bit number at 0x4E of its first part. Write 0, to keep
 them all. With too few, the game gives its end to another file in the middle of a session, and the rooms of an interior stop working after a minute. The server does not send such a file, and its console says why.
 
+A model is 224 bytes long (0xE0), in a `.zdd` too, and each of its addresses is empty or leads somewhere in the file. The game follows them one by one as it loads the file, and closes on a wrong one: the server keeps such a `.zdd`, and says so.
+
 ## Put your objects in the world
 
 A building, a ramp, two hundred palm trees: list what goes where, and the game places them itself, near or far, like the objects of its own map. No script runs, nothing goes through the network, and every player of your server has them.

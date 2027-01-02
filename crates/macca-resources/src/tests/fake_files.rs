@@ -1,4 +1,4 @@
-// De faux véhicules et de fausses images, complets, pour les essais : ceux de `stream.rs`, et ceux du serveur qui les envoie (`include!`, d'où l'absence de `//!`).
+// De faux véhicules, de faux modèles et de fausses images, complets, pour les essais : ceux de `stream.rs`, et ceux du serveur qui les envoie (`include!`, d'où l'absence de `//!`).
 
 /// La première partie d'un faux fichier : des mots posés à leur place, et de quoi en ajouter à la fin.
 struct Block(Vec<u8>);
@@ -67,6 +67,27 @@ pub fn vehicle_that_hides(name: &str) -> Vec<u8> {
     let shape = place(&file, place(&file, place(&file, place(&file, list)) + 8));
     file[16 + shape + 0x30] = 0x6d;
     file
+}
+
+/// Un faux dictionnaire de deux modèles (`.zdd`), en 0x40 et 0x120 ; le deuxième a un squelette de dix-sept os, en 0x300, leur nombre écrit en 0x600. Une partie de 4 096 octets, une de 160.
+#[allow(dead_code)]
+pub fn models() -> Vec<u8> {
+    let mut s = Block(vec![0; 0x1000]);
+    s.put(0x18, &1u64.to_le_bytes());
+    for (at, to) in [(0x08, 0xf00), (0x20, 0xe00), (0x30, 0xe10), (0xe10, 0x40), (0xe18, 0x120), (0x120 + 0x18, 0x300), (0x328, 0x610)] {
+        s.point(at, to);
+    }
+    for (at, value) in [(0x28, 0x1_0002u64), (0x38, 0x1_0002), (0x368, 0x0003_0011_ffff_ffff), (0x600, 17)] {
+        s.put(at, &value.to_le_bytes());
+    }
+    for model in [0x40, 0x120] {
+        for at in [0x10, 0x50, 0xa8, 0xb0] {
+            s.point(model + at, 0x800);
+        }
+        // Un nombre quelconque, là où le jeu n'attend pas d'adresse.
+        s.put(model + 0xb8, &0xdead_beef_u64.to_le_bytes());
+    }
+    s.close(0x0e, &[0; 160])
 }
 
 /// Un faux dictionnaire d'images : la largeur et la hauteur de chacune, à un octet par point.

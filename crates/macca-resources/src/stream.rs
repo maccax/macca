@@ -42,6 +42,8 @@ pub enum Problem {
     Size,
     /// Un modèle dont le squelette arrêterait le jeu ([`inspect`]).
     Skeleton,
+    /// Un dictionnaire de modèles dont une adresse ne mène nulle part : le jeu s'arrête en le chargeant ([`models_fit`]).
+    Model,
     /// Un plan d'intérieur qui arrêterait le jeu ([`crate::interiors`]).
     Interior,
     /// Des murs solides dont le jeu ne ferait rien, ou qui l'arrêteraient ([`crate::interiors::limits`]).
@@ -58,6 +60,7 @@ impl Problem {
             Problem::Foreign => "content_stream_foreign",
             Problem::Size => "content_stream_size",
             Problem::Skeleton => "content_stream_skeleton",
+            Problem::Model => "content_stream_model",
             Problem::Interior => "content_stream_interior",
             Problem::Walls => "content_stream_walls",
             Problem::Pages => "content_stream_pages",
@@ -115,29 +118,53 @@ pub fn check(path: &str, head: &[u8], size: u64) -> Result<(), Problem> {
     Ok(())
 }
 
-/// Le contenu d'un fichier déjà reconnu, chez le serveur. Un modèle à squelette porte son nombre d'os juste devant leur liste : le jeu le relit en rendant le modèle,
-/// longtemps après l'avoir chargé, et s'arrête s'il est faux (vrai des 539 squelettes du jeu relus).
+/// Le contenu d'un fichier déjà reconnu, chez le serveur : ce qui arrêterait le jeu n'en part pas.
 pub fn inspect(path: &str, file: &[u8]) -> Result<(), Problem> {
     if !pages_fit(file) {
         return Err(Problem::Pages);
     }
-    if name_of(path).ends_with(".ztyp") {
-        return crate::interiors::plans(file).map(|_| ()).map_err(|_| Problem::Interior);
+    let name = name_of(path);
+    match name.rsplit('.').next().unwrap_or_default() {
+        "ztyp" => crate::interiors::plans(file).map(|_| ()).map_err(|_| Problem::Interior),
+        "zbn" => crate::interiors::limits(file).map(|_| ()).ok_or(Problem::Walls),
+        "zdd" => models_fit(file),
+        "zdr" if !System::read(&mut std::io::Cursor::new(file)).is_none_or(|s| bones_counted(&s, 0)) => Err(Problem::Skeleton),
+        _ => Ok(()),
     }
-    if name_of(path).ends_with(".zbn") {
-        return crate::interiors::limits(file).map(|_| ()).ok_or(Problem::Walls);
+}
+
+/// Un modèle à squelette porte son nombre d'os juste devant leur liste : le jeu le relit en rendant le modèle, longtemps après l'avoir chargé, et s'arrête s'il est faux (vrai des
+/// 14 532 squelettes du jeu relus). Sans squelette, rien à dire.
+fn bones_counted(s: &System, model: usize) -> bool {
+    let Some(skeleton) = s.place(model + 0x18) else { return true };
+    let bones = s.word(skeleton + 0x68).map(|w| (w >> 32) & 0xffff);
+    bones.is_some() && s.place(skeleton + 0x28).and_then(|list| list.checked_sub(16)).is_some_and(|label| s.word(label) == bones && s.word(label + 8) == Some(0))
+}
+
+/// Un dictionnaire de modèles (`.zdd`), la forme d'un vêtement par exemple. En le chargeant, le jeu suit ses adresses une à une, et s'arrête sur celle qui ne mène nulle part dans le fichier : une tunique dont le modèle
+/// finissait seize octets trop tôt fermait la partie (02/01/2027). Les 46 802 dictionnaires du jeu relus, 155 066 modèles : à ces places, rien, ou une adresse juste.
+fn models_fit(file: &[u8]) -> Result<(), Problem> {
+    const LONG: usize = 0xe0;
+    const ADDRESSES: [usize; 13] = [0x10, 0x18, 0x50, 0x58, 0x60, 0x68, 0xa0, 0xa8, 0xb0, 0xc0, 0xc8, 0xd0, 0xd8];
+    let s = System::read(&mut std::io::Cursor::new(file)).ok_or(Problem::Model)?;
+    let (system, graphics) = (s.0.len(), file.len() - HEAD - s.0.len());
+    let leads = |at: usize| {
+        s.word(at).is_some_and(|a| {
+            let inside = (a & 0x0fff_ffff) as usize;
+            a == 0 || a >> 28 == 5 && inside < system || a >> 28 == 6 && inside < graphics
+        })
+    };
+    let models = (0..s.half(0x38).unwrap_or(0)).map(|k| s.place(s.place(0x30)? + 8 * k)).collect::<Option<Vec<_>>>();
+    let models = models.filter(|_| [0x08, 0x20, 0x30].into_iter().all(leads)).ok_or(Problem::Model)?;
+    for model in models {
+        if model + LONG > system || !ADDRESSES.iter().all(|at| leads(model + at)) {
+            return Err(Problem::Model);
+        }
+        if !bones_counted(&s, model) {
+            return Err(Problem::Skeleton);
+        }
     }
-    if !name_of(path).ends_with(".zdr") {
-        return Ok(());
-    }
-    let body = file.get(HEAD..).unwrap_or_default();
-    let word = |at: usize| Some(u64::from_le_bytes(*body.get(at..)?.first_chunk()?));
-    // Une adresse de sa première partie : 0x5000_0000, puis la place.
-    let place = |at: usize| word(at).filter(|a| a >> 28 == 5).map(|a| (a & 0x0fff_ffff) as usize);
-    let Some(skeleton) = place(0x18) else { return Ok(()) };
-    let bones = word(skeleton + 0x68).map(|w| (w >> 32) & 0xffff);
-    let labelled = place(skeleton + 0x28).and_then(|list| list.checked_sub(16)).is_some_and(|label| word(label) == bones && word(label + 8) == Some(0));
-    if bones.is_some() && labelled { Ok(()) } else { Err(Problem::Skeleton) }
+    Ok(())
 }
 
 /// Un fichier de définitions (cartes, types, volumes) dit combien de ses pages de quatre Kio le jeu garde après l'avoir lu ; zéro, toutes. Plus qu'il n'en a, et le jeu s'arrête un peu plus tard, n'importe où
@@ -399,6 +426,27 @@ pub(crate) mod tests {
         // Un objet sans squelette, ou un fichier vide : rien à dire.
         model[HEAD + 0x18..HEAD + 0x20].fill(0);
         assert_eq!((inspect("stream/coffre.zdr", &model), inspect("stream/coffre.zdr", b"")), (Ok(()), Ok(())));
+    }
+
+    #[test]
+    fn every_address_of_a_model_leads_somewhere() {
+        let whole = models();
+        let with = |at: usize, value: u64| {
+            let mut f = whole.clone();
+            f[HEAD + at..HEAD + at + 8].copy_from_slice(&value.to_le_bytes());
+            inspect("stream/veste_hi.zdd", &f)
+        };
+        assert_eq!((inspect("stream/veste_hi.zdd", &whole), with(0x120 + 0xd0, 0x6000_0010)), (Ok(()), Ok(())), "vide, ou dans une de ses deux parties");
+        // La tunique qui fermait le jeu : le bloc suivant commençait avant la fin du modèle.
+        assert_eq!(with(0x40 + 0xd0, 0x0800_001d_0000_0401), Err(Problem::Model));
+        for (at, value) in [(0x40 + 0x10, 0x5000_1000), (0x120 + 0xd8, 0x6000_00a0), (0x40 + 0xa8, 0x7000_0000), (0x30, 0), (0x30, 0x5000_0ff8), (0xe18, 0x5000_0f30), (0xe18, 0), (0x20, 3), (0x38, 0xffff)] {
+            assert_eq!(with(at, value), Err(Problem::Model), "{at:#x} {value:#x}");
+        }
+        assert_eq!(with(0x600, 16), Err(Problem::Skeleton));
+        for cut in (0..HEAD + 0x1000).step_by(7) {
+            assert!(inspect("stream/veste_hi.zdd", &whole[..cut]).is_err(), "coupé à {cut}");
+        }
+        assert_eq!(inspect("stream/veste_hi.zcd", &whole[..40]), Ok(()), "pas un dictionnaire de modèles");
     }
 
     /// Un fichier de `size` octets dont le contenu finit à `end`, et qui demande au jeu d'en garder `pages`.

@@ -58,6 +58,7 @@
     "macca.server.content_other_server_script": "{0} : « @{1}/{2} » est un script serveur : jamais envoyé aux joueurs",
     "macca.server.content_other_path_refused": "{0} : « @{1}/{2} » n'est pas envoyé (chemin refusé)",
     "macca.server.content_other_added": "{0} : « @{1}/{2} » joint d'office aux fichiers de {1} envoyés aux joueurs",
+    "macca.server.content_stream_model": "{0}/{1} : pas envoyé. Un de ses modèles arrêterait le jeu : un modèle fait 224 octets (0xE0), et chacune de ses adresses est vide ou mène quelque part dans le fichier",
     "macca.server.content_stream_name": "{0}/{1} : pas envoyé. Le jeu n'accepte que des noms faits de lettres sans accent, de chiffres, de _ et de -, avec une seule extension",
     "macca.server.content_stream_older": "{0}/{1} : pas envoyé. Ce fichier est fait pour le jeu précédent, celui-ci ne sait pas le lire",
     "macca.server.content_stream_foreign": "{0}/{1} : pas envoyé. Ce n'est pas un fichier du jeu : ce que vos scripts lisent va dans files { }, hors de stream/",

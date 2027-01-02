@@ -55,6 +55,7 @@
     "macca.server.content_other_server_script": "{0}: '@{1}/{2}' is a server script: never sent to the players",
     "macca.server.content_other_path_refused": "{0}: '@{1}/{2}' is not sent (path refused)",
     "macca.server.content_other_added": "{0}: '@{1}/{2}' added to the files of {1} that the players receive",
+    "macca.server.content_stream_model": "{0}/{1}: not sent. One of its models would crash the game: a model is 224 bytes long (0xE0), and each of its addresses is empty or leads somewhere in the file",
     "macca.server.content_stream_name": "{0}/{1}: not sent. The game only takes names made of letters, digits, _ and -, with one extension",
     "macca.server.content_stream_older": "{0}/{1}: not sent. This file is made for the previous game, this one cannot read it",
     "macca.server.content_stream_foreign": "{0}/{1}: not sent. It is not a file of the game: what your scripts read goes in files { }, out of stream/",
