@@ -2,8 +2,10 @@ name	sex	kit	state
 bejeweled_body_chains_gold	female	33b535e4	44e21c90
 bejeweled_body_chains_rose_gold	female	83e2d60a	44e21c90
 bejeweled_body_chains_silver	female	21679149	44e21c90
+body_armor_beige	female	a63b3c2d	44e21c90
 body_armor_black	female	aa9decef	44e21c90
 body_armor_black	male	2a434c52	44e21c90
+body_armor_black_2	female	156cf7e4	44e21c90
 body_armor_black_2	male	63eebfa8	44e21c90
 body_armor_brown	female	4f08b5c2	44e21c90
 body_armor_brown	male	a51741f8	44e21c90
@@ -14,6 +16,8 @@ body_armor_brown_camo_2	male	92501c6a	44e21c90
 body_armor_earthy_green	female	39fc8baa	44e21c90
 body_armor_earthy_green	male	03fc7fc1	44e21c90
 body_armor_earthy_green_2	male	e11d3a03	44e21c90
+body_armor_olive	female	47ac5d37	44e21c90
+body_armor_tan_printed	female	6d7e4ab4	44e21c90
 full_grill_set_gold_and_diamond_bejeweled	female	e267091f	44e21c90
 full_grill_set_gold_and_pink_bejeweled	female	2d949f89	44e21c90
 full_grill_set_gold_panels	female	14a3ed98	44e21c90
@@ -107,7 +111,33 @@ tattoo_smoking_floral		fdfa2c18	44e21c90
 tattoo_sunburst_pattern		62712d77	44e21c90
 tattoo_vice_city_narcos_couple		cf1cbbcf	44e21c90
 tattoo_winged_skeletons_full_back		f559ff05	44e21c90
+tie_front_shrug_black_2	female	281d7f1d	44e21c90
+tie_front_shrug_black_3	female	72ff302d	44e21c90
+tie_front_shrug_black_4	female	97d5f9da	44e21c90
 tie_front_shrug_black_crochet	female	2ee664f4	44e21c90
+tie_front_shrug_blue	female	e23658e7	44e21c90
+tie_front_shrug_bright_pink	female	49b99494	44e21c90
+tie_front_shrug_cream	female	08f7db26	44e21c90
+tie_front_shrug_dark_brown	female	06fb7082	44e21c90
+tie_front_shrug_dark_brown_2	female	dccc1c24	44e21c90
+tie_front_shrug_dark_brown_3	female	f9b9d5ff	44e21c90
+tie_front_shrug_dark_brown_4	female	fcf2881e	44e21c90
+tie_front_shrug_dark_green	female	398afb6c	44e21c90
+tie_front_shrug_dark_purple	female	2f3203e8	44e21c90
 tie_front_shrug_ivory_crochet	female	cbc49eb2	44e21c90
+tie_front_shrug_lavender	female	dec5ec9e	44e21c90
+tie_front_shrug_lavender_printed	female	ee64cbba	44e21c90
+tie_front_shrug_light_blue	female	10d0f633	44e21c90
+tie_front_shrug_light_blue_2	female	cc8f05f5	44e21c90
 tie_front_shrug_light_blue_crochet	female	db0a3d3d	44e21c90
+tie_front_shrug_light_gray	female	a4f3ad1b	44e21c90
+tie_front_shrug_light_pink	female	11da0341	44e21c90
+tie_front_shrug_navy	female	fd33f8db	44e21c90
+tie_front_shrug_olive	female	e08773f8	44e21c90
+tie_front_shrug_red	female	78b21606	44e21c90
 tie_front_shrug_russet_crochet	female	e6205369	44e21c90
+tie_front_shrug_rust	female	0374cb6a	44e21c90
+tie_front_shrug_sage_green	female	b72efb6d	44e21c90
+tie_front_shrug_white	female	60fe8202	44e21c90
+tie_front_shrug_white_2	female	a9b93acd	44e21c90
+tie_front_shrug_white_3	female	cc89141b	44e21c90

@@ -256,12 +256,12 @@ pub mod vehicle_look {
 }
 
 pub mod clothes {
-    /// Ce qu'il faut faire pour passer de `now` à `wanted` : les kits à retirer, puis les pièces à mettre (dans l'ordre
-    /// voulu). Une pièce du même kit à une autre variante se remet sans retrait.
-    pub fn plan(now: &[(u32, u32)], wanted: &[(u32, u32)]) -> (Vec<u32>, Vec<(u32, u32)>) {
-        let remove = now.iter().filter(|(kit, _)| !wanted.iter().any(|(k, _)| k == kit)).map(|&(kit, _)| kit).collect();
+    /// Ce qu'il faut faire pour passer de `now` à `wanted` : les kits à retirer, puis les pièces à mettre (dans l'ordre voulu). `awaited` : les places des pièces qui arrivent ; celle qui s'y trouve ne se retire pas,
+    /// la neuve la remplacera, et le personnage reste habillé d'ici là. Rien à la place d'une place : une pièce que ce jeu n'a pas, on ne sait pas laquelle elle remplace, et toutes restent.
+    pub fn plan(now: &[(u32, u32)], wanted: &[(u32, u32)], awaited: &[Option<u32>], slot: impl Fn(u32) -> Option<u32>) -> (Vec<u32>, Vec<(u32, u32)>) {
         let put = wanted.iter().filter(|p| !now.contains(p)).copied().collect();
-        (remove, put)
+        let stays = |kit: u32| wanted.iter().any(|(k, _)| *k == kit) || awaited.contains(&None) || awaited.contains(&slot(kit));
+        (now.iter().map(|p| p.0).filter(|kit| !stays(*kit)).collect(), put)
     }
 
     /// Le jeu garde 24 calques à un personnage : sa tenue de naissance, puis un par pièce posée à part. À 24 il refuse toute
@@ -285,16 +285,6 @@ pub mod clothes {
              bodyHairColor chestHair chestHairColor tattooFeetLt tattooFeetRt tattooHandFingersLt tattooHandFingersRt rings piercings piercingInvBrowLt
              piercingInvBrowRt piercingInvUpEarLt piercingInvUpEarRt tags"),
     ];
-
-    /// Ce qu'une demande change vraiment à ce que porte un personnage, le plus visible d'abord : ni ce qu'il porte déjà, ni une pièce dont la place est donnée à
-    /// une autre plus loin dans la demande.
-    pub fn changes(worn: &[(u32, u32)], asked: &[(u32, u32)], place: impl Fn(u32) -> Option<(u32, bool)>) -> Vec<(u32, u32)> {
-        let slot = |kit: u32| place(kit).map(|(slot, _)| slot);
-        let last = |i: usize, kit: u32| slot(kit).is_none_or(|s| !asked[i + 1..].iter().any(|(k, _)| slot(*k) == Some(s)));
-        let mut put: Vec<(u32, u32)> = asked.iter().enumerate().filter(|(i, p)| !worn.contains(p) && last(*i, p.0)).map(|(_, p)| *p).collect();
-        put.sort_by_key(|p| place(p.0).map_or(1, |(slot, clothing)| rank(slot, clothing)));
-        put
-    }
 
     /// Ce qui tient de `put`, le plus visible d'abord, et une pièce moins visible à retirer pour faire place à la suite. `added` : les pièces posées à part
     /// (kit, place) que le personnage porte encore. Sans place, une seule pièce passe : celle qui en remplace une, ou qui prend le calque de la retirée.
@@ -351,13 +341,17 @@ pub mod clothes {
         }
 
         #[test]
-        fn a_demand_only_asks_for_what_changes() {
-            let (nails, tattoo, hair, shirt) = ((400, 1), (300, 1), (200, 1), (100, 1));
-            assert_eq!(changes(&[tattoo], &[nails, tattoo, hair, shirt], place), [hair, shirt, nails]);
-            // Deux coiffures : la dernière.
-            assert_eq!(changes(&[], &[hair, (201, 1)], place), [(201, 1)]);
-            // La même pièce dans un autre état se remet.
-            assert_eq!(changes(&[hair], &[(200, 2)], place), [(200, 2)]);
+        fn a_replaced_piece_waits_for_the_new_one() {
+            let (shirt, other_shirt, hat, coat) = ((100, 1), (101, 1), (200, 1), (300, 1));
+            let by = |kit: u32| place(kit).map(|(slot, _)| slot);
+            // Une chemise pour une autre : rien ne se retire d'avance. Le chapeau enlevé, lui, s'en va.
+            assert_eq!(plan(&[shirt, hat], &[other_shirt], &[by(other_shirt.0)], by), (vec![hat.0], vec![other_shirt]));
+            assert_eq!(plan(&[shirt, hat], &[coat], &[by(coat.0)], by), (vec![shirt.0, hat.0], vec![coat]));
+            assert_eq!(plan(&[shirt], &[(shirt.0, 2)], &[], by), (vec![], vec![(shirt.0, 2)]), "le même vêtement, ouvert");
+            // La chemise qui arrive ne passe pas par ici (elle n'a pas de style, le jeu la range avec le corps) : l'ancienne l'attend quand même.
+            assert_eq!(plan(&[shirt, hat], &[hat], &[by(101)], by), (vec![], vec![]));
+            // Une pièce que ce jeu n'a pas : il garde tout.
+            assert_eq!(plan(&[shirt, hat], &[(900, 1)], &[by(900)], by), (vec![], vec![(900, 1)]));
         }
 
         #[test]
@@ -627,10 +621,10 @@ mod tests {
     fn the_plan_removes_then_puts() {
         let now = [(1, 10), (2, 20), (3, 30)];
         let wanted = [(2, 20), (3, 31), (4, 40)];
-        let (remove, put) = plan(&now, &wanted);
+        let (remove, put) = plan(&now, &wanted, &[Some(4)], Some);
         assert_eq!(remove, [1]);
         assert_eq!(put, [(3, 31), (4, 40)]);
-        assert_eq!(plan(&wanted, &wanted), (vec![], vec![]));
+        assert_eq!(plan(&wanted, &wanted, &[], Some), (vec![], vec![]));
     }
 
     fn pose(x: f32, v: f32) -> Pose {

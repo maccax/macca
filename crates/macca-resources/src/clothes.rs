@@ -64,7 +64,7 @@ pub fn slots() -> Vec<&'static str> {
     slots
 }
 
-/// Les noms qu'un script donne à `SetPedClothes` (`tie_front_shrug_black`) : une ligne par pièce et couleur, `nom<TAB>sexe<TAB>kit<TAB>état`. Un même nom sert pour un homme
+/// Les noms qu'un script donne à `SetPedClothes` (`tie_front_shrug_black_crochet`) : une ligne par pièce et couleur, `nom<TAB>sexe<TAB>kit<TAB>état`. Un même nom sert pour un homme
 /// et pour une femme quand c'est le même article.
 #[derive(Default)]
 struct Names {

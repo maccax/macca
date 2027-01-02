@@ -1255,33 +1255,43 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })
         })?,
     )?;
-    // Une pièce de vêtement (kit, variante) par une tâche du jeu (`SetPedClothes` du prélude).
+    // Des pièces de vêtement (kit, état, kit, état…) pour un personnage (`SetPedClothes` du prélude) : le numéro de la demande.
     m.set(
-        "ped_piece",
-        links.direct(lua, |_, m, _, (number, kit, variant): (i64, i64, i64)| {
+        "dress",
+        links.direct(lua, |_, m, _, (number, flat): (i64, Vec<i64>)| {
             let Some(ped) = m.entities.borrow_mut().reference(number) else { return Ok((None, Some("unknown entity".to_owned()))) };
             let Some(host) = m.host.as_deref() else { return Ok((None, Some("no game host available".to_owned()))) };
-            Ok(match host.piece_task(ped, kit as u32, variant as u32) {
+            let pieces: Vec<_> = flat.chunks_exact(2).map(|p| (p[0] as u32, p[1] as u32)).collect();
+            Ok(match host.dress(ped, &pieces) {
                 Ok(id) => (Some(id as i64), None),
                 Err(e) => (None, Some(e)),
             })
         })?,
     )?;
-    // La pièce de ce nom (kit, état), faite pour ce corps : `male` vrai, faux, ou nil sans savoir.
-    m.set("piece_named", links.direct(lua, |_, _, _, (name, male): (String, Option<bool>)| Ok(crate::clothes::named(&name, male).map(|(kit, state)| (i64::from(kit), i64::from(state))).unzip()))?)?;
-    m.set("piece_coming", links.direct(lua, |_, m, _, kit: i64| Ok(m.host.as_deref().is_some_and(|h| h.piece_coming(kit as u32))))?)?;
-    // Ce que `SetPedClothes` a vraiment à mettre, dans l'ordre : kit, état, kit, état…
+    // Cette demande est finie, et ce qui n'a pas pu se mettre depuis la dernière lecture.
+    m.set("dressed", links.direct(lua, |_, m, _, request: i64| Ok(m.host.as_deref().map_or_else(|| (true, Vec::new()), |h| h.dressed(request as u64))))?)?;
+    // Une pièce retirée ne vient plus, même si elle arrivait encore.
     m.set(
-        "pieces_to_put",
-        links.direct(lua, |_, m, _, (number, flat): (i64, Vec<i64>)| {
-            let pieces: Vec<_> = flat.chunks_exact(2).map(|p| (p[0] as u32, p[1] as u32)).collect();
-            let put = match (m.entities.borrow_mut().reference(number), m.host.as_deref()) {
-                (Some(ped), Some(host)) => host.pieces_to_put(ped, pieces),
-                _ => pieces,
-            };
-            Ok(put.into_iter().flat_map(|(kit, state)| [i64::from(kit), i64::from(state)]).collect::<Vec<_>>())
+        "undress",
+        links.direct(lua, |_, m, _, (number, kit): (i64, i64)| {
+            if let (Some(ped), Some(host)) = (m.entities.borrow_mut().reference(number), m.host.as_deref()) {
+                host.undress(ped, kit as u32);
+            }
+            Ok(())
         })?,
     )?;
+    // Une tenue entière arrive dans ce temps au plus (ms) ; zéro : elle est là, ou ne viendra pas.
+    m.set(
+        "outfit_coming",
+        links.direct(lua, |_, m, _, (number, within_ms): (i64, i64)| {
+            if let (Some(ped), Some(host)) = (m.entities.borrow_mut().reference(number), m.host.as_deref()) {
+                host.outfit_coming(ped, within_ms as u32);
+            }
+            Ok(())
+        })?,
+    )?;
+    // La pièce de ce nom (kit, état), faite pour ce corps : `male` vrai, faux, ou nil sans savoir.
+    m.set("piece_named", links.direct(lua, |_, _, _, (name, male): (String, Option<bool>)| Ok(crate::clothes::named(&name, male).map(|(kit, state)| (i64::from(kit), i64::from(state))).unzip()))?)?;
     // Les pièces de vêtement d'un personnage (`GetPedClothes`), ou celles de son corps (`GetPedBodyParts`) : une liste de { kit, état, nom de la place }, vide si illisible.
     m.set(
         "ped_clothes",

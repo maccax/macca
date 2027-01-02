@@ -49,14 +49,14 @@ fn resource_reads_catalog() {
 fn a_script_reads_the_outfits_of_a_model() {
     let mut b = Bench::new();
     let code = r#"
-        local two = GetModelOutfits('ie_bvgng_m_00')
-        print(#two, two[1], two[3], GetModelOutfits(GetHashKey('ie_bvgng_m_00'))[2], #GetModelOutfits('nobody'))
+        local two = GetModelOutfits('cs_hotel_squatter')
+        print(#two, two[1], two[2], GetModelOutfits(GetHashKey('cs_hotel_squatter'))[2], #GetModelOutfits('nobody'))
         print(pcall(GetModelOutfits))
     "#;
     b.simple("sp-a", code, "");
     b.launch_client_alone();
     let lines = b.lines();
-    assert_eq!(lines[0], format!("[sp-a] 4\tgangkolt1\t{}\tgangkolt2\t0", 0x7080_7905u32 as i32), "{lines:?}");
+    assert_eq!(lines[0], format!("[sp-a] 2\t{}\toutfit_01\toutfit_01\t0", 0x735b_3f82u32 as i32), "{lines:?}");
     assert!(lines[1].contains("false") && lines[1].contains("character model"), "{lines:?}");
 }
 
@@ -782,17 +782,19 @@ fn an_outfit_is_asked_until_it_is_worn() {
             b.host.set_time(frame as u64 * 50);
             b.round();
         }
-        let asked = b.host.outfits.lock().unwrap().clone();
-        (asked, b.lines())
+        let (asked, awaited) = (b.host.outfits.lock().unwrap().clone(), b.host.awaited.lock().unwrap().clone());
+        (asked, b.lines(), awaited)
     };
     let second = crate::hash::joaat(b"outfit_02");
-    let (asked, lines) = run("SetPedOutfit(p, 'outfit_02')", b"outfit_02", 40);
-    assert_eq!(asked, [second], "{lines:?}");
-    let (asked, lines) = run("SetPedOutfit(p, 'outfit_02')", b"outfit_09", 120);
-    assert_eq!(asked, [second; 12], "{lines:?}");
+    let (asked, lines, awaited) = run("SetPedOutfit(p, 'outfit_02')", b"outfit_02", 40);
+    // Ses pièces l'attendent, puis plus.
+    assert_eq!((asked, awaited), (vec![second], vec![5000, 0]), "{lines:?}");
+    let (asked, lines, awaited) = run("SetPedOutfit(p, 'outfit_02')", b"outfit_09", 120);
+    assert_eq!((asked, awaited), (vec![second; 12], vec![5000, 0]), "{lines:?}");
     assert!(lines.iter().any(|l| l.contains("SetPedOutfit: this ped has no such outfit")), "{lines:?}");
-    let (asked, lines) = run("SetPedOutfit(p, 'outfit_01') SetPedOutfit(p, 'outfit_02')", b"outfit_02", 40);
+    let (asked, lines, awaited) = run("SetPedOutfit(p, 'outfit_01') SetPedOutfit(p, 'outfit_02')", b"outfit_02", 40);
     assert_eq!(asked, [crate::hash::joaat(b"outfit_01"), second], "la première ne revient pas : {lines:?}");
+    assert_eq!(awaited, [5000, 5000, 0], "seule la dernière dit qu'elle est là");
     assert!(!lines.iter().any(|l| l.contains("SetPedOutfit")), "{lines:?}");
 }
 
@@ -813,7 +815,7 @@ fn resource_reads_the_pools_of_the_game() {
     assert!(lines[1].contains("false") && lines[1].contains("'CObject' is not available"), "{}", lines[1]);
 }
 
-/// Les pièces se lisent en liste de { kit, variante } et se posent une à une ; un personnage inconnu se dit.
+/// Les pièces se lisent en liste de { kit, variante } et se posent ; un personnage inconnu se dit, pour chacune.
 #[test]
 fn resource_copies_clothes() {
     let mut b = Bench::new();
@@ -823,6 +825,7 @@ fn resource_copies_clothes() {
             local pieces = GetPedClothes(p)
             print('pièces', #pieces, pieces[1][1], pieces[1][2], GetPedBodyParts(p)[1][3])
             SetPedClothes(p, pieces)
+            RemoveOutfitKitFromPed(p, pieces[1][1])
             SetPedClothes(123456, pieces)
             print('inconnu', #GetPedClothes(123456))
         end)
@@ -836,6 +839,8 @@ fn resource_copies_clothes() {
     assert!(lines.iter().any(|l| l == "[sp-a] pièces\t2\t1228934310\t1155669136\thair"), "{lines:?}");
     assert!(lines.iter().any(|l| l == "[sp-a] inconnu\t0"), "{lines:?}");
     assert!(lines.iter().any(|l| l.contains("SetPedClothes: unknown entity")), "{lines:?}");
+    // Retirée, une pièce encore en route ne vient plus.
+    assert_eq!(*b.host.pieces.lock().unwrap(), [(0x4940_0ca6, 0x44e2_1c90), (0x6539_db49, 0x44e2_1c90), (0x4940_0ca6, 0)]);
 }
 
 /// Une pièce se donne par son nom, dans la version faite pour ce corps ; un nom inconnu se dit, et le reste se pose.
@@ -862,9 +867,9 @@ fn a_piece_goes_by_its_name() {
     let lines = b.lines();
     assert!(lines.iter().any(|l| l == "[sp-a] au vestiaire\t9002d44"), "{lines:?}");
     assert!(lines.iter().any(|l| l.contains("SetPedClothes: no piece is called 'une_piece_inconnue'")), "{lines:?}");
+    assert_eq!(lines.iter().filter(|l| l.contains("SetPedClothes: no such piece")).count(), 1, "ce que le jeu refuse se dit une fois : {lines:?}");
     let put = b.host.pieces.lock().unwrap().clone();
-    // Deux demandes avancent côte à côte, chacune dans son ordre.
-    assert_eq!(put[..4], [(0x0900_2d44, 0x44e2_1c90), (0x0900_2d44, 0x44e2_1c90), (0x2ee6_64f4, 0x44e2_1c90), (7, 8)], "{put:x?}");
+    assert_eq!(put, [(0x0900_2d44, 0x44e2_1c90), (0x2ee6_64f4, 0x44e2_1c90), (7, 8), (0x0900_2d44, 0x44e2_1c90)], "{put:x?}");
 }
 
 /// Une ressource qui s'arrête emporte ses repères, ses invites, ses caméras, ses ensembles et ses marques ; ce qu'elle a déjà supprimé n'est pas redemandé :

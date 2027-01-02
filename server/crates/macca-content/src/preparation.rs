@@ -370,7 +370,7 @@ fn vehicles(files: &Listed) -> Result<Vehicles, (String, String)> {
 }
 fn clothes(m: &Manifest, files: &Listed) -> Result<Clothes, (String, String)> {
     let all = added_clothes::folder(files.iter().map(|(path, text)| (path.as_str(), text.as_slice()))).map_err(|(path, why)| (path.to_owned(), why))?;
-    match added_clothes::lost_picture(&all, in_stream(m)) {
+    match added_clothes::lost_file(&all, in_stream(m)) {
         Some(why) => Err((files.first().map(|f| f.0.clone()).unwrap_or_default(), why)),
         None => Ok(all),
     }

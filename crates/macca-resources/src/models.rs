@@ -588,8 +588,8 @@ mod tests {
     fn every_outfit_has_its_name_or_its_hash() {
         let guard = outfits(joaat(b"s_m_x_mc_policehelicopter_00"));
         assert_eq!(guard, (0..10).map(|n| Outfit::Name(format!("outfit_{n:02}"))).collect::<Vec<_>>());
-        let four = outfits(joaat(b"ie_bvgng_m_00"));
-        assert_eq!(four, [Outfit::Name("gangkolt1".to_owned()), Outfit::Name("gangkolt2".to_owned()), Outfit::Hash(0x7080_7905), Outfit::Hash(0x25bc_e37f)]);
+        let two = outfits(joaat(b"cs_hotel_squatter"));
+        assert_eq!(two, [Outfit::Hash(0x735b_3f82), Outfit::Name("outfit_01".to_owned())]);
         assert_eq!(outfits(5), [], "un modèle inconnu");
         let peds = list(Kind::Peds);
         let dressed = peds.iter().filter(|p| !outfits(p.hash).is_empty()).count();

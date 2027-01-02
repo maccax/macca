@@ -418,10 +418,6 @@ impl Host for GameHost {
         crate::game::added_vehicles::is_coming(joaat.into())
     }
 
-    fn piece_coming(&self, kit: u32) -> bool {
-        crate::game::added_clothes::is_coming(kit)
-    }
-
     fn weapon_coming(&self, weapon: u32) -> bool {
         crate::game::added_weapons::is_coming(weapon)
     }
@@ -493,24 +489,26 @@ impl Host for GameHost {
         tasks::pieces(request)
     }
 
-    fn piece_task(&self, ped: [u64; 2], kit: u32, variant: u32) -> Result<u64, String> {
-        if crate::game::body::ped_of(ped).is_some_and(|e| !crate::game::clothes::takes(e, kit)) {
-            return Err(format!("{kit:#x} left out: the game keeps {} added pieces on a ped; take one off with RemoveOutfitKitFromPed", crate::game::clothes::LAYERS - 1));
-        }
-        Ok(tasks::outfit_piece(ped, kit, variant))
+    fn dress(&self, ped: [u64; 2], pieces: &[(u32, u32)]) -> Result<u64, String> {
+        Ok(crate::dressing::ask(ped, pieces))
     }
 
-    fn pieces_to_put(&self, ped: [u64; 2], pieces: Vec<(u32, u32)>) -> Vec<(u32, u32)> {
-        use crate::game::clothes;
-        let Some(e) = crate::game::body::ped_of(ped) else { return pieces };
-        let worn = [false, true].into_iter().filter_map(|body| clothes::pieces(e, body)).flatten().map(|(kit, state, _)| (kit, state)).collect::<Vec<_>>();
-        clothes::changes(&worn, &pieces, clothes::place)
+    fn dressed(&self, request: u64) -> (bool, Vec<String>) {
+        crate::dressing::answer(request)
+    }
+
+    fn undress(&self, ped: [u64; 2], kit: u32) {
+        crate::dressing::leave(ped, kit);
+    }
+
+    fn outfit_coming(&self, ped: [u64; 2], within_ms: u32) {
+        crate::dressing::outfit(ped, within_ms);
     }
 
     fn ped_clothes(&self, ped: [u64; 2], body: bool) -> Option<Vec<(u32, u32, u32)>> {
         use crate::game::clothes::pieces;
         let e = crate::game::body::ped_of(ped)?;
-        // Une pièce sans objet d'inventaire (des bottes, un collier) passe pour une partie du corps : sa place dit ce qu'elle est.
+        // Une pièce sans style (des bottes, un collier) passe pour une partie du corps : sa place dit ce qu'elle est.
         let (worn, parts): (Vec<_>, Vec<_>) = pieces(e, true)?.into_iter().partition(|p| macca_resources::clothes::is_worn(p.2));
         if body { Some(parts) } else { Some([pieces(e, false)?, worn].concat()) }
     }
@@ -674,6 +672,7 @@ fn turn() {
             tracing::info!(target: "macca_bridge", frame, thread = ?std::thread::current().id(), "couche : premier tick");
         }
         resources::tick_client();
+        crate::dressing::turn();
         crate::overlay::pages::flush();
         crate::hud::turn();
         crate::programs::turn(EXPLORATION.load(Acquire));

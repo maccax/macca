@@ -24,7 +24,7 @@ Array starting at 1. Each entry has model (its name in the game, empty when it h
 
 ## Notes
 
-Client and server. An unknown slot raises a Lua error. The colour of the hair comes with the haircut: the same model has an entry per colour. For a build, the kits go from the least to the most: bodyShapeWeight has 21 (the 11th is the usual one), bodyShapeMuscle 11 (the first is the usual one). The list comes from what the game loads while it is played: it is large but not complete. What the game hides under the clothes is left out.
+Client and server. An unknown slot raises a Lua error. The colour of the hair comes with the haircut: the same model has an entry per colour. For a build, the kits go from the least to the most: bodyShapeWeight has 21 (the 11th is the usual one), bodyShapeMuscle 11 (the first is the usual one). Every piece of the list can be put on: the clothes of Jason and Lucia, and those of the characters of the street. What the game hides under the clothes is left out.
 
 ## Example
 

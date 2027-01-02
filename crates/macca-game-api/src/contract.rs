@@ -344,12 +344,14 @@ macro_rules! contract {
         mod clothes {
             fn worn(e: u64) -> Option<Vec<(u32, u32)>>;
             fn body_parts(e: u64) -> Option<Vec<(u32, u32)>>;
+            fn everything(e: u64) -> Option<Vec<(u32, u32)>>;
             fn pieces(e: u64, body: bool) -> Option<Vec<(u32, u32, u32)>>;
-            fn allow(items: &[[u32; 2]]) -> usize;
+            fn coming(kit: u32) -> bool;
             fn layers(e: u64) -> Option<u32>;
             fn added(e: u64) -> Vec<(u32, u32)>;
             fn takes(e: u64, kit: u32) -> bool;
             fn place(kit: u32) -> Option<(u32, bool)>;
+            fn leaving(ped: Ref, kit: u32) -> bool;
         }
         mod styles {
             fn of(e: Ref) -> (u32, f32);

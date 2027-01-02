@@ -21,6 +21,7 @@ pub use macca_game_api::guarded;
 mod game_dll;
 mod game_events;
 pub mod by_name;
+mod dressing;
 mod journal;
 mod ground;
 pub mod host_api;

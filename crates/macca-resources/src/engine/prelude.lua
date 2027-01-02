@@ -1236,6 +1236,8 @@ if not IS_SERVER then
         local wanted, turn = outfit and as_hash(outfit), {}
         local function worn() return not wanted or (GetEquippedOutfitForPed(ped) or 0) % 4294967296 == wanted end
         dressing[ped] = turn
+        -- Elle remplace tout : ce que SetPedClothes apportait encore ne vient plus, et ce qu'on lui demande ensuite se met par-dessus elle.
+        M.outfit_coming(ped, 5000)
         CreateThread(function()
             local reason
             for try = 1, 12 do
@@ -1255,7 +1257,10 @@ if not IS_SERVER then
                 if reason or worn() or dressing[ped] ~= turn or not DoesEntityExist(ped) then break end
                 if try == 12 then reason = 'this ped has no such outfit' end
             end
-            if dressing[ped] == turn then dressing[ped] = nil end
+            if dressing[ped] == turn then
+                dressing[ped] = nil
+                M.outfit_coming(ped, 0)
+            end
             if reason then print(('SetPedOutfit: %s'):format(tostring(reason))) end
         end)
     end
@@ -1270,7 +1275,7 @@ if not IS_SERVER then
         error(("GetGamePool: '%s' is not available, expected 'CPed' or 'CVehicle'"):format(tostring(name)), 2)
     end
     -- GetPedClothes : les pièces de vêtement que porte un personnage, { { kit, variante, place, nom }, … } (les deux personnages de l'histoire sont habillés
-    -- par pièces). SetPedClothes : les pose une à une par une tâche du jeu, sans attendre ; un échec se dit à la console.
+    -- par pièces). SetPedClothes : les met par des tâches du jeu, sans attendre ; un échec se dit à la console.
     function GetPedClothes(ped)
         return M.ped_clothes(ped or 0, false)
     end
@@ -1278,8 +1283,9 @@ if not IS_SERVER then
     function GetPedBodyParts(ped)
         return M.ped_clothes(ped or 0, true)
     end
-    -- Le jeu garde 22 pièces posées à part sur un personnage : ce qu'il porte déjà est laissé, et le plus visible passe d'abord.
-    -- Une pièce se donne par son nom (`tie_front_shrug_black`), dans la version faite pour ce corps, ou par ses numéros.
+    -- Le jeu garde 22 pièces posées à part sur un personnage : ce qu'il porte déjà est laissé, et le plus visible passe d'abord. Pour une même place, la dernière demandée l'emporte, même quand une plus
+    -- ancienne attend encore que le jeu la charge.
+    -- Une pièce se donne par son nom (`tie_front_shrug_black_crochet`), dans la version faite pour ce corps, ou par ses numéros.
     function SetPedClothes(ped, pieces)
         if type(pieces) == 'string' then pieces = { pieces } end
         local flat, male = {}, nil
@@ -1297,26 +1303,20 @@ if not IS_SERVER then
                 flat[#flat + 1] = state
             end
         end
+        if #flat == 0 then return end
+        local function said(reason) print(('SetPedClothes: %s'):format(tostring(reason))) end
+        local request, unknown = M.dress(ped or 0, flat)
+        if not request then return said(unknown) end
         CreateThread(function()
-            -- Un vêtement ajouté par une ressource : le jeu le prend un instant après son démarrage.
-            for i = 1, #flat, 2 do
-                while M.piece_coming(flat[i]) do Wait(0) end
-            end
-            local put = M.pieces_to_put(ped or 0, flat)
-            for i = 1, #put, 2 do
-                local request, reason = M.ped_piece(ped or 0, put[i], put[i + 1])
-                while request do
-                    local finished, why = M.task_done(request)
-                    if finished then
-                        reason, request = why, nil
-                    else
-                        Wait(0)
-                    end
-                end
-                if reason then print(('SetPedClothes: %s'):format(tostring(reason))) end
-            end
+            repeat
+                Wait(0)
+                local finished, reasons = M.dressed(request)
+                for _, reason in ipairs(reasons) do said(reason) end
+            until finished
         end)
     end
+    -- Retirer une pièce vaut aussi pour celle qui arrive encore. Le jeu perdait ce qui se met juste après : le pont tient l'ordre.
+    function RemoveOutfitKitFromPed(ped, kit) M.undress(ped or 0, as_hash(kit)) end
     -- Une arme donnée n'est à personne : elle se reprend. Celles que le jeu a remises à un personnage (le pistolet du départ, l'arme d'un garde) lui
     -- appartiennent : l'inventaire refuse qu'elles sortent. Il lâche celle qu'il porte, et elle s'efface. `wanted` : cette arme, sinon toutes, sauf les outils.
     local OWNED, TOOL, BARE = 0x7A78C04D, 0xC4DE1C03, 0x5595784F -- slotid_owned_weapons_0, slotid_tool, weaponspec_unarmed_default

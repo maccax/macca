@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. It goes through a task of the game over a few frames: the function returns at once, and a failure is printed to the console. An ordinary ped has outfit_01, outfit_02 and so on; every model has its own list. Right after CreatePed the game sometimes loses the request (6 times out of 32, seen in game on 23/12/2026): it is asked again until the ped wears the outfit, for three seconds at most.
+Client only. It goes through a task of the game over a few frames: the function returns at once, and a failure is printed to the console. An ordinary ped has outfit_01, outfit_02 and so on; every model has its own list. Right after CreatePed the game sometimes loses the request (6 times out of 32, seen in game on 23/12/2026): it is asked again until the ped wears the outfit, for three seconds at most. It replaces everything the ped wears: pieces SetPedClothes was still bringing no longer come, and the ones asked for after it go over it, in order.
 
 ## Example
 
@@ -34,4 +34,4 @@ local guard = CreatePed(4, 'a_m_x_aa_criminalcity_casual_mixed_mid_00', GetEntit
 SetPedOutfit(guard, 'outfit_02')
 ```
 
-See also: GetEquippedOutfitForPed, CreatePed
+See also: GetEquippedOutfitForPed, CreatePed, GetModelOutfits, SetPedClothes

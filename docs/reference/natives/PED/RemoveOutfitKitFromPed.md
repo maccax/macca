@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Works for clothes, beard, make-up and tattoos read by GetPedClothes and GetPedBodyParts. Never remove the face or the skin.
+Client only. Works for clothes, beard, make-up and tattoos read by GetPedClothes and GetPedBodyParts. Never remove the face or the skin. A piece that SetPedClothes was still bringing does not come. Pieces removed in the same frame leave together, and GetPedClothes still lists them for a moment. What SetPedClothes puts next waits for them to be gone.
 
 ## Example
 

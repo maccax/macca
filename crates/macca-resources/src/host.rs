@@ -573,11 +573,6 @@ pub trait Host: Send + Sync {
         false
     }
 
-    /// Une ressource ajoute ce vêtement, et le jeu ne l'a pas encore pris.
-    fn piece_coming(&self, _kit: u32) -> bool {
-        false
-    }
-
     /// Une ressource ajoute cette arme, et le jeu ne l'a pas encore prise.
     fn weapon_coming(&self, _weapon: u32) -> bool {
         false
@@ -643,15 +638,21 @@ pub trait Host: Send + Sync {
         Err("dressing peds is unavailable here".to_owned())
     }
 
-    /// `SetPedClothes` : la demande de mettre une pièce de vêtement (kit, variante) à ce personnage ; son numéro.
-    fn piece_task(&self, _ped: [u64; 2], _kit: u32, _variant: u32) -> Result<u64, String> {
+    /// `SetPedClothes` : ces pièces de vêtement (kit, état) pour ce personnage, à la suite de celles déjà demandées ; le numéro de la demande, à suivre par [`Host::dressed`].
+    fn dress(&self, _ped: [u64; 2], _pieces: &[(u32, u32)]) -> Result<u64, String> {
         Err("dressing peds is unavailable here".to_owned())
     }
 
-    /// Ce que `SetPedClothes` a vraiment à mettre de ces pièces (kit, état), et dans quel ordre : le jeu n'en garde qu'un nombre limité.
-    fn pieces_to_put(&self, _ped: [u64; 2], pieces: Vec<(u32, u32)>) -> Vec<(u32, u32)> {
-        pieces
+    /// Cette demande est finie ; et ce qui n'a pas pu se mettre depuis la dernière lecture.
+    fn dressed(&self, _request: u64) -> (bool, Vec<String>) {
+        (true, Vec::new())
     }
+
+    /// `RemoveOutfitKitFromPed` : cette pièce s'enlève ; encore en route, elle ne se mettra plus.
+    fn undress(&self, _ped: [u64; 2], _kit: u32) {}
+
+    /// `SetPedOutfit` : une tenue entière arrive, dans ce temps au plus (ms). Les pièces qui attendaient ne viennent plus, celles demandées ensuite se mettent après elle. Zéro : elle est là, ou ne viendra pas.
+    fn outfit_coming(&self, _ped: [u64; 2], _within_ms: u32) {}
 
     /// `GetPedClothes` : les pièces de vêtement (kit, état, place) que porte ce personnage, dans l'ordre du jeu ; `body` : `GetPedBodyParts`, ses cheveux, sa
     /// barbe, son visage et sa peau à la place.
@@ -740,9 +741,10 @@ pub struct FakeHost {
     pub components: Mutex<Vec<(u32, Vec<u32>)>>,
     /// Par demande : les pièces prises (deux au plus, sur une arme simulée) et celles demandées.
     fitted: Mutex<HashMap<u64, [u32; 2]>>,
-    /// Les tenues demandées (`outfit_task`).
+    /// Les tenues demandées (`outfit_task`), et les attentes dites (`outfit_coming`).
     pub outfits: Mutex<Vec<u32>>,
-    /// Les pièces demandées (`piece_task`).
+    pub awaited: Mutex<Vec<u32>>,
+    /// Les pièces demandées (`dress`).
     pub pieces: Mutex<Vec<(u32, u32)>>,
     /// Les listes de texte reçues.
     pub screen: Mutex<Vec<String>>,
@@ -1395,9 +1397,23 @@ impl Host for FakeHost {
         Ok(id)
     }
 
-    fn piece_task(&self, ped: [u64; 2], kit: u32, variant: u32) -> Result<u64, String> {
-        self.pieces.lock().unwrap_or_else(|e| e.into_inner()).push((kit, variant));
-        self.outfit_task(ped, 0)
+    fn dress(&self, _ped: [u64; 2], pieces: &[(u32, u32)]) -> Result<u64, String> {
+        self.pieces.lock().unwrap_or_else(|e| e.into_inner()).extend(pieces);
+        Ok(pieces.iter().filter(|p| p.0 == 7).count() as u64)
+    }
+
+    /// La pièce 7 n'existe pas dans ce jeu : le numéro d'une demande dit combien elle en a.
+    fn dressed(&self, request: u64) -> (bool, Vec<String>) {
+        (true, (0..request).map(|_| "no such piece".to_owned()).collect())
+    }
+
+    fn outfit_coming(&self, _ped: [u64; 2], within_ms: u32) {
+        self.awaited.lock().unwrap_or_else(|e| e.into_inner()).push(within_ms);
+    }
+
+    /// Une pièce retirée se note avec un état nul.
+    fn undress(&self, _ped: [u64; 2], kit: u32) {
+        self.pieces.lock().unwrap_or_else(|e| e.into_inner()).push((kit, 0));
     }
 
     /// Trois personnages, deux véhicules.
